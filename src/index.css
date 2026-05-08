@@ -1,0 +1,323 @@
+/* You can add global styles to this file, and also import other style files */
+@import "tailwindcss";
+
+@layer base {
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-text-disabled);
+  }
+
+  input,
+  textarea {
+    font-size: var(--body-sm-font-size) !important;
+    color: var(--color-text-body);
+  }
+
+  /* =====================
+   DESKTOP HEADINGS
+===================== */
+  .h1 {
+    font-size: var(--heading-1-font-size);
+    line-height: var(--heading-1-line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .h2 {
+    font-size: var(--heading-2-font-size);
+    line-height: var(--heading-2-line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .h3 {
+    font-size: var(--heading-3-font-size);
+    line-height: var(--heading-3-line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .h4 {
+    font-size: var(--heading-4-font-size);
+    line-height: var(--heading-4-line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .h5 {
+    font-size: var(--heading-5-font-size);
+    line-height: var(--heading-5-line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .h6 {
+    font-size: var(--heading-6-font-size);
+    line-height: var(--heading-6-line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* =====================
+   BODY TEXT — LG (18px)
+===================== */
+  .body-lg {
+    font-size: var(--body-lg-font-size);
+    line-height: var(--body-lg-line-height);
+    font-weight: var(--font-weight-normal);
+  }
+
+  .body-lg-medium {
+    font-size: var(--body-lg-font-size);
+    line-height: var(--body-lg-line-height);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .body-lg-semibold {
+    font-size: var(--body-lg-font-size);
+    line-height: var(--body-lg-line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* =====================
+   BODY TEXT — MD (16px)
+===================== */
+  .body-md {
+    font-size: var(--body-md-font-size);
+    line-height: var(--body-md-line-height);
+    font-weight: var(--font-weight-normal);
+  }
+
+  .body-md-medium {
+    font-size: var(--body-md-font-size);
+    line-height: var(--body-md-line-height);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .body-md-semibold {
+    font-size: var(--body-md-font-size);
+    line-height: var(--body-md-line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* =====================
+   BODY TEXT — SM (14px)
+===================== */
+  .body-sm {
+    font-size: var(--body-sm-font-size);
+    line-height: var(--body-sm-line-height);
+    font-weight: var(--font-weight-normal);
+  }
+
+  .body-sm-medium {
+    font-size: var(--body-sm-font-size);
+    line-height: var(--body-sm-line-height);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .body-sm-semibold {
+    font-size: var(--body-sm-font-size);
+    line-height: var(--body-sm-line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* =====================
+   BODY TEXT — XS (12px)
+===================== */
+  .body-xs {
+    font-size: var(--body-xs-font-size);
+    line-height: var(--body-xs-line-height);
+    font-weight: var(--font-weight-normal);
+  }
+
+  .body-xs-medium {
+    font-size: var(--body-xs-font-size);
+    line-height: var(--body-xs-line-height);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .body-xs-semibold {
+    font-size: var(--body-xs-font-size);
+    line-height: var(--body-xs-line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+/* =====================
+  BUTTONS
+===================== */
+.button {
+  background: var(--color-surface-button-default);
+  padding: 8px 16px;
+  color: var(--color-text-button-default);
+  font-size: var(--body-md-font-size);
+  line-height: var(--body-md-line-height);
+  font-weight: var(--font-weight-semibold);
+  border-radius: 4px;
+}
+
+html {
+  /* font-size: 70%; */
+  scroll-behavior: smooth;
+}
+
+body {
+  /* font-size: 100%; */
+  font-family: var(--font-display);
+}
+
+.active {
+  color: var(--color-text-active) !important;
+  font-weight: var(--font-weight-semibold);
+}
+
+@theme {
+  /* ── Border ── */
+  --color-border-button-default: #3c329d;
+  --color-border-button-disabled: #dfdfea;
+  --color-border-button-hover: #282170;
+  --color-disabled: #aba38c;
+  --color-error: #cb3f3f;
+  --color-focus: #3c329d;
+  --color-information: #0069e6;
+  --color-primary: #dfdfea;
+  --color-secondary: #eeeef4;
+  --color-success: #00b200;
+  --color-warning: #b95c19;
+
+  /* ── Icon ── */
+  --color-icon-default: #514a68;
+  --color-icon-header: #1d1a27;
+  --color-icon-primary: #3c329d;
+  --color-icon-body: #363146;
+  --color-icon-button-default: #ffffff;
+  --color-icon-button-disable: #bbb3a4;
+  --color-icon-disabled: #bbb3a4;
+  --color-icon-error: #f04c4c;
+  --color-icon-hover: #282170;
+  --color-icon-info: #00b4ff;
+  --color-icon-success: #10c700;
+  --color-icon-warning: #da6d1f;
+
+  /* ── Surface ── */
+  --color-surface-button-sec-default: #eeeef4;
+  --color-surface-button-sec-hover: #d1d0e0;
+  --color-surface-button-default: #3c329d;
+  --color-surface-button-disabled: #dfdfea;
+  --color-surface-button-hover: #282170;
+  --color-surface-disabled: #dfdfea;
+  --color-surface-error: #fde9e7;
+  --color-surface-info: #e4f0ff;
+  --color-surface-page: #eeeef4;
+  --color-surface-primary: #ffffff;
+  --color-surface-success: #cefec8;
+  --color-surface-warning: #ffe9dd;
+
+  /* ── Text ── */
+  --color-text-active: #3c329d;
+  --color-text-active-hover: #282170;
+  --color-text-body: #363146;
+  --color-text-caption: #514a68;
+  --color-text-heading: #1d1a27;
+  --color-text-success: #078900;
+  --color-text-button-default: #ffffff;
+  --color-text-button-disabled: #bbb3a4;
+  --color-text-button-hover: #ffffff;
+  /* --color-text-disabled: #bbb3a4; */
+  --color-text-error: #f04c4c;
+  --color-text-information: #00b4ff;
+  --color-text-warning: #da6d1f;
+
+  /* ── Custom ── */
+  --color-text-disabled: #8b83a4;
+  --font-display: "Geist", sans-serif;
+
+  /* =====================
+     DESKTOP HEADINGS
+  ===================== */
+  --heading-1-font-size: 64px;
+  --heading-1-line-height: 72px;
+
+  --heading-2-font-size: 48px;
+  --heading-2-line-height: 56px;
+
+  --heading-3-font-size: 40px;
+  --heading-3-line-height: 48px;
+
+  --heading-4-font-size: 32px;
+  --heading-4-line-height: 40px;
+
+  --heading-5-font-size: 24px;
+  --heading-5-line-height: 28px;
+
+  --heading-6-font-size: 20px;
+  --heading-6-line-height: 24px;
+
+  /* =====================
+     BODY TEXT
+  ===================== */
+  --body-lg-font-size: 18px;
+  --body-lg-line-height: 28px;
+
+  --body-md-font-size: 16px;
+  --body-md-line-height: 24px;
+
+  --body-sm-font-size: 14px;
+  --body-sm-line-height: 20px;
+
+  --body-xs-font-size: 12px;
+  --body-xs-line-height: 16px;
+
+  /* =====================
+     FONT WEIGHTS
+  ===================== */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+}
+
+.boxWidth {
+  @apply relative w-full max-w-[1300px] mx-auto px-4 sm:px-6 lg:px-8;
+}
+
+.maxWidth {
+  @apply relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+}
+
+.auth-background {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: url("https://res.cloudinary.com/examqueat/image/upload/v1771307943/authbackground_vlta5o.png");
+  background-size: cover;
+  background-position: center;
+}
+
+/* =====================
+   LOADING STATE - Disable interactions
+===================== */
+body.loading-active {
+  button,
+  input,
+  textarea,
+  select,
+  a,
+  [role="button"] {
+    pointer-events: none;
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+button {
+  cursor: pointer;
+}
+
+::-webkit-scrollbar {
+  height: 4px;
+  width: 0px;
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  animation: marquee 70s linear infinite;
+}

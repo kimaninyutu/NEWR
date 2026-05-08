@@ -1,0 +1,48 @@
+import React from "react";
+import { cn } from "../../../../utils/utils";
+
+export interface InvoiceCardProps {
+  title: string;
+  value: string;
+  subtitle?: string;
+  bottomText?: string;
+  bottomTextType?: "positive" | "negative" | "neutral";
+  icon: React.ReactNode;
+}
+
+export const InvoiceCard: React.FC<InvoiceCardProps> = ({
+  title,
+  value,
+  subtitle,
+  bottomText,
+  bottomTextType = "neutral",
+  icon,
+}) => {
+  return (
+    <div className="min-w-[260px] h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start flex-col space-y-4">
+      <div className="flex items-center gap-2">
+        {icon}
+        <h3 className="text-[#363146] font-medium text-base">{title}</h3>
+      </div>
+
+      <div>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-[24px] font-semibold text-[#3C329D]">{value}</h2>
+          {subtitle && <p className="text-sm text-[#514A68]">{subtitle}</p>}
+        </div>
+
+        {bottomText && (
+          <p
+            className={cn("text-xs font-medium mt-2", {
+              "text-[#078900]": bottomTextType === "positive",
+              "text-[#F04C4C]": bottomTextType === "negative",
+              "text-[#8B83A4]": bottomTextType === "neutral",
+            })}
+          >
+            {bottomText}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};
