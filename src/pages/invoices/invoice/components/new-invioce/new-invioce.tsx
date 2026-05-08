@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { ArrowLeft } from "@/components/shared/icons";
+import { ArrowLeft, CheckIcon } from "@/components/shared/icons";
 import BusinessInfo from "./business-info";
 import ClientInfo from "./client-info";
 import InvoiceDetails from "./invoice-details";
@@ -77,6 +77,7 @@ const NewInvoice = () => {
         <div className="flex items-center justify-between mb-10 cursor-pointer">
           {steps.map((step, index) => {
             const isActive = index === activeStep;
+            const isCompleted = index < activeStep;
             return (
               <div
                 key={step}
@@ -86,25 +87,29 @@ const NewInvoice = () => {
                 <div className="flex items-center gap-2">
                   <div
                     className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
-                      isActive
+                      isActive || isCompleted
                         ? "bg-[#3C329D] text-white"
                         : "bg-[#F3F4F6] text-[#8B83A4]"
                     }`}
                   >
-                    {index + 1}
+                    {isCompleted ? <CheckIcon /> : index + 1}
                   </div>
                   <span
-                    className={`text-sm whitespace-nowrap ${
-                      isActive
+                    className={`whitespace-nowrap text-base ${
+                      isActive || isCompleted
                         ? "font-semibold text-[#3C329D]"
-                        : "text-[#8B83A4]"
+                        : "text-[#363146]"
                     }`}
                   >
                     {step}
                   </span>
                 </div>
                 {index < steps.length - 1 && (
-                  <div className="h-[1px] bg-[#E5E7EB] flex-1 mx-4"></div>
+                  <div
+                    className={`h-[2px] w-4 mx-4 rounded-full ${
+                      isCompleted ? "bg-[#3C329D]" : "bg-[#E5E7EB]"
+                    }`}
+                  ></div>
                 )}
               </div>
             );

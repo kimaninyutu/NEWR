@@ -119,42 +119,288 @@ export const TrashIcon = () => (
 );
 
 export const CloseIcon = ({ color = "#FF4B4B" }: { color?: string }) => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12 4L4 12M4 4L12 12" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M12 4L4 12M4 4L12 12"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 
 export const WalletIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M15.8333 4.16667H4.16667C3.24619 4.16667 2.5 4.91286 2.5 5.83334V14.1667C2.5 15.0872 3.24619 15.8333 4.16667 15.8333H15.8333C16.7538 15.8333 17.5 15.0872 17.5 14.1667V5.83334C17.5 4.91286 16.7538 4.16667 15.8333 4.16667Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M2.5 8.33333H17.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M15.8333 4.16667H4.16667C3.24619 4.16667 2.5 4.91286 2.5 5.83334V14.1667C2.5 15.0872 3.24619 15.8333 4.16667 15.8333H15.8333C16.7538 15.8333 17.5 15.0872 17.5 14.1667V5.83334C17.5 4.91286 16.7538 4.16667 15.8333 4.16667Z"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M2.5 8.33333H17.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 
 export const BankIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M2.5 17.5H17.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M10 2.5L2.5 7.5H17.5L10 2.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M4.16667 17.5V7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M8.33333 17.5V7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M11.6667 17.5V7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M15.8333 17.5V7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M2.5 17.5H17.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M10 2.5L2.5 7.5H17.5L10 2.5Z"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M4.16667 17.5V7.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M8.33333 17.5V7.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M11.6667 17.5V7.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M15.8333 17.5V7.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 
 export const CryptoIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M10 17.5C14.1421 17.5 17.5 14.1421 17.5 10C17.5 5.85786 14.1421 2.5 10 2.5C5.85786 2.5 2.5 5.85786 2.5 10C2.5 14.1421 5.85786 17.5 10 17.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M8.33333 7.5H12.5C13.1904 7.5 13.75 8.05964 13.75 8.75C13.75 9.44036 13.1904 10 12.5 10H8.33333" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M8.33333 10H13.3333C14.0237 10 14.5833 10.5596 14.5833 11.25C14.5833 11.9404 14.0237 12.5 13.3333 12.5H8.33333" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M10 5.83333V14.1667" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M10 17.5C14.1421 17.5 17.5 14.1421 17.5 10C17.5 5.85786 14.1421 2.5 10 2.5C5.85786 2.5 2.5 5.85786 2.5 10C2.5 14.1421 5.85786 17.5 10 17.5Z"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M8.33333 7.5H12.5C13.1904 7.5 13.75 8.05964 13.75 8.75C13.75 9.44036 13.1904 10 12.5 10H8.33333"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M8.33333 10H13.3333C14.0237 10 14.5833 10.5596 14.5833 11.25C14.5833 11.9404 14.0237 12.5 13.3333 12.5H8.33333"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M10 5.83333V14.1667"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 
 export const CardIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M15.8333 4.16667H4.16667C3.24619 4.16667 2.5 4.91286 2.5 5.83334V14.1667C2.5 15.0872 3.24619 15.8333 4.16667 15.8333H15.8333C16.7538 15.8333 17.5 15.0872 17.5 14.1667V5.83334C17.5 4.91286 16.7538 4.16667 15.8333 4.16667Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M2.5 8.33333H17.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M5.83333 12.5H8.33333" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M15.8333 4.16667H4.16667C3.24619 4.16667 2.5 4.91286 2.5 5.83334V14.1667C2.5 15.0872 3.24619 15.8333 4.16667 15.8333H15.8333C16.7538 15.8333 17.5 15.0872 17.5 14.1667V5.83334C17.5 4.91286 16.7538 4.16667 15.8333 4.16667Z"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M2.5 8.33333H17.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M5.83333 12.5H8.33333"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const DotsIcon = () => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M10 10.8333C10.4602 10.8333 10.8333 10.4602 10.8333 10C10.8333 9.53976 10.4602 9.16667 10 9.16667C9.53976 9.16667 9.16667 9.53976 9.16667 10C9.16667 10.4602 9.53976 10.8333 10 10.8333Z"
+      stroke="#363146"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M15.8333 10.8333C16.2936 10.8333 16.6667 10.4602 16.6667 10C16.6667 9.53976 16.2936 9.16667 15.8333 9.16667C15.3731 9.16667 15 9.53976 15 10C15 10.4602 15.3731 10.8333 15.8333 10.8333Z"
+      stroke="#363146"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M4.16667 10.8333C4.6269 10.8333 5 10.4602 5 10C5 9.53976 4.6269 9.16667 4.16667 9.16667C3.70643 9.16667 3.33333 9.53976 3.33333 10C3.33333 10.4602 3.70643 10.8333 4.16667 10.8333Z"
+      stroke="#363146"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const RevenueIcon = () => (
+  <svg
+    width="19"
+    height="19"
+    viewBox="0 0 19 19"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M6.24998 11.3876C6.24998 12.4615 7.12054 13.332 8.19442 13.332H9.99998C11.1506 13.332 12.0833 12.3993 12.0833 11.2487C12.0833 10.0981 11.1506 9.16536 9.99998 9.16536H8.33331C7.18272 9.16536 6.24998 8.23262 6.24998 7.08203C6.24998 5.93144 7.18272 4.9987 8.33331 4.9987H10.1389C11.2128 4.9987 12.0833 5.86926 12.0833 6.94314M9.16665 3.7487V4.9987M9.16665 13.332V14.582M17.5 9.16536C17.5 13.7677 13.769 17.4987 9.16665 17.4987C4.56427 17.4987 0.833313 13.7677 0.833313 9.16536C0.833313 4.56299 4.56427 0.832031 9.16665 0.832031C13.769 0.832031 17.5 4.56299 17.5 9.16536Z"
+      stroke="#363146"
+      stroke-width="1.66667"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+);
+
+export const OutstandingIcon = () => (
+  <svg
+    width="15"
+    height="19"
+    viewBox="0 0 15 19"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M9.16665 1.05664V4.49876C9.16665 4.96547 9.16665 5.19882 9.25747 5.37708C9.33737 5.53388 9.46485 5.66137 9.62165 5.74126C9.79991 5.83209 10.0333 5.83209 10.5 5.83209H13.9421M9.16665 13.332H4.16665M10.8333 9.9987H4.16665M14.1666 7.48889V13.4987C14.1666 14.8988 14.1666 15.5989 13.8942 16.1337C13.6545 16.6041 13.272 16.9865 12.8016 17.2262C12.2668 17.4987 11.5668 17.4987 10.1666 17.4987H4.83331C3.43318 17.4987 2.73312 17.4987 2.19834 17.2262C1.72793 16.9865 1.34548 16.6041 1.1058 16.1337C0.833313 15.5989 0.833313 14.8988 0.833313 13.4987V4.83203C0.833313 3.4319 0.833313 2.73183 1.1058 2.19705C1.34548 1.72665 1.72793 1.3442 2.19834 1.10451C2.73312 0.832031 3.43318 0.832031 4.83331 0.832031H7.50979C8.12127 0.832031 8.42701 0.832031 8.71473 0.901106C8.96982 0.962348 9.21368 1.06336 9.43736 1.20043C9.68965 1.35504 9.90584 1.57122 10.3382 2.0036L12.9951 4.66046C13.4275 5.09284 13.6436 5.30903 13.7982 5.56132C13.9353 5.785 14.0363 6.02886 14.0976 6.28395C14.1666 6.57167 14.1666 6.87741 14.1666 7.48889Z"
+      stroke="#DA6D1F"
+      stroke-width="1.66667"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+);
+
+export const OverdueIcon = () => (
+  <svg
+    width="19"
+    height="17"
+    viewBox="0 0 19 17"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M9.38617 6.25214V9.58548M9.38617 12.9188H9.3945M8.23227 1.99525L1.3782 13.8341C0.998025 14.4908 0.807939 14.8191 0.836034 15.0886C0.860538 15.3236 0.98368 15.5372 1.17481 15.6761C1.39394 15.8355 1.77333 15.8355 2.5321 15.8355H16.2402C16.999 15.8355 17.3784 15.8355 17.5975 15.6761C17.7887 15.5372 17.9118 15.3236 17.9363 15.0886C17.9644 14.8191 17.7743 14.4908 17.3941 13.8341L10.5401 1.99525C10.1613 1.34094 9.97186 1.01379 9.72475 0.903914C9.5092 0.80807 9.26313 0.80807 9.04759 0.903914C8.80048 1.01379 8.61107 1.34094 8.23227 1.99525Z"
+      stroke="#F04C4C"
+      stroke-width="1.66667"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+);
+
+export const PaidIcon = () => (
+  <svg
+    width="19"
+    height="19"
+    viewBox="0 0 19 19"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M17.5 8.40347V9.17013C17.499 10.9672 16.9171 12.7157 15.8411 14.155C14.7651 15.5943 13.2527 16.6472 11.5295 17.1567C9.80619 17.6662 7.96438 17.605 6.27873 16.9823C4.59307 16.3595 3.15388 15.2085 2.1758 13.701C1.19772 12.1935 0.73316 10.4102 0.851398 8.61706C0.969636 6.82394 1.66434 5.11707 2.8319 3.75103C3.99946 2.38498 5.57732 1.43295 7.33016 1.03692C9.083 0.640893 10.9169 0.822082 12.5583 1.55347M17.5 2.4987L9.16667 10.8404L6.66667 8.34036"
+      stroke="#0DB200"
+      stroke-width="1.66667"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+);
+export const CheckIcon = () => (
+  <svg
+    width="15"
+    height="11"
+    viewBox="0 0 15 11"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      fill-rule="evenodd"
+      clip-rule="evenodd"
+      d="M14.7559 0.244078C15.0814 0.569515 15.0814 1.09715 14.7559 1.42259L5.58926 10.5893C5.26382 10.9147 4.73618 10.9147 4.41074 10.5893L0.244078 6.42259C-0.0813593 6.09715 -0.0813593 5.56951 0.244078 5.24408C0.569515 4.91864 1.09715 4.91864 1.42259 5.24408L5 8.82149L13.5774 0.244078C13.9028 -0.0813593 14.4305 -0.0813593 14.7559 0.244078Z"
+      fill="white"
+    />
   </svg>
 );

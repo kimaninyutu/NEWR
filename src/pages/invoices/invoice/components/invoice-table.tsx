@@ -1,6 +1,10 @@
-import { FAKE_DATA } from "../../../../utils/mock-data";
+import { FAKE_DATA } from "@/utils/mock-data";
+import { Table } from "@/components/shared/table";
+import type { Column } from "@/components/shared/table";
+import { useNavigate } from "react-router";
 
 export const InvoiceTable = () => {
+  const navigate = useNavigate();
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case "paid":
@@ -16,49 +20,39 @@ export const InvoiceTable = () => {
     }
   };
 
+  const columns: Column<(typeof FAKE_DATA)[0]>[] = [
+    { header: "Invoice ID", accessor: "id" },
+    { header: "Client Name", accessor: "client" },
+    { header: "Date", accessor: "date" },
+    { header: "Amount", accessor: "amount" },
+    {
+      header: "Status",
+      render: (item) => (
+        <span className={`font-medium ${getStatusColor(item.status)}`}>
+          {item.status}
+        </span>
+      ),
+    },
+    {
+      header: "",
+      render: () => (
+        <button className="text-gray-600 hover:text-[#3C329D] font-medium transition-colors">
+          View
+        </button>
+      ),
+    },
+  ];
+
   return (
     <div className="mt-8">
-      <div className="overflow-x-auto">
-        <table className="min-w-full text-center border-separate border-spacing-y-2">
-          <thead>
-            <tr className="text-[#363146] font-medium text-base bg-[#F8FAFC]">
-              <th className="px-6 py-4 font-medium rounded-l-lg">Invoice ID</th>
-              <th className="px-6 py-4 font-medium">Client Name</th>
-              <th className="px-6 py-4 font-medium">Date</th>
-              <th className="px-6 py-4 font-medium">Amount</th>
-              <th className="px-6 py-4 font-medium">Status</th>
-              <th className="px-6 py-4 font-medium rounded-r-lg"></th>
-            </tr>
-          </thead>
-          <tbody className="text-sm">
-            {FAKE_DATA.map((invoice, index) => (
-              <tr
-                key={invoice.id}
-                className={`${
-                  index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"
-                } transition-colors text-[#363146] text-base`}
-              >
-                <td className="px-6 py-4 rounded-l-lg">{invoice.id}</td>
-                <td className="px-6 py-4">{invoice.client}</td>
-                <td className="px-6 py-4">{invoice.date}</td>
-                <td className="px-6 py-4">{invoice.amount}</td>
-                <td
-                  className={`px-6 py-4 font-medium ${getStatusColor(
-                    invoice.status,
-                  )}`}
-                >
-                  {invoice.status}
-                </td>
-                <td className="px-6 py-4 rounded-r-lg">
-                  <button className="text-gray-600 hover:text-[#3C329D] font-medium transition-colors">
-                    View
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table
+        data={FAKE_DATA}
+        columns={columns}
+        keyExtractor={(item) => item.id}
+        onClick={(item) => {
+          void navigate(`/invoices/${item.id}`);
+        }}
+      />
     </div>
   );
 };
