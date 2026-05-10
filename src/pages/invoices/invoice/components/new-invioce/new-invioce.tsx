@@ -5,6 +5,7 @@ import BusinessInfo from "./business-info";
 import ClientInfo from "./client-info";
 import InvoiceDetails from "./invoice-details";
 import ServiceDetails from "./service-details";
+import ReviewInvoice from "./review-invoice";
 
 const steps = [
   "Business Info",
@@ -41,6 +42,16 @@ const NewInvoice = () => {
           <ServiceDetails
             nextStep={() => setActiveStep(4)}
             prevStep={() => setActiveStep(2)}
+          />
+        );
+      case 4:
+        return (
+          <ReviewInvoice
+            prevStep={() => setActiveStep(3)}
+            nextStep={() => {
+              // TODO: Submit logic
+              navigate("/invoices");
+            }}
           />
         );
       default:

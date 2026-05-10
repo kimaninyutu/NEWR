@@ -55,18 +55,20 @@ const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
       {/* Billed To */}
       <div className="mb-12">
         <p className="text-sm text-[#363146] mb-4">Billed to</p>
-        <div className="flex justify-between items-end">
+        <div className="flex justify-between items-center">
           <div>
-            <p className="font-semibold text-[#1D1A27] mb-2">
+            <p className="text=xs font-medium text-black mb-2">
               {data.billedTo.name}
             </p>
-            <p className="text-sm text-[#363146] mb-1">
+            <p className="text=xs font-medium text-black mb-2">
               {data.billedTo.address}
             </p>
-            <p className="text-sm text-[#363146]">{data.billedTo.location}</p>
+            <p className="text=xs font-medium text-black mb-2">
+              {data.billedTo.location}
+            </p>
           </div>
           <div>
-            <p className="text-sm text-[#1D1A27] font-medium">
+            <p className="text=xs font-medium text-black    ">
               Due on {data.dueDate}
             </p>
           </div>
@@ -76,7 +78,7 @@ const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
       {/* Table */}
       <div className="border border-[#EEEEF4] rounded-lg overflow-hidden mb-12">
         <table className="w-full text-left text-sm">
-          <thead className="bg-[#F8FAFC]">
+          <thead className="bg-[#F8FAFC] text-center">
             <tr>
               <th className="px-6 py-4 font-medium text-[#363146] w-1/2">
                 Description
@@ -96,7 +98,7 @@ const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
             {data.items.map((item, index) => (
               <tr
                 key={item.id}
-                className={`${index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"} ${
+                className={` ${index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"} ${
                   index === data.items.length - 1
                     ? "border-b border-[#EEEEF4]"
                     : ""
@@ -120,7 +122,7 @@ const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
 
       {/* Notes */}
       <div className="mb-12">
-        <p className="text-sm font-medium text-[#1D1A27] mb-3">Notes</p>
+        <p className="text-xs font-medium text-[#1D1A27] mb-3">Notes</p>
         <div className="border border-[#EEEEF4] rounded p-5 text-[14px] leading-[26px] text-[#514A68] ">
           <p className="mb-4">{data.notes}</p>
         </div>

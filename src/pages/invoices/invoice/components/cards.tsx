@@ -7,7 +7,7 @@ export interface InvoiceCardProps {
   subtitle?: string;
   bottomText?: string;
   bottomTextType?: "positive" | "negative" | "neutral";
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
 }
 
 export const InvoiceCard: React.FC<InvoiceCardProps> = ({

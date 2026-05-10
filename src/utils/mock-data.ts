@@ -129,3 +129,65 @@ export const CLIENT_DATA = [
     currency: "INR",
   },
 ];
+
+
+export const MOCK_INVOICE_DATA = {
+  invoiceNumber: "INV-2024-001",
+  issueDate: "12/04/2026",
+  dueDate: "12/04/2026",
+  billedTo: {
+    name: "Dunder Mifflin Inc",
+    address: "42 Snowbird Drive, Banff",
+    location: "Alberta , Canada",
+  },
+  items: [
+    {
+      id: "1",
+      description: "3 Barrel of the good stuff",
+      quantity: 3,
+      unitPrice: 20000,
+      total: 60000,
+    },
+    {
+      id: "2",
+      description: "4 Barrel of Palm oil",
+      quantity: 4,
+      unitPrice: 10000,
+      total: 40000,
+    },
+    {
+      id: "3",
+      description: "2 Barrel of groundnut oil",
+      quantity: 2,
+      unitPrice: 10000,
+      total: 20000,
+    },
+  ],
+  subtotal: 120000,
+  tax: 0,
+  discount: 0,
+  total: 120000,
+  logo: "/assets/kaoun-logo.png",
+  companyName: "Kaoun",
+  notes: `
+This is a computerized document and hence does not carry any signature.
+
+To ensure correct payment for your event, products, and services, kindly quote the Event ID number and/or Invoice number while processing payments.
+
+Cheques/Bankers Drafts should be made payable to KAOUN International FZE.
+
+Bank transfers should be made (net of all bank charges) as follows:
+
+— In US Dollars (USD) —
+Beneficiary A/C Name: KAOUN International FZE  
+IBAN: AE950260001025941699102  
+Bank: Emirates NBD, Dubai, U.A.E.  
+SWIFT: EBILAEAD  
+
+— In UAE Dirhams (AED) —
+Beneficiary A/C Name: KAOUN International FZE  
+IBAN: AE870260001015941699101  
+Bank: Emirates NBD, Dubai, U.A.E.  
+SWIFT: EBILAEAD
+`,
+};

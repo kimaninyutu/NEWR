@@ -1,67 +1,8 @@
 import { ArrowLeft } from "@/components/shared/icons";
 import { useNavigate } from "react-router";
 import InvoiceTemplateOne from "./components/invoice-templates/invoice-template-one";
+import { MOCK_INVOICE_DATA } from "@/utils/mock-data";
 
-const MOCK_INVOICE_DATA = {
-  invoiceNumber: "INV-2024-001",
-  issueDate: "12/04/2026",
-  dueDate: "12/04/2026",
-  billedTo: {
-    name: "Dunder Mifflin Inc",
-    address: "42 Snowbird Drive, Banff",
-    location: "Alberta , Canada",
-  },
-  items: [
-    {
-      id: "1",
-      description: "3 Barrel of the good stuff",
-      quantity: 3,
-      unitPrice: 20000,
-      total: 60000,
-    },
-    {
-      id: "2",
-      description: "4 Barrel of Palm oil",
-      quantity: 4,
-      unitPrice: 10000,
-      total: 40000,
-    },
-    {
-      id: "3",
-      description: "2 Barrel of groundnut oil",
-      quantity: 2,
-      unitPrice: 10000,
-      total: 20000,
-    },
-  ],
-  subtotal: 120000,
-  tax: 0,
-  discount: 0,
-  total: 120000,
-  logo: "/assets/kaoun-logo.png",
-  companyName: "Kaoun",
-  notes: `
-This is a computerized document and hence does not carry any signature.
-
-To ensure correct payment for your event, products, and services, kindly quote the Event ID number and/or Invoice number while processing payments.
-
-Cheques/Bankers Drafts should be made payable to KAOUN International FZE.
-
-Bank transfers should be made (net of all bank charges) as follows:
-
-— In US Dollars (USD) —
-Beneficiary A/C Name: KAOUN International FZE  
-IBAN: AE950260001025941699102  
-Bank: Emirates NBD, Dubai, U.A.E.  
-SWIFT: EBILAEAD  
-
-— In UAE Dirhams (AED) —
-Beneficiary A/C Name: KAOUN International FZE  
-IBAN: AE870260001015941699101  
-Bank: Emirates NBD, Dubai, U.A.E.  
-SWIFT: EBILAEAD
-`,
-};
 
 const InvoiceDetails = () => {
   const navigate = useNavigate();
@@ -118,18 +59,76 @@ const InvoiceDetails = () => {
         </div>
       </div>
 
-      <div className="mt-8 flex items-start gap-6">
+      <div className="boxWidth mt-8 flex items-start gap-6">
         <div className="flex-1 min-w-0">
           <InvoiceTemplateOne data={MOCK_INVOICE_DATA} />
         </div>
-        <div className="w-[404px] shrink-0 bg-white border border-[#EEEEF4] rounded p-6">
-          <h3 className="font-semibold text-[#1D1A27] mb-4">
-            Invoice Settings
+
+        <div className="min-w-[404px] shrink-0 bg-white p-6 border border-[#EEEEF4] rounded">
+          <h3 className="text-xl font-bold text-[#1D1A27] mb-6">
+            Payment Details
           </h3>
-          {/* Placeholder for future sidebar settings */}
-          <p className="text-sm text-[#8B83A4]">
-            Actions and settings will go here.
-          </p>
+          <div className=" p-6 mb-6">
+            <div className="space-y-6 w-[356px] p-4 border border-[#EEEEF4]">
+              <div className="flex justify-between items-center">
+                <span className="text-[14px] text-[#514A68]">Amount</span>
+                <span className="text-[14px] font-medium text-[#363146]">
+                  $120,000.00
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[14px] text-[#514A68]">Status</span>
+                <span className="text-[14px] font-medium text-[#0DB200]">
+                  Completed
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[14px] text-[#514A68]">
+                  Transaction ID
+                </span>
+                <span className="text-[14px] font-medium text-[#363146]">
+                  5S6YSTBYT8S778....
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[14px] text-[#514A68]">
+                  Transaction Type
+                </span>
+                <span className="text-[14px] font-medium text-[#363146]">
+                  Wallet Transfer
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[14px] text-[#514A68]">
+                  Payment Method
+                </span>
+                <span className="text-[14px] font-medium text-[#363146]">
+                  CAD Wallet
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[14px] text-[#514A68]">Recipient</span>
+                <span className="text-[14px] font-medium text-[#363146]">
+                  @johndoe.rolla
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[14px] text-[#514A68]">Time</span>
+                <span className="text-[14px] font-medium text-[#363146]">
+                  09:23
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[14px] text-[#514A68]">Date</span>
+                <span className="text-[14px] font-medium text-[#363146]">
+                  Mar 9, 2026
+                </span>
+              </div>
+            </div>
+          </div>
+          <button className="w-full py-3.5 rounded bg-[#3C329D] text-white font-semibold text-[14px] hover:bg-[#342a8d] transition-colors">
+            Print Receipt
+          </button>
         </div>
       </div>
     </div>

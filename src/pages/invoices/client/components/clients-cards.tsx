@@ -1,9 +1,3 @@
-import {
-  OutstandingIcon,
-  OverdueIcon,
-  PaidIcon,
-  RevenueIcon,
-} from "@/components/shared/icons";
 import { InvoiceCard } from "../../invoice/components/cards";
 
 export const ClientCard = () => {
@@ -16,14 +10,12 @@ export const ClientCard = () => {
         subtitle="5 Invoices"
         bottomText="-3.2% vs last month"
         bottomTextType="negative"
-        icon={<OutstandingIcon />}
       />
       <InvoiceCard
         title="Overdue"
         value="2 Invoice"
         subtitle="Immediate attention"
         bottomTextType="neutral"
-        icon={<OverdueIcon />}
       />
       <InvoiceCard
         title="Paid Invoice"
@@ -31,7 +23,6 @@ export const ClientCard = () => {
         subtitle="3 invoices settled"
         bottomText="+14.8% vs last month"
         bottomTextType="positive"
-        icon={<PaidIcon />}
       />
     </div>
   );
