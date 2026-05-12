@@ -173,7 +173,7 @@ jobs:
           fi
 
           SHORT_SHA="${GIT_SHA::7}"
-          TEXT="$EMOJI Landing deploy *$STATUS* for *$ENVIRONMENT* (\`$GIT_REF\` @ \`$SHORT_SHA\`) by *$ACTOR*"
+          TEXT="$EMOJI Business deploy *$STATUS* for *$ENVIRONMENT* (\`$GIT_REF\` @ \`$SHORT_SHA\`) by *$ACTOR*"
 
           jq -n \
             --arg text "$TEXT" \
