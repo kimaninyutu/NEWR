@@ -1,10 +1,12 @@
-import { FAKE_DATA } from "@/utils/constants/mock-data";
 import { Table } from "@/components/shared/table";
 import type { Column } from "@/components/shared/table";
 import { useNavigate } from "react-router";
+import { useInvoiceContext, type InvoiceListItem } from "@/context/InvoiceContext";
 
 export const InvoiceTable = () => {
   const navigate = useNavigate();
+  const { invoices } = useInvoiceContext();
+
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case "paid":
@@ -20,7 +22,7 @@ export const InvoiceTable = () => {
     }
   };
 
-  const columns: Column<(typeof FAKE_DATA)[0]>[] = [
+  const columns: Column<InvoiceListItem>[] = [
     { header: "Invoice ID", accessor: "id" },
     { header: "Client Name", accessor: "client" },
     { header: "Date", accessor: "date" },
@@ -46,7 +48,7 @@ export const InvoiceTable = () => {
   return (
     <div className="mt-8">
       <Table
-        data={FAKE_DATA}
+        data={invoices}
         columns={columns}
         keyExtractor={(item) => item.id}
         onClick={(item) => {

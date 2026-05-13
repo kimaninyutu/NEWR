@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { MOCK_INVOICE_DATA } from "@/utils/constants/mock-data";
 import InvoiceTemplateOne from "../invoice-templates/invoice-template-one";
 import Loading from "@/components/shared/loading";
 import SuccessModal from "@/components/shared/success-modal";
+import { useInvoiceContext } from "@/context/InvoiceContext";
 
 interface ReviewInvoiceProps {
   prevStep: () => void;
@@ -12,6 +12,7 @@ interface ReviewInvoiceProps {
 const ReviewInvoice = ({ prevStep, nextStep }: ReviewInvoiceProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const { draft, submitInvoice } = useInvoiceContext();
 
   const handleSendInvoice = () => {
     setIsSubmitting(true);
@@ -20,14 +21,34 @@ const ReviewInvoice = ({ prevStep, nextStep }: ReviewInvoiceProps) => {
     setTimeout(() => {
       setIsSubmitting(false);
       setShowSuccess(true);
+      submitInvoice();
     }, 2000);
+  };
+
+  const previewData = {
+    invoiceNumber: draft.invoiceNumber,
+    issueDate: draft.issueDate || new Date().toLocaleDateString(),
+    dueDate: draft.dueDate,
+    billedTo: {
+      name: draft.clientName,
+      address: draft.clientAddress,
+      location: `${draft.clientLocation.city}, ${draft.clientLocation.state}, ${draft.clientLocation.country}`,
+    },
+    items: draft.items,
+    subtotal: draft.subtotal,
+    tax: draft.tax,
+    discount: draft.discount,
+    total: draft.total,
+    logo: "/assets/kaoun-logo.png",
+    companyName: draft.businessName,
+    notes: draft.notes,
   };
 
   return (
     <>
       <div className="w-full pb-10">
         <div className="border border-[#EEEEF4] rounded-lg overflow-x-auto bg-white mb-10">
-          <InvoiceTemplateOne data={MOCK_INVOICE_DATA} />
+          <InvoiceTemplateOne data={previewData} />
         </div>
 
         <div className="flex items-center gap-6">
@@ -47,7 +68,7 @@ const ReviewInvoice = ({ prevStep, nextStep }: ReviewInvoiceProps) => {
       </div>
 
       {isSubmitting && (
-        <Loading message="Sending invoice mail to Dunder Mifflin" />
+        <Loading message={`Sending invoice mail to ${draft.clientName || 'Client'}`} />
       )}
 
       {showSuccess && (
@@ -55,7 +76,7 @@ const ReviewInvoice = ({ prevStep, nextStep }: ReviewInvoiceProps) => {
           <div className="bg-white rounded-xl w-[400px] p-2 shadow-xl">
             <SuccessModal
               isOpen={showSuccess}
-              message="Your invoice has been successfully sent to Dunder Mifflin."
+              message={`Your invoice has been successfully sent to ${draft.clientName || 'Client'}.`}
               title="Invoice sent"
               onClose={() => {
                 setShowSuccess(false);

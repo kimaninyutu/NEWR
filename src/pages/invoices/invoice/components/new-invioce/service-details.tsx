@@ -3,14 +3,7 @@ import FormInput from "@/components/shared/form-input";
 import { TrashIcon } from "@/components/shared/icons";
 import PaymentMethodModal, { paymentOptions } from "./payment-method-modal";
 import Toggle from "@/components/shared/toggle";
-
-interface LineItem {
-  id: string;
-  description: string;
-  qty: number;
-  unitPrice: number;
-  total: number;
-}
+import { useInvoiceContext } from "@/context/InvoiceContext";
 
 interface ServiceDetailsProps {
   nextStep: () => void;
@@ -18,7 +11,8 @@ interface ServiceDetailsProps {
 }
 
 const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
-  const [items, setItems] = useState<LineItem[]>([]);
+  const { draft, updateDraft } = useInvoiceContext();
+  const items = draft.items;
 
   const [draftItem, setDraftItem] = useState({
     description: "",
@@ -39,15 +33,15 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
   const handleAddLineItem = () => {
     if (!draftItem.description || draftQty <= 0 || draftUnitPrice <= 0) return;
 
-    const newItem: LineItem = {
+    const newItem = {
       id: Date.now().toString(),
       description: draftItem.description,
-      qty: draftQty,
+      quantity: draftQty,
       unitPrice: draftUnitPrice,
       total: draftTotal,
     };
 
-    setItems((prev) => [...(prev || []), newItem]);
+    updateDraft({ items: [...items, newItem] });
     setDraftItem({ description: "", qty: "", unitPrice: "" });
   };
 
@@ -56,13 +50,13 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
   };
 
   const handleDeleteItem = (id: string) => {
-    setItems(items.filter((item) => item.id !== id));
+    updateDraft({ items: items.filter((item) => item.id !== id) });
   };
 
   // Calculations for summary
   const subtotal = items.reduce((acc, item) => acc + item.total, 0);
-  const tax = 0; // Mocked
-  const discount = 0; // Mocked
+  const tax = draft.tax || 0; 
+  const discount = draft.discount || 0;
 
   const transactionFeeRate = 0.05; // 5% mock fee
   const transactionFee = clientPaysFee ? subtotal * transactionFeeRate : 0;
@@ -79,9 +73,14 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "USD",
+      currency: draft.currency === "USD" ? "USD" : "USD", // Simplified, since draft.currency might be other formats
       minimumFractionDigits: 2,
     }).format(amount);
+  };
+
+  const handleNextStep = () => {
+    updateDraft({ subtotal, tax, discount, total });
+    nextStep();
   };
 
   return (
@@ -116,7 +115,7 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
                 className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 items-center px-4 py-2"
               >
                 <p className="text-sm text-[#363146]">{item.description}</p>
-                <p className="text-sm text-[#363146] text-center">{item.qty}</p>
+                <p className="text-sm text-[#363146] text-center">{item.quantity}</p>
                 <p className="text-sm text-[#363146] text-center">
                   {formatCurrency(item.unitPrice)}
                 </p>
@@ -192,9 +191,11 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
         </label>
         <textarea
           placeholder="Placeholder"
+          value={draft.notes}
+          onChange={(e) => updateDraft({ notes: e.target.value })}
           className="w-full px-3 py-3 border border-[#E5E7EB] rounded text-sm text-[#363146] placeholder:text-[#64748B] focus:outline-none focus:border-[#3C329D] min-h-[100px] resize-y"
         ></textarea>
-        <p className="text-xs text-[#64748B] text-right mt-1">0/100</p>
+        <p className="text-xs text-[#64748B] text-right mt-1">{draft.notes.length}/100</p>
       </div>
 
       {/* Payment Method */}
@@ -242,8 +243,20 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
           Amount Summary
         </h3>
         <div className="space-y-4">
-          <FormInput label="Tax Rate %" placeholder="0" type="number" />
-          <FormInput label="Discount %" placeholder="0" type="number" />
+          <FormInput 
+            label="Tax Rate %" 
+            placeholder="0" 
+            type="number" 
+            value={draft.tax}
+            onChange={(e) => updateDraft({ tax: parseFloat(e.target.value) || 0 })}
+          />
+          <FormInput 
+            label="Discount %" 
+            placeholder="0" 
+            type="number" 
+            value={draft.discount}
+            onChange={(e) => updateDraft({ discount: parseFloat(e.target.value) || 0 })}
+          />
         </div>
       </div>
 
@@ -315,7 +328,7 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
         </button>
         <button
           className="flex-1 py-2.5 rounded-lg font-semibold text-white bg-[#3C329D] hover:bg-[#342a8d] transition-colors text-sm"
-          onClick={nextStep}
+          onClick={handleNextStep}
         >
           Continue
         </button>

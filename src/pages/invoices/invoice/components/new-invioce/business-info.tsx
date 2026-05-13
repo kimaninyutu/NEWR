@@ -1,19 +1,13 @@
 import { useNavigate } from "react-router";
-import { useState } from "react";
 import { UploadIcon } from "@/components/shared/icons";
 import FormInput from "@/components/shared/form-input";
 import LocationSelector from "@/components/shared/location-selector";
+import { useInvoiceContext } from "@/context/InvoiceContext";
 
 const BusinessInfo = ({ nextStep }: { nextStep: () => void }) => {
-  const [location, setLocation] = useState({
-    country: "",
-    countryName: "",
-    state: "",
-    stateName: "",
-    city: "",
-  });
-
   const navigate = useNavigate();
+  const { draft, updateDraft } = useInvoiceContext();
+
   return (
     <div className="bg-white rounded p-8 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
       <h2 className="text-lg font-semibold text-[#1D1A27] mb-6">
@@ -21,30 +15,36 @@ const BusinessInfo = ({ nextStep }: { nextStep: () => void }) => {
       </h2>
 
       <div className="space-y-5">
-        <FormInput label="Company Name" placeholder="Rolla Business" />
-        <FormInput label="Email" type="email" placeholder="info@rolla.com" />
+        <FormInput 
+          label="Company Name" 
+          placeholder="Rolla Business" 
+          value={draft.businessName}
+          onChange={(e) => updateDraft({ businessName: e.target.value })}
+        />
+        <FormInput 
+          label="Email" 
+          type="email" 
+          placeholder="info@rolla.com" 
+          value={draft.businessEmail}
+          onChange={(e) => updateDraft({ businessEmail: e.target.value })}
+        />
         <FormInput
           label="Billing Address"
           placeholder="123 Maple Leaf Street, Toronto, ON"
+          value={draft.businessAddress}
+          onChange={(e) => updateDraft({ businessAddress: e.target.value })}
         />
         <LocationSelector
-          value={{
-            country: location.country,
-            state: location.state,
-            city: location.city,
-          }}
-          onChange={(loc) =>
-            setLocation({
-              country: loc.country,
-              countryName: loc.countryName,
-              state: loc.state,
-              stateName: loc.stateName,
-              city: loc.city,
-            })
-          }
+          value={draft.businessLocation}
+          onChange={(loc) => updateDraft({ businessLocation: loc })}
         />
 
-        <FormInput label="ZIP Code" placeholder="1121105" />
+        <FormInput 
+          label="ZIP Code" 
+          placeholder="1121105" 
+          value={draft.businessZipCode}
+          onChange={(e) => updateDraft({ businessZipCode: e.target.value })}
+        />
 
         <div>
           <label className="block text-sm font-semibold text-[#363146] mb-1.5">

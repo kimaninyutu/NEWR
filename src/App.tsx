@@ -1,10 +1,13 @@
 import { BrowserRouter } from "react-router";
 import { Routes } from "./api/routes/routes";
+import { InvoiceProvider } from "./context/InvoiceContext";
 
 function App() {
   return (
     <BrowserRouter>
-      <Routes />
+      <InvoiceProvider>
+        <Routes />
+      </InvoiceProvider>
     </BrowserRouter>
   );
 }

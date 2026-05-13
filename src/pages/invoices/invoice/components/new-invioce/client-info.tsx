@@ -3,12 +3,12 @@ import FormInput from "@/components/shared/form-input";
 import FormSelect from "@/components/shared/form-select";
 import LocationSelector from "@/components/shared/location-selector";
 import { currencies } from "@/utils/constants/mock-data";
+import { useInvoiceContext } from "@/context/InvoiceContext";
 
 const clientOptions = [
   { value: "", label: "Select Client" },
   { value: "dunder_mifflin", label: "Dunder Mifflin" },
 ];
-
 
 const mockClientDetails = {
   companyName: "Dunder Mifflin",
@@ -28,25 +28,42 @@ interface ClientInfoProps {
 const ClientInfo = ({ nextStep, prevStep }: ClientInfoProps) => {
   const [selectedClient, setSelectedClient] = useState("");
   const [isCreatingNew, setIsCreatingNew] = useState(false);
-
-  const [newClientLocation, setNewClientLocation] = useState({
-    country: "",
-    countryName: "",
-    state: "",
-    stateName: "",
-    city: "",
-  });
+  const { draft, updateDraft } = useInvoiceContext();
 
   const handleClientSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setSelectedClient(e.target.value);
-    if (e.target.value !== "") {
+    if (e.target.value === "dunder_mifflin") {
       setIsCreatingNew(false);
+      updateDraft({
+        clientName: mockClientDetails.companyName,
+        clientEmail: mockClientDetails.email,
+        clientAddress: mockClientDetails.billingAddress,
+        clientLocation: {
+          country: "CA",
+          state: mockClientDetails.stateRegion,
+          city: mockClientDetails.city,
+        },
+      });
+    } else {
+      updateDraft({
+        clientName: "",
+        clientEmail: "",
+        clientAddress: "",
+        clientLocation: { country: "", state: "", city: "" },
+      });
     }
   };
 
   const handleNewClientClick = () => {
     setIsCreatingNew(true);
     setSelectedClient("");
+    updateDraft({
+      clientName: "",
+      clientEmail: "",
+      clientAddress: "",
+      clientLocation: { country: "", state: "", city: "" },
+      clientZipCode: "",
+    });
   };
 
   return (
@@ -68,13 +85,13 @@ const ClientInfo = ({ nextStep, prevStep }: ClientInfoProps) => {
             <div>
               <p className="text-xs text-[#514A68] mb-1">Company Name</p>
               <p className="text-sm font-medium text-[#1D1A27]">
-                {mockClientDetails.companyName}
+                {draft.clientName}
               </p>
             </div>
             <div>
               <p className="text-xs text-[#514A68] mb-1">Email</p>
               <p className="text-sm font-medium text-[#1D1A27]">
-                {mockClientDetails.email}
+                {draft.clientEmail}
               </p>
             </div>
             <div>
@@ -86,13 +103,13 @@ const ClientInfo = ({ nextStep, prevStep }: ClientInfoProps) => {
             <div>
               <p className="text-xs text-[#514A68] mb-1">Billing Address</p>
               <p className="text-sm font-medium text-[#1D1A27]">
-                {mockClientDetails.billingAddress}
+                {draft.clientAddress}
               </p>
             </div>
             <div>
               <p className="text-xs text-[#514A68] mb-1">City</p>
               <p className="text-sm font-medium text-[#1D1A27]">
-                {mockClientDetails.city}
+                {draft.clientLocation.city}
               </p>
             </div>
             <div>
@@ -104,7 +121,7 @@ const ClientInfo = ({ nextStep, prevStep }: ClientInfoProps) => {
             <div>
               <p className="text-xs text-[#514A68] mb-1">State/Region</p>
               <p className="text-sm font-medium text-[#1D1A27]">
-                {mockClientDetails.stateRegion}
+                {draft.clientLocation.state}
               </p>
             </div>
           </div>
@@ -125,34 +142,36 @@ const ClientInfo = ({ nextStep, prevStep }: ClientInfoProps) => {
 
         {isCreatingNew && (
           <div className="space-y-5">
-            <FormInput label="Company Name" placeholder="Dunder Mifflin" />
+            <FormInput 
+              label="Company Name" 
+              placeholder="Dunder Mifflin" 
+              value={draft.clientName}
+              onChange={(e) => updateDraft({ clientName: e.target.value })}
+            />
             <FormInput
               label="Email"
               type="email"
               placeholder="info@dundermifflin.com"
+              value={draft.clientEmail}
+              onChange={(e) => updateDraft({ clientEmail: e.target.value })}
             />
             <FormSelect label="Currency" options={currencies} />
             <FormInput
               label="Billing Address"
               placeholder="42 Snowbird Drive, Banff"
+              value={draft.clientAddress}
+              onChange={(e) => updateDraft({ clientAddress: e.target.value })}
             />
             <LocationSelector
-              value={{
-                country: newClientLocation.country,
-                state: newClientLocation.state,
-                city: newClientLocation.city,
-              }}
-              onChange={(loc) =>
-                setNewClientLocation({
-                  country: loc.country,
-                  countryName: loc.countryName,
-                  state: loc.state,
-                  stateName: loc.stateName,
-                  city: loc.city,
-                })
-              }
+              value={draft.clientLocation}
+              onChange={(loc) => updateDraft({ clientLocation: loc })}
             />
-            <FormInput label="ZIP Code" placeholder="099023" />
+            <FormInput 
+              label="ZIP Code" 
+              placeholder="099023" 
+              value={draft.clientZipCode}
+              onChange={(e) => updateDraft({ clientZipCode: e.target.value })}
+            />
 
             <div className="flex items-center gap-2 mt-4">
               <input

@@ -117,7 +117,7 @@ const NewInvoice = () => {
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`h-[2px] w-4 mx-4 rounded-full ${
+                    className={`flex items-center justify-center h-[2px] w-4 mx-4 rounded-full ${
                       isCompleted ? "bg-[#3C329D]" : "bg-[#E5E7EB]"
                     }`}
                   ></div>
