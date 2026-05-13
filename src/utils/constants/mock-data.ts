@@ -130,7 +130,6 @@ export const CLIENT_DATA = [
   },
 ];
 
-
 export const MOCK_INVOICE_DATA = {
   invoiceNumber: "INV-2024-001",
   issueDate: "12/04/2026",
@@ -191,3 +190,11 @@ Bank: Emirates NBD, Dubai, U.A.E.
 SWIFT: EBILAEAD
 `,
 };
+
+export const currencies = [
+  { value: "CAD", label: "CAD" },
+  { value: "USD", label: "USD" },
+  { value: "EUR", label: "EUR" },
+  { value: "NGN", label: "NGN" },
+  { value: "GBP", label: "GBP" },
+];

@@ -1,7 +1,7 @@
 import FormInput from "@/components/shared/form-input";
 import FormSelect from "@/components/shared/form-select";
+import { currencies } from "@/utils/constants/mock-data";
 
-const currencyOptions = [{ value: "USD", label: "$ USD" }];
 const reminderOptions = [{ value: "none", label: "No reminder" }];
 
 interface InvoiceDetailsProps {
@@ -19,7 +19,7 @@ const InvoiceDetails = ({ nextStep, prevStep }: InvoiceDetailsProps) => {
       <div className="space-y-5">
         <FormInput label="Invoice Number" placeholder="INV-2026-001" />
         <FormInput label="Invoice Title" placeholder="Web Development" />
-        <FormSelect label="Currency" options={currencyOptions} />
+        <FormSelect label="Currency" options={currencies} />
         <FormInput
           type="date"
           label="Due Date"

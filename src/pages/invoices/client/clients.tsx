@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
-import { CLIENT_DATA } from "@/utils/mock-data";
+import { CLIENT_DATA } from "@/utils/constants/mock-data";
 import { Table, type Column } from "@/components/shared/table";
 import { Pagination } from "@/components/shared/pagination";
 import { DotsIcon } from "@/components/shared/icons";

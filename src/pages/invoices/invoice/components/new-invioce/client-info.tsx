@@ -1,16 +1,14 @@
 import { useState } from "react";
 import FormInput from "@/components/shared/form-input";
 import FormSelect from "@/components/shared/form-select";
+import LocationSelector from "@/components/shared/location-selector";
+import { currencies } from "@/utils/constants/mock-data";
 
 const clientOptions = [
   { value: "", label: "Select Client" },
   { value: "dunder_mifflin", label: "Dunder Mifflin" },
 ];
 
-const countryOptions = [{ value: "CA", label: "Canada" }];
-const cityOptions = [{ value: "toronto", label: "Toronto" }];
-const stateOptions = [{ value: "ON", label: "Ontario" }];
-const currencyOptions = [{ value: "CAD", label: "CAD" }];
 
 const mockClientDetails = {
   companyName: "Dunder Mifflin",
@@ -30,6 +28,14 @@ interface ClientInfoProps {
 const ClientInfo = ({ nextStep, prevStep }: ClientInfoProps) => {
   const [selectedClient, setSelectedClient] = useState("");
   const [isCreatingNew, setIsCreatingNew] = useState(false);
+
+  const [newClientLocation, setNewClientLocation] = useState({
+    country: "",
+    countryName: "",
+    state: "",
+    stateName: "",
+    city: "",
+  });
 
   const handleClientSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setSelectedClient(e.target.value);
@@ -125,14 +131,27 @@ const ClientInfo = ({ nextStep, prevStep }: ClientInfoProps) => {
               type="email"
               placeholder="info@dundermifflin.com"
             />
-            <FormSelect label="Currency" options={currencyOptions} />
+            <FormSelect label="Currency" options={currencies} />
             <FormInput
               label="Billing Address"
               placeholder="42 Snowbird Drive, Banff"
             />
-            <FormSelect label="Country" options={countryOptions} />
-            <FormSelect label="City" options={cityOptions} />
-            <FormSelect label="State/Region" options={stateOptions} />
+            <LocationSelector
+              value={{
+                country: newClientLocation.country,
+                state: newClientLocation.state,
+                city: newClientLocation.city,
+              }}
+              onChange={(loc) =>
+                setNewClientLocation({
+                  country: loc.country,
+                  countryName: loc.countryName,
+                  state: loc.state,
+                  stateName: loc.stateName,
+                  city: loc.city,
+                })
+              }
+            />
             <FormInput label="ZIP Code" placeholder="099023" />
 
             <div className="flex items-center gap-2 mt-4">

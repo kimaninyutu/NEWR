@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MOCK_INVOICE_DATA } from "@/utils/mock-data";
+import { MOCK_INVOICE_DATA } from "@/utils/constants/mock-data";
 import InvoiceTemplateOne from "../invoice-templates/invoice-template-one";
 import Loading from "@/components/shared/loading";
 import SuccessModal from "@/components/shared/success-modal";
@@ -15,7 +15,7 @@ const ReviewInvoice = ({ prevStep, nextStep }: ReviewInvoiceProps) => {
 
   const handleSendInvoice = () => {
     setIsSubmitting(true);
-    
+
     // Simulate API call
     setTimeout(() => {
       setIsSubmitting(false);

@@ -2,7 +2,9 @@
 import { useState } from "react";
 import FormInput from "@/components/shared/form-input";
 import FormSelect from "@/components/shared/form-select";
+import LocationSelector from "@/components/shared/location-selector";
 import { CloseIcon } from "@/components/shared/icons";
+import { currencies } from "@/utils/constants/mock-data";
 
 interface AddClientModalProps {
   isOpen: boolean;
@@ -20,9 +22,11 @@ export const AddClientModal = ({
     email: "",
     currency: "CAD",
     billingAddress: "",
-    country: "Canada",
-    city: "Banff",
-    state: "Alberta",
+    country: "",
+    countryName: "",
+    state: "",
+    stateName: "",
+    city: "",
     zip: "",
   });
 
@@ -63,11 +67,7 @@ export const AddClientModal = ({
           />
           <FormSelect
             label="Currency"
-            options={[
-              { value: "CAD", label: "CAD" },
-              { value: "USD", label: "USD" },
-              { value: "EUR", label: "EUR" },
-            ]}
+            options={currencies}
             value={formData.currency}
             onChange={(e) =>
               setFormData({ ...formData, currency: e.target.value })
@@ -81,29 +81,21 @@ export const AddClientModal = ({
               setFormData({ ...formData, billingAddress: e.target.value })
             }
           />
-          <FormSelect
-            label="Country"
-            options={[
-              { value: "Canada", label: "Canada" },
-              { value: "US", label: "United States" },
-            ]}
-            value={formData.country}
-            onChange={(e) =>
-              setFormData({ ...formData, country: e.target.value })
-            }
-          />
-          <FormInput
-            label="City"
-            placeholder="Banff"
-            value={formData.city}
-            onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-          />
-          <FormInput
-            label="State/ Region"
-            placeholder="Alberta"
-            value={formData.state}
-            onChange={(e) =>
-              setFormData({ ...formData, state: e.target.value })
+          <LocationSelector
+            value={{
+              country: formData.country,
+              state: formData.state,
+              city: formData.city,
+            }}
+            onChange={(loc) =>
+              setFormData({
+                ...formData,
+                country: loc.country,
+                countryName: loc.countryName,
+                state: loc.state,
+                stateName: loc.stateName,
+                city: loc.city,
+              })
             }
           />
           <FormInput

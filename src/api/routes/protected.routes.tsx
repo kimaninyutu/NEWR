@@ -3,6 +3,7 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import DashboardPage from "@/pages/dashboard/dashboard";
 import InvoicesPage from "@/pages/invoices/invioces";
 import NewInvoice from "@/pages/invoices/invoice/components/new-invioce/new-invioce";
+import { NotFound } from "@/pages/404-page/notfound";
 
 export const protectedRoutes = [
   {
@@ -25,5 +26,10 @@ export const protectedRoutes = [
         element: <InvoiceDetails />,
       },
     ],
+  },
+
+  {
+    path: "*",
+    element: <NotFound />,
   },
 ];

@@ -1,23 +1,18 @@
-import { UploadIcon } from "../../../../../components/shared/icons";
-import FormInput from "../../../../../components/shared/form-input";
-import FormSelect from "../../../../../components/shared/form-select";
 import { useNavigate } from "react-router";
-
-const countryOptions = [
-  { value: "CA", label: "Canada" },
-  { value: "US", label: "United States" },
-  { value: "UK", label: "United Kingdom" },
-  { value: "NGN", label: "Nigeria" },
-];
-const cityOptions = [{ value: "toronto", label: "Toronto" }];
-const stateOptions = [
-  { value: "ON", label: "Ontario" },
-  { value: "AB", label: "Alberta" },
-  { value: "BC", label: "British Columbia" },
-  { value: "QC", label: "Quebec" },
-];
+import { useState } from "react";
+import { UploadIcon } from "@/components/shared/icons";
+import FormInput from "@/components/shared/form-input";
+import LocationSelector from "@/components/shared/location-selector";
 
 const BusinessInfo = ({ nextStep }: { nextStep: () => void }) => {
+  const [location, setLocation] = useState({
+    country: "",
+    countryName: "",
+    state: "",
+    stateName: "",
+    city: "",
+  });
+
   const navigate = useNavigate();
   return (
     <div className="bg-white rounded p-8 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
@@ -32,9 +27,23 @@ const BusinessInfo = ({ nextStep }: { nextStep: () => void }) => {
           label="Billing Address"
           placeholder="123 Maple Leaf Street, Toronto, ON"
         />
-        <FormSelect label="Country" options={countryOptions} />
-        <FormSelect label="City" options={cityOptions} />
-        <FormSelect label="State/Region" options={stateOptions} />
+        <LocationSelector
+          value={{
+            country: location.country,
+            state: location.state,
+            city: location.city,
+          }}
+          onChange={(loc) =>
+            setLocation({
+              country: loc.country,
+              countryName: loc.countryName,
+              state: loc.state,
+              stateName: loc.stateName,
+              city: loc.city,
+            })
+          }
+        />
+
         <FormInput label="ZIP Code" placeholder="1121105" />
 
         <div>

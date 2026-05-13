@@ -1,4 +1,4 @@
-import { FAKE_DATA } from "@/utils/mock-data";
+import { FAKE_DATA } from "@/utils/constants/mock-data";
 import { Table } from "@/components/shared/table";
 import type { Column } from "@/components/shared/table";
 import { useNavigate } from "react-router";

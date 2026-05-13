@@ -1,7 +1,7 @@
 import { ArrowLeft } from "@/components/shared/icons";
 import { useNavigate } from "react-router";
 import InvoiceTemplateOne from "./components/invoice-templates/invoice-template-one";
-import { MOCK_INVOICE_DATA } from "@/utils/mock-data";
+import { MOCK_INVOICE_DATA } from "@/utils/constants/mock-data";
 
 
 const InvoiceDetails = () => {
