@@ -17,11 +17,11 @@ const SuccessModal = ({
       <div className="w-full text-left mb-6">
         <h2 className="text-xl font-semibold text-[#1D1A27]">{title}</h2>
       </div>
-      <div className="flex justify-center my-6">
+      <div className="flex justify-center my-4">
         <div className="relative flex items-center justify-center w-40 h-40">
-          <div className="absolute w-full h-full rounded-full bg-green-50 opacity-20 animate-ping"></div>
-          <div className="absolute w-32 h-32 rounded-full bg-green-50 opacity-40"></div>
-          <div className="absolute w-24 h-24 rounded-full bg-green-100 opacity-60"></div>
+          <div className="absolute w-full h-full rounded-full shadow-lg opacity-60"></div>
+          <div className="absolute w-32 h-32 rounded-full shadow-lg opacity-80"></div>
+          <div className="absolute w-24 h-24 rounded-full shadow-lg"></div>
 
           <div className="relative w-16 h-16 bg-[#4ADE80] rounded-full flex items-center justify-center shadow-sm z-10">
             <svg
@@ -41,6 +41,7 @@ const SuccessModal = ({
           </div>
         </div>
       </div>
+
       <p className="body-sm text-(--color-text-body) text-start">{message}</p>
       <button
         onClick={handleDone}

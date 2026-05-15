@@ -23,8 +23,12 @@ const LoginForm = () => {
       />
 
       <div className="flex items-center justify-between">
-        <Checkbox checked={true} onChange={() => {}} label="Remember me" />
-        <Link to="/auth/reset-password">
+        <Checkbox
+          checked={true}
+          onChange={() => {}}
+          label="Keep me signed in"
+        />
+        <Link to="/auth/forgot-password">
           <p className="body-md font-semibold text-[#363146]">
             Forgot password?
           </p>

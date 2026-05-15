@@ -1,12 +1,27 @@
 import React from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { CircleArrowIcon } from "../shared/icons";
 
 type LayoutProps = {
   children: React.ReactNode;
-  type: "login" | "signup";
+  type?: "login" | "signup" | "forgot-pass";
+  title: string;
+  message: string;
+  hrefUrl?: string;
+  hrefName?: string;
+  hrefMessage?: string;
 };
 
-const AuthLayout = ({ children, type }: LayoutProps) => {
+const AuthLayout = ({
+  children,
+  type,
+  title,
+  message,
+  hrefMessage,
+  hrefName,
+  hrefUrl,
+}: LayoutProps) => {
+  const navigate = useNavigate();
   return (
     <div className="auth-background py-8">
       <div className="w-full md:w-[507px] bg-white border border-[#EEEEF4] rounded-lg p-10 mx-[20px]">
@@ -14,32 +29,36 @@ const AuthLayout = ({ children, type }: LayoutProps) => {
           <img src="/assets/Logo 1.svg" alt="logo" />
         </div>
         <div className="py-8">
-          {type === "login" ? (
-            <>
-              <h1 className="h5 text-[#1D1A27]">Log In</h1>
-              <p className="body-md text-[#363146]">
-                Welcome back, enter your details to login
-              </p>
-            </>
-          ) : (
-            <>
-              <h1 className="h5 text-[#1D1A27]">Sign Up</h1>
-              <p className="body-md text-[#363146]">
-                Enter your personal data to create your account
-              </p>
-            </>
-          )}
+          <div className="flex items-center gap-2">
+            {type === "forgot-pass" && (
+              <div
+                onClick={() => {
+                  navigate(-1);
+                }}
+                className="cursor-pointer"
+              >
+                <CircleArrowIcon />
+              </div>
+            )}
+            <h1 className="h5 text-[#1D1A27] mb-1">{title}</h1>
+          </div>
+          <p className="body-md text-[#363146]">{message}</p>
         </div>
         {children}
 
-        <div className="flex items-center justify-center border-t border-[#EEEEF4] rounded">
-          <button className="flex items-center justify-center gap-2 py-6 cursor-pointer">
-            <span className="text-base font-semibold text-[#363146]">
-              Sign up with Google
-            </span>
-            <img src="/assets/google.svg" />
-          </button>
-        </div>
+        {(type === "login" || type === "signup") && (
+          <div className="flex items-center justify-center border-t border-[#EEEEF4] rounded">
+            <button className="flex items-center justify-center gap-2 py-6 cursor-pointer">
+              <span className="text-base font-semibold text-[#363146]">
+                {type === "login"
+                  ? "Log in with Google"
+                  : "Sign up with Google"}
+              </span>
+              <img src="/assets/google.svg" />
+            </button>
+          </div>
+        )}
+
         <div className="">
           {type === "signup" && (
             <p className="body-xs text-[#514A68] text-center">
@@ -49,24 +68,12 @@ const AuthLayout = ({ children, type }: LayoutProps) => {
             </p>
           )}
           <div className="flex items-center justify-center gap-2 mt-5">
-            {type === "login" ? (
-              <p className="body-md text-[#514A68]">
-                Don’t have an account?{" "}
-                <Link
-                  to="/auth/signup"
-                  className="font-semibold text-[#1D1A27]"
-                >
-                  Sign Up
-                </Link>
-              </p>
-            ) : (
-              <p className="body-md text-[#514A68]">
-                Already have an account?{" "}
-                <Link to="/auth/login" className="font-semibold text-[#1D1A27]">
-                  Log In
-                </Link>
-              </p>
-            )}
+            <p className="body-md text-[#514A68]">
+              {hrefMessage}{" "}
+              <Link to={hrefUrl} className="font-semibold text-[#1D1A27]">
+                {hrefName}
+              </Link>
+            </p>
           </div>
         </div>
       </div>
