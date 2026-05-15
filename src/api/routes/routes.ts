@@ -1,9 +1,9 @@
 import { useRoutes } from "react-router";
-import { publicRoutes } from "./public.routes";
+import { authRoute } from "./auth.route";
 import { protectedRoutes } from "./protected.routes";
 
 export function Routes() {
-  const routes = [...publicRoutes, ...protectedRoutes];
+  const routes = [...authRoute, ...protectedRoutes];
 
   const element = useRoutes(routes);
   return element;
