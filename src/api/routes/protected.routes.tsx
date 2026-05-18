@@ -5,6 +5,7 @@ import InvoicesPage from "@/pages/invoices/invioces";
 import NewInvoice from "@/pages/invoices/invoice/components/new-invioce/new-invioce";
 import { NotFound } from "@/pages/404-page/notfound";
 
+
 export const protectedRoutes = [
   {
     element: <DashboardLayout />,
@@ -25,6 +26,7 @@ export const protectedRoutes = [
         path: "/invoices/:id",
         element: <InvoiceDetails />,
       },
+     
     ],
   },
 
