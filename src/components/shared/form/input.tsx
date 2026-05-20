@@ -118,7 +118,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     };
 
     const inputClasses = cn(
-      "w-full outline-none transition-all duration-200 bg-white text-[#363146] placeholder:text-[#A8A3BC] placeholder:text-xs ",
+      "w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs ",
       INPUT_VARIANTS[variant],
       SIZE_VARIANTS[size],
       disabled && "bg-gray-50 cursor-not-allowed text-gray-500",

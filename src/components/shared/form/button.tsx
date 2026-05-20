@@ -8,7 +8,7 @@ import { Link } from "react-router";
 
 const VARIANT_CLASSES = {
   PRIMARY: "border border-primary rounded",
-  SECONDARY: "border-none rounded-lg",
+  SECONDARY: "border-none rounded",
 } as const;
 
 const COLOR_MAPS = {
