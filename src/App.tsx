@@ -1,6 +1,6 @@
 import { BrowserRouter } from "react-router";
 import { Routes } from "./api/routes/routes";
-import { InvoiceProvider } from "./context/InvoiceContext";
+import { InvoiceProvider } from "./utils/context/InvoiceContext";
 
 function App() {
   return (

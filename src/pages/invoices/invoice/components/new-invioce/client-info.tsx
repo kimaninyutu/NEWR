@@ -3,7 +3,7 @@ import FormInput from "@/components/shared/form-input";
 import FormSelect from "@/components/shared/form-select";
 import LocationSelector from "@/components/shared/location-selector";
 import { currencies } from "@/utils/constants/mock-data";
-import { useInvoiceContext } from "@/context/InvoiceContext";
+import { useInvoiceContext } from "@/utils/context/InvoiceContext";
 
 const clientOptions = [
   { value: "", label: "Select Client" },
@@ -134,17 +134,16 @@ const ClientInfo = ({ nextStep, prevStep }: ClientInfoProps) => {
               isCreatingNew
                 ? "border border-[#3C329D] text-[#3C329D] bg-white"
                 : "bg-[#EEEEF4] text-[#363146] "
-            }`}
-          >
+            }`}>
             New Client
           </button>
         </div>
 
         {isCreatingNew && (
           <div className="space-y-5">
-            <FormInput 
-              label="Company Name" 
-              placeholder="Dunder Mifflin" 
+            <FormInput
+              label="Company Name"
+              placeholder="Dunder Mifflin"
               value={draft.clientName}
               onChange={(e) => updateDraft({ clientName: e.target.value })}
             />
@@ -166,9 +165,9 @@ const ClientInfo = ({ nextStep, prevStep }: ClientInfoProps) => {
               value={draft.clientLocation}
               onChange={(loc) => updateDraft({ clientLocation: loc })}
             />
-            <FormInput 
-              label="ZIP Code" 
-              placeholder="099023" 
+            <FormInput
+              label="ZIP Code"
+              placeholder="099023"
               value={draft.clientZipCode}
               onChange={(e) => updateDraft({ clientZipCode: e.target.value })}
             />
@@ -181,8 +180,7 @@ const ClientInfo = ({ nextStep, prevStep }: ClientInfoProps) => {
               />
               <label
                 htmlFor="saveClient"
-                className="text-sm font-medium text-[#1D1A27]"
-              >
+                className="text-sm font-medium text-[#1D1A27]">
                 Save Client details
               </label>
             </div>
@@ -193,14 +191,12 @@ const ClientInfo = ({ nextStep, prevStep }: ClientInfoProps) => {
       <div className="flex items-center gap-4 mt-8">
         <button
           className="flex-1 py-2.5 rounded-lg font-semibold text-[#363146] bg-[#EEEEF4] hover:bg-[#E5E7EB] transition-colors text-sm"
-          onClick={prevStep}
-        >
+          onClick={prevStep}>
           Back
         </button>
         <button
           className="flex-1 py-2.5 rounded font-semibold text-white bg-[#3C329D] hover:bg-[#342a8d] transition-colors text-sm"
-          onClick={nextStep}
-        >
+          onClick={nextStep}>
           Continue
         </button>
       </div>

@@ -1,7 +1,7 @@
 import FormInput from "@/components/shared/form-input";
 import FormSelect from "@/components/shared/form-select";
 import { currencies } from "@/utils/constants/mock-data";
-import { useInvoiceContext } from "@/context/InvoiceContext";
+import { useInvoiceContext } from "@/utils/context/InvoiceContext";
 
 const reminderOptions = [{ value: "none", label: "No reminder" }];
 
@@ -20,21 +20,21 @@ const InvoiceDetails = ({ nextStep, prevStep }: InvoiceDetailsProps) => {
       </h2>
 
       <div className="space-y-5">
-        <FormInput 
-          label="Invoice Number" 
-          placeholder="INV-2026-001" 
+        <FormInput
+          label="Invoice Number"
+          placeholder="INV-2026-001"
           value={draft.invoiceNumber}
           onChange={(e) => updateDraft({ invoiceNumber: e.target.value })}
         />
-        <FormInput 
-          label="Invoice Title" 
-          placeholder="Web Development" 
+        <FormInput
+          label="Invoice Title"
+          placeholder="Web Development"
           value={draft.invoiceTitle}
           onChange={(e) => updateDraft({ invoiceTitle: e.target.value })}
         />
-        <FormSelect 
-          label="Currency" 
-          options={currencies} 
+        <FormSelect
+          label="Currency"
+          options={currencies}
           value={draft.currency}
           onChange={(e) => updateDraft({ currency: e.target.value })}
         />
@@ -46,9 +46,9 @@ const InvoiceDetails = ({ nextStep, prevStep }: InvoiceDetailsProps) => {
           onChange={(e) => updateDraft({ dueDate: e.target.value })}
           // icon={<CalendarIcon />}
         />
-        <FormSelect 
-          label="Reminder" 
-          options={reminderOptions} 
+        <FormSelect
+          label="Reminder"
+          options={reminderOptions}
           value={draft.reminder}
           onChange={(e) => updateDraft({ reminder: e.target.value })}
         />
@@ -57,14 +57,12 @@ const InvoiceDetails = ({ nextStep, prevStep }: InvoiceDetailsProps) => {
       <div className="flex items-center gap-4 mt-8">
         <button
           className="flex-1 py-2.5 rounded-lg font-semibold text-[#363146] bg-[#EEEEF4] hover:bg-[#E5E7EB] transition-colors text-sm"
-          onClick={prevStep}
-        >
+          onClick={prevStep}>
           Back
         </button>
         <button
           className="flex-1 py-2.5 rounded font-semibold text-white bg-[#3C329D] hover:bg-[#342a8d] transition-colors text-sm"
-          onClick={nextStep}
-        >
+          onClick={nextStep}>
           Continue
         </button>
       </div>

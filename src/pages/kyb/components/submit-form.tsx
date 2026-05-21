@@ -1,21 +1,135 @@
 import { useState } from "react";
-import { steps } from "../steps";
+import { useNavigate } from "react-router";
+
+import BusinessDetailsForm from "./business-detail-form";
+import BusinessDocuments from "./business-document";
+import BusinessOwnersForm from "./business-owners-form";
+import KybReview from "./kyb-review";
 import Button from "@/components/shared/form/button";
 import { CheckIcon } from "@/components/shared/icons";
+import Modal from "@/components/shared/modal";
+import SuccessModal from "@/components/shared/success-modal";
+import {
+  businessDetailSchema,
+  type BusinessDetailType,
+  type BusinessDocumentsType,
+  type BusinessOwnerType,
+} from "@/utils/lib/form-validation/kyb-validation";
+
+const initialBusinessData: BusinessDetailType = {
+  businessName: "",
+  registrationNumber: "",
+  tradingName: "",
+  countryOfIncorporation: "",
+  countryOfOperation: "",
+  businessEmail: "",
+  businessPhoneNumber: "",
+  streetAddress: "",
+  state: "",
+  city: "",
+  postalCode: "",
+};
 
 const SubmitForm = () => {
   const [currentStep, setCurrentStep] = useState(0);
+  const [formData, setFormData] = useState<BusinessDetailType>(initialBusinessData);
+  const [owners, setOwners] = useState<BusinessOwnerType[]>([]);
+  const [documents, setDocuments] = useState<BusinessDocumentsType[]>([]);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [showSuccess, setShowSuccess] = useState(false);
+  const navigate = useNavigate();
+
+  const handleEdit = (step: number) => {
+    setCurrentStep(step);
+  };
+
+  const steps = [
+    {
+      title: "Business Details",
+      desc: "Provide your core business information",
+      component: (
+        <BusinessDetailsForm
+          formData={formData}
+          setFormData={setFormData}
+          errors={errors}
+        />
+      ),
+    },
+    {
+      title: "Business Owners Details",
+      desc: "Add individuals who own or control the business",
+      component: (
+        <BusinessOwnersForm
+          owners={owners}
+          setOwners={setOwners}
+          errors={errors}
+        />
+      ),
+    },
+    {
+      title: "Business Documents",
+      desc: "Upload official business registration and licensing documents",
+      component: (
+        <BusinessDocuments
+          documents={documents}
+          setDocuments={setDocuments}
+          errors={errors}
+        />
+      ),
+    },
+    {
+      title: "Review and Submit",
+      desc: "Review your information before submitting for verification",
+      component: (
+        <KybReview
+          formData={formData}
+          owners={owners}
+          documents={documents}
+          onEdit={handleEdit}
+        />
+      ),
+    },
+  ];
 
   const totalSteps = steps.length;
   const isLastStep = currentStep === totalSteps - 1;
   const isFirstStep = currentStep === 0;
 
   const handleNext = () => {
-    if (!isLastStep) setCurrentStep((prev) => prev + 1);
+    setErrors({});
+
+    // Step-by-step validation
+    if (currentStep === 0) {
+      const result = businessDetailSchema.safeParse(formData);
+      if (!result.success) {
+        const fieldErrors: Record<string, string> = {};
+        result.error.issues.forEach((issue) => {
+          fieldErrors[issue.path[0] as string] = issue.message;
+        });
+        setErrors(fieldErrors);
+        return;
+      }
+    } else if (currentStep === 1) {
+      if (owners.length === 0) {
+        setErrors({ owners: "At least one owner is required" });
+        return;
+      }
+    } else if (currentStep === 2) {
+      if (documents.length === 0) {
+        setErrors({ documents: "At least one document is required" });
+        return;
+      }
+    }
+
+    if (isLastStep) {
+      navigate("/kyb-review");
+    } else {
+      setCurrentStep((prev) => prev + 1);
+    }
   };
 
   const handleBack = () => {
-    if (!isFirstStep) setCurrentStep((prev) => prev - 1);
+    setCurrentStep((prev) => prev - 1);
   };
 
   return (
@@ -31,8 +145,7 @@ const SubmitForm = () => {
                   isActive || isCompleted
                     ? "bg-[#3C329D] text-white"
                     : "bg-[#F3F4F6] text-[#8B83A4]"
-                }`}
-              >
+                }`}>
                 {isCompleted ? <CheckIcon /> : index + 1}
               </div>
 
@@ -44,7 +157,7 @@ const SubmitForm = () => {
         })}
       </div>
 
-      <div>
+      <div className="space-y-6">
         <h1 className="text-xl font-bold text-[#1D1A27] mb-1">
           {steps[currentStep].title}
         </h1>
@@ -56,18 +169,30 @@ const SubmitForm = () => {
           {!isFirstStep && (
             <Button
               variant="SECONDARY"
+              type="button"
               className="w-full bg-[#F3F3F3] text-[#1D1A27] border-none"
-              onClick={handleBack}
-            >
+              onClick={handleBack}>
               Back
             </Button>
           )}
 
-          <Button className="w-full " onClick={handleNext}>
+          <Button className="w-full" type="button" onClick={handleNext}>
             {isLastStep ? "Submit" : "Continue"}
           </Button>
         </div>
       </div>
+
+      <Modal isOpen={showSuccess} onClose={() => setShowSuccess(false)}>
+        <SuccessModal
+          title="KYB Submitted"
+          message="Your business verification documents have been submitted successfully."
+          isOpen={showSuccess}
+          onClose={() => {
+            setShowSuccess(false);
+            navigate("/");
+          }}
+        />
+      </Modal>
     </div>
   );
 };

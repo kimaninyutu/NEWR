@@ -1,54 +1,64 @@
+import { cn } from "@/utils/utils";
+import Button from "./form/button";
+
+interface SuccessModalProps {
+  message: string;
+  title: string;
+  onClose: () => void;
+  isOpen: boolean;
+  buttonText?: string;
+  className?: string;
+}
+
 const SuccessModal = ({
   message,
   title,
   onClose,
-}: {
-  message: string;
-  isOpen: boolean;
-  title?: string;
-  onClose: () => void;
-}) => {
-  const handleDone = () => {
-    onClose();
-  };
-
+  buttonText = "Done",
+  className = "",
+}: SuccessModalProps) => {
   return (
-    <div className="w-[373px] h-[393px]  px-6 py-5 space-y-6 text-center">
-      <div className="w-full text-left mb-6">
-        <h2 className="text-xl font-semibold text-[#1D1A27]">{title}</h2>
-      </div>
-      <div className="flex justify-center my-4">
-        <div className="relative flex items-center justify-center w-40 h-40">
-          <div className="absolute w-full h-full rounded-full shadow-lg opacity-60"></div>
-          <div className="absolute w-32 h-32 rounded-full shadow-lg opacity-80"></div>
-          <div className="absolute w-24 h-24 rounded-full shadow-lg"></div>
-
-          <div className="relative w-16 h-16 bg-[#4ADE80] rounded-full flex items-center justify-center shadow-sm z-10">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-8 w-8 text-white"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="3"
-                d="M5 13l4 4L19 7"
-              />
-            </svg>
-          </div>
+    <div className={cn("p-8 flex flex-col items-center text-center max-w-sm mx-auto", className)}>
+      {/* Visual Success Indicator */}
+      <div className="relative mb-8 mt-4">
+        {/* Animated Background Rings */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-green-50 rounded-full animate-pulse"></div>
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-green-100/50 rounded-full animate-pulse delay-75"></div>
+        
+        {/* Core Success Icon */}
+        <div className="relative w-16 h-16 bg-[#4ADE80] rounded-full flex items-center justify-center shadow-lg shadow-green-200 z-10">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-8 w-8 text-white"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="3"
+              d="M5 13l4 4L19 7"
+            />
+          </svg>
         </div>
       </div>
 
-      <p className="body-sm text-(--color-text-body) text-start">{message}</p>
-      <button
-        onClick={handleDone}
-        className="w-full py-3.5 rounded-lg bg-[#3C329D] body-sm font-medium text-white  transition-colors"
+      <div className="space-y-3 mb-10">
+        <h2 className="text-2xl font-bold text-[#1D1A27]">
+          {title}
+        </h2>
+        <p className="body-sm text-(--color-text-caption) leading-relaxed">
+          {message}
+        </p>
+      </div>
+
+      <Button
+        onClick={onClose}
+        className="w-full py-4 bg-[#3C329D] hover:bg-[#342b8a] transition-all rounded-xl font-semibold shadow-md shadow-indigo-100"
       >
-        Done
-      </button>
+        {buttonText}
+      </Button>
     </div>
   );
 };

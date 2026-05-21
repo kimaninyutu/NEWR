@@ -70,7 +70,7 @@ const AuthLayout = ({
           <div className="flex items-center justify-center gap-2 mt-5">
             <p className="body-md text-[#514A68]">
               {hrefMessage}{" "}
-              <Link to={hrefUrl} className="font-semibold text-[#1D1A27]">
+              <Link to={hrefUrl || "#"} className="font-semibold text-[#1D1A27]">
                 {hrefName}
               </Link>
             </p>

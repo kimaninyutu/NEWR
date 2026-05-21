@@ -222,23 +222,16 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         </div>
 
         {errorMessage && (
-          <p
-            className={cn(
-              "text-xs mt-1.5 flex items-center gap-2",
-              errorMessage ? "text-[#f04c4c]" : "text-green-500",
-            )}
-          >
+          <p className="text-xs mt-1.5 flex items-center gap-2 text-[#f04c4c]">
             {errorMessage}
-            {errorMessage || helperText}
           </p>
         )}
 
-        {helperText && (
+        {helperText && !errorMessage && (
           <p
             className={cn(
-              "text-sm mt-1.5 flex justify-start gap-2",
-              helperText ? "text-[#ABB2BA]" : "text-[#f04c4c]",
-              helperTextClassName,
+              "text-sm mt-1.5 flex justify-start gap-2 text-[#ABB2BA]",
+              helperTextClassName
             )}
           >
             {helperText}

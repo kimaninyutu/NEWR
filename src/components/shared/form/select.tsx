@@ -92,6 +92,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
             name={name}
             disabled={disabled}
             className={selectClasses}
+            value={rest.value ?? ""}
             {...rest}
           >
             <option value="" disabled hidden>
@@ -115,11 +116,11 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
           </p>
         )}
 
-        {helperText && (
+        {helperText && !errorMessage && (
           <p
             className={cn(
               "text-sm mt-1.5 flex justify-start gap-2",
-              helperText ? "text-[#ABB2BA]" : "text-[#f04c4c]",
+              "text-[#ABB2BA]",
               helperTextClassName,
             )}
           >

@@ -2,7 +2,7 @@ import { useNavigate } from "react-router";
 import { UploadIcon } from "@/components/shared/icons";
 import FormInput from "@/components/shared/form-input";
 import LocationSelector from "@/components/shared/location-selector";
-import { useInvoiceContext } from "@/context/InvoiceContext";
+import { useInvoiceContext } from "@/utils/context/InvoiceContext";
 
 const BusinessInfo = ({ nextStep }: { nextStep: () => void }) => {
   const navigate = useNavigate();
@@ -15,16 +15,16 @@ const BusinessInfo = ({ nextStep }: { nextStep: () => void }) => {
       </h2>
 
       <div className="space-y-5">
-        <FormInput 
-          label="Company Name" 
-          placeholder="Rolla Business" 
+        <FormInput
+          label="Company Name"
+          placeholder="Rolla Business"
           value={draft.businessName}
           onChange={(e) => updateDraft({ businessName: e.target.value })}
         />
-        <FormInput 
-          label="Email" 
-          type="email" 
-          placeholder="info@rolla.com" 
+        <FormInput
+          label="Email"
+          type="email"
+          placeholder="info@rolla.com"
           value={draft.businessEmail}
           onChange={(e) => updateDraft({ businessEmail: e.target.value })}
         />
@@ -39,9 +39,9 @@ const BusinessInfo = ({ nextStep }: { nextStep: () => void }) => {
           onChange={(loc) => updateDraft({ businessLocation: loc })}
         />
 
-        <FormInput 
-          label="ZIP Code" 
-          placeholder="1121105" 
+        <FormInput
+          label="ZIP Code"
+          placeholder="1121105"
           value={draft.businessZipCode}
           onChange={(e) => updateDraft({ businessZipCode: e.target.value })}
         />
@@ -63,14 +63,12 @@ const BusinessInfo = ({ nextStep }: { nextStep: () => void }) => {
       <div className="flex items-center gap-4 mt-8">
         <button
           className="flex-1 py-2.5 rounded-lg font-semibold text-[#363146] bg-[#EEEEF4] hover:bg-[#E5E7EB] transition-colors text-sm"
-          onClick={() => navigate("/invoices")}
-        >
+          onClick={() => navigate("/invoices")}>
           Cancel
         </button>
         <button
           className="flex-1 py-2.5 rounded font-semibold text-white bg-[#3C329D] hover:bg-[#342a8d] transition-colors text-sm"
-          onClick={nextStep}
-        >
+          onClick={nextStep}>
           Continue
         </button>
       </div>

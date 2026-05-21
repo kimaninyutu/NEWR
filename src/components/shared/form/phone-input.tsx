@@ -23,8 +23,8 @@ const CaretDown = () => (
 );
 
 const WRAPPER_VARIANTS = {
-  PRIMARY: "border border-[#DFDFEA] rounded bg-white focus-within:border-[#3C329D]",
-  SECONDARY: "border-2 border-primary rounded-lg bg-white focus-within:border-[#3C329D]",
+  PRIMARY: "border border-[#DFDFEA] rounded bg-white",
+  SECONDARY: "border-2 border-primary rounded-lg bg-white",
   OUTLINE: "border border-gray-300 focus-within:border-primary rounded-md bg-white",
   LINE: "border-b-2 border-gray-300 focus-within:border-primary rounded-none bg-white",
 };
@@ -141,7 +141,7 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
             id={name}
             ref={ref}
             name={name}
-            type="tel"
+            type="text"
             disabled={disabled}
             className="flex-1 w-full h-full outline-none bg-transparent px-2 placeholder:text-[#A8A3BC] placeholder:text-xs text-sm"
             {...rest}

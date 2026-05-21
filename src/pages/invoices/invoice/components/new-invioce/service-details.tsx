@@ -3,7 +3,7 @@ import FormInput from "@/components/shared/form-input";
 import { TrashIcon } from "@/components/shared/icons";
 import PaymentMethodModal, { paymentOptions } from "./payment-method-modal";
 import Toggle from "@/components/shared/toggle";
-import { useInvoiceContext } from "@/context/InvoiceContext";
+import { useInvoiceContext } from "@/utils/context/InvoiceContext";
 
 interface ServiceDetailsProps {
   nextStep: () => void;
@@ -55,7 +55,7 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
 
   // Calculations for summary
   const subtotal = items.reduce((acc, item) => acc + item.total, 0);
-  const tax = draft.tax || 0; 
+  const tax = draft.tax || 0;
   const discount = draft.discount || 0;
 
   const transactionFeeRate = 0.05; // 5% mock fee
@@ -112,10 +112,11 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
             {items.map((item) => (
               <div
                 key={item.id}
-                className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 items-center px-4 py-2"
-              >
+                className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 items-center px-4 py-2">
                 <p className="text-sm text-[#363146]">{item.description}</p>
-                <p className="text-sm text-[#363146] text-center">{item.quantity}</p>
+                <p className="text-sm text-[#363146] text-center">
+                  {item.quantity}
+                </p>
                 <p className="text-sm text-[#363146] text-center">
                   {formatCurrency(item.unitPrice)}
                 </p>
@@ -124,8 +125,7 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
                 </p>
                 <button
                   onClick={() => handleDeleteItem(item.id)}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors"
-                >
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors">
                   <TrashIcon />
                 </button>
               </div>
@@ -169,8 +169,7 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
             />
             <button
               onClick={handleCancelDraft}
-              className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors"
-            >
+              className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors">
               <TrashIcon />
             </button>
           </div>
@@ -178,8 +177,7 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
 
         <button
           onClick={handleAddLineItem}
-          className="mt-4 px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-[#EEEEF4] text-[#363146] hover:bg-[#E5E7EB]"
-        >
+          className="mt-4 px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-[#EEEEF4] text-[#363146] hover:bg-[#E5E7EB]">
           Add Line Item
         </button>
       </div>
@@ -193,9 +191,10 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
           placeholder="Placeholder"
           value={draft.notes}
           onChange={(e) => updateDraft({ notes: e.target.value })}
-          className="w-full px-3 py-3 border border-[#E5E7EB] rounded text-sm text-[#363146] placeholder:text-[#64748B] focus:outline-none focus:border-[#3C329D] min-h-[100px] resize-y"
-        ></textarea>
-        <p className="text-xs text-[#64748B] text-right mt-1">{draft.notes.length}/100</p>
+          className="w-full px-3 py-3 border border-[#E5E7EB] rounded text-sm text-[#363146] placeholder:text-[#64748B] focus:outline-none focus:border-[#3C329D] min-h-[100px] resize-y"></textarea>
+        <p className="text-xs text-[#64748B] text-right mt-1">
+          {draft.notes.length}/100
+        </p>
       </div>
 
       {/* Payment Method */}
@@ -211,8 +210,7 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
           </div>
           <button
             onClick={() => setIsPaymentModalOpen(true)}
-            className="px-4 py-2 rounded-lg bg-[#EEEEF4] text-[#363146] text-sm font-semibold hover:bg-[#E5E7EB] transition-colors"
-          >
+            className="px-4 py-2 rounded-lg bg-[#EEEEF4] text-[#363146] text-sm font-semibold hover:bg-[#E5E7EB] transition-colors">
             {selectedPaymentMethod ? "Change Method" : "Add Payment Method"}
           </button>
         </div>
@@ -243,19 +241,23 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
           Amount Summary
         </h3>
         <div className="space-y-4">
-          <FormInput 
-            label="Tax Rate %" 
-            placeholder="0" 
-            type="number" 
+          <FormInput
+            label="Tax Rate %"
+            placeholder="0"
+            type="number"
             value={draft.tax}
-            onChange={(e) => updateDraft({ tax: parseFloat(e.target.value) || 0 })}
+            onChange={(e) =>
+              updateDraft({ tax: parseFloat(e.target.value) || 0 })
+            }
           />
-          <FormInput 
-            label="Discount %" 
-            placeholder="0" 
-            type="number" 
+          <FormInput
+            label="Discount %"
+            placeholder="0"
+            type="number"
             value={draft.discount}
-            onChange={(e) => updateDraft({ discount: parseFloat(e.target.value) || 0 })}
+            onChange={(e) =>
+              updateDraft({ discount: parseFloat(e.target.value) || 0 })
+            }
           />
         </div>
       </div>
@@ -322,14 +324,12 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
       <div className="flex items-center gap-4">
         <button
           className="flex-1 py-2.5 rounded-lg font-semibold text-[#363146] bg-[#EEEEF4] hover:bg-[#E5E7EB] transition-colors text-sm"
-          onClick={prevStep}
-        >
+          onClick={prevStep}>
           Back
         </button>
         <button
           className="flex-1 py-2.5 rounded-lg font-semibold text-white bg-[#3C329D] hover:bg-[#342a8d] transition-colors text-sm"
-          onClick={handleNextStep}
-        >
+          onClick={handleNextStep}>
           Continue
         </button>
       </div>
