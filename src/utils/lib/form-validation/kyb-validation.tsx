@@ -25,7 +25,19 @@ export const businessOwnerSchema = z.object({
   }, "Percentage must be between 0 and 100"),
   email: z.string().email("Please enter a valid email address"),
   businessPhoneNumber: z.string().min(10, "Please enter a valid phone number"),
-  dob: z.string().min(1, "Date of birth is required"),
+  dob: z
+    .string()
+    .min(1, "Date of birth is required")
+    .refine((val) => {
+      const today = new Date();
+      const birthDate = new Date(val);
+      const age = today.getFullYear() - birthDate.getFullYear();
+      const monthDiff = today.getMonth() - birthDate.getMonth();
+      const isBeforeBirthday =
+        monthDiff < 0 ||
+        (monthDiff === 0 && today.getDate() < birthDate.getDate());
+      return isBeforeBirthday ? age - 1 >= 18 : age >= 18;
+    }, "You must be at least 18 years old"),
   nationality: z.string().min(1, "Nationality is required"),
   documentType: z.string().min(1, "Document type is required"),
   idDocument: z.any().optional(), // For file uploads

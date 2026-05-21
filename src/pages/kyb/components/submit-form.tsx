@@ -32,7 +32,8 @@ const initialBusinessData: BusinessDetailType = {
 
 const SubmitForm = () => {
   const [currentStep, setCurrentStep] = useState(0);
-  const [formData, setFormData] = useState<BusinessDetailType>(initialBusinessData);
+  const [formData, setFormData] =
+    useState<BusinessDetailType>(initialBusinessData);
   const [owners, setOwners] = useState<BusinessOwnerType[]>([]);
   const [documents, setDocuments] = useState<BusinessDocumentsType[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -122,7 +123,15 @@ const SubmitForm = () => {
     }
 
     if (isLastStep) {
-      navigate("/kyb-review");
+      navigate("/auth/kyb-review");
+      console.log(
+        formData,
+        "form data",
+        owners,
+        "owners",
+        documents,
+        "documents",
+      );
     } else {
       setCurrentStep((prev) => prev + 1);
     }
