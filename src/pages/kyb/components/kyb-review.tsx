@@ -152,7 +152,7 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
         <ul className="space-y-4">
           {reqDocs.map((doc) => (
             <li key={doc.id} className="flex items-center gap-3">
-              <span className="w-2 h-2 rounded-[100%] bg-(--color-text-body) inline-block"></span>
+              <span className="w-2 h-2 rounded-[100%] bg-(--color-text-body) flex-shrink-0"></span>
               <span className="body-sm-medium text-(--color-text-body)">
                 {doc.text}
               </span>

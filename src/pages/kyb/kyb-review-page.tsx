@@ -1,8 +1,53 @@
+import Button from "@/components/shared/form/button";
 
 export default function KybReviewPage() {
   return (
     <div className="auth-background">
-      
+      <div className="bg-white rounded-xl p-8 w-full md:max-w-[537px]">
+        {/* Logo */}
+        <div className="flex items-center justify-center mb-7">
+          <img src="/assets/Logo 1.svg" alt="Logo" />
+        </div>
+
+        {/* Title */}
+        <h2 className="body-md-semibold text-[#1D1A27] mb-1">
+          Verification in Progress
+        </h2>
+        <p className="text-base text-(--color-text-caption) mb-7">
+          Your business application is being reviewed by our verification team
+        </p>
+
+        {/* Image Placeholder */}
+        <div className="flex justify-center mb-7">
+          <img src="/public/assets/reviewing-img.png" alt="Reviewing" />
+        </div>
+
+        {/* Body text */}
+        <p className="text-base text-(--color-text-caption) mb-4">
+          Thank you for submitting your details. Your identity verification is
+          currently under review.
+        </p>
+        <p className="text-base text-(--color-text-caption) mb-7">
+          This process usually takes a short time. We'll notify you as soon as
+          your review is complete.
+        </p>
+
+        {/* ETA box */}
+        <div className="bg-[#F9F9F9] rounded-[10px] px-6 py-3 mb-7">
+          <p className="text-sm font-semibold text-[#1D1A27] mb-1">
+            Estimated completion time
+          </p>
+          <div className="flex items-center gap-2 text-sm text-(--color-text-body)">
+            <span className="w-1.5 h-1.5 rounded-full bg-(--color-text-body) flex-shrink-0"></span>
+            3 - 5 Working Days
+          </div>
+        </div>
+
+        {/* CTA Button */}
+        <Button className="w-full" href="/">
+          Go to Dashboard
+        </Button>
+      </div>
     </div>
-  )
+  );
 }
