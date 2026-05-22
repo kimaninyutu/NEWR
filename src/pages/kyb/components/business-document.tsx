@@ -4,12 +4,18 @@ import Select from "@/components/shared/form/select";
 import Input from "@/components/shared/form/input";
 import { PlusIcon, CloseIcon } from "@/components/shared/icons";
 import { useState } from "react";
-import type { BusinessDocumentsType } from "@/utils/lib/form-validation/kyb-validation";
+import { useForm, Controller, type FieldErrors } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  businessDocumentsSchema,
+  type BusinessDocumentsType,
+  type KybFullType,
+} from "@/utils/lib/form-validation/kyb-validation";
 
 interface BusinessDocumentsProps {
   documents: BusinessDocumentsType[];
   setDocuments: (docs: BusinessDocumentsType[]) => void;
-  errors: Record<string, string>;
+  errors: FieldErrors<KybFullType>;
 }
 
 const reqDocs = [
@@ -34,16 +40,32 @@ const documentTypes = [
   { value: "other", label: "Other Document" },
 ];
 
-const BusinessDocuments = ({ documents, setDocuments, errors }: BusinessDocumentsProps) => {
+const BusinessDocuments = ({
+  documents,
+  setDocuments,
+  errors: parentErrors,
+}: BusinessDocumentsProps) => {
   const [isAdding, setIsAdding] = useState(false);
-  const [tempDoc, setTempDoc] = useState({ documentType: "", documentName: "", file: null });
 
-  const handleAdd = () => {
-    if (tempDoc.documentType && tempDoc.documentName) {
-      setDocuments([...documents, tempDoc]);
-      setTempDoc({ documentType: "", documentName: "", file: null });
-      setIsAdding(false);
-    }
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+    control,
+  } = useForm<BusinessDocumentsType>({
+    resolver: zodResolver(businessDocumentsSchema),
+    defaultValues: {
+      documentType: "",
+      documentName: "",
+      file: null,
+    },
+  });
+
+  const onSubmit = (data: BusinessDocumentsType) => {
+    setDocuments([...documents, data]);
+    reset();
+    setIsAdding(false);
   };
 
   const removeDoc = (index: number) => {
@@ -82,7 +104,7 @@ const BusinessDocuments = ({ documents, setDocuments, errors }: BusinessDocument
               </span>
               <span className="body-xs text-(--color-text-caption)">
                 {/* add actual size later */}
-               2.58MB
+                2.58MB
               </span>
             </div>
             <button
@@ -96,31 +118,29 @@ const BusinessDocuments = ({ documents, setDocuments, errors }: BusinessDocument
       </div>
 
       {isAdding ? (
-        <div className="space-y-5 ">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 ">
           <h2 className="body-md-semibold text-(--color-text-heading) mb-4">
             Upload a new document
           </h2>
           <div className="grid grid-cols-1 gap-5">
-            <Select
-              label="Document Type"
+            <Controller
               name="documentType"
-              options={documentTypes}
-              value={tempDoc.documentType}
-              onChange={(e) =>
-                setTempDoc({ ...tempDoc, documentType: e.target.value })
-              }
-              placeholder="Select Document Type"
-              errorMessage={errors.documentType}
+              control={control}
+              render={({ field }) => (
+                <Select
+                  label="Document Type"
+                  options={documentTypes}
+                  placeholder="Select Document Type"
+                  {...field}
+                  errorMessage={errors.documentType?.message}
+                />
+              )}
             />
             <Input
               label="Document Name"
-              name="documentName"
               placeholder="e.g. CAC Registration"
-              value={tempDoc.documentName}
-              onChange={(e) =>
-                setTempDoc({ ...tempDoc, documentName: e.target.value })
-              }
-              errorMessage={errors.documentName}
+              {...register("documentName")}
+              errorMessage={errors.documentName?.message}
             />
 
             <FileInput name="tempDocFile" label="Choose File" />
@@ -132,26 +152,30 @@ const BusinessDocuments = ({ documents, setDocuments, errors }: BusinessDocument
               size="SMALL"
               type="button"
               className="bg-white text-[#1D1A27] border border-[#EEEEF4]"
-              onClick={() => setIsAdding(false)}>
+              onClick={() => {
+                setIsAdding(false);
+                reset();
+              }}>
               Cancel
             </Button>
-            <Button size="SMALL" type="button" onClick={handleAdd}>
+            <Button size="SMALL" type="submit">
               Upload
             </Button>
           </div>
-        </div>
+        </form>
       ) : (
-        <button
-          type="button"
-          className="w-full h-16 flex items-center justify-center gap-2 border-[#514A68] border border-dashed rounded text-[#514A68] hover:bg-gray-50 transition-colors"
-          onClick={() => setIsAdding(true)}>
-          <PlusIcon />
-          Upload Document
-        </button>
-      )}
-
-      {errors.documents && (
-        <p className="text-red-500 text-xs mt-2">{errors.documents}</p>
+        <>
+          <button
+            type="button"
+            className="w-full h-16 flex items-center justify-center gap-2 border-[#514A68] border border-dashed rounded text-[#514A68] hover:bg-gray-50 transition-colors"
+            onClick={() => setIsAdding(true)}>
+            <PlusIcon />
+            Upload Document
+          </button>
+          {parentErrors.documents && (
+            <p className="text-red-500 text-xs mt-2">{parentErrors.documents.message}</p>
+          )}
+        </>
       )}
     </div>
   );

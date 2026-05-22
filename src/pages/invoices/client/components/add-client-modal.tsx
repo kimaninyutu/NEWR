@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 import FormInput from "@/components/shared/form-input";
 import FormSelect from "@/components/shared/form-select";
@@ -6,10 +5,23 @@ import LocationSelector from "@/components/shared/location-selector";
 import { CloseIcon } from "@/components/shared/icons";
 import { currencies } from "@/utils/constants/mock-data";
 
+export interface ClientFormData {
+  companyName: string;
+  email: string;
+  currency: string;
+  billingAddress: string;
+  country: string;
+  countryName: string;
+  state: string;
+  stateName: string;
+  city: string;
+  zip: string;
+}
+
 interface AddClientModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (clientData: any) => void;
+  onSave: (clientData: ClientFormData) => void;
 }
 
 export const AddClientModal = ({
@@ -17,7 +29,7 @@ export const AddClientModal = ({
   onClose,
   onSave,
 }: AddClientModalProps) => {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<ClientFormData>({
     companyName: "",
     email: "",
     currency: "CAD",

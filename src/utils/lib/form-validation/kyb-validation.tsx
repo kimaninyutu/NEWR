@@ -5,7 +5,9 @@ export const businessDetailSchema = z.object({
   businessName: z.string().min(1, "Business name is required"),
   registrationNumber: z.string().min(1, "Registration number is required"),
   tradingName: z.string().optional(),
-  countryOfIncorporation: z.string().min(1, "Country of incorporation is required"),
+  countryOfIncorporation: z
+    .string()
+    .min(1, "Country of incorporation is required"),
   countryOfOperation: z.string().min(1, "Country of operation is required"),
   businessEmail: z.string().email("Please enter a valid email address"),
   businessPhoneNumber: z.string().min(10, "Please enter a valid phone number"),
@@ -40,25 +42,27 @@ export const businessOwnerSchema = z.object({
     }, "You must be at least 18 years old"),
   nationality: z.string().min(1, "Nationality is required"),
   documentType: z.string().min(1, "Document type is required"),
-  idDocument: z.any().optional(), // For file uploads
-  proofOfAddress: z.any().optional(), // For file uploads
+  idDocument: z.instanceof(File).optional().or(z.null()), // For file uploads
+  proofOfAddress: z.instanceof(File).optional().or(z.null()), // For file uploads
 });
 
 // --- STEP 3: Business Documents ---
 export const businessDocumentsSchema = z.object({
   documentType: z.string().min(1, "Document type is required"),
   documentName: z.string().min(1, "Document name is required"),
-  file: z.any().optional(), 
+  file: z.instanceof(File).optional().or(z.null()),
 });
 
 // --- Combined Schema for Final Submission ---
 export const kybFullSchema = z.object({
-  // Business Details fields are at the root or nested? 
+  // Business Details fields are at the root or nested?
   // Based on current registration in BusinessDetailsForm, they are root level
   businessName: z.string().min(1, "Business name is required"),
   registrationNumber: z.string().min(1, "Registration number is required"),
   tradingName: z.string().optional(),
-  countryOfIncorporation: z.string().min(1, "Country of incorporation is required"),
+  countryOfIncorporation: z
+    .string()
+    .min(1, "Country of incorporation is required"),
   countryOfOperation: z.string().min(1, "Country of operation is required"),
   businessEmail: z.string().email("Please enter a valid email address"),
   businessPhoneNumber: z.string().min(10, "Valid phone number is required"),
@@ -66,13 +70,15 @@ export const kybFullSchema = z.object({
   state: z.string().min(1, "State is required"),
   city: z.string().min(1, "City is required"),
   postalCode: z.string().min(1, "Postal code is required"),
-  
+
   // Nested arrays for multi-step
   owners: z.array(businessOwnerSchema).min(1, "At least one owner is required"),
-  documents: z.array(businessDocumentsSchema).min(1, "At least one document is required"),
-  
+  documents: z
+    .array(businessDocumentsSchema)
+    .min(1, "At least one document is required"),
+
   // Final Review
-  agreedToTerms: z.boolean().refine(val => val === true, "You must agree to the terms"),
+ 
 });
 
 // Types

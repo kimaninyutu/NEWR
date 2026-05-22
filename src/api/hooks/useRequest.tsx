@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useCallback } from "react";
 
 type ServiceFn<Q, I, R> = (queryObj: Q, id?: I) => Promise<R>;
@@ -43,11 +42,19 @@ function useRequest<Q, I, T>(
           setData(data);
           onSuccess(data, message);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         setIsLoading(false);
 
-        const message =
-          err.response?.data?.message || err.message || "Unknown error";
+        let message = "Unknown error";
+        if (err instanceof Error) {
+          message = err.message;
+        }
+        
+        // Handle axios-like error structures safely
+        const axiosErr = err as { response?: { data?: { message?: string } } };
+        if (axiosErr.response?.data?.message) {
+          message = axiosErr.response.data.message;
+        }
 
         setError(message);
         onError(message);

@@ -19,7 +19,7 @@ export default function KybReviewPage() {
 
         {/* Image Placeholder */}
         <div className="flex justify-center mb-7">
-          <img src="/public/assets/reviewing-img.png" alt="Reviewing" />
+          <img src="/assets/reviewing-img.png" alt="Reviewing" />
         </div>
 
         {/* Body text */}

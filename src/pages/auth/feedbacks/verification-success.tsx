@@ -5,8 +5,7 @@ const VerificationSentPage = () => {
   return (
     <AuthLayout
       message="A link has been set to your email. "
-      title="Verification Link Sent"
-    >
+      title="Verification Link Sent">
       <div>
         <div className="flex justify-center my-4">
           <div className="relative flex items-center justify-center w-40 h-40">
@@ -20,12 +19,11 @@ const VerificationSentPage = () => {
                 className="h-8 w-8 text-white"
                 fill="none"
                 viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
+                stroke="currentColor">
                 <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="3"
                   d="M5 13l4 4L19 7"
                 />
               </svg>

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useForm, Controller, type FieldErrors } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
 import PhoneInput from "@/components/shared/form/phone-input";
@@ -6,12 +8,16 @@ import { useLocation } from "@/hooks/use-location";
 import FileInput from "@/components/shared/form/file-input";
 import Button from "@/components/shared/form/button";
 import { PlusIcon, TrashIcon } from "@/components/shared/icons";
-import type { BusinessOwnerType } from "@/utils/lib/form-validation/kyb-validation";
+import {
+  businessOwnerSchema,
+  type BusinessOwnerType,
+  type KybFullType,
+} from "@/utils/lib/form-validation/kyb-validation";
 
 interface BusinessOwnersFormProps {
   owners: BusinessOwnerType[];
   setOwners: (owners: BusinessOwnerType[]) => void;
-  errors: Record<string, string>;
+  errors: FieldErrors<KybFullType>;
 }
 
 const documents = [
@@ -23,43 +29,35 @@ const documents = [
 const BusinessOwnersForm = ({
   owners,
   setOwners,
-  errors,
+  errors: parentErrors,
 }: BusinessOwnersFormProps) => {
   const { countries } = useLocation();
   const [isAdding, setIsAdding] = useState(owners.length === 0);
-  const [tempOwner, setTempOwner] = useState<BusinessOwnerType>({
-    firstName: "",
-    lastName: "",
-    ownershipPercentage: "",
-    email: "",
-    businessPhoneNumber: "",
-    dob: "",
-    nationality: "",
-    documentType: "",
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+    control,
+  } = useForm<BusinessOwnerType>({
+    resolver: zodResolver(businessOwnerSchema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      ownershipPercentage: "",
+      email: "",
+      businessPhoneNumber: "",
+      dob: "",
+      nationality: "",
+      documentType: "",
+    },
   });
 
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => {
-    const { name, value } = e.target;
-    setTempOwner({ ...tempOwner, [name]: value });
-  };
-
-  const saveOwner = () => {
-    if (tempOwner.firstName && tempOwner.lastName && tempOwner.email) {
-      setOwners([...owners, tempOwner]);
-      setTempOwner({
-        firstName: "",
-        lastName: "",
-        ownershipPercentage: "",
-        email: "",
-        businessPhoneNumber: "",
-        dob: "",
-        nationality: "",
-        documentType: "",
-      });
-      setIsAdding(false);
-    }
+  const onSubmit = (data: BusinessOwnerType) => {
+    setOwners([...owners, data]);
+    reset();
+    setIsAdding(false);
   };
 
   const removeOwner = (index: number) => {
@@ -99,7 +97,7 @@ const BusinessOwnersForm = ({
 
       {/* Add Owner Form Card */}
       {isAdding ? (
-        <div className="space-y-6 ">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 ">
           <h2 className="body-md-semibold text-[#1D1A27]">
             {owners.length === 0
               ? "Primary Owner Details"
@@ -109,71 +107,73 @@ const BusinessOwnersForm = ({
           <div className="grid grid-cols-2 gap-4">
             <Input
               label="First Name"
-              name="firstName"
               placeholder="Enter First Name"
-              value={tempOwner.firstName}
-              onChange={handleInputChange}
-              errorMessage={errors.firstName}
+              {...register("firstName")}
+              errorMessage={errors.firstName?.message}
             />
             <Input
               label="Last Name"
-              name="lastName"
               placeholder="Enter Last Name"
-              value={tempOwner.lastName}
-              onChange={handleInputChange}
-              errorMessage={errors.lastName}
+              {...register("lastName")}
+              errorMessage={errors.lastName?.message}
             />
             <Input
               label="Ownership Percentage"
-              name="ownershipPercentage"
               placeholder="51%"
-              value={tempOwner.ownershipPercentage}
-              onChange={handleInputChange}
-              errorMessage={errors.ownershipPercentage}
+              {...register("ownershipPercentage")}
+              errorMessage={errors.ownershipPercentage?.message}
             />
             <Input
               label="Email Address"
-              name="email"
               placeholder="Enter Email Address"
               type="email"
-              value={tempOwner.email}
-              onChange={handleInputChange}
-              errorMessage={errors.email}
+              {...register("email")}
+              errorMessage={errors.email?.message}
             />
-            <PhoneInput
-              label="Business Phone Number"
+            <Controller
               name="businessPhoneNumber"
-              placeholder="7010203040"
-              value={tempOwner.businessPhoneNumber}
-              onChange={handleInputChange}
-              errorMessage={errors.businessPhoneNumber}
+              control={control}
+              render={({ field }) => (
+                <PhoneInput
+                  label="Business Phone Number"
+                  placeholder="7010203040"
+                  {...field}
+                  errorMessage={errors.businessPhoneNumber?.message}
+                />
+              )}
             />
             <Input
               label="Date of Birth"
-              name="dob"
               placeholder="DD/MM/YYYY"
               type="date"
-              value={tempOwner.dob}
-              onChange={handleInputChange}
-              errorMessage={errors.dob}
+              {...register("dob")}
+              errorMessage={errors.dob?.message}
             />
-            <Select
-              label="Nationality"
+            <Controller
               name="nationality"
-              options={countries}
-              value={tempOwner.nationality}
-              onChange={handleInputChange}
-              placeholder="Select Country"
-              errorMessage={errors.nationality}
+              control={control}
+              render={({ field }) => (
+                <Select
+                  label="Nationality"
+                  options={countries}
+                  placeholder="Select Country"
+                  {...field}
+                  errorMessage={errors.nationality?.message}
+                />
+              )}
             />
-            <Select
-              label="ID Document Type"
+            <Controller
               name="documentType"
-              options={documents}
-              value={tempOwner.documentType}
-              onChange={handleInputChange}
-              placeholder="Select Document Type"
-              errorMessage={errors.documentType}
+              control={control}
+              render={({ field }) => (
+                <Select
+                  label="ID Document Type"
+                  options={documents}
+                  placeholder="Select Document Type"
+                  {...field}
+                  errorMessage={errors.documentType?.message}
+                />
+              )}
             />
           </div>
 
@@ -203,22 +203,30 @@ const BusinessOwnersForm = ({
                 size="SMALL"
                 type="button"
                 className="bg-white text-[#1D1A27] border border-[#EEEEF4]"
-                onClick={() => setIsAdding(false)}>
+                onClick={() => {
+                  setIsAdding(false);
+                  reset();
+                }}>
                 Cancel
               </Button>
-            <Button size="SMALL" type="button" onClick={saveOwner}>
+            <Button size="SMALL" type="submit">
               Add Owner
             </Button>
           </div>
-        </div>
+        </form>
       ) : (
-        <button
-          type="button"
-          onClick={() => setIsAdding(true)}
-          className="w-full h-16 flex items-center justify-center gap-2 border-[#514A68] border border-dashed rounded text-[#514A68] hover:bg-gray-50 transition-all font-medium">
-          <PlusIcon />
-          Add Another Owner
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={() => setIsAdding(true)}
+            className="w-full h-16 flex items-center justify-center gap-2 border-[#514A68] border border-dashed rounded text-[#514A68] hover:bg-gray-50 transition-all font-medium">
+            <PlusIcon />
+            Add Another Owner
+          </button>
+          {parentErrors.owners && (
+            <p className="text-red-500 text-xs mt-2">{parentErrors.owners.message}</p>
+          )}
+        </>
       )}
     </div>
   );

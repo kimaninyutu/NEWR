@@ -1,5 +1,6 @@
 import KybPage from "../kyb/kyb-page";
 import KybReviewPage from "../kyb/kyb-review-page";
+import PasswordResetSuccess from "./feedbacks/password-reset-success";
 import VerificationFailedPage from "./feedbacks/verification-failed";
 import VerificationSentPage from "./feedbacks/verification-success";
 import ForgotPasswordPage from "./forgot-password/forgot-password-page";
@@ -31,6 +32,10 @@ export const AUTH_ROUTES = [
   {
     path: "verification-failed",
     element: <VerificationFailedPage />,
+  },
+  {
+    path: "reset-success",
+    element: <PasswordResetSuccess />,
   },
   {
     path: "kyb",

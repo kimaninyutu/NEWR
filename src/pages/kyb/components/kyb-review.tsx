@@ -24,6 +24,8 @@ const reqDocs = [
 ];
 
 const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
+ 
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* SECTION 1: BUSINESS INFORMATION */}
@@ -101,12 +103,6 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
                 </span>
                 <span className="text-sm text-[#514A68]">{owner.email}</span>
               </div>
-              {/* <button
-              type="button"
-              onClick={() => removeOwner(index)}
-              className="text-red-500 hover:text-red-700 transition-colors p-2">
-              <CloseIcon />
-            </button> */}
             </div>
           ))}
         </div>
@@ -160,6 +156,26 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
           ))}
         </ul>
       </div>
+
+      {/* <div className="pt-4">
+        <Controller
+          name="agreedToTerms"
+          control={control}
+          render={({ field }) => (
+            <Checkbox
+              checked={field.value}
+              onChange={field.onChange}
+              label="I agree to the terms and conditions"
+              className="items-start"
+            />
+          )}
+        />
+        {errors.agreedToTerms && (
+          <p className="text-red-500 text-xs mt-2">
+            {errors.agreedToTerms.message}
+          </p>
+        )}
+      </div> */}
     </div>
   );
 };
