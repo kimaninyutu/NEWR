@@ -1,3 +1,31 @@
+export const RollaLogoIconLeft = () => (
+  <svg
+    width="42"
+    height="38"
+    viewBox="0 0 42 38"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M41.5846 37.9408H14.1113L5.24011 25.5152L0 18.1765L6.06593 10.0162H6.07019L13.5068 0L41.5846 37.9408Z"
+      fill="#D94F8E"
+    />
+  </svg>
+);
+export const RollaLogoIconRight = () => (
+  <svg
+    width="69"
+    height="75"
+    viewBox="0 0 69 75"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M68.6067 74.4598H40.2011L39.2519 73.1317L0 18.1595L13.4983 0L62.4727 66.1761L68.6067 74.4598Z"
+      fill="#3C329D"
+    />
+  </svg>
+);
 export const ChevronDownIcon = () => (
   <svg
     width="20"
@@ -401,6 +429,23 @@ export const CheckIcon = () => (
       clip-rule="evenodd"
       d="M14.7559 0.244078C15.0814 0.569515 15.0814 1.09715 14.7559 1.42259L5.58926 10.5893C5.26382 10.9147 4.73618 10.9147 4.41074 10.5893L0.244078 6.42259C-0.0813593 6.09715 -0.0813593 5.56951 0.244078 5.24408C0.569515 4.91864 1.09715 4.91864 1.42259 5.24408L5 8.82149L13.5774 0.244078C13.9028 -0.0813593 14.4305 -0.0813593 14.7559 0.244078Z"
       fill="white"
+    />
+  </svg>
+);
+export const CircleArrowIcon = () => (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 22 22"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M11 15L7 11L11 7M7 11H15M21 11C21 16.5228 16.5228 21 11 21C5.47715 21 1 16.5228 1 11C1 5.47715 5.47715 1 11 1C16.5228 1 21 5.47715 21 11Z"
+      stroke="#1D1A27"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
     />
   </svg>
 );
