@@ -326,3 +326,16 @@ button {
 .animate-marquee {
   animation: marquee 70s linear infinite;
 }
+
+
+.flexCenter {
+  @apply flex justify-center items-center;
+}
+
+.flexStart {
+  @apply flex justify-center items-start;
+}
+
+.flexBetween {
+  @apply flex flex-col md:flex-row items-start md:items-center md:justify-between justify-start;
+}

@@ -2,7 +2,7 @@ import { useState } from "react";
 import InvoiceTemplateOne from "../invoice-templates/invoice-template-one";
 import Loading from "@/components/shared/loading";
 import SuccessModal from "@/components/shared/success-modal";
-import { useInvoiceContext } from "@/context/InvoiceContext";
+import { useInvoiceContext } from "@/utils/context/InvoiceContext";
 
 interface ReviewInvoiceProps {
   prevStep: () => void;
@@ -54,21 +54,21 @@ const ReviewInvoice = ({ prevStep, nextStep }: ReviewInvoiceProps) => {
         <div className="flex items-center gap-6">
           <button
             onClick={prevStep}
-            className="flex-1 py-3.5 rounded bg-[#EEEEF4] text-[#363146] font-semibold text-[14px] hover:bg-[#e2e2e8] transition-colors"
-          >
+            className="flex-1 py-3.5 rounded bg-[#EEEEF4] text-[#363146] font-semibold text-[14px] hover:bg-[#e2e2e8] transition-colors">
             Back
           </button>
           <button
             onClick={handleSendInvoice}
-            className="flex-1 py-3.5 rounded bg-[#3C329D] text-white font-semibold text-[14px] hover:bg-[#342a8d] transition-colors"
-          >
+            className="flex-1 py-3.5 rounded bg-[#3C329D] text-white font-semibold text-[14px] hover:bg-[#342a8d] transition-colors">
             Send Invoice
           </button>
         </div>
       </div>
 
       {isSubmitting && (
-        <Loading message={`Sending invoice mail to ${draft.clientName || 'Client'}`} />
+        <Loading
+          message={`Sending invoice mail to ${draft.clientName || "Client"}`}
+        />
       )}
 
       {showSuccess && (
@@ -76,7 +76,7 @@ const ReviewInvoice = ({ prevStep, nextStep }: ReviewInvoiceProps) => {
           <div className="bg-white rounded-xl w-[400px] p-2 shadow-xl">
             <SuccessModal
               isOpen={showSuccess}
-              message={`Your invoice has been successfully sent to ${draft.clientName || 'Client'}.`}
+              message={`Your invoice has been successfully sent to ${draft.clientName || "Client"}.`}
               title="Invoice sent"
               onClose={() => {
                 setShowSuccess(false);

@@ -1,7 +1,10 @@
 import { Table } from "@/components/shared/table";
 import type { Column } from "@/components/shared/table";
 import { useNavigate } from "react-router";
-import { useInvoiceContext, type InvoiceListItem } from "@/context/InvoiceContext";
+import {
+  useInvoiceContext,
+  type InvoiceListItem,
+} from "@/utils/context/InvoiceContext";
 
 export const InvoiceTable = () => {
   const navigate = useNavigate();

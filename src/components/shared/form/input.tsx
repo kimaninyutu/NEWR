@@ -118,7 +118,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     };
 
     const inputClasses = cn(
-      "w-full outline-none transition-all duration-200 bg-white text-[#363146] placeholder:text-[#A8A3BC] placeholder:text-xs ",
+      "w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs ",
       INPUT_VARIANTS[variant],
       SIZE_VARIANTS[size],
       disabled && "bg-gray-50 cursor-not-allowed text-gray-500",
@@ -222,23 +222,16 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         </div>
 
         {errorMessage && (
-          <p
-            className={cn(
-              "text-xs mt-1.5 flex items-center gap-2",
-              errorMessage ? "text-[#f04c4c]" : "text-green-500",
-            )}
-          >
+          <p className="text-xs mt-1.5 flex items-center gap-2 text-[#f04c4c]">
             {errorMessage}
-            {errorMessage || helperText}
           </p>
         )}
 
-        {helperText && (
+        {helperText && !errorMessage && (
           <p
             className={cn(
-              "text-sm mt-1.5 flex justify-start gap-2",
-              helperText ? "text-[#ABB2BA]" : "text-[#f04c4c]",
-              helperTextClassName,
+              "text-sm mt-1.5 flex justify-start gap-2 text-[#ABB2BA]",
+              helperTextClassName
             )}
           >
             {helperText}

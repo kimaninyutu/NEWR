@@ -1,10 +1,9 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 import { CLIENT_DATA } from "@/utils/constants/mock-data";
 import { Table, type Column } from "@/components/shared/table";
 import { Pagination } from "@/components/shared/pagination";
 import { DotsIcon } from "@/components/shared/icons";
-import { AddClientModal } from "./components/add-client-modal";
+import { AddClientModal, type ClientFormData } from "./components/add-client-modal";
 import { ClientSuccessModal } from "./components/client-success-modal";
 import ClientFilter from "./components/client-filter";
 
@@ -14,7 +13,7 @@ const ClientInvoice = () => {
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [recentlyAddedClient, setRecentlyAddedClient] = useState("");
 
-  const handleAddClient = (clientData: any) => {
+  const handleAddClient = (clientData: ClientFormData) => {
     setRecentlyAddedClient(clientData.companyName || "Client");
     setIsAddModalOpen(false);
     setIsSuccessModalOpen(true);

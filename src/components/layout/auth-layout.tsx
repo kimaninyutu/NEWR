@@ -35,8 +35,7 @@ const AuthLayout = ({
                 onClick={() => {
                   navigate(-1);
                 }}
-                className="cursor-pointer"
-              >
+                className="cursor-pointer">
                 <CircleArrowIcon />
               </div>
             )}
@@ -48,13 +47,15 @@ const AuthLayout = ({
 
         {(type === "login" || type === "signup") && (
           <div className="flex items-center justify-center border-t border-[#EEEEF4] rounded">
-            <button className="flex items-center justify-center gap-2 py-6 cursor-pointer">
+            <button
+              type="button"
+              className="flex items-center justify-center gap-2 py-6 cursor-pointer">
               <span className="text-base font-semibold text-[#363146]">
                 {type === "login"
                   ? "Log in with Google"
                   : "Sign up with Google"}
               </span>
-              <img src="/assets/google.svg" />
+              <img src="/assets/google.svg" alt="google icon"/>
             </button>
           </div>
         )}
@@ -70,7 +71,9 @@ const AuthLayout = ({
           <div className="flex items-center justify-center gap-2 mt-5">
             <p className="body-md text-[#514A68]">
               {hrefMessage}{" "}
-              <Link to={hrefUrl} className="font-semibold text-[#1D1A27]">
+              <Link
+                to={hrefUrl || "#"}
+                className="font-semibold text-[#1D1A27]">
                 {hrefName}
               </Link>
             </p>
