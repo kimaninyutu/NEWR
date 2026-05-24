@@ -29,3 +29,4 @@ dist-ssr
 *.sw?
 .arch.md
 /arch.md
+/architecture.md
