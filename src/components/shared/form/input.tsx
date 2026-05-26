@@ -44,6 +44,7 @@ export interface InputProps extends Omit<
   maxLength?: number;
   minLength?: number;
   amount?: boolean;
+  hasError?: boolean;
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
@@ -123,6 +124,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
       SIZE_VARIANTS[size],
       disabled && "bg-gray-50 cursor-not-allowed text-gray-500",
       type === "password" && showPasswordToggle && "pr-10",
+      (errorMessage || rest.hasError) && "border-[#F04C4C] focus:border-[#F04C4C]",
       className,
     );
 

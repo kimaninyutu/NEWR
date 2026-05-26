@@ -1,4 +1,5 @@
-import { useFormContext, type Control } from "react-hook-form";
+import { useFormContext, useWatch, type Control } from "react-hook-form";
+import { PasswordCriteria } from "@/components/shared/form/password-criteria";
 import Button from "@/components/shared/form/button";
 import Input from "@/components/shared/form/input";
 import type {
@@ -22,18 +23,21 @@ const ResetPasswordForm = ({
     register,
     formState: { errors },
   } = useFormContext<ResetPasswordFormValues>();
+  
+  const password = useWatch({ name: "password" }) || "";
   return (
     <form onSubmit={onSubmit} className="space-y-6">
-      <Input
-        label="Password"
-        placeholder="************************"
-        {...register("password")}
-        type="password"
-        showPasswordToggle
-        helperText="Min 8 Characters. 1 Upper Case, number and special character"
-        helperTextClassName="text-[#514A68]"
-        errorMessage={errors.password?.message}
-      />
+      <div>
+        <Input
+          label="Password"
+          placeholder="************************"
+          {...register("password")}
+          type="password"
+          showPasswordToggle
+          hasError={!!errors.password}
+        />
+        <PasswordCriteria password={password} />
+      </div>
       <Input
         label="Confirm Password "
         placeholder="************************"

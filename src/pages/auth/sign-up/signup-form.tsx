@@ -1,7 +1,8 @@
 import Button from "@/components/shared/form/button";
 import Input from "@/components/shared/form/input";
 import type { SignUpFormValues } from "@/utils/lib/form-validation/auth-validation";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
+import { PasswordCriteria } from "@/components/shared/form/password-criteria";
 
 interface SignupFormProps {
   onSubmit: (e?: React.BaseSyntheticEvent) => void;
@@ -19,6 +20,8 @@ const SignupForm = ({
     register,
     formState: { errors },
   } = useFormContext<SignUpFormValues>();
+
+  const password = useWatch({ name: "password" }) || "";
 
   return (
     <form onSubmit={onSubmit} className="mb-8 space-y-5">
@@ -45,16 +48,17 @@ const SignupForm = ({
         type="email"
         errorMessage={errors.email?.message}
       />
-      <Input
-        label="Password"
-        {...register("password")}
-        placeholder="************************"
-        type="password"
-        showPasswordToggle
-        helperText="Min 8 Characters. 1 Upper Case, number and special character"
-        helperTextClassName="text-[#514A68]"
-        errorMessage={errors.password?.message}
-      />
+      <div>
+        <Input
+          label="Password"
+          {...register("password")}
+          placeholder="************************"
+          type="password"
+          showPasswordToggle
+          hasError={!!errors.password}
+        />
+        <PasswordCriteria password={password} />
+      </div>
       <Input
         label="Confirm Password "
         {...register("password_confirmation")}
