@@ -4,14 +4,14 @@ import "./index.css";
 import App from "./App.tsx";
 import { loadConfig } from "./utils/lib/config.ts";
 
-import { ToastProvider } from "./utils/context/ToastContext";
+import { WrapperMain } from "./utils/main-wrapper.tsx";
 
 loadConfig().then(() => {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <ToastProvider>
+      <WrapperMain>
         <App />
-      </ToastProvider>
+      </WrapperMain>
     </StrictMode>,
   );
 });

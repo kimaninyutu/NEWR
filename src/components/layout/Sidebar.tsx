@@ -1,7 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import { NavItem, NavSection } from "./nav-link";
+import Modal from "@/components/shared/modal";
+import { useLogout } from "@/utils/hooks/useLogout";
 
 export const Sidebar: React.FC = () => {
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const { logout, isLoading } = useLogout();
+
   return (
     <aside className="w-64 bg-white border-r border-[#EEEEF4] flex flex-col h-full ">
       <div className="h-16 flex items-center px-14 border-b border-[#EEEEF4]">
@@ -237,7 +242,10 @@ export const Sidebar: React.FC = () => {
 
         {/* Bottom Action */}
         <div className="px-7 mt-8 mb-2">
-          <button className="flex items-center gap-2 text-sm font-medium text-[#F04C4C] transition-colors w-full">
+          <button 
+            onClick={() => setIsLogoutModalOpen(true)}
+            className="flex items-center gap-2 text-sm font-medium text-[#F04C4C] transition-colors w-full"
+          >
             <svg
               width="17"
               height="17"
@@ -257,6 +265,48 @@ export const Sidebar: React.FC = () => {
           </button>
         </div>
       </nav>
+
+      <Modal isOpen={isLogoutModalOpen} onClose={() => setIsLogoutModalOpen(false)}>
+        <div className="flex flex-col items-center justify-center p-6 text-center">
+          <div className="flex items-center justify-center w-14 h-14 bg-red-50 rounded-full mb-4">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 17 17"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M11.4834 3.98177L15.65 8.14844L11.4834 12.3151M15.65 8.14844H5.65003M5.65003 0.648438H4.65002C3.24989 0.648438 2.54983 0.648438 2.01505 0.920921C1.54464 1.1606 1.16219 1.54306 0.922509 2.01346C0.650024 2.54824 0.650024 3.24831 0.650024 4.64844V11.6484C0.650024 13.0486 0.650024 13.7486 0.922508 14.2834C1.16219 14.7538 1.54464 15.1363 2.01505 15.376C2.54983 15.6484 3.24989 15.6484 4.65002 15.6484H5.65003"
+                stroke="#E02020"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+          <h3 className="text-[17px] font-bold text-[#1F1F2C] mb-2">Confirm Logout</h3>
+          <p className="text-sm text-[#737387] mb-8">
+            Are you sure you want to log out of your account?
+          </p>
+          <div className="flex gap-4 w-full">
+            <button
+              onClick={() => setIsLogoutModalOpen(false)}
+              disabled={isLoading}
+              className="flex-1 py-2.5 px-4 border border-[#E4E4EB] rounded-lg text-sm font-semibold text-[#1F1F2C] hover:bg-gray-50 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={logout}
+              disabled={isLoading}
+              className="flex-1 py-2.5 px-4 bg-[#E02020] rounded-lg text-sm font-semibold text-white hover:bg-red-700 transition-colors flex justify-center items-center"
+            >
+              {isLoading ? "Logging out..." : "Log Out"}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </aside>
   );
 };

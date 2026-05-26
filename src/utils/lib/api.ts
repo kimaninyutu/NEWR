@@ -4,9 +4,18 @@ import type { ApiOptions } from "./api-options";
 
 export const axiosInstance = axios.create();
 
+import { getStoreState } from "./store/store";
+
 // Dynamically apply the runtime base URL on every request
 axiosInstance.interceptors.request.use((config) => {
   config.baseURL = getConfig().apiUrl;
+
+  // Attach the token from Redux store unless skipAuth is true
+  const token = getStoreState().auth.token;
+  if (token && !config.meta?.skipAuth) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
   return config;
 });
 
@@ -59,7 +68,26 @@ export const apiService = {
     ),
 
   verifyEmail: (token: string) =>
-    axiosInstance.post(`/auth/verify-email/${token}`, {}, {
+    axiosInstance.post(
+      `/auth/verify-email/${token}`,
+      {},
+      {
+        meta: { skipAuth: true, skipTokenRefresh: true },
+      },
+    ),
+  verifyResetToken: (token: string) =>
+    axiosInstance.post(
+      `/auth/verify-reset-token/${token}`,
+      {},
+      {
+        meta: { skipAuth: true, skipTokenRefresh: true },
+      },
+    ),
+
+  resetPassword: (userData: unknown) =>
+    axiosInstance.post("/auth/reset-password", userData, {
       meta: { skipAuth: true, skipTokenRefresh: true },
     }),
+
+  logout: () => axiosInstance.post("/auth/logout"),
 };

@@ -33,7 +33,7 @@ export const AUTH_ROUTES = [
     element: <ForgotPasswordPage />,
   },
   {
-    path: "reset-password",
+    path: "reset-password/:token",
     element: <ResetPasswordPage />,
   },
   {
