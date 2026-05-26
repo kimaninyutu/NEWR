@@ -1,10 +1,17 @@
 import AuthLayout from "@/components/layout/auth-layout";
+import { useNavigate } from "react-router";
 
 const VerificationFailedPage = () => {
+  const navigate = useNavigate();
+
+  const backToLogin = () => {
+    navigate("/auth/login");
+  };
   return (
     <AuthLayout
       title="Link Expired"
-      message="This email verification link has expired. Please request a new password reset.">
+      message="This email verification link has expired. Please request a new password reset."
+    >
       <div>
         <div className="flex justify-center my-4">
           <div className="relative flex items-center justify-center w-80 h-80">
@@ -18,7 +25,8 @@ const VerificationFailedPage = () => {
                 height="49"
                 viewBox="0 0 39 39"
                 fill="none"
-                xmlns="http://www.w3.org/2000/svg">
+                xmlns="http://www.w3.org/2000/svg"
+              >
                 <path
                   d="M29.2495 9.75L9.74951 29.25M29.2495 29.25L9.74951 9.75"
                   stroke="white"
@@ -31,8 +39,11 @@ const VerificationFailedPage = () => {
           </div>
         </div>
 
-        <div className="mt-8 text-[#3C329D]  body-md-semibold text-center cursor-pointer">
-          Resend Link
+        <div
+          onClick={backToLogin}
+          className="mt-8 text-[#3C329D]  body-md-semibold text-center cursor-pointer"
+        >
+          Back to login
         </div>
       </div>
     </AuthLayout>

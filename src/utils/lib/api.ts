@@ -40,6 +40,10 @@ export const apiService = {
     axiosInstance.delete<T>(endpoint, { data: body, meta: options }),
 
   // Auth-specific shortcuts (skipAuth + skipTokenRefresh by default)
+  sso: (credentials: unknown) =>
+    axiosInstance.post("/auth/sso", credentials, {
+      meta: { skipAuth: true, skipTokenRefresh: true },
+    }),
   login: (credentials: unknown) =>
     axiosInstance.post("/auth/login", credentials, {
       meta: { skipAuth: true, skipTokenRefresh: true },
