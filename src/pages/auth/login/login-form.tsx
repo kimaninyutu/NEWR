@@ -4,6 +4,7 @@ import Checkbox from "@/components/shared/form/checkbox";
 import Input from "@/components/shared/form/input";
 import { useFormContext } from "react-hook-form";
 import type { SignInFormValues } from "@/utils/lib/form-validation/auth-validation";
+import { useState } from "react";
 
 interface SigninFormProps {
   onSubmit: (e?: React.BaseSyntheticEvent) => void;
@@ -16,6 +17,8 @@ const LoginForm = ({ onSubmit, isFormValid, isLoading }: SigninFormProps) => {
     register,
     formState: { errors },
   } = useFormContext<SignInFormValues>();
+  
+  const [keepSignedIn, setKeepSignedIn] = useState(true);
   return (
     <form onSubmit={onSubmit} className="space-y-6 mb-8">
       <Input
@@ -32,14 +35,13 @@ const LoginForm = ({ onSubmit, isFormValid, isLoading }: SigninFormProps) => {
         placeholder="************************"
         type="password"
         showPasswordToggle
-        helperText="Min 8 Characters. 1 Upper Case, number and special character"
         helperTextClassName="text-[#514A68]"
       />
 
       <div className="flex items-center justify-between">
         <Checkbox
-          checked={true}
-          onChange={() => {}}
+          checked={keepSignedIn}
+          onChange={() => setKeepSignedIn(!keepSignedIn)}
           label="Keep me signed in"
         />
         <Link to="/auth/forgot-password">
