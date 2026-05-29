@@ -47,7 +47,7 @@ export const NotFound = () => {
         </p>
       </div>
       <a
-        href="/invoices"
+        href="/"
         className="mb-6 rounded-lg bg-[#3C329D] px-4 py-2.5 body-xs font-semibold text-white hover:bg-[#282170] transition-colors focus:outline-none focus:ring-2 focus:ring-[#3C329D] focus:ring-offset-2"
       >
         Return to Back

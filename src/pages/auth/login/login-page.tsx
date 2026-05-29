@@ -1,7 +1,63 @@
 import AuthLayout from "@/components/layout/auth-layout";
+import GoogleSignIn from "@/pages/auth/login/google-sign-in";
 import LoginForm from "./login-form";
+import { FormProvider, useForm } from "react-hook-form";
+import { useNavigate } from "react-router";
+import { useDispatch } from "react-redux";
+import { useToast } from "@/utils/hooks/useToast";
+import useRequest from "@/api/hooks/useRequest";
+import { apiService } from "@/utils/lib/api";
+import {
+  signInFormSchema,
+  type SignInFormValues,
+} from "@/utils/lib/form-validation/auth-validation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { LoginResponseData } from "@/utils/lib/types/user.types";
+import { setAuthUser } from "@/utils/lib/store/auth-store/authSlice";
+import { getErrorMessage } from "@/utils/lib/error-utils";
 
 const LoginPage = () => {
+  const { showSuccess, showError } = useToast();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const { queryFn: LoginFn, loading } = useRequest(apiService.login, "login");
+
+  const methods = useForm<SignInFormValues>({
+    resolver: zodResolver(signInFormSchema),
+    mode: "onChange",
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
+
+  const {
+    handleSubmit,
+    formState: { isValid },
+  } = methods;
+
+  const onSubmit = (values: SignInFormValues) => {
+    LoginFn(values, {
+      onSuccess: (data, message) => {
+        const { account: user, token, is_verified } = data as LoginResponseData;
+        if (!is_verified) {
+          showSuccess(message!);
+          navigate("/auth/verify-email", { state: { email: values.email } });
+          return;
+        }
+
+        showSuccess(message!);
+        dispatch(setAuthUser({ user, token, is_verified }));
+        navigate("/");
+      },
+      onError: (_, __, rawError) => {
+        const actualMessage = getErrorMessage(rawError);
+        showError(actualMessage);
+      },
+    });
+  };
+
   return (
     <div className="">
       <AuthLayout
@@ -12,7 +68,14 @@ const LoginPage = () => {
         hrefName="Sign in"
         hrefUrl="/auth/signup"
       >
-        <LoginForm />
+        <FormProvider {...methods}>
+          <LoginForm
+            onSubmit={handleSubmit(onSubmit)}
+            isFormValid={isValid}
+            isLoading={loading}
+          />
+        </FormProvider>
+        <GoogleSignIn type="login" />
       </AuthLayout>
     </div>
   );

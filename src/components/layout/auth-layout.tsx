@@ -22,6 +22,8 @@ const AuthLayout = ({
   hrefUrl,
 }: LayoutProps) => {
   const navigate = useNavigate();
+
+
   return (
     <div className="auth-background py-8">
       <div className="w-full md:w-[507px] bg-white border border-[#EEEEF4] rounded-lg p-10 mx-[20px]">
@@ -45,20 +47,6 @@ const AuthLayout = ({
         </div>
         {children}
 
-        {(type === "login" || type === "signup") && (
-          <div className="flex items-center justify-center border-t border-[#EEEEF4] rounded">
-            <button
-              type="button"
-              className="flex items-center justify-center gap-2 py-6 cursor-pointer">
-              <span className="text-base font-semibold text-[#363146]">
-                {type === "login"
-                  ? "Log in with Google"
-                  : "Sign up with Google"}
-              </span>
-              <img src="/assets/google.svg" alt="google icon"/>
-            </button>
-          </div>
-        )}
 
         <div className="">
           {type === "signup" && (

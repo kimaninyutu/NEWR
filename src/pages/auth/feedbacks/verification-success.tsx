@@ -1,25 +1,27 @@
-import AuthLayout from "@/components/layout/auth-layout";
-import Button from "@/components/shared/form/button";
+import AuthLayout from '@/components/layout/auth-layout';
+import Button from '@/components/shared/form/button';
 
-const VerificationSentPage = () => {
+const VerificationSuccess = () => {
   return (
     <AuthLayout
-      message="A link has been set to your email. "
-      title="Verification Link Sent">
+      title="Email Account Verified"
+      message="Congratulations! Your email has been verified."
+    >
       <div>
-        <div className="flex justify-center my-4">
-          <div className="relative flex items-center justify-center w-40 h-40">
+        <div className="flex justify-center my-8">
+          <div className="relative flex items-center justify-center w-80 h-80">
             <div className="absolute w-full h-full rounded-full shadow-lg opacity-60"></div>
-            <div className="absolute w-32 h-32 rounded-full shadow-lg opacity-80"></div>
-            <div className="absolute w-24 h-24 rounded-full shadow-lg"></div>
+            <div className="absolute w-70 h-70 rounded-full shadow-lg opacity-80"></div>
+            <div className="absolute w-60 h-60 rounded-full shadow-lg"></div>
 
-            <div className="relative w-16 h-16 bg-[#4ADE80] rounded-full flex items-center justify-center shadow-sm z-10">
+            <div className="relative w-40 h-40 bg-[#69F0AE] rounded-full flex items-center justify-center shadow-sm z-10">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                className="h-8 w-8 text-white"
+                className="h-20 w-20 text-white"
                 fill="none"
                 viewBox="0 0 24 24"
-                stroke="currentColor">
+                stroke="currentColor"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -33,12 +35,12 @@ const VerificationSentPage = () => {
 
         <div className="mt-8">
           <Button className="w-full" href="/auth/login">
-            Go Back to Login
+            Continue
           </Button>
         </div>
       </div>
     </AuthLayout>
   );
-};
+}
 
-export default VerificationSentPage;
+export default VerificationSuccess
