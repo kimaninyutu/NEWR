@@ -1,4 +1,5 @@
 import AuthLayout from "@/components/layout/auth-layout";
+import GoogleSignIn from "@/pages/auth/login/google-sign-in";
 import LoginForm from "./login-form";
 import { FormProvider, useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
@@ -11,9 +12,7 @@ import {
   type SignInFormValues,
 } from "@/utils/lib/form-validation/auth-validation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type {
-  LoginResponseData,
-} from "@/utils/lib/types/user.types";
+import type { LoginResponseData } from "@/utils/lib/types/user.types";
 import { setAuthUser } from "@/utils/lib/store/auth-store/authSlice";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 
@@ -76,6 +75,7 @@ const LoginPage = () => {
             isLoading={loading}
           />
         </FormProvider>
+        <GoogleSignIn type="login" />
       </AuthLayout>
     </div>
   );

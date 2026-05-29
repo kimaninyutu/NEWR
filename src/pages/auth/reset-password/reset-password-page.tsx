@@ -56,7 +56,7 @@ const ResetPasswordPage = () => {
         navigate("/auth/verification-failed");
       },
     });
-  }, [token, verifyTokenFn, navigate, showSuccess]);
+  }, [token, verifyTokenFn, navigate]);
 
   if (!token) {
     return <Navigate to="/auth/forgot-password" />;

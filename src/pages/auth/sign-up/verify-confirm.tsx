@@ -3,7 +3,7 @@ import AuthLayout from "@/components/layout/auth-layout";
 import { useToast } from "@/utils/hooks/useToast";
 import { apiService } from "@/utils/lib/api";
 import { getErrorMessage } from "@/utils/lib/error-utils";
-import { useLocation } from "react-router";
+import { Navigate, useLocation } from "react-router";
 
 const VerifyConfirm = () => {
   const location = useLocation();
@@ -11,7 +11,7 @@ const VerifyConfirm = () => {
   const email = (location.state as { email: string })?.email;
 
   const { queryFn: resendLinkFn, loading } = useRequest(
-    apiService.rendLink,
+    apiService.resendLink,
     "resend",
   );
 
@@ -26,6 +26,10 @@ const VerifyConfirm = () => {
       },
     });
   };
+
+ if(!email) {
+  return <Navigate to="/auth/login" replace />
+ }
 
   return (
     <AuthLayout

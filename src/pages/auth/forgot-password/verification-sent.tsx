@@ -4,7 +4,7 @@ import Button from "@/components/shared/form/button";
 const VerificationSentPage = () => {
   return (
     <AuthLayout
-      message="A link has been set to your email. "
+      message="A link has been sent to your email. "
       title="Verification Link Sent"
     >
       <div>

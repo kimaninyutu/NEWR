@@ -4,7 +4,6 @@ export const signUpFormSchema = z
   .object({
     first_name: z.string().trim().min(2, "First name is required"),
     last_name: z.string().trim().min(2, "Last name is required"),
-    full_name: z.string().optional(),
     email: z
       .string()
       .trim()

@@ -62,7 +62,7 @@ export const apiService = {
         meta: { skipAuth: true, skipTokenRefresh: true },
       },
     ),
-  rendLink: (email: string) =>
+  resendLink: (email: string) =>
     axiosInstance.post(
       "/auth/resend-verification",
       { email },

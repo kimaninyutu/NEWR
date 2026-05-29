@@ -39,8 +39,14 @@ function useRequest<Q, I, T>(
 
         if (status === "error") {
           setError(message);
-          // Pass response as rawError
-          onError(message, responseErrors, { response });
+          // Construct a mock AxiosError so error-utils can extract validation errors
+          const rawError = {
+            isAxiosError: true,
+            response,
+            message,
+            name: "AxiosError"
+          };
+          onError(message, responseErrors, rawError);
         } else {
           setData(data);
           onSuccess(data, message);

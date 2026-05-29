@@ -24,11 +24,20 @@ const storage = {
 };
 
 import authReducer from "./auth-store/authSlice";
+import { encryptTransform } from "redux-persist-transform-encrypt";
+
+const encryptor = encryptTransform({
+  secretKey: import.meta.env.REDUX_PERSIST_SECRET || "rolla-auth-secret-key",
+  onError: function (error) {
+    console.error("Redux Persist Encryption Error:", error);
+  },
+});
 
 const authPersistConfig = {
   key: "rollaAuth",
   version: 1,
   storage,
+  transforms: [encryptor],
 };
 
 const rootReducer = combineReducers({

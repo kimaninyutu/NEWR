@@ -1,4 +1,5 @@
 import AuthLayout from "@/components/layout/auth-layout";
+import GoogleSignIn from "@/pages/auth/login/google-sign-in";
 import SignupForm from "./signup-form";
 import { FormProvider, useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
@@ -27,7 +28,6 @@ const SignUpPage = () => {
     defaultValues: {
       first_name: "",
       last_name: "",
-      full_name: "",
       email: "",
       password: "",
       password_confirmation: "",
@@ -78,6 +78,7 @@ const SignUpPage = () => {
             isLoading={loading}
           />
         </FormProvider>
+        <GoogleSignIn type="signup" />
       </AuthLayout>
     </div>
   );

@@ -2,16 +2,13 @@ import { useFormContext, useWatch, type Control } from "react-hook-form";
 import { PasswordCriteria } from "@/components/shared/form/password-criteria";
 import Button from "@/components/shared/form/button";
 import Input from "@/components/shared/form/input";
-import type {
-  ResetPasswordFormValues,
-  SignUpFormValues,
-} from "@/utils/lib/form-validation/auth-validation";
+import type { ResetPasswordFormValues } from "@/utils/lib/form-validation/auth-validation";
 
 interface RestPasswordProps {
   onSubmit: (e?: React.BaseSyntheticEvent) => void;
   isFormValid: boolean;
   isLoading?: boolean;
-  control?: Control<SignUpFormValues>;
+  control?: Control<ResetPasswordFormValues>;
 }
 
 const ResetPasswordForm = ({
@@ -23,7 +20,7 @@ const ResetPasswordForm = ({
     register,
     formState: { errors },
   } = useFormContext<ResetPasswordFormValues>();
-  
+
   const password = useWatch({ name: "password" }) || "";
   return (
     <form onSubmit={onSubmit} className="space-y-6">

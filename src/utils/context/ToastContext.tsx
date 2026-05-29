@@ -3,7 +3,7 @@ import { createContext, useState, useCallback, type ReactNode } from "react";
 export type ToastType = "success" | "error";
 
 export interface Toast {
-  id: number;
+  id: string;
   message: string;
   type: ToastType;
 }
@@ -12,23 +12,23 @@ interface ToastContextValue {
   toasts: Toast[];
   showSuccess: (message: string) => void;
   showError: (message: string) => void;
-  removeToast: (id: number) => void;
+  removeToast: (id: string) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-let nextId = 0;
+
 
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const removeToast = useCallback((id: number) => {
+  const removeToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
   const addToast = useCallback(
     (message: string, type: ToastType) => {
-      const id = nextId++;
+      const id = crypto.randomUUID();
       setToasts((prev) => [...prev, { id, message, type }]);
 
       setTimeout(() => {
