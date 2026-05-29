@@ -4,9 +4,14 @@
 # Production: business.rollapay.app          (main branch)
 #
 # Required GitHub environment variables (per environment):
-#   AWS_ROLE_ARN       — Terraform output: github_actions_business_role_arn
-#   S3_BUCKET          — Terraform output: module.static_business.bucket_name
-#   CF_DISTRIBUTION_ID — Terraform output: module.static_business.distribution_id
+#   AWS_ROLE_ARN           — Terraform output: github_actions_business_role_arn
+#   S3_BUCKET              — Terraform output: module.static_business.bucket_name
+#   CF_DISTRIBUTION_ID     — Terraform output: module.static_business.distribution_id
+#   VITE_API_URL           — Backend API base URL for this environment
+#   VITE_GOOGLE_CLIENT_ID  — Google OAuth client ID for this environment
+#
+# Required GitHub environment secrets (per environment):
+#   REDUX_PERSIST_SECRET   — AES encryption key for redux-persist localStorage
 # ─────────────────────────────────────────────
 name: Deploy
 
@@ -75,6 +80,10 @@ jobs:
         run: npm ci
 
       - name: Build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          VITE_REDUX_PERSIST_SECRET: ${{ secrets.REDUX_PERSIST_SECRET }}
         run: npm run build
        
       - name: Configure AWS credentials
