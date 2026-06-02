@@ -1,0 +1,95 @@
+/* eslint-disable react-hooks/set-state-in-effect */
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import { type ReactNode, useEffect, useState } from "react";
+import { Navigate } from "react-router";
+import { useSelector, useDispatch } from "react-redux";
+import type { RootState } from "@/utils/lib/store/store";
+import { kybService } from "@/utils/lib/api";
+import { setBusinessId, setBusinessStatusFields } from "@/utils/lib/store/business-store/businessSlice";
+
+const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
+  const dispatch = useDispatch();
+  const { token } = useSelector((state: RootState) => state.auth);
+  const { business_id, blaaiz_kyc_status } = useSelector(
+    (state: RootState) => state.business,
+  );
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
+    const checkProgress = async () => {
+      try {
+        const response = await kybService.getOnboardingProgress();
+        if (response.data.status === "success" && response.data.data) {
+          const progress = response.data.data;
+          if (progress.business) {
+            dispatch(setBusinessId(progress.business.business_id));
+            dispatch(
+              setBusinessStatusFields({
+                kyc_status: progress.business.kyc_status,
+                blaaiz_kyc_status: progress.business.blaaiz_kyc_status,
+              })
+            );
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching onboarding progress in guard:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkProgress();
+  }, [token, dispatch]);
+
+  if (!token) {
+    return <Navigate to="/auth/login" replace />;
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <svg
+          className="animate-spin h-10 w-10 text-[#3c329d]"
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
+          <circle
+            className="opacity-25"
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            strokeWidth="4"
+          ></circle>
+          <path
+            className="opacity-75"
+            fill="currentColor"
+            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+          ></path>
+        </svg>
+      </div>
+    );
+  }
+
+  if (!business_id || blaaiz_kyc_status === null || blaaiz_kyc_status === "PENDING") {
+    // Needs to complete KYB form
+    return <Navigate to="/auth/kyb" replace />;
+  }
+
+  if (blaaiz_kyc_status === "PROCESSING") {
+    // Completed KYB form, waiting for review
+    return <Navigate to="/auth/kyb-review" replace />;
+  }
+
+  // Allowed to see dashboard if VERIFIED, or if we assume VERIFIED for now
+  return children;
+};
+
+export default ProtectBusinessRoute;
+

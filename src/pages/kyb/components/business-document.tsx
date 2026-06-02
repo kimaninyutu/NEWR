@@ -12,40 +12,48 @@ import {
   type KybFullType,
 } from "@/utils/lib/form-validation/kyb-validation";
 
+import type { OnboardingMetadataData } from "@/utils/lib/types/kyb.types";
+
 interface BusinessDocumentsProps {
   documents: BusinessDocumentsType[];
   setDocuments: (docs: BusinessDocumentsType[]) => void;
   errors: FieldErrors<KybFullType>;
+  metadata: OnboardingMetadataData | null;
 }
 
 const reqDocs = [
   {
     id: "cac",
-    text: "Certificate of Incorporation (CAC)",
-  },
-  {
-    id: "prof",
-    text: "Proof of business address",
-  },
-  {
-    id: "license",
-    text: "Regulatory/operating license (if applicable)",
+    text: "At least one formation document (e.g., Certificate of Incorporation)",
   },
 ];
 
-const documentTypes = [
-  { value: "cac", label: "Certificate of Incorporation (CAC)" },
-  { value: "proofOfAddress", label: "Proof of Business Address" },
-  { value: "license", label: "Regulatory/Operating License" },
-  { value: "other", label: "Other Document" },
+const fallbackDocumentTypes = [
+  { value: "CERTIFICATE_OF_INCORPORATION", label: "Certificate of Incorporation" },
+  { value: "ARTICLES_OF_INCORPORATION", label: "Articles of Incorporation" },
+  { value: "BENEFICIAL_OWNERSHIP_CERTIFICATE", label: "Beneficial Ownership Certificate" },
+  { value: "INCORPORATION_DOCUMENTS", label: "Incorporation Documents" },
+  { value: "CAC_STATUS_REPORT", label: "CAC Status Report" },
 ];
 
 const BusinessDocuments = ({
   documents,
   setDocuments,
   errors: parentErrors,
+  metadata,
 }: BusinessDocumentsProps) => {
   const [isAdding, setIsAdding] = useState(false);
+
+  const mapMetadataOptions = (items?: { key: string; label: string }[]) => {
+    return (items || []).map((item) => ({
+      value: item.key,
+      label: item.label,
+    }));
+  };
+
+  const docTypeOptions = metadata?.kyb_document_type
+    ? mapMetadataOptions(metadata.kyb_document_type)
+    : fallbackDocumentTypes;
 
   const {
     register,
@@ -129,7 +137,7 @@ const BusinessDocuments = ({
               render={({ field }) => (
                 <Select
                   label="Document Type"
-                  options={documentTypes}
+                  options={docTypeOptions}
                   placeholder="Select Document Type"
                   {...field}
                   errorMessage={errors.documentType?.message}
@@ -143,7 +151,20 @@ const BusinessDocuments = ({
               errorMessage={errors.documentName?.message}
             />
 
-            <FileInput name="tempDocFile" label="Choose File" />
+            <Controller
+              name="file"
+              control={control}
+              render={({ field: { onChange } }) => (
+                <FileInput
+                  name="doc-file-upload"
+                  label="Choose File"
+                  errorMessage={errors.file?.message as string}
+                  onChange={(files) =>
+                    onChange(files && files.length > 0 ? files[0] : null)
+                  }
+                />
+              )}
+            />
           </div>
 
           <div className="flex items-center justify-start gap-4 pt-2">

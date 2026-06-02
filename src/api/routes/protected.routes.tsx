@@ -4,14 +4,14 @@ import DashboardPage from "@/pages/dashboard/dashboard";
 import InvoicesPage from "@/pages/invoices/invioces";
 import NewInvoice from "@/pages/invoices/invoice/components/new-invioce/new-invioce";
 import { NotFound } from "@/pages/404-page/notfound";
-import ProtectRoute from "./protect-route";
+import ProtectBusinessRoute from "./protect-business-route";
 
 export const protectedRoutes = [
   {
     element: (
-      <ProtectRoute>
+      <ProtectBusinessRoute>
         <DashboardLayout />
-      </ProtectRoute>
+      </ProtectBusinessRoute>
     ),
     children: [
       {

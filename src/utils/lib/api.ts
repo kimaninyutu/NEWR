@@ -1,10 +1,23 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import axios from "axios";
 import { getConfig } from "./config";
 import type { ApiOptions } from "./api-options";
 
 export const axiosInstance = axios.create();
 
-import { getStoreState } from "./store/store";
+import { getStoreState, store } from "./store/store";
+import { clearAuthUser } from "./store/auth-store/authSlice";
+import { clearBusinessData } from "./store/business-store/businessSlice";
+import type { 
+  SubmitBusinessResponse, 
+  AddOwnerResponse, 
+  PresignedUrlResponse, 
+  RegisterFilesResponse, 
+  RegisterDocumentResponse, 
+  SubmitReviewResponse,
+  OnboardingProgressResponse,
+  OnboardingMetadataResponse
+} from "./types/kyb.types";
 
 // Dynamically apply the runtime base URL on every request
 axiosInstance.interceptors.request.use((config) => {
@@ -12,12 +25,34 @@ axiosInstance.interceptors.request.use((config) => {
 
   // Attach the token from Redux store unless skipAuth is true
   const token = getStoreState().auth.token;
+
   if (token && !config.meta?.skipAuth) {
-    config.headers.Authorization = `Bearer ${token}`;
+    if (typeof config.headers.set === 'function') {
+      config.headers.set("Authorization", `Bearer ${token}`);
+    } else {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
 
   return config;
 });
+
+// Handle 401 Unauthorized globally
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      store.dispatch(clearAuthUser());
+      store.dispatch(clearBusinessData());
+      
+      // Redirect to login if not already there
+      if (!window.location.pathname.includes('/auth/login')) {
+        window.location.href = "/auth/login";
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 // Typed generic wrapper — mirrors ApiService methods exactly
 export const apiService = {
@@ -94,4 +129,55 @@ export const apiService = {
     }),
 
   logout: () => axiosInstance.post("/auth/logout"),
+};
+
+export const kybService = {
+  // Step 1 - Register the Business
+  submitBusinessDetails: (data: unknown) =>
+    apiService.post<SubmitBusinessResponse>("/onboarding", data, { skipAuth: false, skipTokenRefresh: false }),
+  
+  // Step 2 - Add Beneficial Owners
+  submitBusinessOwners: (businessId: string, data: unknown) =>
+    apiService.post<AddOwnerResponse>(`/onboarding/${businessId}/owners`, data, { skipAuth: false, skipTokenRefresh: false }),
+
+  // Step 2b - Update Beneficial Owner
+  updateBusinessOwner: (businessId: string, ownerId: string, data: unknown) =>
+    apiService.patch<AddOwnerResponse>(`/onboarding/${businessId}/owners/${ownerId}`, data, { skipAuth: false, skipTokenRefresh: false }),
+
+  // Step 3a - Owner Presigned URL
+  getOwnerFileUrl: (businessId: string, ownerId: string, data: { file_category: string }) =>
+    apiService.post<PresignedUrlResponse>(`/onboarding/${businessId}/owners/${ownerId}/files/presigned-url`, data, { skipAuth: false, skipTokenRefresh: false }),
+
+  // Step 3b - Register Owner Files
+  registerOwnerFiles: (businessId: string, ownerId: string, data: unknown) =>
+    apiService.post<RegisterFilesResponse>(`/onboarding/${businessId}/owners/${ownerId}/files`, data, { skipAuth: false, skipTokenRefresh: false }),
+
+  // Step 4a - KYB Document Presigned URL
+  getDocumentFileUrl: (businessId: string, data: { file_category: string }) =>
+    apiService.post<PresignedUrlResponse>(`/onboarding/${businessId}/documents/presigned-url`, data, { skipAuth: false, skipTokenRefresh: false }),
+
+  // Step 4b - Register KYB Document
+  registerDocument: (businessId: string, data: unknown) =>
+    apiService.post<RegisterDocumentResponse>(`/onboarding/${businessId}/documents`, data, { skipAuth: false, skipTokenRefresh: false }),
+
+  // Step 5 - Submit for Verification
+  submitKybReview: (businessId: string) =>
+    apiService.post<SubmitReviewResponse>(`/onboarding/${businessId}/submit`, {}, { skipAuth: false, skipTokenRefresh: false }),
+
+  // Recover Session / Poll KYB Status
+  getKybStatus: (businessId: string) =>
+    apiService.get<SubmitBusinessResponse>(`/onboarding/${businessId}`, { skipAuth: false, skipTokenRefresh: false }),
+
+  // Recover active session by polling the general onboarding / status endpoints
+  getCurrentStatus: () =>
+    apiService.get<SubmitBusinessResponse>("/onboarding/status", { skipAuth: false, skipTokenRefresh: false }),
+
+  getCurrentOnboarding: () =>
+    apiService.get<SubmitBusinessResponse>("/onboarding", { skipAuth: false, skipTokenRefresh: false }),
+
+  getOnboardingProgress: () =>
+    apiService.get<OnboardingProgressResponse>("/onboarding/progress", { skipAuth: false, skipTokenRefresh: false }),
+
+  getOnboardingMetadata: () =>
+    apiService.get<OnboardingMetadataResponse>("/onboarding/metadata", { skipAuth: false, skipTokenRefresh: false }),
 };

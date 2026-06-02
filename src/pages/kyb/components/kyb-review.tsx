@@ -44,33 +44,33 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
         </div>
 
         <div className="grid grid-cols-2 gap-x-8 gap-y-2">
-          <DetailItem label="Business Name" value={formData.businessName} />
+          <DetailItem label="Business Name" value={formData.business_name} />
           <DetailItem
             label="Registration Number"
-            value={formData.registrationNumber}
+            value={formData.registration_number}
           />
           <DetailItem
             label="Trading Name"
-            value={formData.tradingName || "—"}
+            value={formData.trading_name || "—"}
           />
-          <DetailItem label="Business Email" value={formData.businessEmail} />
+          <DetailItem label="Business Email" value={formData.email} />
           <DetailItem
             label="Phone Number"
-            value={formData.businessPhoneNumber}
+            value={formData.phone}
           />
           <DetailItem
             label="Incorporation Country"
-            value={formData.countryOfIncorporation}
+            value={formData.incorporation_country}
           />
           <DetailItem
             label="Operating Country"
-            value={formData.countryOfOperation}
+            value={formData.incorporation_country}
           />
-          <DetailItem label="Postal Code" value={formData.postalCode} />
+          <DetailItem label="Postal Code" value={formData.zip_code} />
           <div className="col-span-2">
             <DetailItem
               label="Registered Address"
-              value={`${formData.streetAddress}, ${formData.city}, ${formData.state}`}
+              value={`${formData.street}, ${formData.city}, ${formData.state}`}
             />
           </div>
         </div>
@@ -96,10 +96,10 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
             <div key={idx} className="bg-[#F7F8FF] p-4 rounded-[10px]">
               <div className="flex flex-col space-y-1">
                 <span className="body-md-medium text-[#1D1A27]">
-                  {owner.firstName} {owner.lastName}
+                  {owner.first_name} {owner.last_name}
                 </span>
                 <span className="text-sm text-[#514A68]">
-                  {owner.ownershipPercentage}% Ownership
+                  {owner.ownership_percentage}% Ownership
                 </span>
                 <span className="text-sm text-[#514A68]">{owner.email}</span>
               </div>

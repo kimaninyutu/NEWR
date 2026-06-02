@@ -24,6 +24,7 @@ const storage = {
 };
 
 import authReducer from "./auth-store/authSlice";
+import businessReducer from "./business-store/businessSlice";
 import { encryptTransform } from "redux-persist-transform-encrypt";
 
 const encryptor = encryptTransform({
@@ -40,8 +41,15 @@ const authPersistConfig = {
   transforms: [encryptor],
 };
 
+const businessPersistConfig = {
+  key: "rollaBusiness",
+  version: 1,
+  storage,
+};
+
 const rootReducer = combineReducers({
   auth: persistReducer(authPersistConfig, authReducer),
+  business: persistReducer(businessPersistConfig, businessReducer),
 });
 
 export const store = configureStore({

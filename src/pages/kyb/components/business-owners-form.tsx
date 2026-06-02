@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm, Controller, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Input from "@/components/shared/form/input";
@@ -7,31 +7,39 @@ import PhoneInput from "@/components/shared/form/phone-input";
 import { useLocation } from "@/hooks/use-location";
 import FileInput from "@/components/shared/form/file-input";
 import Button from "@/components/shared/form/button";
+import Toggle from "@/components/shared/toggle";
 import { PlusIcon, TrashIcon } from "@/components/shared/icons";
 import {
   businessOwnerSchema,
   type BusinessOwnerType,
   type KybFullType,
 } from "@/utils/lib/form-validation/kyb-validation";
+import type { OnboardingMetadataData } from "@/utils/lib/types/kyb.types";
 
 interface BusinessOwnersFormProps {
   owners: BusinessOwnerType[];
   setOwners: (owners: BusinessOwnerType[]) => void;
   errors: FieldErrors<KybFullType>;
+  metadata: OnboardingMetadataData | null;
 }
-
-const documents = [
-  { value: "driversLicence", label: "Drivers Licence" },
-  { value: "passport", label: "Passport" },
-  { value: "nin", label: "NIN" },
-];
 
 const BusinessOwnersForm = ({
   owners,
   setOwners,
   errors: parentErrors,
+  metadata,
 }: BusinessOwnersFormProps) => {
-  const { countries } = useLocation();
+  const {
+    countries,
+    states,
+    cities,
+    handleCountryChange,
+    handleStateChange,
+    handleCityChange,
+    selectedCountry,
+    selectedState,
+  } = useLocation();
+
   const [isAdding, setIsAdding] = useState(owners.length === 0);
 
   const {
@@ -40,19 +48,58 @@ const BusinessOwnersForm = ({
     reset,
     formState: { errors },
     control,
+    watch,
+    setValue,
   } = useForm<BusinessOwnerType>({
     resolver: zodResolver(businessOwnerSchema),
     defaultValues: {
-      firstName: "",
-      lastName: "",
-      ownershipPercentage: "",
+      first_name: "",
+      last_name: "",
+      ownership_percentage: "",
       email: "",
-      businessPhoneNumber: "",
+      phone: "",
       dob: "",
       nationality: "",
-      documentType: "",
+      id_document_type: "",
+      id_document_number: "",
+      id_expiry_date: "",
+      street: "",
+      city: "",
+      state: "",
+      zip_code: "",
+      country: "",
+      idDocument: undefined,
+      idDocumentBack: undefined,
+      proofOfAddress: undefined,
+      is_beneficial_owner: true,
+      is_signer: true,
+      has_control: true,
     },
   });
+
+  const selectedDocType = watch("id_document_type");
+  const selectedCountryVal = watch("country");
+  const selectedStateVal = watch("state");
+
+  // Sync useLocation hook with owner's selected country and state
+  useEffect(() => {
+    if (selectedCountryVal && selectedCountryVal !== selectedCountry) {
+      handleCountryChange(selectedCountryVal);
+    }
+  }, [selectedCountryVal, selectedCountry, handleCountryChange]);
+
+  useEffect(() => {
+    if (selectedStateVal && selectedStateVal !== selectedState) {
+      handleStateChange(selectedStateVal);
+    }
+  }, [selectedStateVal, selectedState, handleStateChange]);
+
+  const mapMetadataOptions = (items?: { key: string; label: string }[]) => {
+    return (items || []).map((item) => ({
+      value: item.key,
+      label: item.label,
+    }));
+  };
 
   const onSubmit = (data: BusinessOwnerType) => {
     setOwners([...owners, data]);
@@ -73,22 +120,22 @@ const BusinessOwnersForm = ({
         {owners.map((owner, index) => (
           <div
             key={index}
-            className="p-8 h-[124px]  rounded bg-[#F7F8FF] flex items-center justify-between ">
+            className="p-8 h-[124px] rounded bg-[#F7F8FF] flex items-center justify-between"
+          >
             <div className="flex flex-col space-y-1">
               <span className="body-md-medium text-[#1D1A27]">
-                {owner.firstName} {owner.lastName}
+                {owner.first_name} {owner.last_name}
               </span>
               <span className="text-sm text-[#514A68]">
-                {owner.ownershipPercentage}% Ownership 
+                {owner.ownership_percentage}% Ownership
               </span>
-              <span className="text-sm text-[#514A68]">
-               {owner.email}
-              </span>
+              <span className="text-sm text-[#514A68]">{owner.email}</span>
             </div>
             <button
               type="button"
               onClick={() => removeOwner(index)}
-              className="text-red-500 hover:text-red-700 transition-colors p-2">
+              className="text-red-500 hover:text-red-700 transition-colors p-2"
+            >
               <TrashIcon />
             </button>
           </div>
@@ -97,7 +144,7 @@ const BusinessOwnersForm = ({
 
       {/* Add Owner Form Card */}
       {isAdding ? (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 ">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <h2 className="body-md-semibold text-[#1D1A27]">
             {owners.length === 0
               ? "Primary Owner Details"
@@ -108,20 +155,20 @@ const BusinessOwnersForm = ({
             <Input
               label="First Name"
               placeholder="Enter First Name"
-              {...register("firstName")}
-              errorMessage={errors.firstName?.message}
+              {...register("first_name")}
+              errorMessage={errors.first_name?.message}
             />
             <Input
               label="Last Name"
               placeholder="Enter Last Name"
-              {...register("lastName")}
-              errorMessage={errors.lastName?.message}
+              {...register("last_name")}
+              errorMessage={errors.last_name?.message}
             />
             <Input
               label="Ownership Percentage"
               placeholder="51%"
-              {...register("ownershipPercentage")}
-              errorMessage={errors.ownershipPercentage?.message}
+              {...register("ownership_percentage")}
+              errorMessage={errors.ownership_percentage?.message}
             />
             <Input
               label="Email Address"
@@ -131,14 +178,20 @@ const BusinessOwnersForm = ({
               errorMessage={errors.email?.message}
             />
             <Controller
-              name="businessPhoneNumber"
+              name="phone"
               control={control}
               render={({ field }) => (
                 <PhoneInput
                   label="Business Phone Number"
                   placeholder="7010203040"
-                  {...field}
-                  errorMessage={errors.businessPhoneNumber?.message}
+                  optional={true}
+                  name={field.name}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  value={field.value ?? ""}
+                  disabled={field.disabled}
+                  ref={field.ref}
+                  errorMessage={errors.phone?.message}
                 />
               )}
             />
@@ -163,52 +216,237 @@ const BusinessOwnersForm = ({
               )}
             />
             <Controller
-              name="documentType"
+              name="id_document_type"
               control={control}
               render={({ field }) => (
                 <Select
                   label="ID Document Type"
-                  options={documents}
+                  options={mapMetadataOptions(metadata?.id_document_type)}
                   placeholder="Select Document Type"
                   {...field}
-                  errorMessage={errors.documentType?.message}
+                  errorMessage={errors.id_document_type?.message}
                 />
               )}
             />
+            <Input
+              label="ID Document Number"
+              placeholder="Enter ID Document Number"
+              optional={true}
+              {...register("id_document_number")}
+              errorMessage={errors.id_document_number?.message}
+            />
+            <Input
+              label="ID Expiry Date"
+              type="date"
+              optional={true}
+              {...register("id_expiry_date")}
+              errorMessage={errors.id_expiry_date?.message}
+            />
+            <Input
+              label="Street Address"
+              placeholder="Enter Street Address"
+              optional={true}
+              {...register("street")}
+              errorMessage={errors.street?.message}
+            />
+            <Controller
+              name="country"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  label="Country of Residence"
+                  options={countries}
+                  placeholder="Select Country"
+                  optional={true}
+                  name={field.name}
+                  onChange={(e) => {
+                    field.onChange(e);
+                    handleCountryChange(e.target.value);
+                    setValue("state", "");
+                    setValue("city", "");
+                  }}
+                  onBlur={field.onBlur}
+                  value={field.value ?? ""}
+                  disabled={field.disabled}
+                  ref={field.ref}
+                  errorMessage={errors.country?.message}
+                />
+              )}
+            />
+            <Controller
+              name="state"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  label="State"
+                  options={states}
+                  placeholder="Select State"
+                  optional={true}
+                  name={field.name}
+                  onChange={(e) => {
+                    field.onChange(e);
+                    handleStateChange(e.target.value);
+                    setValue("city", "");
+                  }}
+                  onBlur={field.onBlur}
+                  value={field.value ?? ""}
+                  disabled={!selectedCountryVal || states.length === 0}
+                  ref={field.ref}
+                  errorMessage={errors.state?.message}
+                />
+              )}
+            />
+            <Controller
+              name="city"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  label="City"
+                  options={cities}
+                  placeholder="Select City"
+                  optional={true}
+                  name={field.name}
+                  onChange={(e) => {
+                    field.onChange(e);
+                    handleCityChange(e.target.value);
+                  }}
+                  onBlur={field.onBlur}
+                  value={field.value ?? ""}
+                  disabled={
+                    !selectedCountryVal ||
+                    (!selectedStateVal && states.length > 0) ||
+                    cities.length === 0
+                  }
+                  ref={field.ref}
+                  errorMessage={errors.city?.message}
+                />
+              )}
+            />
+            <Input
+              label="Zip Code / Postal Code"
+              placeholder="Enter Zip Code"
+              optional={true}
+              {...register("zip_code")}
+              errorMessage={errors.zip_code?.message}
+            />
           </div>
 
-          <div className="space-y-4 pt-4 ">
-            <div className="space-y-2">
-              <h2 className="body-sm-semibold text-[#1D1A27]">ID Document</h2>
-              <p className="text-[10px] text-[#514A68]">
-                Upload the front and back of a government-issued ID
-              </p>
-              <FileInput name="owner-temp-id" />
+          <div className="space-y-4 pt-6 pb-2">
+            <div className="flex items-center justify-between">
+              <span className="body-sm-medium text-[#1D1A27]">Is Beneficiary a Owner?</span>
+              <Controller
+                name="is_beneficial_owner"
+                control={control}
+                render={({ field }) => (
+                  <Toggle checked={field.value ?? true} onChange={field.onChange} />
+                )}
+              />
             </div>
+            <div className="flex items-center justify-between">
+              <span className="body-sm-medium text-[#1D1A27]">Is Beneficiary an Authorized Signatory?</span>
+              <Controller
+                name="is_signer"
+                control={control}
+                render={({ field }) => (
+                  <Toggle checked={field.value ?? true} onChange={field.onChange} />
+                )}
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="body-sm-medium text-[#1D1A27]">Does Beneficiary have control over business?</span>
+              <Controller
+                name="has_control"
+                control={control}
+                render={({ field }) => (
+                  <Toggle checked={field.value ?? true} onChange={field.onChange} />
+                )}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <h2 className="body-sm-semibold text-[#1D1A27]">
+                ID Document (Front)<span className="text-[#f04c4c]">*</span>
+              </h2>
+              <p className="text-[10px] text-[#514A68]">
+                Upload the front of a government-issued ID
+              </p>
+              <Controller
+                name="idDocument"
+                control={control}
+                render={({ field: { onChange } }) => (
+                  <FileInput
+                    name="owner-id-document"
+                    errorMessage={errors.idDocument?.message as string}
+                    onChange={(files) =>
+                      onChange(files && files.length > 0 ? files[0] : null)
+                    }
+                  />
+                )}
+              />
+            </div>
+
+            {selectedDocType === "drivers_license" && (
+              <div className="space-y-2">
+                <h2 className="body-sm-semibold text-[#1D1A27]">
+                  ID Document (Back)<span className="text-[#f04c4c]">*</span>
+                </h2>
+                <p className="text-[10px] text-[#514A68]">
+                  Upload the back of your Driver's License
+                </p>
+                <Controller
+                  name="idDocumentBack"
+                  control={control}
+                  render={({ field: { onChange } }) => (
+                    <FileInput
+                      name="owner-id-document-back"
+                      errorMessage={errors.idDocumentBack?.message as string}
+                      onChange={(files) =>
+                        onChange(files && files.length > 0 ? files[0] : null)
+                      }
+                    />
+                  )}
+                />
+              </div>
+            )}
 
             <div className="space-y-2">
               <h2 className="body-sm-semibold text-[#1D1A27]">
-                Proof of address
+                Proof of address<span className="text-[#f04c4c]">*</span>
               </h2>
               <p className="text-[10px] text-[#514A68]">
                 Upload a utility bill, bank statement, etc.
               </p>
-              <FileInput name="owner-temp-address" />
+              <Controller
+                name="proofOfAddress"
+                control={control}
+                render={({ field: { onChange } }) => (
+                  <FileInput
+                    name="owner-proof-of-address"
+                    errorMessage={errors.proofOfAddress?.message as string}
+                    onChange={(files) =>
+                      onChange(files && files.length > 0 ? files[0] : null)
+                    }
+                  />
+                )}
+              />
             </div>
           </div>
 
           <div className="flex items-center justify-start gap-4 pt-4">
-              <Button
-                variant="SECONDARY"
-                size="SMALL"
-                type="button"
-                className="bg-white text-[#1D1A27] border border-[#EEEEF4]"
-                onClick={() => {
-                  setIsAdding(false);
-                  reset();
-                }}>
-                Cancel
-              </Button>
+            <Button
+              variant="SECONDARY"
+              size="SMALL"
+              type="button"
+              className="bg-white text-[#1D1A27] border border-[#EEEEF4]"
+              onClick={() => {
+                setIsAdding(false);
+                reset();
+              }}
+            >
+              Cancel
+            </Button>
             <Button size="SMALL" type="submit">
               Add Owner
             </Button>
@@ -219,12 +457,15 @@ const BusinessOwnersForm = ({
           <button
             type="button"
             onClick={() => setIsAdding(true)}
-            className="w-full h-16 flex items-center justify-center gap-2 border-[#514A68] border border-dashed rounded text-[#514A68] hover:bg-gray-50 transition-all font-medium">
+            className="w-full h-16 flex items-center justify-center gap-2 border-[#514A68] border border-dashed rounded text-[#514A68] hover:bg-gray-50 transition-all font-medium"
+          >
             <PlusIcon />
             Add Another Owner
           </button>
           {parentErrors.owners && (
-            <p className="text-red-500 text-xs mt-2">{parentErrors.owners.message}</p>
+            <p className="text-red-500 text-xs mt-2">
+              {parentErrors.owners.message}
+            </p>
           )}
         </>
       )}
