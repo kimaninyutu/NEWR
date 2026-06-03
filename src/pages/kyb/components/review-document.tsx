@@ -27,7 +27,7 @@ const ReviewDocuments = ({
             <div className="flex justify-between items-center border-b border-[#EEEEF4] pb-3">
               <span className="text-xs text-[#514A68]">Business Name</span>
               <span className="text-sm font-semibold text-[#1D1A27]">
-                {formData.businessName || "—"}
+                {formData.business_name || "—"}
               </span>
             </div>
             <div className="flex justify-between items-center border-b border-[#EEEEF4] pb-3">
@@ -35,19 +35,19 @@ const ReviewDocuments = ({
                 Registration Number
               </span>
               <span className="text-sm font-semibold text-[#1D1A27]">
-                {formData.registrationNumber || "—"}
+                {formData.registration_number || "—"}
               </span>
             </div>
             <div className="flex justify-between items-center border-b border-[#EEEEF4] pb-3">
               <span className="text-xs text-[#514A68]">Email Address</span>
               <span className="text-sm font-semibold text-[#1D1A27]">
-                {formData.businessEmail || "—"}
+                {formData.email || "—"}
               </span>
             </div>
             <div className="flex justify-between items-center border-b border-[#EEEEF4] pb-3">
               <span className="text-xs text-[#514A68]">Phone Number</span>
               <span className="text-sm font-semibold text-[#1D1A27]">
-                {formData.businessPhoneNumber || "—"}
+                {formData.phone || "—"}
               </span>
             </div>
           </div>

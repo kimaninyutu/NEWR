@@ -1,3 +1,5 @@
+/* eslint-disable react-hooks/set-state-in-render */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { cn } from "@/utils/utils";
 import { forwardRef, useState, useMemo } from "react";
 import { Country } from "country-state-city";
@@ -39,9 +41,11 @@ type Variant = keyof typeof WRAPPER_VARIANTS;
 type Size = keyof typeof SIZE_VARIANTS;
 
 export interface PhoneInputProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size" | "onChange" | "value"> {
   label?: string;
   name: string;
+  value?: string;
+  onChange?: (...event: any[]) => void;
   size?: Size;
   variant?: Variant;
   disabled?: boolean;
@@ -71,17 +75,62 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
       labelClassName = "",
       containerClassName = "",
       defaultCountry = "NG",
+      value,
+      onChange,
       ...rest
     },
     ref,
   ) => {
     const [selectedCountryCode, setSelectedCountryCode] = useState(defaultCountry);
+    const [prevValue, setPrevValue] = useState(value);
 
     const countries = useMemo(() => Country.getAllCountries(), []);
 
-    const selectedCountry = useMemo(() => {
-      return countries.find((c) => c.isoCode === selectedCountryCode) || countries[0];
-    }, [selectedCountryCode, countries]);
+    let currentSelectedCountry = countries.find((c) => c.isoCode === selectedCountryCode) || countries[0];
+
+    // Follows React docs: "Adjusting state when a prop changes"
+    // Updates state during render so React skips the extra layout/paint pass.
+    if (value !== prevValue) {
+      setPrevValue(value);
+      if (value) {
+        const valStr = String(value);
+        if (!valStr.startsWith(`+${currentSelectedCountry.phonecode}`)) {
+          const sortedCountries = [...countries].sort((a, b) => b.phonecode.length - a.phonecode.length);
+          const match = sortedCountries.find(c => valStr.startsWith(`+${c.phonecode}`));
+          if (match && match.isoCode !== selectedCountryCode) {
+            setSelectedCountryCode(match.isoCode);
+            currentSelectedCountry = match;
+          }
+        }
+      }
+    }
+
+    const selectedCountry = currentSelectedCountry;
+
+    const localValue = useMemo(() => {
+      if (!value) return "";
+      const valStr = String(value);
+      if (valStr.startsWith(`+${selectedCountry.phonecode}`)) {
+        return valStr.slice(selectedCountry.phonecode.length + 1);
+      }
+      return valStr;
+    }, [value, selectedCountry.phonecode]);
+
+    const handleCountryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+      const newIso = e.target.value;
+      setSelectedCountryCode(newIso);
+      const newCountry = countries.find((c) => c.isoCode === newIso) || countries[0];
+      if (onChange) {
+        onChange(`+${newCountry.phonecode}${localValue}`);
+      }
+    };
+
+    const handleLocalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const newLocal = e.target.value.replace(/[^0-9]/g, ""); // Only allow numbers
+      if (onChange) {
+        onChange(`+${selectedCountry.phonecode}${newLocal}`);
+      }
+    };
 
     const wrapperClasses = cn(
       "w-full flex items-center transition-all duration-200 overflow-hidden text-sm text-[#363146]",
@@ -111,7 +160,7 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
           <div className="relative flex items-center h-full px-3 hover:bg-gray-50 transition-colors">
             <select
               value={selectedCountryCode}
-              onChange={(e) => setSelectedCountryCode(e.target.value)}
+              onChange={handleCountryChange}
               disabled={disabled}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
             >
@@ -143,6 +192,8 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
             name={name}
             type="text"
             disabled={disabled}
+            value={localValue}
+            onChange={handleLocalChange}
             className="flex-1 w-full h-full outline-none bg-transparent px-2 placeholder:text-[#A8A3BC] placeholder:text-xs text-sm"
             {...rest}
           />

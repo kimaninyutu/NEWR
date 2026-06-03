@@ -1,12 +1,18 @@
-import {type KybFullType } from "@/utils/lib/form-validation/kyb-validation";
+import { type KybFullType } from "@/utils/lib/form-validation/kyb-validation";
 import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
 import Select from "@/components/shared/form/select";
 import { useLocation } from "@/hooks/use-location";
 import { useEffect } from "react";
 import { useFormContext, Controller } from "react-hook-form";
+import type { OnboardingMetadataData } from "@/utils/lib/types/kyb.types";
+import Textarea from "@/components/shared/form/textarea";
 
-const BusinessDetailsForm = () => {
+interface BusinessDetailsFormProps {
+  metadata: OnboardingMetadataData | null;
+}
+
+const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
   const {
     register,
     control,
@@ -26,7 +32,7 @@ const BusinessDetailsForm = () => {
     selectedState,
   } = useLocation();
 
-  const countryOfIncorporation = watch("countryOfIncorporation");
+  const countryOfIncorporation = watch("incorporation_country");
   const state = watch("state");
 
   // Sync useLocation hook with form data
@@ -34,39 +40,60 @@ const BusinessDetailsForm = () => {
     if (countryOfIncorporation && countryOfIncorporation !== selectedCountry) {
       handleCountryChange(countryOfIncorporation);
     }
-  }, [countryOfIncorporation]);
+  }, [countryOfIncorporation, selectedCountry, handleCountryChange]);
 
   useEffect(() => {
     if (state && state !== selectedState) {
       handleStateChange(state);
     }
-  }, [state]);
+  }, [state, selectedState, handleStateChange]);
+
+  const mapMetadataOptions = (items?: { key: string; label: string }[]) => {
+    return (items || []).map((item) => ({
+      value: item.key,
+      label: item.label,
+    }));
+  };
 
   return (
     <div className="mb-8 space-y-5">
-      <Input
-        label="Business Name"
-        placeholder="Dunder Mifflin"
-        {...register("businessName")}
-        errorMessage={errors.businessName?.message}
-      />
       <div className="grid grid-cols-2 gap-4">
         <Input
-          label="Registration Number"
-          placeholder="RC123456"
-          {...register("registrationNumber")}
-          errorMessage={errors.registrationNumber?.message}
+          label="Business Name"
+          placeholder="Dunder Mifflin"
+          {...register("business_name")}
+          errorMessage={errors.business_name?.message}
         />
         <Input
           label="Trading Name (optional)"
           placeholder="Dunder Mifflin Inc."
           optional={true}
-          {...register("tradingName")}
-          errorMessage={errors.tradingName?.message}
+          {...register("trading_name")}
+          errorMessage={errors.trading_name?.message}
         />
-        
         <Controller
-          name="countryOfIncorporation"
+          name="business_type"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Business Type"
+              options={mapMetadataOptions(metadata?.business_type)}
+              {...field}
+              placeholder="Select Business Type"
+              errorMessage={errors.business_type?.message}
+            />
+          )}
+        />
+
+        <Input
+          label="Registration Number"
+          placeholder="RC123456"
+          {...register("registration_number")}
+          errorMessage={errors.registration_number?.message}
+        />
+
+        <Controller
+          name="incorporation_country"
           control={control}
           render={({ field }) => (
             <Select
@@ -80,51 +107,111 @@ const BusinessDetailsForm = () => {
                 setValue("city", "");
               }}
               placeholder="Select Country"
-              errorMessage={errors.countryOfIncorporation?.message}
-            />
-          )}
-        />
-
-        <Controller
-          name="countryOfOperation"
-          control={control}
-          render={({ field }) => (
-            <Select
-              label="Country of Operation"
-              options={countries}
-              {...field}
-              placeholder="Select Country"
-              errorMessage={errors.countryOfOperation?.message}
+              errorMessage={errors.incorporation_country?.message}
             />
           )}
         />
 
         <Input
-          label="Business Email"
-          placeholder="info@dundermifflin.com"
-          type="email"
-          {...register("businessEmail")}
-          errorMessage={errors.businessEmail?.message}
+          label="Incorporation Date"
+          type="date"
+          {...register("incorporation_date")}
+          errorMessage={errors.incorporation_date?.message}
+        />
+      </div>
+
+      <div className="w-full">
+        <Textarea
+          label="Business Description"
+          placeholder="Enter your business description"
+          {...register("business_description")}
+          errorMessage={errors.business_description?.message}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <Input
+          label="Industry Type"
+          placeholder="e.g. Software & SaaS"
+          {...register("industry_type")}
+          errorMessage={errors.industry_type?.message}
+        />
+        <Controller
+          name="source_of_funds"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Source of Funds"
+              options={mapMetadataOptions(metadata?.source_of_funds)}
+              {...field}
+              placeholder="Select Source of Funds"
+              errorMessage={errors.source_of_funds?.message}
+            />
+          )}
         />
 
         <Controller
-          name="businessPhoneNumber"
+          name="estimated_annual_revenue"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Estimated Annual Revenue"
+              options={mapMetadataOptions(metadata?.estimated_annual_revenue)}
+              {...field}
+              placeholder="Select Annual Revenue"
+              errorMessage={errors.estimated_annual_revenue?.message}
+            />
+          )}
+        />
+
+        <Input
+          label="Expected Monthly Payments"
+          placeholder="e.g. 250"
+          type="number"
+          {...register("expected_monthly_payments")}
+          errorMessage={errors.expected_monthly_payments?.message}
+        />
+
+        <Controller
+          name="account_purpose"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Account Purpose"
+              options={mapMetadataOptions(metadata?.account_purpose)}
+              {...field}
+              placeholder="Select Account Purpose"
+              errorMessage={errors.account_purpose?.message}
+            />
+          )}
+        />
+
+        <Controller
+          name="phone"
           control={control}
           render={({ field }) => (
             <PhoneInput
               label="Business Phone Number"
               placeholder="7010203040"
               {...field}
-              errorMessage={errors.businessPhoneNumber?.message}
+              errorMessage={errors.phone?.message}
             />
           )}
         />
       </div>
       <Input
+        label="Business Email"
+        placeholder="info@dundermifflin.com"
+        type="email"
+        {...register("email")}
+        errorMessage={errors.email?.message}
+      />
+
+      <Input
         label="Street Address"
         placeholder="Enter your street address"
-        {...register("streetAddress")}
-        errorMessage={errors.streetAddress?.message}
+        {...register("street")}
+        errorMessage={errors.street?.message}
       />
       <div className="grid grid-cols-2 gap-4">
         <Controller
@@ -146,7 +233,7 @@ const BusinessDetailsForm = () => {
             />
           )}
         />
-        
+
         <Controller
           name="city"
           control={control}
@@ -173,8 +260,8 @@ const BusinessDetailsForm = () => {
       <Input
         label="Postal Code"
         placeholder="115110"
-        {...register("postalCode")}
-        errorMessage={errors.postalCode?.message}
+        {...register("zip_code")}
+        errorMessage={errors.zip_code?.message}
       />
     </div>
   );
