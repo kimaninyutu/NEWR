@@ -70,7 +70,6 @@ const BusinessOwnersForm = ({
       country: "",
       idDocument: undefined,
       idDocumentBack: undefined,
-      proofOfAddress: undefined,
       is_beneficial_owner: true,
       is_signer: true,
       has_control: true,
@@ -123,9 +122,18 @@ const BusinessOwnersForm = ({
             className="p-8 h-[124px] rounded bg-[#F7F8FF] flex items-center justify-between"
           >
             <div className="flex flex-col space-y-1">
-              <span className="body-md-medium text-[#1D1A27]">
-                {owner.first_name} {owner.last_name}
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="body-md-medium text-[#1D1A27]">
+                  {owner.first_name} {owner.last_name}
+                </span>
+
+                {(owner.is_beneficial_owner ||
+                  Number(owner.ownership_percentage) > 50) && (
+                  <span className="body-xs-medium text-(--color-text-success) bg-(--color-surface-success) rounded p-1.5">
+                    Primary Owner
+                  </span>
+                )}
+              </div>
               <span className="text-sm text-[#514A68]">
                 {owner.ownership_percentage}% Ownership
               </span>
@@ -164,19 +172,6 @@ const BusinessOwnersForm = ({
               {...register("last_name")}
               errorMessage={errors.last_name?.message}
             />
-            <Input
-              label="Ownership Percentage"
-              placeholder="51%"
-              {...register("ownership_percentage")}
-              errorMessage={errors.ownership_percentage?.message}
-            />
-            <Input
-              label="Email Address"
-              placeholder="Enter Email Address"
-              type="email"
-              {...register("email")}
-              errorMessage={errors.email?.message}
-            />
             <Controller
               name="phone"
               control={control}
@@ -202,6 +197,29 @@ const BusinessOwnersForm = ({
               {...register("dob")}
               errorMessage={errors.dob?.message}
             />
+
+            <Input
+              label="Email Address"
+              placeholder="Enter Email Address"
+              type="email"
+              {...register("email")}
+              errorMessage={errors.email?.message}
+            />
+            <Input
+              label="Ownership Percentage"
+              placeholder="51%"
+              {...register("ownership_percentage")}
+              errorMessage={errors.ownership_percentage?.message}
+            />
+          </div>
+          <Input
+            label="Residential Address"
+            placeholder="Enter Residential Address"
+            optional={true}
+            {...register("street")}
+            errorMessage={errors.street?.message}
+          />
+          <div className="grid grid-cols-2 gap-4">
             <Controller
               name="nationality"
               control={control}
@@ -229,7 +247,7 @@ const BusinessOwnersForm = ({
               )}
             />
             <Input
-              label="ID Document Number"
+              label="ID Number"
               placeholder="Enter ID Document Number"
               optional={true}
               {...register("id_document_number")}
@@ -242,13 +260,7 @@ const BusinessOwnersForm = ({
               {...register("id_expiry_date")}
               errorMessage={errors.id_expiry_date?.message}
             />
-            <Input
-              label="Street Address"
-              placeholder="Enter Street Address"
-              optional={true}
-              {...register("street")}
-              errorMessage={errors.street?.message}
-            />
+
             <Controller
               name="country"
               control={control}
@@ -333,32 +345,47 @@ const BusinessOwnersForm = ({
 
           <div className="space-y-4 pt-6 pb-2">
             <div className="flex items-center justify-between">
-              <span className="body-sm-medium text-[#1D1A27]">Is Beneficiary a Owner?</span>
+              <span className="body-sm-medium text-[#1D1A27]">
+                Is Beneficiary a Owner?
+              </span>
               <Controller
                 name="is_beneficial_owner"
                 control={control}
                 render={({ field }) => (
-                  <Toggle checked={field.value ?? true} onChange={field.onChange} />
+                  <Toggle
+                    checked={Boolean(field.value ?? true)}
+                    onChange={field.onChange}
+                  />
                 )}
               />
             </div>
             <div className="flex items-center justify-between">
-              <span className="body-sm-medium text-[#1D1A27]">Is Beneficiary an Authorized Signatory?</span>
+              <span className="body-sm-medium text-[#1D1A27]">
+                Is Beneficiary an Authorized Signatory?
+              </span>
               <Controller
                 name="is_signer"
                 control={control}
                 render={({ field }) => (
-                  <Toggle checked={field.value ?? true} onChange={field.onChange} />
+                  <Toggle
+                    checked={Boolean(field.value ?? true)}
+                    onChange={field.onChange}
+                  />
                 )}
               />
             </div>
             <div className="flex items-center justify-between">
-              <span className="body-sm-medium text-[#1D1A27]">Does Beneficiary have control over business?</span>
+              <span className="body-sm-medium text-[#1D1A27]">
+                Does Beneficiary have control over business?
+              </span>
               <Controller
                 name="has_control"
                 control={control}
                 render={({ field }) => (
-                  <Toggle checked={field.value ?? true} onChange={field.onChange} />
+                  <Toggle
+                    checked={Boolean(field.value ?? true)}
+                    onChange={field.onChange}
+                  />
                 )}
               />
             </div>
@@ -410,28 +437,6 @@ const BusinessOwnersForm = ({
                 />
               </div>
             )}
-
-            <div className="space-y-2">
-              <h2 className="body-sm-semibold text-[#1D1A27]">
-                Proof of address<span className="text-[#f04c4c]">*</span>
-              </h2>
-              <p className="text-[10px] text-[#514A68]">
-                Upload a utility bill, bank statement, etc.
-              </p>
-              <Controller
-                name="proofOfAddress"
-                control={control}
-                render={({ field: { onChange } }) => (
-                  <FileInput
-                    name="owner-proof-of-address"
-                    errorMessage={errors.proofOfAddress?.message as string}
-                    onChange={(files) =>
-                      onChange(files && files.length > 0 ? files[0] : null)
-                    }
-                  />
-                )}
-              />
-            </div>
           </div>
 
           <div className="flex items-center justify-start gap-4 pt-4">

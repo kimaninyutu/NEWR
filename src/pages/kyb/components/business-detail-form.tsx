@@ -57,18 +57,12 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
 
   return (
     <div className="mb-8 space-y-5">
-      <Input
-        label="Business Name"
-        placeholder="Dunder Mifflin"
-        {...register("business_name")}
-        errorMessage={errors.business_name?.message}
-      />
       <div className="grid grid-cols-2 gap-4">
         <Input
-          label="Registration Number"
-          placeholder="RC123456"
-          {...register("registration_number")}
-          errorMessage={errors.registration_number?.message}
+          label="Business Name"
+          placeholder="Dunder Mifflin"
+          {...register("business_name")}
+          errorMessage={errors.business_name?.message}
         />
         <Input
           label="Trading Name (optional)"
@@ -76,6 +70,26 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           optional={true}
           {...register("trading_name")}
           errorMessage={errors.trading_name?.message}
+        />
+        <Controller
+          name="business_type"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Business Type"
+              options={mapMetadataOptions(metadata?.business_type)}
+              {...field}
+              placeholder="Select Business Type"
+              errorMessage={errors.business_type?.message}
+            />
+          )}
+        />
+
+        <Input
+          label="Registration Number"
+          placeholder="RC123456"
+          {...register("registration_number")}
+          errorMessage={errors.registration_number?.message}
         />
 
         <Controller
@@ -104,40 +118,24 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           {...register("incorporation_date")}
           errorMessage={errors.incorporation_date?.message}
         />
-
-        <Controller
-          name="business_type"
-          control={control}
-          render={({ field }) => (
-            <Select
-              label="Business Type"
-              options={mapMetadataOptions(metadata?.business_type)}
-              {...field}
-              placeholder="Select Business Type"
-              errorMessage={errors.business_type?.message}
-            />
-          )}
-        />
-
-        <Input
-          label="Industry Type"
-          placeholder="e.g. Software & SaaS"
-          {...register("industry_type")}
-          errorMessage={errors.industry_type?.message}
-        />
       </div>
 
       <div className="w-full">
-        
         <Textarea
           label="Business Description"
-          placeholder="Enter a brief description of your business (max 1000 characters)"
+          placeholder="Enter your business description"
           {...register("business_description")}
           errorMessage={errors.business_description?.message}
         />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
+        <Input
+          label="Industry Type"
+          placeholder="e.g. Software & SaaS"
+          {...register("industry_type")}
+          errorMessage={errors.industry_type?.message}
+        />
         <Controller
           name="source_of_funds"
           control={control}
@@ -188,14 +186,6 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           )}
         />
 
-        <Input
-          label="Business Email"
-          placeholder="info@dundermifflin.com"
-          type="email"
-          {...register("email")}
-          errorMessage={errors.email?.message}
-        />
-
         <Controller
           name="phone"
           control={control}
@@ -209,6 +199,13 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           )}
         />
       </div>
+      <Input
+        label="Business Email"
+        placeholder="info@dundermifflin.com"
+        type="email"
+        {...register("email")}
+        errorMessage={errors.email?.message}
+      />
 
       <Input
         label="Street Address"

@@ -4,6 +4,7 @@ import type {
   BusinessOwnerType,
   BusinessDocumentsType,
 } from "@/utils/lib/form-validation/kyb-validation";
+import { formatFileSize } from "@/utils/utils";
 
 interface KybReviewProps {
   formData: BusinessDetailType;
@@ -24,8 +25,6 @@ const reqDocs = [
 ];
 
 const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
- 
-
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* SECTION 1: BUSINESS INFORMATION */}
@@ -37,7 +36,8 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
           <button
             type="button"
             onClick={() => onEdit(0)}
-            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4">
+            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4"
+          >
             <PenIcon />
             Edit
           </button>
@@ -54,10 +54,7 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
             value={formData.trading_name || "—"}
           />
           <DetailItem label="Business Email" value={formData.email} />
-          <DetailItem
-            label="Phone Number"
-            value={formData.phone}
-          />
+          <DetailItem label="Phone Number" value={formData.phone} />
           <DetailItem
             label="Incorporation Country"
             value={formData.incorporation_country}
@@ -85,7 +82,8 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
           <button
             type="button"
             onClick={() => onEdit(1)}
-            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4">
+            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4"
+          >
             <PenIcon />
             Edit
           </button>
@@ -117,7 +115,8 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
           <button
             type="button"
             onClick={() => onEdit(2)}
-            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4">
+            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4"
+          >
             <PenIcon />
             Edit
           </button>
@@ -131,8 +130,7 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
                   {doc.documentName}.pdf
                 </span>
                 <span className="body-xs text-(--color-text-caption)">
-                  {/* add actual size later */}
-                  2.58MB
+                  {doc.file ? formatFileSize(doc.file.size) : "Uploaded"}
                 </span>
               </div>
             </div>

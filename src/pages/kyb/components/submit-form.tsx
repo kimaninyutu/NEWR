@@ -189,10 +189,8 @@ const SubmitForm = () => {
                 country: o.country || "",
                 id_document_front_file_id: o.id_document_front_file_id || null,
                 id_document_back_file_id: o.id_document_back_file_id || null,
-                proof_of_address_file_id: o.proof_of_address_file_id || null,
                 idDocument: null,
                 idDocumentBack: null,
-                proofOfAddress: null,
               })),
               documents: (progress.documents || []).map((d: OnboardingDocument) => ({
                 document_id: d.document_id,
@@ -488,25 +486,6 @@ const SubmitForm = () => {
                 owner.id_document_back_file_id = idBackFileId;
               }
 
-              if (owner.proofOfAddress instanceof File) {
-                // 3a: Get presigned URL for proof of address
-                const poaUrlRes = await kybService.getOwnerFileUrl(
-                  business_id,
-                  owner_id,
-                  { file_category: "proof_of_address" },
-                );
-                const { url: poaUrl, file_id: poaFileId, headers: poaHeaders } =
-                  poaUrlRes.data.data;
-
-                await fetch(poaUrl, {
-                  method: "PUT",
-                  headers: poaHeaders,
-                  body: owner.proofOfAddress,
-                });
-
-                fileUploads["proof_of_address"] = poaFileId;
-                owner.proof_of_address_file_id = poaFileId;
-              }
 
               // 3b: Register uploaded file IDs with backend
               if (Object.keys(fileUploads).length > 0) {
