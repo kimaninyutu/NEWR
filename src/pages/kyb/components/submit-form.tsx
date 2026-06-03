@@ -453,11 +453,13 @@ const SubmitForm = () => {
                 const { url: idUrl, file_id: idFileId, headers: idHeaders } =
                   idUrlRes.data.data;
 
-                await fetch(idUrl, {
-                  method: "PUT",
-                  headers: idHeaders,
-                  body: owner.idDocument,
-                });
+                 const uploadRes = await fetch(idUrl, {
+                   method: "PUT",
+                   headers: idHeaders,
+                   body: owner.idDocument,
+                 });
+                 if (!uploadRes.ok)
+                   throw new Error("Failed to upload ID document (front)");
 
                 fileUploads["id_document_front"] = idFileId;
                 owner.id_document_front_file_id = idFileId;
@@ -531,11 +533,12 @@ const SubmitForm = () => {
               const { url, file_id, headers } = urlRes.data.data;
 
               // Upload file directly to S3
-              await fetch(url, {
-                method: "PUT",
-                headers,
-                body: doc.file,
-              });
+            const uploadRes = await fetch(url, {
+              method: "PUT",
+              headers,
+              body: doc.file,
+            });
+            if (!uploadRes.ok) throw new Error("Failed to upload KYB document");
 
               // Step 4b: Register the document with the backend using correct formation type
               await kybService.registerDocument(business_id, {
@@ -600,7 +603,11 @@ const SubmitForm = () => {
   };
 
   const handleBack = () => {
-    setCurrentStep((prev) => prev - 1);
+   setCurrentStep((prev) => {
+     const nextStep = prev - 1;
+     dispatch(setKybStep(nextStep));
+     return nextStep;
+   });
   };
 
   if (loading) {

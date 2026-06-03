@@ -5,7 +5,10 @@ import { Navigate } from "react-router";
 import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "@/utils/lib/store/store";
 import { kybService } from "@/utils/lib/api";
-import { setBusinessId, setBusinessStatusFields } from "@/utils/lib/store/business-store/businessSlice";
+import {
+  setBusinessId,
+  setBusinessStatusFields,
+} from "@/utils/lib/store/business-store/businessSlice";
 
 const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
   const dispatch = useDispatch();
@@ -32,7 +35,7 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
               setBusinessStatusFields({
                 kyc_status: progress.business.kyc_status,
                 blaaiz_kyc_status: progress.business.blaaiz_kyc_status,
-              })
+              }),
             );
           }
         }
@@ -77,14 +80,21 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
     );
   }
 
-  if (!business_id || blaaiz_kyc_status === null || blaaiz_kyc_status === "PENDING") {
+  if (
+    !business_id ||
+    blaaiz_kyc_status === null ||
+    blaaiz_kyc_status === "PENDING"
+  ) {
     // Needs to complete KYB form
     return <Navigate to="/auth/kyb" replace />;
   }
 
-  if (blaaiz_kyc_status === "PROCESSING") {
-    // Completed KYB form, waiting for review
+  if (blaaiz_kyc_status === "PROCESSING" || blaaiz_kyc_status === "REJECTED") {
     return <Navigate to="/auth/kyb-review" replace />;
+  }
+
+  if (blaaiz_kyc_status !== "VERIFIED") {
+    return <Navigate to="/auth/kyb" replace />;
   }
 
   // Allowed to see dashboard if VERIFIED, or if we assume VERIFIED for now
@@ -92,4 +102,3 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
 };
 
 export default ProtectBusinessRoute;
-

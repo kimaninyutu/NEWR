@@ -45,6 +45,8 @@ const businessPersistConfig = {
   key: "rollaBusiness",
   version: 1,
   storage,
+  transforms: [encryptor],
+  blacklist: ["kybData"],
 };
 
 const rootReducer = combineReducers({

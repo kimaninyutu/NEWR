@@ -82,27 +82,30 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
     ref,
   ) => {
     const [selectedCountryCode, setSelectedCountryCode] = useState(defaultCountry);
+    const [prevValue, setPrevValue] = useState(value);
 
     const countries = useMemo(() => Country.getAllCountries(), []);
 
-    const selectedCountry = useMemo(() => {
-      return countries.find((c) => c.isoCode === selectedCountryCode) || countries[0];
-    }, [selectedCountryCode, countries]);
+    let currentSelectedCountry = countries.find((c) => c.isoCode === selectedCountryCode) || countries[0];
 
-    // Update country if external value has a different country code (e.g. loaded from API)
-    useMemo(() => {
+    // Follows React docs: "Adjusting state when a prop changes"
+    // Updates state during render so React skips the extra layout/paint pass.
+    if (value !== prevValue) {
+      setPrevValue(value);
       if (value) {
         const valStr = String(value);
-        if (!valStr.startsWith(`+${selectedCountry.phonecode}`)) {
-          // Sort by phonecode length descending so +1242 matches before +1
+        if (!valStr.startsWith(`+${currentSelectedCountry.phonecode}`)) {
           const sortedCountries = [...countries].sort((a, b) => b.phonecode.length - a.phonecode.length);
           const match = sortedCountries.find(c => valStr.startsWith(`+${c.phonecode}`));
           if (match && match.isoCode !== selectedCountryCode) {
             setSelectedCountryCode(match.isoCode);
+            currentSelectedCountry = match;
           }
         }
       }
-    }, [value, selectedCountry.phonecode, countries, selectedCountryCode]);
+    }
+
+    const selectedCountry = currentSelectedCountry;
 
     const localValue = useMemo(() => {
       if (!value) return "";

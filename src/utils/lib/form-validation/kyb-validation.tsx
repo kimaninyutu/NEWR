@@ -34,16 +34,32 @@ export const businessDetailSchema = z.object({
   zip_code: z.string().min(3, "Postal code is required"),
 });
 
-// --- STEP 2: Business Owner ---
+const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
+const ACCEPTED_FILE_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/jpg"];
+
+const fileSchema = z
+  .instanceof(File)
+  .refine((file) => file.size <= MAX_FILE_SIZE, "File size must be less than 25MB.")
+  .refine(
+    (file) => ACCEPTED_FILE_TYPES.includes(file.type),
+    "Only .pdf, .jpg, .jpeg, and .png formats are supported."
+  )
+  .optional()
+  .or(z.null());
+
+// --- STEP 2: Business Owners ---
 export const businessOwnerSchema = z.object({
   first_name: z.string().min(1, "First name is required"),
   last_name: z.string().min(1, "Last name is required"),
-  ownership_percentage: z.string().refine((val) => {
-    const num = parseFloat(val);
-    return !isNaN(num) && num >= 0 && num <= 100;
-  }, "Percentage must be between 0 and 100"),
+  ownership_percentage: z
+    .string()
+    .min(1, "Ownership percentage is required")
+    .refine((val) => {
+      const num = parseFloat(val);
+      return !isNaN(num) && num > 0 && num <= 100;
+    }, "Must be a valid percentage (1-100)"),
   email: z.string().email("Please enter a valid email address"),
-  phone: z.string().optional().or(z.null()).or(z.literal("")),
+  phone: z.string().optional(),
   dob: z
     .string()
     .min(1, "Date of birth is required")
@@ -64,29 +80,23 @@ export const businessOwnerSchema = z.object({
         birthDate = new Date(year, month, day);
       }
 
-      if (isNaN(birthDate.getTime())) return false;
-
       const today = new Date();
       let age = today.getFullYear() - birthDate.getFullYear();
-      const monthDiff = today.getMonth() - birthDate.getMonth();
-      if (
-          monthDiff < 0 ||
-          (monthDiff === 0 && today.getDate() < birthDate.getDate())
-      ) {
+      const m = today.getMonth() - birthDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
         age--;
       }
       return age >= 18;
-    }, "You must be at least 18 years old"),
+    }, "Owner must be at least 18 years old"),
   nationality: z.string().min(1, "Nationality is required"),
   id_document_type: z.string().min(1, "Document type is required"),
-  id_document_number: z.string().optional().or(z.null()).or(z.literal("")),
+  id_document_number: z.string().optional().or(z.literal("")),
   id_expiry_date: z
     .string()
     .optional()
-    .or(z.null())
     .or(z.literal(""))
     .refine((val) => {
-      if (!val) return true;
+      if (!val) return true; 
       const expiry = new Date(val);
       return !isNaN(expiry.getTime()) && expiry > new Date();
     }, "Document expiry date must be in the future"),
@@ -95,8 +105,8 @@ export const businessOwnerSchema = z.object({
   state: z.string().optional().or(z.null()).or(z.literal("")),
   zip_code: z.string().optional().or(z.null()).or(z.literal("")),
   country: z.string().optional().or(z.null()).or(z.literal("")),
-  idDocument: z.instanceof(File).optional().or(z.null()),
-  idDocumentBack: z.instanceof(File).optional().or(z.null()),
+  idDocument: fileSchema,
+  idDocumentBack: fileSchema,
   owner_id: z.string().optional(),
   id_document_front_file_id: z.string().optional().or(z.null()),
   id_document_back_file_id: z.string().optional().or(z.null()),
@@ -109,7 +119,7 @@ export const businessOwnerSchema = z.object({
 export const businessDocumentsSchema = z.object({
   documentType: z.string().min(1, "Document type is required"),
   documentName: z.string().min(1, "Document name is required"),
-  file: z.instanceof(File).optional().or(z.null()),
+  file: fileSchema,
   document_id: z.string().optional(),
 });
 

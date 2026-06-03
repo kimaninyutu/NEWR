@@ -346,7 +346,7 @@ const BusinessOwnersForm = ({
           <div className="space-y-4 pt-6 pb-2">
             <div className="flex items-center justify-between">
               <span className="body-sm-medium text-[#1D1A27]">
-                Is Beneficiary a Owner?
+                Is Beneficiary an Owner?
               </span>
               <Controller
                 name="is_beneficial_owner"
