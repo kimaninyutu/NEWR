@@ -65,7 +65,7 @@ const LoginPage = () => {
         title="Log In"
         message="Welcome back, enter your details to login"
         hrefMessage="Don’t have an account?"
-        hrefName="Sign in"
+        hrefName="Sign up"
         hrefUrl="/auth/signup"
       >
         <FormProvider {...methods}>
