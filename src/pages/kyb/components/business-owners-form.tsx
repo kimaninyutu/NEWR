@@ -8,7 +8,7 @@ import { useLocation } from "@/hooks/use-location";
 import FileInput from "@/components/shared/form/file-input";
 import Button from "@/components/shared/form/button";
 import Toggle from "@/components/shared/toggle";
-import { PlusIcon, TrashIcon } from "@/components/shared/icons";
+import { PlusIcon, TrashIcon, PenIcon } from "@/components/shared/icons";
 import {
   businessOwnerSchema,
   type BusinessOwnerType,
@@ -112,6 +112,40 @@ const BusinessOwnersForm = ({
     if (newOwners.length === 0) setIsAdding(true);
   };
 
+  const editOwner = (index: number) => {
+    const owner = owners[index];
+    // Pre-fill form with existing owner data — user must re-upload documents
+    reset({
+      first_name: owner.first_name,
+      last_name: owner.last_name,
+      ownership_percentage: owner.ownership_percentage,
+      email: owner.email,
+      phone: owner.phone ?? "",
+      dob: owner.dob,
+      nationality: owner.nationality,
+      id_document_type: owner.id_document_type,
+      id_document_number: owner.id_document_number ?? "",
+      id_expiry_date: owner.id_expiry_date ?? "",
+      street: owner.street ?? "",
+      city: owner.city ?? "",
+      state: owner.state ?? "",
+      zip_code: owner.zip_code ?? "",
+      country: owner.country ?? "",
+      is_beneficial_owner: owner.is_beneficial_owner ?? true,
+      is_signer: owner.is_signer ?? true,
+      has_control: owner.has_control ?? true,
+      owner_id: owner.owner_id,
+      id_document_front_file_id: owner.id_document_front_file_id ?? null,
+      id_document_back_file_id: owner.id_document_back_file_id ?? null,
+      idDocument: undefined,
+      idDocumentBack: undefined,
+    });
+    // Remove from list temporarily — will be re-added on form submit
+    const newOwners = owners.filter((_, i) => i !== index);
+    setOwners(newOwners);
+    setIsAdding(true);
+  };
+
   return (
     <div className="mb-8 space-y-6">
       {/* List of added owners */}
@@ -133,19 +167,35 @@ const BusinessOwnersForm = ({
                     Primary Owner
                   </span>
                 )}
+
+                {!owner.id_document_front_file_id && !owner.idDocument && (
+                  <span className="body-xs-medium text-[#f04c4c] bg-red-50 rounded p-1.5">
+                    Missing ID Document
+                  </span>
+                )}
               </div>
               <span className="text-sm text-[#514A68]">
                 {owner.ownership_percentage}% Ownership
               </span>
               <span className="text-sm text-[#514A68]">{owner.email}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => removeOwner(index)}
-              className="text-red-500 hover:text-red-700 transition-colors p-2"
-            >
-              <TrashIcon />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => editOwner(index)}
+                className="text-[#3C329D] hover:text-[#2a2270] transition-colors p-2"
+                title="Edit owner"
+              >
+                <PenIcon />
+              </button>
+              <button
+                type="button"
+                onClick={() => removeOwner(index)}
+                className="text-red-500 hover:text-red-700 transition-colors p-2"
+              >
+                <TrashIcon />
+              </button>
+            </div>
           </div>
         ))}
       </div>

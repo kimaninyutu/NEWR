@@ -450,19 +450,18 @@ const SubmitForm = () => {
                   owner_id,
                   { file_category: "id_document_front" },
                 );
-                const { url: idUrl, file_id: idFileId, headers: idHeaders } =
+                const { url: idUrl, file_key: idFileKey } =
                   idUrlRes.data.data;
 
                  const uploadRes = await fetch(idUrl, {
                    method: "PUT",
-                   headers: idHeaders,
                    body: owner.idDocument,
                  });
                  if (!uploadRes.ok)
                    throw new Error("Failed to upload ID document (front)");
 
-                fileUploads["id_document_front"] = idFileId;
-                owner.id_document_front_file_id = idFileId;
+                fileUploads["id_document_front"] = idFileKey;
+                owner.id_document_front_file_id = idFileKey;
               }
 
               if (
@@ -475,17 +474,18 @@ const SubmitForm = () => {
                   owner_id,
                   { file_category: "id_document_back" },
                 );
-                const { url: idBackUrl, file_id: idBackFileId, headers: idBackHeaders } =
+                const { url: idBackUrl, file_key: idBackFileKey } =
                   idBackUrlRes.data.data;
 
-                await fetch(idBackUrl, {
+                const uploadBackRes = await fetch(idBackUrl, {
                   method: "PUT",
-                  headers: idBackHeaders,
                   body: owner.idDocumentBack,
                 });
+                if (!uploadBackRes.ok)
+                  throw new Error("Failed to upload ID document (back)");
 
-                fileUploads["id_document_back"] = idBackFileId;
-                owner.id_document_back_file_id = idBackFileId;
+                fileUploads["id_document_back"] = idBackFileKey;
+                owner.id_document_back_file_id = idBackFileKey;
               }
 
 
@@ -530,21 +530,20 @@ const SubmitForm = () => {
               const urlRes = await kybService.getDocumentFileUrl(business_id, {
                 file_category: fileCategory,
               });
-              const { url, file_id, headers } = urlRes.data.data;
+              const { url, file_key } = urlRes.data.data;
 
-              // Upload file directly to S3
+              // Upload file directly to S3 (no custom headers — avoids CORS preflight on presigned URL)
             const uploadRes = await fetch(url, {
               method: "PUT",
-              headers,
               body: doc.file,
             });
             if (!uploadRes.ok) throw new Error("Failed to upload KYB document");
 
-              // Step 4b: Register the document with the backend using correct formation type
+              // Step 4b: Register the document with the backend — backend expects `file_id` even though presigned URL response returns `file_key`
               await kybService.registerDocument(business_id, {
                 type: doc.documentType,
                 name: doc.documentName,
-                file_id,
+                file_id: file_key,
               });
             }
 

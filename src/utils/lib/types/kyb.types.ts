@@ -44,9 +44,8 @@ export type AddOwnerResponse = BaseResponse<{
 }>;
 
 export type PresignedUrlResponse = BaseResponse<{
-  file_id: string;
+  file_key: string;
   url: string;
-  headers: Record<string, string>;
 }>;
 
 export type RegisterFilesResponse = BaseResponse<undefined>;
