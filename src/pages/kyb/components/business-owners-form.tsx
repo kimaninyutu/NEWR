@@ -168,11 +168,7 @@ const BusinessOwnersForm = ({
                   </span>
                 )}
 
-                {!owner.id_document_front_file_id && !owner.idDocument && (
-                  <span className="body-xs-medium text-[#f04c4c] bg-red-50 rounded p-1.5">
-                    Missing ID Document
-                  </span>
-                )}
+               
               </div>
               <span className="text-sm text-[#514A68]">
                 {owner.ownership_percentage}% Ownership
@@ -196,8 +192,14 @@ const BusinessOwnersForm = ({
                 <TrashIcon />
               </button>
             </div>
+             {/* {!owner.id_document_front_file_id && !owner.idDocument && (
+                  <span className="body-xs-medium text-[#f04c4c] bg-red-50 rounded p-1.5">
+                    Missing ID Document
+                  </span>
+                )} */}
           </div>
         ))}
+
       </div>
 
       {/* Add Owner Form Card */}
