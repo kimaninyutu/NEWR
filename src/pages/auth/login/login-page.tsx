@@ -14,7 +14,10 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { LoginResponseData } from "@/utils/lib/types/user.types";
 import { setAuthUser } from "@/utils/lib/store/auth-store/authSlice";
-import { getErrorMessage } from "@/utils/lib/error-utils";
+import {
+  getErrorMessage,
+  handleServerValidationError,
+} from "@/utils/lib/error-utils";
 
 const LoginPage = () => {
   const { showSuccess, showError } = useToast();
@@ -52,7 +55,13 @@ const LoginPage = () => {
         navigate("/");
       },
       onError: (_, __, rawError) => {
+        const handled = handleServerValidationError(rawError, methods.setError);
         const actualMessage = getErrorMessage(rawError);
+
+        if (!handled) {
+          const actualMessage = getErrorMessage(rawError);
+          methods.setError("email", { type: "server", message: actualMessage });
+        }
         showError(actualMessage);
       },
     });

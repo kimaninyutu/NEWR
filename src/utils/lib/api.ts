@@ -180,4 +180,6 @@ export const kybService = {
 
   getOnboardingMetadata: () =>
     apiService.get<OnboardingMetadataResponse>("/onboarding/metadata", { skipAuth: false, skipTokenRefresh: false }),
+
+
 };

@@ -7,12 +7,15 @@ import { useEffect } from "react";
 import { useFormContext, Controller } from "react-hook-form";
 import type { OnboardingMetadataData } from "@/utils/lib/types/kyb.types";
 import Textarea from "@/components/shared/form/textarea";
+import { getStoreState } from "@/utils/lib/store/store";
+import { useState } from "react";
 
 interface BusinessDetailsFormProps {
   metadata: OnboardingMetadataData | null;
 }
 
 const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
+  const token = getStoreState().auth.token;
   const {
     register,
     control,
@@ -20,6 +23,8 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
     setValue,
     formState: { errors },
   } = useFormContext<KybFullType>();
+
+  const [tinLabel, setTinLabel] = useState<string | null>(null);
 
   const {
     countries,
@@ -47,6 +52,50 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
       handleStateChange(state);
     }
   }, [state, selectedState, handleStateChange]);
+
+  useEffect(() => {
+    const fetchIdentification = async () => {
+      if (countryOfIncorporation) {
+        try {
+          const res = await fetch(
+            `https://api-staging.rollapay.app/v1/kyc/identification?country=${countryOfIncorporation}&type=business`,
+            {
+              method: "GET",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`,
+              },
+            },
+          );
+          
+          if (!res.ok) {
+            const errText = await res.text();
+            console.error(`API Error ${res.status}: ${errText}`);
+            return; // Stop execution instead of crashing
+          }
+          
+          const data = await res.json();
+          console.log("Fetched Identification Data:", data);
+          
+          let fetchedLabel = "Tax ID"; 
+          if (data?.data?.label) {
+            fetchedLabel = data.data.label;
+          } else if (data?.label) {
+            fetchedLabel = data.label;
+          } else if (Array.isArray(data?.data) && data.data[0]?.label) {
+            fetchedLabel = data.data[0].label;
+          }
+          
+          setTinLabel(fetchedLabel);
+          setValue("tin_label", fetchedLabel);
+          
+        } catch (error) {
+          console.error("Failed to fetch identification data:", error);
+        }
+      }
+    };
+    fetchIdentification();
+  }, [countryOfIncorporation, token, setValue]);
 
   const mapMetadataOptions = (items?: { key: string; label: string }[]) => {
     return (items || []).map((item) => ({
@@ -118,6 +167,16 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           {...register("incorporation_date")}
           errorMessage={errors.incorporation_date?.message}
         />
+
+        {tinLabel && (
+          <Input
+            label={tinLabel}
+            placeholder={`Enter your ${tinLabel}`}
+            {...register("tin_value")}
+            errorMessage={errors.tin_value?.message}
+            containerClassName="col-span-2"
+          />
+        )}
       </div>
 
       <div className="w-full">
@@ -164,12 +223,31 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           )}
         />
 
-        <Input
-          label="Expected Monthly Payments"
-          placeholder="e.g. 250"
-          type="number"
-          {...register("expected_monthly_payments")}
-          errorMessage={errors.expected_monthly_payments?.message}
+        <Controller
+          name="expected_monthly_payments"
+          control={control}
+          render={({ field: { onChange, value, ...field } }) => {
+            const displayValue = value
+              ? Number(String(value).replace(/,/g, "")).toLocaleString("en-US")
+              : "";
+
+            return (
+              <Input
+                label="Expected Monthly Payments"
+                placeholder="e.g. 250,000"
+                type="text"
+                {...field}
+                value={displayValue}
+                onChange={(e) => {
+                  const rawValue = e.target.value
+                    .replace(/,/g, "")
+                    .replace(/\D/g, "");
+                  onChange(rawValue);
+                }}
+                errorMessage={errors.expected_monthly_payments?.message}
+              />
+            );
+          }}
         />
 
         <Controller
@@ -182,6 +260,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
               {...field}
               placeholder="Select Account Purpose"
               errorMessage={errors.account_purpose?.message}
+              containerClassName="col-span-2"
             />
           )}
         />
@@ -195,6 +274,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
               placeholder="7010203040"
               {...field}
               errorMessage={errors.phone?.message}
+              containerClassName="col-span-2"
             />
           )}
         />

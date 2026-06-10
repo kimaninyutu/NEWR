@@ -273,6 +273,7 @@ const SubmitForm = () => {
         "state",
         "city",
         "zip_code",
+        "tin_value",
       ]);
       if (isStepValid) {
         try {
@@ -296,6 +297,8 @@ const SubmitForm = () => {
               state: formData.state,
               city: formData.city,
               zip_code: formData.zip_code,
+              tin_label: formData.tin_label,
+              tin_value: formData.tin_value,
             };
 
             const res = await kybService.submitBusinessDetails(businessPayload);

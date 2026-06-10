@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// --- STEP 1: Business Details ---
+// --- Business Details ---
 export const businessDetailSchema = z.object({
   business_name: z.string().min(1, "Business name is required"),
   business_type: z.string().min(1, "Business type is required"),
@@ -32,6 +32,16 @@ export const businessDetailSchema = z.object({
   state: z.string().min(1, "State is required"),
   city: z.string().min(1, "City is required"),
   zip_code: z.string().min(3, "Postal code is required"),
+  tin_label: z.string().optional(),
+  tin_value: z.string().optional(),
+}).superRefine((data, ctx) => {
+  if (data.tin_label && (!data.tin_value || data.tin_value.trim() === "")) {
+    ctx.addIssue({
+      path: ["tin_value"],
+      code: z.ZodIssueCode.custom,
+      message: `Please enter your ${data.tin_label}`,
+    });
+  }
 });
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
@@ -47,7 +57,7 @@ const fileSchema = z
   .optional()
   .or(z.null());
 
-// --- STEP 2: Business Owners ---
+// --- Business Owners ---
 export const businessOwnerSchema = z.object({
   first_name: z.string().min(1, "First name is required"),
   last_name: z.string().min(1, "Last name is required"),
@@ -115,7 +125,7 @@ export const businessOwnerSchema = z.object({
   has_control: z.boolean().optional(),
 });
 
-// --- STEP 3: Business Documents ---
+// --- Business Documents ---
 export const businessDocumentsSchema = z.object({
   documentType: z.string().min(1, "Document type is required"),
   documentName: z.string().min(1, "Document name is required"),
@@ -155,6 +165,8 @@ export const kybFullSchema = z.object({
   state: z.string().min(1, "State is required"),
   city: z.string().min(1, "City is required"),
   zip_code: z.string().min(3, "Postal code is required"),
+  tin_label: z.string().optional(),
+  tin_value: z.string().optional(),
 
   // Nested arrays for multi-step
   owners: z.array(businessOwnerSchema).min(1, "At least one owner is required"),
@@ -162,7 +174,14 @@ export const kybFullSchema = z.object({
     .array(businessDocumentsSchema)
     .min(1, "At least one document is required"),
 
-  // Final Review
+}).superRefine((data, ctx) => {
+  if (data.tin_label && (!data.tin_value || data.tin_value.trim() === "")) {
+    ctx.addIssue({
+      path: ["tin_value"],
+      code: z.ZodIssueCode.custom,
+      message: `Please enter your ${data.tin_label}`,
+    });
+  }
 });
 
 // Types

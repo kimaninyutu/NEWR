@@ -124,12 +124,13 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
       SIZE_VARIANTS[size],
       disabled && "bg-gray-50 cursor-not-allowed text-gray-500",
       type === "password" && showPasswordToggle && "pr-10",
-      (errorMessage || rest.hasError) && "border-[#F04C4C] focus:border-[#F04C4C]",
+      (errorMessage || rest.hasError) &&
+        "border-[#F04C4C] focus:border-[#F04C4C]",
       className,
     );
 
     const labelClasses = cn(
-      "block text-sm font-semibold text-[#363146] mb-2 capitalize",
+      "block text-xs md:text-sm font-semibold text-[#363146] mb-2 capitalize",
       disabled && "text-gray-400",
       labelClassName,
     );
@@ -224,7 +225,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         </div>
 
         {errorMessage && (
-          <p className="text-xs mt-1.5 flex items-center gap-2 text-[#f04c4c]">
+          <p className="text-[10px] md:text-xs mt-1.5 flex items-center gap-2 text-[#f04c4c]">
             {errorMessage}
           </p>
         )}
@@ -233,7 +234,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           <p
             className={cn(
               "text-sm mt-1.5 flex justify-start gap-2 text-[#ABB2BA]",
-              helperTextClassName
+              helperTextClassName,
             )}
           >
             {helperText}
