@@ -35,41 +35,8 @@ import type {
   OnboardingDocument,
   OnboardingMetadataData,
 } from "@/utils/lib/types/kyb.types";
+import { formatDateToYyyyMmDd, sanitizePhoneNumber } from "@/utils/utils";
 
-// Helper to ensure date strings are strictly YYYY-MM-DD for the backend
-const formatDateToYyyyMmDd = (dateStr?: string | null): string | null => {
-  if (!dateStr) return null;
-  if (dateStr.includes("T")) return dateStr.split("T")[0];
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
-  
-  let parts = [dateStr];
-  if (dateStr.includes("-")) parts = dateStr.split("-");
-  else if (dateStr.includes("/")) parts = dateStr.split("/");
-
-  if (parts.length === 3) {
-    if (parts[0].length === 4) {
-      return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
-    }
-    if (parts[2].length === 4) {
-      return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-    }
-  }
-
-  const d = new Date(dateStr);
-  if (!isNaN(d.getTime())) {
-    return d.toISOString().split("T")[0];
-  }
-  return dateStr;
-};
-
-const sanitizePhoneNumber = (phone: string) => {
-  if (!phone) return "";
-  let sanitized = phone.replace(/[\s\-()]/g, "");
-  if (sanitized.startsWith("+2340")) {
-    sanitized = "+234" + sanitized.slice(5);
-  }
-  return sanitized;
-};
 
 const initialBusinessData: Partial<KybFullType> = {
   business_name: "",
@@ -450,18 +417,20 @@ const SubmitForm = () => {
                   owner_id,
                   { file_category: "id_document_front" },
                 );
-                const { url: idUrl, file_key: idFileKey } =
+                const { url: idUrl, file_key: idFileKey, file_id: idFileId, headers: idHeaders } =
                   idUrlRes.data.data;
+                const finalIdFileKey = (idFileKey || idFileId) as string;
 
                  const uploadRes = await fetch(idUrl, {
                    method: "PUT",
+                   headers: idHeaders as Record<string, string> | undefined,
                    body: owner.idDocument,
                  });
                  if (!uploadRes.ok)
                    throw new Error("Failed to upload ID document (front)");
 
-                fileUploads["id_document_front"] = idFileKey;
-                owner.id_document_front_file_id = idFileKey;
+                fileUploads["id_document_front"] = finalIdFileKey;
+                owner.id_document_front_file_id = finalIdFileKey;
               }
 
               if (
@@ -474,18 +443,20 @@ const SubmitForm = () => {
                   owner_id,
                   { file_category: "id_document_back" },
                 );
-                const { url: idBackUrl, file_key: idBackFileKey } =
+                const { url: idBackUrl, file_key: idBackFileKey, file_id: idBackFileId, headers: idBackHeaders } =
                   idBackUrlRes.data.data;
+                const finalIdBackFileKey = (idBackFileKey || idBackFileId) as string;
 
                 const uploadBackRes = await fetch(idBackUrl, {
                   method: "PUT",
+                  headers: idBackHeaders as Record<string, string> | undefined,
                   body: owner.idDocumentBack,
                 });
                 if (!uploadBackRes.ok)
                   throw new Error("Failed to upload ID document (back)");
 
-                fileUploads["id_document_back"] = idBackFileKey;
-                owner.id_document_back_file_id = idBackFileKey;
+                fileUploads["id_document_back"] = finalIdBackFileKey;
+                owner.id_document_back_file_id = finalIdBackFileKey;
               }
 
 
@@ -530,11 +501,13 @@ const SubmitForm = () => {
               const urlRes = await kybService.getDocumentFileUrl(business_id, {
                 file_category: fileCategory,
               });
-              const { url, file_key } = urlRes.data.data;
+              const { url, file_key, file_id, headers } = urlRes.data.data;
+              const finalFileKey = (file_key || file_id) as string;
 
-              // Upload file directly to S3 (no custom headers — avoids CORS preflight on presigned URL)
+              // Upload file directly to S3 using the presigned URL and any required headers
             const uploadRes = await fetch(url, {
               method: "PUT",
+              headers: headers as Record<string, string> | undefined,
               body: doc.file,
             });
             if (!uploadRes.ok) throw new Error("Failed to upload KYB document");
@@ -543,7 +516,7 @@ const SubmitForm = () => {
               await kybService.registerDocument(business_id, {
                 type: doc.documentType,
                 name: doc.documentName,
-                file_id: file_key,
+                file_id: finalFileKey,
               });
             }
 

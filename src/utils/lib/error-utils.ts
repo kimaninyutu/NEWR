@@ -51,7 +51,8 @@ export const handleServerValidationError = <TFieldValues extends FieldValues>(
       });
       
       if (showToast) {
-        showToast(serverData?.message || "Please correct the highlighted errors.", "error");
+        const actualMessage = getErrorMessage(error);
+        showToast(actualMessage || "Please correct the highlighted errors.", "error");
       }
       return true;
     }
