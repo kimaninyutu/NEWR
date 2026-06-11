@@ -19,7 +19,7 @@ export const formatFileSize = (bytes?: number) => {
 };
 
 
-// Helper to ensure date strings are strictly YYYY-MM-DD for the backend
+ // Best-effort helper to normalize date strings to YYYY-MM-DD for the backend
 export const formatDateToYyyyMmDd = (dateStr?: string | null): string | null => {
   if (!dateStr) return null;
   if (dateStr.includes("T")) return dateStr.split("T")[0];

@@ -41,6 +41,7 @@ const BusinessOwnersForm = ({
   } = useLocation();
 
   const [isAdding, setIsAdding] = useState(owners.length === 0);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   const {
     register,
@@ -101,7 +102,14 @@ const BusinessOwnersForm = ({
   };
 
   const onSubmit = (data: BusinessOwnerType) => {
-    setOwners([...owners, data]);
+    if (editingIndex !== null) {
+      const updatedOwners = [...owners];
+      updatedOwners[editingIndex] = data;
+      setOwners(updatedOwners);
+      setEditingIndex(null);
+    } else {
+      setOwners([...owners, data]);
+    }
     reset();
     setIsAdding(false);
   };
@@ -114,7 +122,6 @@ const BusinessOwnersForm = ({
 
   const editOwner = (index: number) => {
     const owner = owners[index];
-    // Pre-fill form with existing owner data — user must re-upload documents
     reset({
       first_name: owner.first_name,
       last_name: owner.last_name,
@@ -140,9 +147,7 @@ const BusinessOwnersForm = ({
       idDocument: undefined,
       idDocumentBack: undefined,
     });
-    // Remove from list temporarily — will be re-added on form submit
-    const newOwners = owners.filter((_, i) => i !== index);
-    setOwners(newOwners);
+    setEditingIndex(index);
     setIsAdding(true);
   };
 
@@ -167,8 +172,6 @@ const BusinessOwnersForm = ({
                     Primary Owner
                   </span>
                 )}
-
-               
               </div>
               <span className="text-sm text-[#514A68]">
                 {owner.ownership_percentage}% Ownership
@@ -181,6 +184,7 @@ const BusinessOwnersForm = ({
                 onClick={() => editOwner(index)}
                 className="text-[#3C329D] hover:text-[#2a2270] transition-colors p-2"
                 title="Edit owner"
+                aria-label="Edit owner"
               >
                 <PenIcon />
               </button>
@@ -188,27 +192,29 @@ const BusinessOwnersForm = ({
                 type="button"
                 onClick={() => removeOwner(index)}
                 className="text-red-500 hover:text-red-700 transition-colors p-2"
+                aria-label="Remove owner"
               >
                 <TrashIcon />
               </button>
             </div>
-             {/* {!owner.id_document_front_file_id && !owner.idDocument && (
+            {/* {!owner.id_document_front_file_id && !owner.idDocument && (
                   <span className="body-xs-medium text-[#f04c4c] bg-red-50 rounded p-1.5">
                     Missing ID Document
                   </span>
                 )} */}
           </div>
         ))}
-
       </div>
 
       {/* Add Owner Form Card */}
       {isAdding ? (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <h2 className="body-md-semibold text-[#1D1A27]">
-            {owners.length === 0
-              ? "Primary Owner Details"
-              : "Additional Owner Details"}
+            {editingIndex !== null
+              ? "Edit Owner Details"
+              : owners.length === 0
+                ? "Primary Owner Details"
+                : "Additional Owner Details"}
           </h2>
 
           <div className="grid grid-cols-2 gap-4">
@@ -499,13 +505,14 @@ const BusinessOwnersForm = ({
               className="bg-white text-[#1D1A27] border border-[#EEEEF4]"
               onClick={() => {
                 setIsAdding(false);
+                setEditingIndex(null);
                 reset();
               }}
             >
               Cancel
             </Button>
             <Button size="SMALL" type="submit">
-              Add Owner
+              {editingIndex !== null ? "Update Owner" : "Add Owner"}
             </Button>
           </div>
         </form>

@@ -7,7 +7,8 @@ import { useEffect } from "react";
 import { useFormContext, Controller } from "react-hook-form";
 import type { OnboardingMetadataData } from "@/utils/lib/types/kyb.types";
 import Textarea from "@/components/shared/form/textarea";
-import { getStoreState } from "@/utils/lib/store/store";
+import type { RootState } from "@/utils/lib/store/store";
+import { useSelector } from "react-redux";
 import { useState } from "react";
 
 interface BusinessDetailsFormProps {
@@ -15,7 +16,7 @@ interface BusinessDetailsFormProps {
 }
 
 const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
-  const token = getStoreState().auth.token;
+  const token = useSelector((state: RootState) => state.auth.token);
   const {
     register,
     control,
@@ -58,7 +59,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
       if (countryOfIncorporation) {
         try {
           const res = await fetch(
-            `https://api-staging.rollapay.app/v1/kyc/identification?country=${countryOfIncorporation}&type=business`,
+            `${import.meta.env.VITE_API_URL.replace(/\/business\/?$/, "").replace(/\/$/, "")}/kyc/identification?country=${encodeURIComponent(countryOfIncorporation)}&type=business`,
             {
               method: "GET",
               headers: {
@@ -71,11 +72,10 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           if (!res.ok) {
             const errText = await res.text();
             console.error(`API Error ${res.status}: ${errText}`);
-            return; // Stop execution instead of crashing
+            return; 
           }
           
           const data = await res.json();
-          console.log("Fetched Identification Data:", data);
           
           let fetchedLabel = "Tax ID"; 
           if (data?.data?.label) {

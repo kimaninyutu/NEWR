@@ -422,7 +422,10 @@ const SubmitForm = () => {
                 );
                 const { url: idUrl, file_key: idFileKey, file_id: idFileId, headers: idHeaders } =
                   idUrlRes.data.data;
-                const finalIdFileKey = (idFileKey || idFileId) as string;
+                const finalIdFileKey = idFileKey ?? idFileId;
+                if (!finalIdFileKey) {
+                  throw new Error("Presigned URL response missing file_key/file_id for id_document_front");
+                }
 
                  const uploadRes = await fetch(idUrl, {
                    method: "PUT",
@@ -448,7 +451,10 @@ const SubmitForm = () => {
                 );
                 const { url: idBackUrl, file_key: idBackFileKey, file_id: idBackFileId, headers: idBackHeaders } =
                   idBackUrlRes.data.data;
-                const finalIdBackFileKey = (idBackFileKey || idBackFileId) as string;
+                const finalIdBackFileKey = idBackFileKey ?? idBackFileId;
+                if (!finalIdBackFileKey) {
+                  throw new Error("Presigned URL response missing file_key/file_id for id_document_back");
+                }
 
                 const uploadBackRes = await fetch(idBackUrl, {
                   method: "PUT",
@@ -505,7 +511,10 @@ const SubmitForm = () => {
                 file_category: fileCategory,
               });
               const { url, file_key, file_id, headers } = urlRes.data.data;
-              const finalFileKey = (file_key || file_id) as string;
+              const finalFileKey = file_key ?? file_id;
+              if (!finalFileKey) {
+                throw new Error("Presigned URL response missing file_key/file_id for KYB document");
+              }
 
               // Upload file directly to S3 using the presigned URL and any required headers
             const uploadRes = await fetch(url, {
