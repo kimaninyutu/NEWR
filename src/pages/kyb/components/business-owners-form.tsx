@@ -8,7 +8,7 @@ import { useLocation } from "@/hooks/use-location";
 import FileInput from "@/components/shared/form/file-input";
 import Button from "@/components/shared/form/button";
 import Toggle from "@/components/shared/toggle";
-import { PlusIcon, TrashIcon } from "@/components/shared/icons";
+import { PlusIcon, TrashIcon, PenIcon } from "@/components/shared/icons";
 import {
   businessOwnerSchema,
   type BusinessOwnerType,
@@ -41,6 +41,7 @@ const BusinessOwnersForm = ({
   } = useLocation();
 
   const [isAdding, setIsAdding] = useState(owners.length === 0);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   const {
     register,
@@ -101,7 +102,14 @@ const BusinessOwnersForm = ({
   };
 
   const onSubmit = (data: BusinessOwnerType) => {
-    setOwners([...owners, data]);
+    if (editingIndex !== null) {
+      const updatedOwners = [...owners];
+      updatedOwners[editingIndex] = data;
+      setOwners(updatedOwners);
+      setEditingIndex(null);
+    } else {
+      setOwners([...owners, data]);
+    }
     reset();
     setIsAdding(false);
   };
@@ -110,6 +118,37 @@ const BusinessOwnersForm = ({
     const newOwners = owners.filter((_, i) => i !== index);
     setOwners(newOwners);
     if (newOwners.length === 0) setIsAdding(true);
+  };
+
+  const editOwner = (index: number) => {
+    const owner = owners[index];
+    reset({
+      first_name: owner.first_name,
+      last_name: owner.last_name,
+      ownership_percentage: owner.ownership_percentage,
+      email: owner.email,
+      phone: owner.phone ?? "",
+      dob: owner.dob,
+      nationality: owner.nationality,
+      id_document_type: owner.id_document_type,
+      id_document_number: owner.id_document_number ?? "",
+      id_expiry_date: owner.id_expiry_date ?? "",
+      street: owner.street ?? "",
+      city: owner.city ?? "",
+      state: owner.state ?? "",
+      zip_code: owner.zip_code ?? "",
+      country: owner.country ?? "",
+      is_beneficial_owner: owner.is_beneficial_owner ?? true,
+      is_signer: owner.is_signer ?? true,
+      has_control: owner.has_control ?? true,
+      owner_id: owner.owner_id,
+      id_document_front_file_id: owner.id_document_front_file_id ?? null,
+      id_document_back_file_id: owner.id_document_back_file_id ?? null,
+      idDocument: undefined,
+      idDocumentBack: undefined,
+    });
+    setEditingIndex(index);
+    setIsAdding(true);
   };
 
   return (
@@ -139,13 +178,30 @@ const BusinessOwnersForm = ({
               </span>
               <span className="text-sm text-[#514A68]">{owner.email}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => removeOwner(index)}
-              className="text-red-500 hover:text-red-700 transition-colors p-2"
-            >
-              <TrashIcon />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => editOwner(index)}
+                className="text-[#3C329D] hover:text-[#2a2270] transition-colors p-2"
+                title="Edit owner"
+                aria-label="Edit owner"
+              >
+                <PenIcon />
+              </button>
+              <button
+                type="button"
+                onClick={() => removeOwner(index)}
+                className="text-red-500 hover:text-red-700 transition-colors p-2"
+                aria-label="Remove owner"
+              >
+                <TrashIcon />
+              </button>
+            </div>
+            {/* {!owner.id_document_front_file_id && !owner.idDocument && (
+                  <span className="body-xs-medium text-[#f04c4c] bg-red-50 rounded p-1.5">
+                    Missing ID Document
+                  </span>
+                )} */}
           </div>
         ))}
       </div>
@@ -154,9 +210,11 @@ const BusinessOwnersForm = ({
       {isAdding ? (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <h2 className="body-md-semibold text-[#1D1A27]">
-            {owners.length === 0
-              ? "Primary Owner Details"
-              : "Additional Owner Details"}
+            {editingIndex !== null
+              ? "Edit Owner Details"
+              : owners.length === 0
+                ? "Primary Owner Details"
+                : "Additional Owner Details"}
           </h2>
 
           <div className="grid grid-cols-2 gap-4">
@@ -447,13 +505,14 @@ const BusinessOwnersForm = ({
               className="bg-white text-[#1D1A27] border border-[#EEEEF4]"
               onClick={() => {
                 setIsAdding(false);
+                setEditingIndex(null);
                 reset();
               }}
             >
               Cancel
             </Button>
             <Button size="SMALL" type="submit">
-              Add Owner
+              {editingIndex !== null ? "Update Owner" : "Add Owner"}
             </Button>
           </div>
         </form>

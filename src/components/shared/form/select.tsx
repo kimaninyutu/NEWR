@@ -63,15 +63,16 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
     ref,
   ) => {
     const selectClasses = cn(
-      "w-full outline-none transition-all duration-200 bg-white text-[#363146] placeholder:text-[#A8A3BC] placeholder:text-xs appearance-none",
+      "w-full outline-none transition-all duration-200 bg-white text-[#363146] placeholder:text-[#A8A3BC] placeholder:text-xs appearance-none truncate",
       SELECT_VARIANTS[variant],
       SIZE_VARIANTS[size],
+      "pr-10",
       disabled && "bg-gray-50 cursor-not-allowed text-gray-500",
       className,
     );
 
     const labelClasses = cn(
-      "block text-sm font-semibold text-[#363146] mb-2 capitalize",
+      "block text-xs md:text-sm font-semibold text-[#363146] mb-2 capitalize",
 
       labelClassName,
     );
@@ -93,13 +94,20 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
             disabled={disabled}
             className={selectClasses}
             value={rest.value ?? ""}
+            title={
+              options.find((o) => o.value === rest.value)?.label || placeholder
+            }
             {...rest}
           >
             <option value="" disabled hidden>
               {placeholder}
             </option>
             {options.map((option) => (
-              <option key={option.value} value={option.value}>
+              <option
+                key={option.value}
+                value={option.value}
+                title={option.label}
+              >
                 {option.label}
               </option>
             ))}
@@ -111,7 +119,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
         </div>
 
         {errorMessage && (
-          <p className="text-xs mt-1.5 flex items-center gap-2 text-[#f04c4c]">
+          <p className="text-[10px] md:text-xs mt-1.5 flex items-center gap-2 text-[#f04c4c]">
             {errorMessage}
           </p>
         )}

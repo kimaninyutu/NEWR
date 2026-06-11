@@ -141,7 +141,7 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
     );
 
     const labelClasses = cn(
-      "block text-sm font-semibold text-[#363146] mb-2 capitalize",
+      "block text-xs md:text-sm font-semibold text-[#363146] mb-2 capitalize",
       disabled && "text-gray-400",
       labelClassName,
     );
@@ -170,8 +170,10 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
                 </option>
               ))}
             </select>
-            
-            <span className="text-lg pointer-events-none">{selectedCountry.flag}</span>
+
+            <span className="text-lg pointer-events-none">
+              {selectedCountry.flag}
+            </span>
             <span className="pointer-events-none ml-2 flex items-center justify-center">
               <CaretDown />
             </span>
@@ -200,7 +202,7 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
         </div>
 
         {errorMessage && (
-          <p className="text-xs mt-1.5 flex items-center gap-2 text-[#f04c4c]">
+          <p className="text-[10px] md:text-xs mt-1.5 flex items-center gap-2 text-[#f04c4c]">
             {errorMessage}
           </p>
         )}

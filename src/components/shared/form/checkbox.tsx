@@ -58,7 +58,7 @@ const Checkbox: React.FC<CheckboxProps> = ({
         )}
       </div>
 
-      <span className="text-sm text-[#514A68] ml-2">{label}</span>
+      <span className="text-xs md:text-sm text-[#514A68] ml-2">{label}</span>
     </label>
   );
 };

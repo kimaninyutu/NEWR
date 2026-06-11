@@ -66,7 +66,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     ref,
   ) => {
     const inputClasses = cn(
-      "w-full outline-none transition-all duration-200 bg-white text-darkest placeholder:text-[#ABB2BA] placeholder:text-xs min-h-[80px]",
+      "w-full outline-none transition-all duration-200 bg-white text-[#363146] placeholder:text-[#ABB2BA] placeholder:text-xs min-h-[80px]",
       INPUT_VARIANTS[variant],
       SIZE_VARIANTS[size],
       disabled && "bg-gray-50 cursor-not-allowed text-gray-500",
@@ -74,7 +74,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     );
 
     const labelClasses = cn(
-      "block text-sm font-semibold text-darkest mb-2 capitalize",
+      "block text-xs md:text-sm font-semibold text-[#363146] mb-2 capitalize",
       disabled && "text-gray-400",
       labelClassName,
     );
@@ -115,8 +115,8 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         {errorMessage && (
           <p
             className={cn(
-              "text-xs mt-1.5 flex items-center gap-2",
-              errorMessage ? "text-[#990000]" : "text-green-500",
+              "text-[10px] md:text-xs mt-1.5 flex items-center gap-2",
+              errorMessage ? "text-[#f04c4c]" : "text-green-500",
             )}
           >
             {errorMessage}
@@ -127,7 +127,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           <p
             className={cn(
               "text-xs mt-1.5 flex justify-end gap-2",
-              helperText ? "text-[#ABB2BA]" : "text-[#990000]",
+              helperText ? "text-[#ABB2BA]" : "text-[#f04c4c]",
               helperTextClassName,
             )}
           >

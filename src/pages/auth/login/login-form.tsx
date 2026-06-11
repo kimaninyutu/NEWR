@@ -45,8 +45,8 @@ const LoginForm = ({ onSubmit, isFormValid, isLoading }: SigninFormProps) => {
           label="Keep me signed in"
         />
         <Link to="/auth/forgot-password">
-          <p className="body-md font-semibold text-[#363146]">
-            Forgot password?
+          <p className="text-[12px] md:text-[16px] font-semibold text-[#363146]">
+            Forgot Password?
           </p>
         </Link>
       </div>

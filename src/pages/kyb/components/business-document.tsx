@@ -96,6 +96,8 @@ const BusinessDocuments = ({
     setDocuments(documents.filter((_, i) => i !== index));
   };
 
+  
+
   return (
     <div className="mb-8 space-y-8">
       <div className="bg-[#F9F9F9] p-6 rounded-[10px]">
