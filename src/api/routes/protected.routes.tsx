@@ -4,13 +4,15 @@ import DashboardPage from "@/pages/dashboard/dashboard";
 import InvoicesPage from "@/pages/invoices/invioces";
 import NewInvoice from "@/pages/invoices/invoice/components/new-invioce/new-invioce";
 import { NotFound } from "@/pages/404-page/notfound";
+import Accounts from "@/pages/accounts/accounts";
+import WalletDetails from "@/pages/accounts/wallet-details";
 import ProtectBusinessRoute from "./protect-business-route";
 
 export const protectedRoutes = [
   {
     element: (
       <ProtectBusinessRoute>
-        <DashboardLayout />
+      <DashboardLayout />
       </ProtectBusinessRoute>
     ),
     children: [
@@ -30,7 +32,15 @@ export const protectedRoutes = [
         path: "/invoices/:id",
         element: <InvoiceDetails />,
       },
-     
+
+      {
+        path: "/accounts",
+        element: <Accounts />,
+      },
+      {
+        path: "/accounts/:id",
+        element: <WalletDetails />,
+      },
     ],
   },
 
