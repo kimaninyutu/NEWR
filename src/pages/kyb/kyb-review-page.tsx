@@ -3,7 +3,7 @@ import Button from "@/components/shared/form/button";
 export default function KybReviewPage() {
   return (
     <div className="auth-background">
-      <div className="bg-white rounded-xl px-8 w-full md:max-w-[537px]">
+      <div className="bg-white rounded-xl p-8 w-full md:max-w-[537px]">
         {/* Logo */}
         <div className="flex items-center justify-center mb-7">
           <img src="/assets/Logo 1.svg" alt="Logo" />

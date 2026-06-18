@@ -404,7 +404,7 @@ const SubmitForm = () => {
                 // Step 2: Submit owner info → get owner_id
                 const ownerRes = await kybService.submitBusinessOwners(business_id, ownerPayload);
                 owner_id = ownerRes.data.data.owner_id;
-                owner.owner_id = owner_id;
+                // owner.owner_id = owner_id;
               } else {
                 // Step 2b: Update existing owner info
                 await kybService.updateBusinessOwner(business_id, owner_id, ownerPayload);
@@ -436,7 +436,7 @@ const SubmitForm = () => {
                    throw new Error("Failed to upload ID document (front)");
 
                 fileUploads["id_document_front"] = finalIdFileKey;
-                owner.id_document_front_file_id = finalIdFileKey;
+                // owner.id_document_front_file_id = finalIdFileKey;
               }
 
               if (
