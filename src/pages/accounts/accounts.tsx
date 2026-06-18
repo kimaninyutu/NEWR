@@ -8,6 +8,8 @@ import AddWalletModal from "./components/add-wallet-modal";
 const Accounts = () => {
   useDocumentTitle("Rolla Business - Accounts");
   const [modalOpen, setModalOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [existingCurrencies, setExistingCurrencies] = useState<string[]>([]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -24,11 +26,18 @@ const Accounts = () => {
         </Button>
       </div>
 
-      <WalletCards />
+      <WalletCards
+        refreshKey={refreshKey}
+        onWalletsLoaded={setExistingCurrencies}
+      />
 
       <AddWalletModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
+        existingCurrencies={existingCurrencies}
+        onCreate={() => {
+          setRefreshKey((k) => k + 1);
+        }}
       />
     </div>
   );

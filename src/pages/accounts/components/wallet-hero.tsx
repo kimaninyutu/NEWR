@@ -4,7 +4,7 @@ import type { WalletData } from "@/utils/lib/types/wallet.types";
 import { EyeIcon, EyeOffIcon } from "@/components/shared/icons";
 
 interface WalletHeroProps {
-  wallet: WalletData;
+  wallet: WalletData | null;
   isLoading?: boolean;
   onSwap?: () => void;
   onSendMoney?: () => void;
@@ -42,7 +42,7 @@ const WalletHero = ({
 }: WalletHeroProps) => {
   const [balanceHidden, setBalanceHidden] = useState(false);
 
-  if (isLoading) return <WalletCardSkeleton />;
+  if (isLoading || !wallet) return <WalletCardSkeleton />;
 
   return (
     <>
@@ -67,7 +67,7 @@ const WalletHero = ({
               </span>
             ) : (
               <FormatCurrency
-                amount={wallet.ledger_balance}
+                amount={parseFloat(wallet.ledger_balance)}
                 code={wallet.currency}
               />
             )}

@@ -5,6 +5,12 @@ import { CloseIcon, ChevronDownIcon } from "@/components/shared/icons";
 import Button from "@/components/shared/form/button";
 import FormatCurrency from "@/components/shared/format-currency";
 import { useNavigate } from "react-router";
+import { useSelector } from "react-redux";
+import useRequest from "@/api/hooks/useRequest";
+import { walletService } from "../../../api/services/wallet.service";
+import { useToast } from "@/utils/hooks/useToast";
+import { getErrorMessage } from "@/utils/lib/error-utils";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 
 // Full list of supported currencies the user can create a wallet for
 const ALL_CURRENCIES = [
@@ -18,6 +24,7 @@ const ALL_CURRENCIES = [
 interface AddWalletModalProps {
   isOpen: boolean;
   onClose: () => void;
+  existingCurrencies?: string[];
   onCreate?: (currency: {
     currency: string;
     code: string;
@@ -25,8 +32,9 @@ interface AddWalletModalProps {
   }) => void;
 }
 
-const AddWalletModal = ({ isOpen, onClose, onCreate }: AddWalletModalProps) => {
+const AddWalletModal = ({ isOpen, onClose, onCreate, existingCurrencies = [] }: AddWalletModalProps) => {
   const navigate = useNavigate();
+  const { showError, showSuccess } = useToast();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selected, setSelected] = useState<{
     currency: string;
@@ -39,7 +47,18 @@ const AddWalletModal = ({ isOpen, onClose, onCreate }: AddWalletModalProps) => {
   const listRef = useRef<HTMLDivElement>(null);
   const [dropdownRect, setDropdownRect] = useState<DOMRect | null>(null);
 
-  // Close dropdown on outside click — must ignore both the trigger wrapper AND the portal list
+  const businessId = useSelector(selectBusinessId);
+
+  const { queryFn: createWalletFn, loading: creating } = useRequest(
+    walletService.createWallet,
+    businessId ?? undefined,
+  );
+
+  // Currencies the user doesn't have a wallet for yet
+  const availableCurrencies = ALL_CURRENCIES.filter(
+    (c) => !existingCurrencies.includes(c.code)
+  );
+
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       const target = e.target as Node;
@@ -62,8 +81,21 @@ const AddWalletModal = ({ isOpen, onClose, onCreate }: AddWalletModalProps) => {
 
   const handleCreate = () => {
     if (!selected) return;
-    onCreate?.(selected);
-    setStep("success");
+    createWalletFn(
+      { currency: selected.code },
+      {
+        onSuccess: (_data, message) => {
+          onCreate?.(selected);
+          showSuccess(message!);
+
+          setStep("success");
+        },
+        onError: (_, __, rawError) => {
+          const actualMessage = getErrorMessage(rawError);
+          showError(actualMessage);
+        },
+      },
+    );
   };
 
   if (!isOpen) return null;
@@ -95,6 +127,12 @@ const AddWalletModal = ({ isOpen, onClose, onCreate }: AddWalletModalProps) => {
           >
             <CloseIcon color="currentColor" />
           </button>
+        </div>
+
+  <div className="px-6 my-6">
+          <p className="body-sm text-(--color-text-body)">
+            You already have {existingCurrencies.join(", ")} wallet
+          </p>
         </div>
 
         {/* ── Body ── */}
@@ -141,7 +179,7 @@ const AddWalletModal = ({ isOpen, onClose, onCreate }: AddWalletModalProps) => {
                       className="bg-white border border-[#EEEEF4] rounded shadow-lg"
                       ref={listRef}
                     >
-                      {ALL_CURRENCIES.map((c) => (
+                      {availableCurrencies.map((c) => (
                         <button
                           key={c.code}
                           type="button"
@@ -170,11 +208,11 @@ const AddWalletModal = ({ isOpen, onClose, onCreate }: AddWalletModalProps) => {
                 Cancel
               </Button>
               <Button
-                disabled={!selected}
+                disabled={!selected || creating}
                 onClick={handleCreate}
                 className="flex-1.5"
               >
-                Create Wallet
+                {creating ? "Creating…" : "Create Wallet"}
               </Button>
             </div>
           </div>

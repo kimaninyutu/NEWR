@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
 import { CopyIcon, InfoIcon } from "@/components/shared/icons";
+import { useToast } from "@/utils/hooks/useToast";
 
 interface AccountInformationProps {
   data: WalletData | null;
   isLoading?: boolean;
 }
-
 
 const LoadingSkeleton = () => (
   <div className="mt-8 w-full p-6 rounded-md bg-white animate-pulse">
@@ -33,12 +33,15 @@ const InfoField = ({
 }) => (
   <div className={`flex flex-col gap-1 ${colSpan2 ? "md:col-span-2" : ""}`}>
     <span className="body-xs text-(--color-text-caption)">{label}</span>
-    <span className="body-sm font-medium text-(--color-text-body) break-all">{value}</span>
+    <span className="body-sm font-medium text-(--color-text-body) break-all">
+      {value}
+    </span>
   </div>
 );
 
 const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
   const [copied, setCopied] = useState(false);
+  const { showSuccess } = useToast();
 
   if (isLoading) return <LoadingSkeleton />;
   if (!data) return null;
@@ -67,6 +70,7 @@ const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
 
     await navigator.clipboard.writeText(lines);
     setCopied(true);
+    showSuccess("All account information copied.")
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -75,7 +79,9 @@ const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
       <div className="mb-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
-          <p className="body-sm font-semibold text-(--color-text-heading)">Account Information</p>
+          <p className="body-sm font-semibold text-(--color-text-heading)">
+            Account Information
+          </p>
           {hasAccountInfo && (
             <button
               onClick={copyAllAccountInfo}
@@ -83,7 +89,9 @@ const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
               className="flex items-center gap-1.5 text-(--color-text-caption) hover:text-(--color-text-body) transition-colors cursor-pointer"
             >
               <CopyIcon />
-              <span className="body-xs font-medium">{copied ? "Copied!" : "Copy all"}</span>
+              <span className="body-xs font-medium">
+                {copied ? "Copied!" : "Copy all"}
+              </span>
             </button>
           )}
         </div>
@@ -114,12 +122,16 @@ const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
       {/* Notes */}
       {data.notes && data.notes.length > 0 && (
         <div className="bg-[#F7F8FF] rounded-sm p-5 mt-6">
-          <p className="body-sm-medium font-semibold text-(--color-text-heading) mb-2">Notes</p>
+          <p className="body-sm-medium font-semibold text-(--color-text-heading) mb-2">
+            Notes
+          </p>
           <ul className="space-y-1.5">
             {data.notes.map((note, i) => (
               <li key={i} className="flex items-start gap-2">
                 <span className="mt-3 w-1.5 h-1.5 rounded-full bg-[#3C329D] shrink-0" />
-                <span className="body-sm-medium text-[#3C329D] leading-relaxed">{note}</span>
+                <span className="body-sm-medium text-[#3C329D] leading-relaxed">
+                  {note}
+                </span>
               </li>
             ))}
           </ul>

@@ -1,22 +1,33 @@
+import { useEffect } from "react";
 import { useParams } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
-import {
-  FAKE_WALLETS,
-  FAKE_STATS,
-  FAKE_TRANSACTIONS,
-} from "@/data/wallet-fake-data";
+import { FAKE_STATS, FAKE_TRANSACTIONS } from "@/data/wallet-fake-data";
 import WalletHero from "./components/wallet-hero";
 import MonthlySummary from "./components/monthly-summary";
 import AccountInformation from "./components/account-information";
 import RecentTransactions from "./components/recent-transactions";
 import TransactionLimits from "./components/transaction-limits";
+import useRequest from "@/api/hooks/useRequest";
+import { walletService } from "@/api/services/wallet.service";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import { useSelector } from "react-redux";
+import type { WalletData } from "@/utils/lib/types/wallet.types";
 
 const WalletDetails = () => {
   const { id } = useParams<{ id: string }>();
+  const businessId = useSelector(selectBusinessId);
 
-  const wallet = (id && FAKE_WALLETS[id]) || Object.values(FAKE_WALLETS)[0];
+  const { queryFn: fetchWalletById, data: wallet, loading } = useRequest<
+    string,
+    string | undefined,
+    WalletData
+  >(walletService.walletById, businessId ?? undefined);
 
-  useDocumentTitle(`Rolla Business - ${wallet?.currency} Wallet`);
+  useEffect(() => {
+    if (id) fetchWalletById(id);
+  }, [fetchWalletById, id]);
+
+  useDocumentTitle(`Rolla Business - ${wallet?.currency ?? ""} Wallet`);
 
   const transactions = FAKE_TRANSACTIONS.map((tx) => ({
     ...tx,
@@ -38,6 +49,7 @@ const WalletDetails = () => {
         <div className="w-full lg:w-1/2 flex flex-col">
           <WalletHero
             wallet={wallet}
+            isLoading={loading}
             onSwap={() => console.log("Swap")}
             onSendMoney={() => console.log("Send Money")}
             onFundWallet={() => console.log("Fund Wallet")}

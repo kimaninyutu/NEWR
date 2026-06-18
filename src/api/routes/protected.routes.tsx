@@ -38,7 +38,7 @@ export const protectedRoutes = [
         element: <Accounts />,
       },
       {
-        path: "/accounts/:id",
+        path: "/wallet/:id",
         element: <WalletDetails />,
       },
     ],
