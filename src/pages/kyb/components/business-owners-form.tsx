@@ -15,19 +15,46 @@ import {
   type KybFullType,
 } from "@/utils/lib/form-validation/kyb-validation";
 import type { OnboardingMetadataData } from "@/utils/lib/types/kyb.types";
+import { kybService } from "@/utils/lib/api";
+import { useToast } from "@/utils/hooks/useToast";
 
 interface BusinessOwnersFormProps {
   owners: BusinessOwnerType[];
   setOwners: (owners: BusinessOwnerType[]) => void;
   errors: FieldErrors<KybFullType>;
   metadata: OnboardingMetadataData | null;
+  businessId?: string;
 }
+
+const defaultOwnerValues: Partial<BusinessOwnerType> = {
+  first_name: "",
+  last_name: "",
+  ownership_percentage: "",
+  email: "",
+  phone: "",
+  dob: "",
+  nationality: "",
+  id_document_type: "",
+  id_document_number: "",
+  id_expiry_date: "",
+  street: "",
+  city: "",
+  state: "",
+  zip_code: "",
+  country: "",
+  idDocument: undefined,
+  idDocumentBack: undefined,
+  is_beneficial_owner: true,
+  is_signer: true,
+  has_control: true,
+};
 
 const BusinessOwnersForm = ({
   owners,
   setOwners,
   errors: parentErrors,
   metadata,
+  businessId,
 }: BusinessOwnersFormProps) => {
   const {
     countries,
@@ -40,8 +67,11 @@ const BusinessOwnersForm = ({
     selectedState,
   } = useLocation();
 
+  const {showError, showSuccess} = useToast()
+
   const [isAdding, setIsAdding] = useState(owners.length === 0);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [isDeletingIndex, setIsDeletingIndex] = useState<number | null>(null);
 
   const {
     register,
@@ -53,28 +83,7 @@ const BusinessOwnersForm = ({
     setValue,
   } = useForm<BusinessOwnerType>({
     resolver: zodResolver(businessOwnerSchema),
-    defaultValues: {
-      first_name: "",
-      last_name: "",
-      ownership_percentage: "",
-      email: "",
-      phone: "",
-      dob: "",
-      nationality: "",
-      id_document_type: "",
-      id_document_number: "",
-      id_expiry_date: "",
-      street: "",
-      city: "",
-      state: "",
-      zip_code: "",
-      country: "",
-      idDocument: undefined,
-      idDocumentBack: undefined,
-      is_beneficial_owner: true,
-      is_signer: true,
-      has_control: true,
-    },
+    defaultValues: defaultOwnerValues,
   });
 
   const selectedDocType = watch("id_document_type");
@@ -110,11 +119,27 @@ const BusinessOwnersForm = ({
     } else {
       setOwners([...owners, data]);
     }
-    reset();
+    reset(defaultOwnerValues);
     setIsAdding(false);
   };
 
-  const removeOwner = (index: number) => {
+  const removeOwner = async (index: number) => {
+    const owner = owners[index];
+    // If owner was already saved to backend, call DELETE first
+    if (owner.owner_id && businessId) {
+      setIsDeletingIndex(index);
+      try {
+        await kybService.deleteBusinessOwner(businessId, owner.owner_id);
+        showSuccess("Owner deleted successfully")
+
+      } catch (err) {
+        console.error("Failed to delete owner from backend", err);
+        showError("Cannot remove the only owner. At least one owner is required.")
+        return;
+      } finally {
+        setIsDeletingIndex(null);
+      }
+    }
     const newOwners = owners.filter((_, i) => i !== index);
     setOwners(newOwners);
     if (newOwners.length === 0) setIsAdding(true);
@@ -168,7 +193,7 @@ const BusinessOwnersForm = ({
 
                 {(owner.is_beneficial_owner ||
                   Number(owner.ownership_percentage) > 50) && (
-                  <span className="body-xs-medium text-(--color-text-success) bg-(--color-surface-success) rounded p-1.5">
+                  <span className="body-xs-medium text-[#11A75C] bg-[#E7F6ED] rounded p-1.5">
                     Primary Owner
                   </span>
                 )}
@@ -191,17 +216,20 @@ const BusinessOwnersForm = ({
               <button
                 type="button"
                 onClick={() => removeOwner(index)}
-                className="text-red-500 hover:text-red-700 transition-colors p-2"
+                disabled={isDeletingIndex === index}
+                className="text-red-500 hover:text-red-700 transition-colors p-2 disabled:opacity-50"
                 aria-label="Remove owner"
               >
-                <TrashIcon />
+                {isDeletingIndex === index ? (
+                  <svg className="animate-spin h-5 w-5 text-red-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                ) : (
+                  <TrashIcon />
+                )}
               </button>
             </div>
-            {/* {!owner.id_document_front_file_id && !owner.idDocument && (
-                  <span className="body-xs-medium text-[#f04c4c] bg-red-50 rounded p-1.5">
-                    Missing ID Document
-                  </span>
-                )} */}
           </div>
         ))}
       </div>
@@ -506,7 +534,7 @@ const BusinessOwnersForm = ({
               onClick={() => {
                 setIsAdding(false);
                 setEditingIndex(null);
-                reset();
+                reset(defaultOwnerValues);
               }}
             >
               Cancel
@@ -520,7 +548,10 @@ const BusinessOwnersForm = ({
         <>
           <button
             type="button"
-            onClick={() => setIsAdding(true)}
+            onClick={() => {
+              reset(defaultOwnerValues);
+              setIsAdding(true);
+            }}
             className="w-full h-16 flex items-center justify-center gap-2 border-[#514A68] border border-dashed rounded text-[#514A68] hover:bg-gray-50 transition-all font-medium"
           >
             <PlusIcon />
