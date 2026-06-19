@@ -4,12 +4,10 @@ export default function KybReviewPage() {
   return (
     <div className="auth-background">
       <div className="bg-white rounded-xl p-8 w-full md:max-w-[537px]">
-        {/* Logo */}
         <div className="flex items-center justify-center mb-7">
           <img src="/assets/Logo 1.svg" alt="Logo" />
         </div>
 
-        {/* Title */}
         <h2 className="body-md-semibold text-[#1D1A27] mb-1">
           Verification in Progress
         </h2>
@@ -17,12 +15,10 @@ export default function KybReviewPage() {
           Your business application is being reviewed by our verification team
         </p>
 
-        {/* Image Placeholder */}
         <div className="flex justify-center mb-7">
           <img src="/assets/reviewing-img.png" alt="Reviewing" />
         </div>
 
-        {/* Body text */}
         <p className="text-base text-(--color-text-caption) mb-4">
           Thank you for submitting your details. Your identity verification is
           currently under review.
@@ -32,7 +28,6 @@ export default function KybReviewPage() {
           your review is complete.
         </p>
 
-        {/* ETA box */}
         <div className="bg-[#F9F9F9] rounded-[10px] px-6 py-3 mb-7">
           <p className="text-sm font-semibold text-[#1D1A27] mb-1">
             Estimated completion time
@@ -43,7 +38,6 @@ export default function KybReviewPage() {
           </div>
         </div>
 
-        {/* CTA Button */}
         <Button className="w-full" href="/">
           Go to Dashboard
         </Button>
