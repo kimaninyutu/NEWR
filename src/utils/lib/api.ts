@@ -135,6 +135,10 @@ export const kybService = {
   // Step 1 - Register the Business
   submitBusinessDetails: (data: unknown) =>
     apiService.post<SubmitBusinessResponse>("/onboarding", data, { skipAuth: false, skipTokenRefresh: false }),
+
+  // Step 1b - Update Business Details (after registration, before KYC submit)
+  updateBusinessDetails: (businessId: string, data: unknown) =>
+    apiService.patch<SubmitBusinessResponse>(`/onboarding/${businessId}`, data, { skipAuth: false, skipTokenRefresh: false }),
   
   // Step 2 - Add Beneficial Owners
   submitBusinessOwners: (businessId: string, data: unknown) =>
@@ -143,6 +147,10 @@ export const kybService = {
   // Step 2b - Update Beneficial Owner
   updateBusinessOwner: (businessId: string, ownerId: string, data: unknown) =>
     apiService.patch<AddOwnerResponse>(`/onboarding/${businessId}/owners/${ownerId}`, data, { skipAuth: false, skipTokenRefresh: false }),
+
+  // Step 2c - Delete Beneficial Owner
+  deleteBusinessOwner: (businessId: string, ownerId: string) =>
+    apiService.delete<{ status: string; message: string }>(`/onboarding/${businessId}/owners/${ownerId}`, { skipAuth: false, skipTokenRefresh: false }),
 
   // Step 3a - Owner Presigned URL
   getOwnerFileUrl: (businessId: string, ownerId: string, data: { file_category: string }) =>
