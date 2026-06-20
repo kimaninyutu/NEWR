@@ -12,8 +12,7 @@ const VARIANT_CLASSES = {
 } as const;
 
 const COLOR_MAPS = {
-  WHITE:
-    "bg-white text-primary hover:bg-primary-lightest hover:text-primary cursor-pointer",
+  WHITE: "bg-[#EEEEF4] text-[#514A68] cursor-pointer",
   BLUE: "bg-[#3C329D] text-white disabled:text-[#A8A3BC] disabled:bg-[#DFDFEA] cursor-pointer",
   TRANSPARENT: "bg-transparent text-primary  cursor-pointer",
 } as const;
