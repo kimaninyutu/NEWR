@@ -8,19 +8,20 @@ export const LimitRow = ({
   currency,
 }: {
   label: string;
-  total: number;
-  used: number;
-  remaining: number;
+  total: number | string;
+  used: number | string;
+  remaining: number | string;
   currency: string;
 }) => {
-  const pct = total > 0 ? Math.min((used / total) * 100, 100) : 0;
+  const pct =
+    Number(total) > 0 ? Math.min((Number(used) / Number(total)) * 100, 100) : 0;
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <p className="body-md-medium text-[#363146]">{label}</p>
         <p className="body-lg-medium text-[#363146]">
-          <FormatCurrency amount={total} code={currency} />
+          <FormatCurrency amount={Number(total)} code={currency} />
         </p>
       </div>
       <div className="flex flex-col gap-1">
@@ -31,7 +32,8 @@ export const LimitRow = ({
           />
         </div>
         <span className="text-sm text-[#363146] opacity-60">
-          Available <FormatCurrency amount={remaining} code={currency} />
+          Available{" "}
+          <FormatCurrency amount={Number(remaining)} code={currency} />
         </span>
       </div>
     </div>

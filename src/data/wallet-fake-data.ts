@@ -1,6 +1,6 @@
-import type { WalletData, WalletStats, Transaction } from "@/utils/lib/types/wallet.types";
+import type { WalletStats, Transaction } from "@/utils/lib/types/wallet.types";
 
-export const FAKE_WALLETS: Record<string, WalletData> = {
+export const FAKE_WALLETS: Record<string, unknown> = {
   acc_001: {
     id: "acc_001",
     currency: "USD",
@@ -169,7 +169,9 @@ export const FAKE_WALLETS: Record<string, WalletData> = {
     iban: "DE89370400440532013000",
     bank_name: "Deutsche Bank AG",
     bank_address: "Taunusanlage 12, 60325 Frankfurt am Main, Germany",
-    notes: ["SEPA transfers are processed within 1 business day across the Eurozone."],
+    notes: [
+      "SEPA transfers are processed within 1 business day across the Eurozone.",
+    ],
     limits: {
       daily_limit: 10000,
       daily_used: 1000,
@@ -204,7 +206,9 @@ export const FAKE_WALLETS: Record<string, WalletData> = {
     account_number: "1234567890",
     bank_name: "Fidelity Bank Ghana",
     bank_code: "330100",
-    notes: ["GHS wallet transfers are processed within 24 hours on business days."],
+    notes: [
+      "GHS wallet transfers are processed within 24 hours on business days.",
+    ],
     limits: {
       daily_limit: 500000,
       daily_used: 50000,

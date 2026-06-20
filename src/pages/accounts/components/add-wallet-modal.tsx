@@ -7,7 +7,7 @@ import FormatCurrency from "@/components/shared/format-currency";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import useRequest from "@/api/hooks/useRequest";
-import { walletService } from "../../../api/services/wallet.service";
+import { walletService } from "@/api/services/wallet.service";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
@@ -32,7 +32,12 @@ interface AddWalletModalProps {
   }) => void;
 }
 
-const AddWalletModal = ({ isOpen, onClose, onCreate, existingCurrencies = [] }: AddWalletModalProps) => {
+const AddWalletModal = ({
+  isOpen,
+  onClose,
+  onCreate,
+  existingCurrencies = [],
+}: AddWalletModalProps) => {
   const navigate = useNavigate();
   const { showError, showSuccess } = useToast();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -51,12 +56,12 @@ const AddWalletModal = ({ isOpen, onClose, onCreate, existingCurrencies = [] }: 
 
   const { queryFn: createWalletFn, loading: creating } = useRequest(
     walletService.createWallet,
-    businessId ?? undefined,
+    businessId as string,
   );
 
   // Currencies the user doesn't have a wallet for yet
   const availableCurrencies = ALL_CURRENCIES.filter(
-    (c) => !existingCurrencies.includes(c.code)
+    (c) => !existingCurrencies.includes(c.code),
   );
 
   useEffect(() => {
@@ -129,11 +134,14 @@ const AddWalletModal = ({ isOpen, onClose, onCreate, existingCurrencies = [] }: 
           </button>
         </div>
 
-  <div className="px-6 my-6">
-          <p className="body-sm text-(--color-text-body)">
-            You already have {existingCurrencies.join(", ")} wallet
-          </p>
-        </div>
+        {existingCurrencies.length > 0 && (
+          <div className="px-6 my-6">
+            <p className="body-sm text-(--color-text-body)">
+              You already have {existingCurrencies.join(", ")} wallet
+              {existingCurrencies.length === 1 ? "" : "s"}.
+            </p>
+          </div>
+        )}
 
         {/* ── Body ── */}
         {step === "select" ? (
@@ -204,7 +212,7 @@ const AddWalletModal = ({ isOpen, onClose, onCreate, existingCurrencies = [] }: 
 
             {/* Footer buttons */}
             <div className="flex justify-between items-center pt-1 gap-3">
-              <Button color="WHITE" onClick={onClose} className="flex-1">
+              <Button color="WHITE" onClick={handleClose} className="flex-1">
                 Cancel
               </Button>
               <Button
