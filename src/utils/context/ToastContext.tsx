@@ -33,7 +33,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
 
       setTimeout(() => {
         removeToast(id);
-      }, 5000);
+      }, 7000);
     },
     [removeToast]
   );
