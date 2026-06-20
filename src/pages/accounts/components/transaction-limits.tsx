@@ -102,33 +102,33 @@ const TransactionLimits = ({ limits, currency }: TransactionLimitsProps) => {
               />
 
               {/* Min / Max per transaction */}
-              {(limits.min_transaction_amount > 0 ||
-                limits.max_transaction_amount > 0) && (
-                <>
-                  <div className="pt-4 border-t border-[#EEEEF4] flex justify-between items-center">
-                    <p className="body-xs text-[#363146] opacity-60">
-                      Min per transaction
-                    </p>
-                    <p className="body-xs font-semibold text-[#363146]">
-                      <FormatCurrency
-                        amount={limits.min_transaction_amount}
-                        code={currency}
-                      />
-                    </p>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <p className="body-xs text-[#363146] opacity-60">
-                      Max per transaction
-                    </p>
-                    <p className="body-xs font-semibold text-[#363146]">
-                      <FormatCurrency
-                        amount={limits.max_transaction_amount}
-                        code={currency}
-                      />
-                    </p>
-                  </div>
-                </>
-              )}
+              {Number(limits.min_transaction_amount) > 0 ||
+                (Number(limits.max_transaction_amount) > 0 && (
+                  <>
+                    <div className="pt-4 border-t border-[#EEEEF4] flex justify-between items-center">
+                      <p className="body-xs text-[#363146] opacity-60">
+                        Min per transaction
+                      </p>
+                      <p className="body-xs font-semibold text-[#363146]">
+                        <FormatCurrency
+                          amount={Number(limits.min_transaction_amount)}
+                          code={currency}
+                        />
+                      </p>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <p className="body-xs text-[#363146] opacity-60">
+                        Max per transaction
+                      </p>
+                      <p className="body-xs font-semibold text-[#363146]">
+                        <FormatCurrency
+                          amount={Number(limits.max_transaction_amount)}
+                          code={currency}
+                        />
+                      </p>
+                    </div>
+                  </>
+                ))}
             </>
           )}
         </div>

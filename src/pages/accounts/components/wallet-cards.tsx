@@ -17,11 +17,11 @@ const WalletCards = ({ refreshKey = 0, onWalletsLoaded }: WalletCardsProps) => {
 
   const { queryFn: fetchWallets, data: wallets, loading, error } = useRequest<
     undefined,
-    string | undefined,
+    string,
     WalletData[]
   >(
     walletService.listWallets,
-    businessId ?? undefined,
+    businessId as string,
   );
 
   useEffect(() => {

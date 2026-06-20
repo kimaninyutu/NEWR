@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
 import { CopyIcon, InfoIcon } from "@/components/shared/icons";
 import { useToast } from "@/utils/hooks/useToast";
+import { getErrorMessage } from "@/utils/lib/error-utils";
 
 interface AccountInformationProps {
   data: WalletData | null;
@@ -41,7 +42,7 @@ const InfoField = ({
 
 const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
   const [copied, setCopied] = useState(false);
-  const { showSuccess } = useToast();
+  const { showSuccess, showError } = useToast();
 
   if (isLoading) return <LoadingSkeleton />;
   if (!data) return null;
@@ -68,10 +69,14 @@ const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
       .filter(Boolean)
       .join("\n");
 
-    await navigator.clipboard.writeText(lines);
-    setCopied(true);
-    showSuccess("All account information copied.")
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(lines);
+      setCopied(true);
+      showSuccess("All account information copied.");
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      showError(getErrorMessage(error));
+    }
   };
 
   return (

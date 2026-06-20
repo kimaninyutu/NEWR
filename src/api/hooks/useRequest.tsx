@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 
-type ServiceFn<Q, I, R> = (queryObj: Q, id?: I) => Promise<R>;
+type ServiceFn<Q, I, R> = (queryObj: Q, id: I) => Promise<R>;
 
 interface UseRequestOptions<T> {
   onSuccess?: (data: T, message: string) => void;

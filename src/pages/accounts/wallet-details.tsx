@@ -19,9 +19,9 @@ const WalletDetails = () => {
 
   const { queryFn: fetchWalletById, data: wallet, loading } = useRequest<
     string,
-    string | undefined,
+    string,
     WalletData
-  >(walletService.walletById, businessId ?? undefined);
+  >(walletService.walletById, businessId as string);
 
   useEffect(() => {
     if (id) fetchWalletById(id);

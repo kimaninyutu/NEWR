@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useState } from "react";
 import FormatCurrency from "@/components/shared/format-currency";
 import type { Transaction } from "@/utils/lib/types/wallet.types";
@@ -78,7 +77,7 @@ const RecentTransactions = ({
   onViewAll,
   onRowClick,
 }: RecentTransactionsProps) => {
-  const [_selected, setSelected] = useState<Transaction | null>(null);
+  const [, setSelected] = useState<Transaction | null>(null);
 
   const handleRowClick = (tx: Transaction) => {
     setSelected(tx);
