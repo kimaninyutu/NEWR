@@ -561,7 +561,13 @@ export const EyeIcon = () => (
 );
 
 export const CopyIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
     <path
       d="M10.6666 10.6654V12.532C10.6666 13.6521 10.5213 13.9374 10.3934 14.1882C10.1895 14.3922 9.93857 14.52 9.65336 14.6654C9.27999 14.6654 8.53325 14.6654 8.53325 14.6654H3.46659C2.71985 14.6654 2.34648 14.6654 2.06126 14.52C1.81038 14.3922 1.60641 14.1882 1.47858 13.9374C1.33325 13.6521 1.33325 13.2788 1.33325 12.532V7.46536C1.33325 6.71863 1.33325 6.34526 1.47858 6.06004C1.60641 5.80916 1.81038 5.60519 2.06126 5.47736C2.34648 5.33203 2.71985 5.33203 3.46659 5.33203H5.33325M7.46659 10.6654H12.5333C13.28 10.6654 13.6534 10.6654 13.9386 10.52C14.1895 10.3922 14.3934 10.1882 14.5213 9.93735C14.6666 9.65214 14.6666 9.27877 14.6666 8.53203V3.46536C14.6666 2.71863 14.6666 2.34526 14.5213 2.06004C14.3934 1.80916 14.1895 1.60519 13.9386 1.47736C13.6534 1.33203 13.28 1.33203 12.5333 1.33203H7.46659C6.71985 1.33203 6.34648 1.33203 6.06126 1.47736C5.81038 1.60519 5.60641 1.80916 5.47858 2.06004C5.33325 2.34526 5.33325 2.71863 5.33325 3.46536V8.53203C5.33325 9.27877 5.33325 9.65214 5.47858 9.93735C5.60641 10.1882 5.81038 10.3922 6.06126 10.52C6.34648 10.6654 6.71985 10.6654 7.46659 10.6654Z"
       stroke="currentColor"
@@ -573,13 +579,33 @@ export const CopyIcon = () => (
 );
 
 export const InfoIcon = () => (
-  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="mb-2 text-(--color-text-disabled)">
-    <path d="M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22Z" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M12 8V12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    <path d="M12 16H12.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  <svg
+    width="32"
+    height="32"
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className="mb-2 text-(--color-text-disabled)"
+  >
+    <path
+      d="M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22Z"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    />
+    <path
+      d="M12 8V12"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+    <path
+      d="M12 16H12.01"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
   </svg>
 );
-
 
 export const USDIcon = () => (
   <svg
@@ -618,11 +644,25 @@ export const GBPIcon = () => (
 );
 
 export const NGNIcon = () => (
- <svg width="17" height="17" viewBox="0 0 17 17" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle cx="8.335" cy="8.335" r="7.535" stroke="#363146" stroke-width="1.6"/>
-<path d="M5.16913 12.9898V9.65838H3.90234V8.82876H5.16913V7.76581H3.90234V6.93619H5.16913V3.73438H6.85818L8.40106 6.93619H10.3175V3.73438H11.6005V6.93619H12.8673V7.76581H11.6005V8.82876H12.8673V9.65838H11.6005V12.9898H9.89521L8.35233 9.65838H6.43591V12.9898H5.16913ZM6.43591 8.82876H7.96255L7.47533 7.76581H6.40343L6.43591 8.82876ZM10.3175 11.1621H10.3824L10.3337 9.65838H9.6516L10.3175 11.1621ZM6.40343 6.93619H7.08555L6.40343 5.3288H6.33847L6.40343 6.93619ZM9.26182 8.82876H10.35L10.3175 7.76581H8.7746L9.26182 8.82876Z" fill="#363146"/>
-</svg>
-
+  <svg
+    width="17"
+    height="17"
+    viewBox="0 0 17 17"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <circle
+      cx="8.335"
+      cy="8.335"
+      r="7.535"
+      stroke="#363146"
+      stroke-width="1.6"
+    />
+    <path
+      d="M5.16913 12.9898V9.65838H3.90234V8.82876H5.16913V7.76581H3.90234V6.93619H5.16913V3.73438H6.85818L8.40106 6.93619H10.3175V3.73438H11.6005V6.93619H12.8673V7.76581H11.6005V8.82876H12.8673V9.65838H11.6005V12.9898H9.89521L8.35233 9.65838H6.43591V12.9898H5.16913ZM6.43591 8.82876H7.96255L7.47533 7.76581H6.40343L6.43591 8.82876ZM10.3175 11.1621H10.3824L10.3337 9.65838H9.6516L10.3175 11.1621ZM6.40343 6.93619H7.08555L6.40343 5.3288H6.33847L6.40343 6.93619ZM9.26182 8.82876H10.35L10.3175 7.76581H8.7746L9.26182 8.82876Z"
+      fill="#363146"
+    />
+  </svg>
 );
 
 export const CADIcon = () => (
@@ -659,4 +699,30 @@ export const EURIcon = () => (
       stroke-linejoin="round"
     />
   </svg>
+);
+
+export const CurrencyIcon = ({ symbol }: { symbol: string }) => (
+  <div className="w-8 h-8 rounded-full border-[2px] border-[#363146] flex items-center justify-center text-[#363146] text-base font-semibold shrink-0">
+    {symbol}
+  </div>
+);
+
+export const CheckSquare = ({ checked }: { checked: boolean }) => (
+  <div
+    className={`w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors border ${
+      checked ? "bg-[#3C329D] border-[#3C329D]" : "bg-white border-[#D1D5DB]"
+    }`}
+  >
+    {checked && (
+      <svg width="11" height="8" viewBox="0 0 11 8" fill="none">
+        <path
+          d="M1 4L4 7L10 1"
+          stroke="white"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    )}
+  </div>
 );

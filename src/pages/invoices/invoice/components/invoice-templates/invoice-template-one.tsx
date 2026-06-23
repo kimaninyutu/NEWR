@@ -10,7 +10,7 @@ export interface InvoiceData {
   invoiceNumber: string;
   issueDate: string;
   dueDate: string;
-  logo: string;
+  logo: string | File | null;
   companyName: string;
   notes: string;
   billedTo: {
@@ -37,12 +37,23 @@ const formatCurrency = (amount: number) => {
 };
 
 const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
+  const logoSrc =
+    data.logo instanceof File
+      ? URL.createObjectURL(data.logo)
+      : data.logo || undefined;
+
   return (
     <div className="bg-white max-w-[800px] mx-auto p-12 text-[#1D1A27]">
       {/* Header */}
       <div className="flex justify-between items-start mb-16">
-        <div className="flex flex-col">
-          <img src={data.logo} alt={data.companyName} />
+        <div className="flex flex-col w-[80px]">
+          {logoSrc && (
+            <img
+              src={logoSrc}
+              alt={data.companyName}
+              className="w-full object-cover"
+            />
+          )}
         </div>
         <div className="text-right">
           <h2 className="text-lg font-semibold mb-2">

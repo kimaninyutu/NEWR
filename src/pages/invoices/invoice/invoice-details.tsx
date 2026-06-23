@@ -1,11 +1,34 @@
 import { ArrowLeft } from "@/components/shared/icons";
-import { useNavigate } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import InvoiceTemplateOne from "./components/invoice-templates/invoice-template-one";
-import { MOCK_INVOICE_DATA } from "@/utils/constants/mock-data";
 
+// TODO: Replace with real API fetch (GET /invoices/:id) using the invoiceId from params
+// The data shape below should match the InvoiceTemplateOne component's expected props
+const emptyInvoiceData = {
+  invoiceNumber: "—",
+  issueDate: "—",
+  dueDate: "—",
+  billedTo: {
+    name: "—",
+    address: "—",
+    location: "—",
+  },
+  items: [],
+  subtotal: 0,
+  tax: 0,
+  discount: 0,
+  total: 0,
+  logo: "",
+  companyName: "—",
+  notes: "",
+};
 
 const InvoiceDetails = () => {
   const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+
+  // TODO: Fetch real invoice data using `id`
+  const invoice = emptyInvoiceData;
 
   return (
     <div className="space-y-4">
@@ -20,7 +43,7 @@ const InvoiceDetails = () => {
                 <ArrowLeft />
               </span>
               <p className="text-[20px] font-semibold text-[#1D1A27]">
-                INV -2024-001
+                {id ?? "—"}
               </p>
             </div>
             <p className="text-base font-medium text-[#514A68]">
@@ -28,7 +51,8 @@ const InvoiceDetails = () => {
             </p>
           </div>
 
-          <p className=" flex items-center gap-3 text-[16px] text-[#078900] border border-[#078900] bg-[#EEFFEB] rounded  py-2 px-3">
+          {/* TODO: Replace hardcoded "Paid" badge with real invoice status */}
+          <p className="flex items-center gap-3 text-[16px] text-[#078900] border border-[#078900] bg-[#EEFFEB] rounded py-2 px-3">
             Paid{" "}
             <svg
               width="19"
@@ -48,7 +72,7 @@ const InvoiceDetails = () => {
           </p>
         </div>
 
-        {/* download btn */}
+        {/* Action buttons */}
         <div className="flex items-center gap-5">
           <button className="flex items-center gap-2 px-3 py-[7px] rounded font-semibold text-[#363146] bg-[#EEEEF4] transition-colors whitespace-nowrap">
             Download PDF
@@ -61,69 +85,33 @@ const InvoiceDetails = () => {
 
       <div className="boxWidth mt-8 flex items-start gap-6">
         <div className="flex-1 min-w-0">
-          <InvoiceTemplateOne data={MOCK_INVOICE_DATA} />
+          <InvoiceTemplateOne data={invoice} />
         </div>
 
+        {/* Payment Details — TODO: Replace with real API data */}
         <div className="min-w-[404px] shrink-0 bg-white p-6 border border-[#EEEEF4] rounded">
           <h3 className="text-xl font-bold text-[#1D1A27] mb-6">
             Payment Details
           </h3>
-          <div className=" p-6 mb-6">
+          <div className="p-6 mb-6">
             <div className="space-y-6 w-[356px] p-4 border border-[#EEEEF4]">
-              <div className="flex justify-between items-center">
-                <span className="text-[14px] text-[#514A68]">Amount</span>
-                <span className="text-[14px] font-medium text-[#363146]">
-                  $120,000.00
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[14px] text-[#514A68]">Status</span>
-                <span className="text-[14px] font-medium text-[#0DB200]">
-                  Completed
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[14px] text-[#514A68]">
-                  Transaction ID
-                </span>
-                <span className="text-[14px] font-medium text-[#363146]">
-                  5S6YSTBYT8S778....
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[14px] text-[#514A68]">
-                  Transaction Type
-                </span>
-                <span className="text-[14px] font-medium text-[#363146]">
-                  Wallet Transfer
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[14px] text-[#514A68]">
-                  Payment Method
-                </span>
-                <span className="text-[14px] font-medium text-[#363146]">
-                  CAD Wallet
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[14px] text-[#514A68]">Recipient</span>
-                <span className="text-[14px] font-medium text-[#363146]">
-                  @johndoe.rolla
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[14px] text-[#514A68]">Time</span>
-                <span className="text-[14px] font-medium text-[#363146]">
-                  09:23
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[14px] text-[#514A68]">Date</span>
-                <span className="text-[14px] font-medium text-[#363146]">
-                  Mar 9, 2026
-                </span>
-              </div>
+              {[
+                { label: "Amount", value: "—" },
+                { label: "Status", value: "—" },
+                { label: "Transaction ID", value: "—" },
+                { label: "Transaction Type", value: "—" },
+                { label: "Payment Method", value: "—" },
+                { label: "Recipient", value: "—" },
+                { label: "Time", value: "—" },
+                { label: "Date", value: "—" },
+              ].map(({ label, value }) => (
+                <div key={label} className="flex justify-between items-center">
+                  <span className="text-[14px] text-[#514A68]">{label}</span>
+                  <span className="text-[14px] font-medium text-[#363146]">
+                    {value}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
           <button className="w-full py-3.5 rounded bg-[#3C329D] text-white font-semibold text-[14px] hover:bg-[#342a8d] transition-colors">

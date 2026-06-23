@@ -1,14 +1,21 @@
 import { Table } from "@/components/shared/table";
 import type { Column } from "@/components/shared/table";
 import { useNavigate } from "react-router";
-import {
-  useInvoiceContext,
-  type InvoiceListItem,
-} from "@/utils/context/InvoiceContext";
+
+// TODO: Define this type based on the real API response (GET /invoices)
+interface InvoiceListItem {
+  id: string;
+  client: string;
+  date: string;
+  amount: string;
+  status: string;
+}
 
 export const InvoiceTable = () => {
   const navigate = useNavigate();
-  const { invoices } = useInvoiceContext();
+
+  // TODO: Replace with real API fetch (GET /invoices)
+  const invoices: InvoiceListItem[] = [];
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -47,6 +54,19 @@ export const InvoiceTable = () => {
       ),
     },
   ];
+
+  if (invoices.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center mt-8">
+        <p className="text-[#514A68] font-medium text-base mb-1">
+          No invoices yet
+        </p>
+        <p className="text-[#8B83A4] text-sm">
+          Create your first invoice to get started
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="mt-8">
