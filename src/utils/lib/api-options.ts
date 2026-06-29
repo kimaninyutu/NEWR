@@ -3,6 +3,8 @@ export interface ApiOptions {
   trackLoading?: boolean;
   skipAuth?: boolean;
   skipTokenRefresh?: boolean;
+  params?: Record<string, unknown>;
+  baseURL?: string;
 }
 
 declare module "axios" {

@@ -1,16 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useFormContext, Controller } from "react-hook-form";
+import { useSelector } from "react-redux";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
-import FormSelect from "@/components/shared/form-select";
 import { useLocation } from "@/hooks/use-location";
-import { useEffect } from "react";
 import { currencies } from "@/utils/constants/mock-data";
 import type { InvoiceFullType } from "@/utils/lib/form-validation/invoice-validation";
 import Checkbox from "@/components/shared/form/checkbox";
-
-// TODO: Fetch real clients from API (GET /clients) and populate this list
-const clientOptions = [{ value: "", label: "Select existing client" }];
+import { invoiceService } from "@/api/services/invoice.services";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import type { InvoiceClient } from "@/utils/lib/types/invoice.types";
 
 const ClientInfo = () => {
   const {
@@ -21,8 +20,37 @@ const ClientInfo = () => {
     formState: { errors },
   } = useFormContext<InvoiceFullType>();
 
+  const businessId = useSelector(selectBusinessId) as string;
+  const [clients, setClients] = useState<InvoiceClient[]>([]);
+  const [clientOptions, setClientOptions] = useState([
+    { value: "", label: "Select existing client" },
+  ]);
   const [selectedClientOption, setSelectedClientOption] = useState("");
   const [isCreatingNew, setIsCreatingNew] = useState(false);
+
+  useEffect(() => {
+    const fetchClients = async () => {
+      try {
+        const res = await invoiceService.listClients(businessId, {
+          limit: 100,
+        });
+        const data = res.data.data.clients;
+        setClients(data);
+        setClientOptions([
+          { value: "", label: "Select existing client" },
+          ...data.map((c) => ({
+            value: c.client_id,
+            label: `${c.company_name} (${c.email})`,
+          })),
+        ]);
+      } catch (error) {
+        console.error("Failed to fetch clients", error);
+      }
+    };
+    if (businessId) {
+      fetchClients();
+    }
+  }, [businessId]);
 
   const {
     countries,
@@ -50,23 +78,38 @@ const ClientInfo = () => {
     }
   }, [clientState, selectedState, handleStateChange]);
 
-  // TODO: When real API is ready, this handler should fetch the selected client's
-  // details and pre-fill the form fields using setValue()
   const handleClientSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
     setSelectedClientOption(val);
-    // Clear fields when selection changes
-    setValue("client_name", "");
-    setValue("client_email", "");
-    setValue("client_address", "");
-    setValue("client_country", "");
-    setValue("client_state", "");
-    setValue("client_city", "");
+    setValue("selected_client_id", val);
+
+    if (val) {
+      const selected = clients.find((c) => c.client_id === val);
+      if (selected) {
+        setValue("client_name", selected.company_name || "");
+        setValue("client_email", selected.email || "");
+        setValue("client_currency", selected.currency || "USD");
+        setValue("client_address", selected.billing_address || "");
+        setValue("client_country", selected.country || "");
+        setValue("client_state", selected.state || "");
+        setValue("client_city", selected.city || "");
+        setValue("client_zip_code", selected.zip_code || "");
+      }
+    } else {
+      setValue("client_name", "");
+      setValue("client_email", "");
+      setValue("client_address", "");
+      setValue("client_country", "");
+      setValue("client_state", "");
+      setValue("client_city", "");
+      setValue("client_zip_code", "");
+    }
   };
 
   const handleNewClientClick = () => {
     setIsCreatingNew(true);
     setSelectedClientOption("");
+    setValue("selected_client_id", "");
     setValue("client_name", "");
     setValue("client_email", "");
     setValue("client_address", "");
@@ -84,14 +127,77 @@ const ClientInfo = () => {
 
       <div className="space-y-6">
         {/* Existing client picker */}
-        <FormSelect
+
+        <Select
           label="Select Client"
+          name="selected_client_id"
           options={clientOptions}
           value={selectedClientOption}
           onChange={handleClientSelect}
         />
 
-        {/* TODO: When API is ready, show a read-only preview card of the selected client here */}
+        {selectedClientOption && (
+          <div className="bg-[#FAFAFD] rounded-lg p-6 border border-[#F3F4F6]">
+            {(() => {
+              const selectedClient = clients.find(
+                (c) => c.client_id === selectedClientOption,
+              );
+              if (!selectedClient) return null;
+              return (
+                <div className="grid grid-cols-2 gap-y-6 gap-x-4">
+                  <div>
+                    <p className="text-[13px] text-[#64748B] mb-1">
+                      Company Name
+                    </p>
+                    <p className="text-[14px] font-medium text-[#1D1A27]">
+                      {selectedClient.company_name}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[13px] text-[#64748B] mb-1">Email</p>
+                    <p className="text-[14px] font-medium text-[#1D1A27]">
+                      {selectedClient.email}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[13px] text-[#64748B] mb-1">Currency</p>
+                    <p className="text-[14px] font-medium text-[#1D1A27]">
+                      {selectedClient.currency || "N/A"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[13px] text-[#64748B] mb-1">
+                      Billing Address
+                    </p>
+                    <p className="text-[14px] font-medium text-[#1D1A27]">
+                      {selectedClient.billing_address || "N/A"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[13px] text-[#64748B] mb-1">City</p>
+                    <p className="text-[14px] font-medium text-[#1D1A27]">
+                      {selectedClient.city || "N/A"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[13px] text-[#64748B] mb-1">Country</p>
+                    <p className="text-[14px] font-medium text-[#1D1A27]">
+                      {selectedClient.country || "N/A"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[13px] text-[#64748B] mb-1">
+                      State/Region
+                    </p>
+                    <p className="text-[14px] font-medium text-[#1D1A27]">
+                      {selectedClient.state || "N/A"}
+                    </p>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
 
         {/* New client toggle */}
         <div>

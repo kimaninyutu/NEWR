@@ -14,19 +14,36 @@ export const businessInfoSchema = z.object({
 });
 
 // --- Step 2: Client Info ---
-export const clientInfoSchema = z.object({
-  // Selected existing client id (optional — filled when picking from dropdown)
+const clientInfoBaseSchema = z.object({
   selected_client_id: z.string().optional(),
-  // New / manual client fields
-  client_name: z.string().min(1, "Client name is required"),
-  client_email: z.string().email("Please enter a valid email address"),
-  client_currency: z.string().min(1, "Currency is required"),
-  client_address: z.string().min(1, "Billing address is required"),
-  client_country: z.string().min(1, "Country is required"),
-  client_state: z.string().min(1, "State/Region is required"),
-  client_city: z.string().min(1, "City is required"),
-  client_zip_code: z.string().min(1, "ZIP code is required"),
+  client_name: z.string().optional(),
+  client_email: z.string().optional(),
+  client_currency: z.string().optional(),
+  client_address: z.string().optional(),
+  client_country: z.string().optional(),
+  client_state: z.string().optional(),
+  client_city: z.string().optional(),
+  client_zip_code: z.string().optional(),
   save_client: z.boolean().optional(),
+});
+
+export const clientInfoSchema = clientInfoBaseSchema.superRefine((data, ctx) => {
+  if (!data.selected_client_id) {
+    if (!data.client_name || data.client_name.trim() === "") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["client_name"],
+        message: "Client name is required",
+      });
+    }
+    if (!data.client_email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.client_email)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["client_email"],
+        message: "Valid email is required",
+      });
+    }
+  }
 });
 
 // --- Step 3: Invoice Details ---
@@ -46,7 +63,9 @@ export const invoiceDetailsSchema = z.object({
   reminder: z.string().optional(),
   // Payment Receiving Options
   payment_receiving_currencies: z.array(z.string()).optional(),
-  payment_receiving_methods: z.record(z.string(), z.array(z.string())).optional(),
+  payment_receiving_methods: z
+    .record(z.string(), z.array(z.string()))
+    .optional(),
   deposit_wallet: z.string().optional(),
 });
 
@@ -60,10 +79,8 @@ export const lineItemSchema = z.object({
 });
 
 export const serviceDetailsSchema = z.object({
-  items: z
-    .array(lineItemSchema)
-    .min(1, "At least one line item is required"),
-  notes: z.string().optional(),
+  items: z.array(lineItemSchema).min(1, "At least one line item is required"),
+  notes: z.string().max(5000, "Notes must be at most 5000 characters").optional(),
   tax: z.number().min(0).max(100).optional(),
   discount: z.number().min(0).max(100).optional(),
   subtotal: z.number().optional(),
@@ -74,9 +91,27 @@ export const serviceDetailsSchema = z.object({
 
 // --- Combined Full Schema ---
 export const invoiceFullSchema = businessInfoSchema
-  .merge(clientInfoSchema)
+  .merge(clientInfoBaseSchema)
   .merge(invoiceDetailsSchema)
-  .merge(serviceDetailsSchema);
+  .merge(serviceDetailsSchema)
+  .superRefine((data, ctx) => {
+    if (!data.selected_client_id) {
+      if (!data.client_name || data.client_name.trim() === "") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["client_name"],
+          message: "Client name is required",
+        });
+      }
+      if (!data.client_email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.client_email)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["client_email"],
+          message: "Valid email is required",
+        });
+      }
+    }
+  });
 
 // --- Types ---
 export type BusinessInfoType = z.infer<typeof businessInfoSchema>;
@@ -97,17 +132,24 @@ export const INVOICE_STEP_FIELDS: Record<number, (keyof InvoiceFullType)[]> = {
     "business_city",
     "business_zip_code",
   ],
-  1: [
-    "client_name",
-    "client_email",
-    "client_currency",
-    "client_address",
-    "client_country",
-    "client_state",
-    "client_city",
-    "client_zip_code",
-  ],
+  1: ["selected_client_id", "client_name", "client_email"],
   2: ["invoice_number", "invoice_title", "currency", "due_date"],
   3: ["items"],
   4: [], // Review step — no fields to trigger
 };
+
+// Validation for adding client
+
+export const addClientSchema = z.object({
+  company_name: z.string().min(1, "Company name is required"),
+  email: z.string().email("Please enter a valid email address"),
+  billing_address: z.string().min(3, "Billing address is required").optional(),
+  country: z.string().min(1, "Country is required"),
+  state: z.string().min(1, "State/Region is required"),
+  city: z.string().min(1, "City is required"),
+  zip_code: z.string().min(3, "Postal code is required").optional(),
+  contact_name: z.string().min(1, "Contact name is required").optional(),
+  currency: z.string().min(1, "Currency is required").optional(),
+});
+
+export type AddClientSchema = z.infer<typeof addClientSchema>;

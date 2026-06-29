@@ -7,19 +7,19 @@ const ReviewInvoice = () => {
 
   const data = watch();
 
-  const subtotal = data.items?.reduce((acc, item) => acc + item.total, 0) ?? 0;
+  // Use API-computed totals from the ServiceDetails step (set via previewTotals)
+  const subtotal = data.subtotal ?? 0;
+  const total = data.total ?? 0;
   const tax = data.tax ?? 0;
   const discount = data.discount ?? 0;
-  const transactionFee = data.client_pays_fee ? subtotal * 0.05 : 0;
-  const total = subtotal + transactionFee + tax - discount;
 
   const previewData = {
     invoiceNumber: data.invoice_number,
-    issueDate: data.issue_date || new Date().toLocaleDateString(),
-    dueDate: data.due_date,
+    issueDate: new Date().toLocaleDateString(),
+    dueDate: data.due_date ?? "",
     billedTo: {
-      name: data.client_name,
-      address: data.client_address,
+      name: data.client_name ?? "",
+      address: data.client_address ?? "",
       location: [data.client_city, data.client_state, data.client_country]
         .filter(Boolean)
         .join(", "),
@@ -36,8 +36,9 @@ const ReviewInvoice = () => {
     discount,
     total,
     logo: data.company_logo ?? null,
-    companyName: data.company_name,
+    companyName: data.company_name ?? "",
     notes: data.notes ?? "",
+    currency: data.currency || "NGN",
   };
 
   return (

@@ -1,4 +1,8 @@
+import { useState, useEffect } from "react";
 import { useFormContext, Controller } from "react-hook-form";
+import { useSelector } from "react-redux";
+import { invoiceService } from "@/api/services/invoice.services";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import Input from "@/components/shared/form/input";
 import { currencies } from "@/utils/constants/mock-data";
 import type { InvoiceFullType } from "@/utils/lib/form-validation/invoice-validation";
@@ -16,47 +20,12 @@ const reminderOptions = [
   { value: "7_days", label: "7 days before due" },
 ];
 
-// TODO: Replace with data from API once ready
-const PAYMENT_CURRENCIES = [
-  {
-    code: "CAD",
-    label: "Canadian Dollars (CAD)",
-    symbol: "C$",
-    methods: [
-      {
-        id: "interac",
-        name: "Interac",
-        fee: "Instant transfer, $0.10 fee",
-        icon: "bank",
-      },
-    ],
-  },
-  {
-    code: "NGN",
-    label: "Nigerian Naira (NGN)",
-    symbol: "₦",
-    methods: [
-      {
-        id: "bank_transfer",
-        name: "Bank Transfer",
-        fee: "Instant transfer, $0.10 fee",
-        icon: "bank",
-      },
-      {
-        id: "bank_card",
-        name: "Bank Card",
-        fee: "2.9% + $0.30 fee",
-        icon: "card",
-      },
-    ],
-  },
-];
-
-const WALLET_OPTIONS = [
-  { value: "CAD", label: "CAD Wallet" },
-  { value: "NGN", label: "NGN Wallet" },
-  { value: "USD", label: "USD Wallet" },
-];
+interface PaymentCurrency {
+  code: string;
+  label: string;
+  symbol: string;
+  methods: { id: string; name: string; fee: string; icon: string }[];
+}
 
 const InvoiceDetails = () => {
   const {
@@ -66,6 +35,73 @@ const InvoiceDetails = () => {
     setValue,
     formState: { errors },
   } = useFormContext<InvoiceFullType>();
+
+  const businessId = useSelector(selectBusinessId) as string;
+  const [paymentCurrencies, setPaymentCurrencies] = useState<PaymentCurrency[]>(
+    [],
+  );
+  const [walletOptions, setWalletOptions] = useState<
+    { value: string; label: string }[]
+  >([]);
+
+  useEffect(() => {
+    const fetchOptions = async () => {
+      try {
+        const res = await invoiceService.getPaymentOptions(businessId);
+        const wallets = res.data.data.wallets;
+
+        setWalletOptions(
+          wallets.map((w) => ({
+            value: w.account_id,
+            label: `${w.account_name} (${w.currency})`,
+          })),
+        );
+
+        const curMap: Record<string, PaymentCurrency> = {};
+        wallets.forEach((w) => {
+          if (!curMap[w.currency]) {
+            curMap[w.currency] = {
+              code: w.currency,
+              label: `${w.currency} Wallet`,
+              symbol:
+                w.currency === "NGN"
+                  ? "₦"
+                  : w.currency === "CAD"
+                    ? "C$"
+                    : w.currency,
+              methods: [],
+            };
+          }
+          w.methods.forEach((m) => {
+            if (
+              !curMap[w.currency].methods.find((existing) => existing.id === m)
+            ) {
+              curMap[w.currency].methods.push({
+                id: m,
+                name:
+                  m === "bank_transfer"
+                    ? "Bank Transfer"
+                    : m === "card"
+                      ? "Bank Card"
+                      : m,
+                fee:
+                  m === "bank_transfer"
+                    ? "Instant transfer, $0.10 fee"
+                    : "2.9% + $0.30 fee",
+                icon: m === "card" ? "card" : "bank",
+              });
+            }
+          });
+        });
+        setPaymentCurrencies(Object.values(curMap));
+      } catch (error) {
+        console.error("Failed to fetch payment options", error);
+      }
+    };
+    if (businessId) {
+      fetchOptions();
+    }
+  }, [businessId]);
 
   const selectedCurrencies = watch("payment_receiving_currencies") ?? [];
   const selectedMethods = watch("payment_receiving_methods") ?? {};
@@ -128,6 +164,8 @@ const InvoiceDetails = () => {
               onChange={(e) => {
                 field.onChange(e);
               }}
+              placeholder="Select currency"
+              errorMessage={errors.currency?.message}
             />
           )}
         />
@@ -164,7 +202,7 @@ const InvoiceDetails = () => {
           </p>
 
           <div className="space-y-2">
-            {PAYMENT_CURRENCIES.map((cur) => {
+            {paymentCurrencies.map((cur) => {
               const isCurrencySelected = selectedCurrencies.includes(cur.code);
               return (
                 <div key={cur.code}>
@@ -245,7 +283,7 @@ const InvoiceDetails = () => {
                 {...field}
                 label="Preferred Deposit Wallet"
                 optional
-                options={WALLET_OPTIONS}
+                options={walletOptions}
                 errorMessage={error?.message}
                 placeholder="Default currency wallet"
               />

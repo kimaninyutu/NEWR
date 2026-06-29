@@ -15,6 +15,15 @@ import {
   type InvoiceFullType,
   INVOICE_STEP_FIELDS,
 } from "@/utils/lib/form-validation/invoice-validation";
+import { invoiceService } from "@/api/services/invoice.services";
+import { useSelector } from "react-redux";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import type {
+  CreateInvoicePayload,
+  PaymentOptionPayload,
+} from "@/utils/lib/types/invoice.types";
+import { useToast } from "@/utils/hooks/useToast";
+import { getErrorMessage } from "@/utils/lib/error-utils";
 
 const steps = [
   "Business Info",
@@ -39,7 +48,7 @@ const initialValues: InvoiceFullType = {
   selected_client_id: "",
   client_name: "",
   client_email: "",
-  client_currency: "USD",
+  client_currency: "",
   client_address: "",
   client_country: "",
   client_state: "",
@@ -48,9 +57,13 @@ const initialValues: InvoiceFullType = {
   save_client: false,
 
   // Invoice Details
-  invoice_number: `INV-${Math.floor(1000 + Math.random() * 9000)}`,
+  invoice_number: `INV-${new Date().getFullYear()}-${Math.floor(
+    Math.random() * 1000000,
+  )
+    .toString()
+    .padStart(3, "0")}`,
   invoice_title: "",
-  currency: "USD",
+  currency: "",
   issue_date: "",
   due_date: "",
   reminder: "none",
@@ -70,10 +83,12 @@ const initialValues: InvoiceFullType = {
 };
 
 const NewInvoice = () => {
+  const businessId = useSelector(selectBusinessId) as string;
   const navigate = useNavigate();
   const [activeStep, setActiveStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const { showSuccess: toastSuccess, showError: toastError } = useToast();
 
   const methods = useForm<InvoiceFullType>({
     resolver: zodResolver(invoiceFullSchema),
@@ -93,7 +108,7 @@ const NewInvoice = () => {
     if (!isValid) return;
 
     if (isLastStep) {
-      handleSubmit(onSubmit)();
+      handleSubmit((data) => onSubmit(data, false))();
     } else {
       setActiveStep((prev) => prev + 1);
     }
@@ -103,16 +118,108 @@ const NewInvoice = () => {
     setActiveStep((prev) => prev - 1);
   };
 
-  const onSubmit = async (data: InvoiceFullType) => {
+  const onSubmit = async (data: InvoiceFullType, isDraft = false) => {
     setIsSubmitting(true);
     try {
-      // TODO: POST /invoices - Replace with real API call once invoice API is ready
-      console.log("Invoice submission data:", data);
-      // Simulate API delay
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      let logo_url = "";
+      if (data.company_logo instanceof File) {
+        const logoRes = await invoiceService.uploadLogo(
+          businessId,
+          data.company_logo,
+        );
+        logo_url = logoRes.data.data.url;
+      }
+
+      const payload: CreateInvoicePayload = {
+        currency: data.currency,
+        title: data.invoice_title,
+        due_date: data.due_date,
+        notes: data.notes,
+        tax_rate_bps: Math.round((data.tax || 0) * 100),
+        discount_rate_bps: Math.round((data.discount || 0) * 100),
+      };
+
+      if (data.invoice_number) payload.invoice_number = data.invoice_number;
+      if (logo_url) payload.logo_url = logo_url;
+
+      // Billing info override mapping
+      if (data.company_name) payload.billing_company_name = data.company_name;
+      if (data.business_email) payload.billing_email = data.business_email;
+      if (data.billing_address) payload.billing_address = data.billing_address;
+      if (data.business_country)
+        payload.billing_country = data.business_country;
+      if (data.business_state) payload.billing_state = data.business_state;
+      if (data.business_city) payload.billing_city = data.business_city;
+      if (data.business_zip_code)
+        payload.billing_zip_code = data.business_zip_code;
+
+      if (data.selected_client_id) {
+        payload.client_id = data.selected_client_id;
+      } else {
+        payload.client = {
+          company_name: data.client_name || "",
+          email: data.client_email || "",
+        };
+      }
+
+      if (data.items?.length) {
+        payload.line_items = data.items.map((item) => ({
+          description: item.description,
+          quantity: item.quantity.toString(),
+          unit_amount: item.unit_price.toString(),
+        }));
+      }
+
+      if (
+        data.payment_receiving_methods &&
+        Object.keys(data.payment_receiving_methods).length > 0
+      ) {
+        const paymentRes = await invoiceService.getPaymentOptions(businessId);
+        const wallets = paymentRes.data.data.wallets;
+
+        const selectedMethods: PaymentOptionPayload[] = [];
+        Object.entries(data.payment_receiving_methods).forEach(
+          ([currencyCode, methods]) => {
+            const matchingWallet = wallets.find(
+              (w) => w.currency === currencyCode,
+            );
+            if (matchingWallet) {
+              methods.forEach((method) => {
+                selectedMethods.push({
+                  account_id: matchingWallet.account_id,
+                  method,
+                });
+              });
+            }
+          },
+        );
+
+        if (selectedMethods.length > 0) {
+          payload.payment_options = selectedMethods;
+        }
+      }
+
+      if (data.deposit_wallet) {
+        payload.auto_convert_on_payment = true;
+        payload.auto_convert_target_account_id = data.deposit_wallet;
+      }
+
+      const createRes = await invoiceService.createInvoice(businessId, payload);
+      const invoiceId = createRes.data.data.invoice_id;
+
+      let successMessage = createRes.data.message || "Invoice saved as draft";
+
+      if (!isDraft) {
+        const sendRes = await invoiceService.sendInvoice(businessId, invoiceId);
+        successMessage =
+          sendRes.data.message || "Invoice created and sent successfully";
+      }
+
+      toastSuccess(successMessage);
       setShowSuccess(true);
     } catch (error) {
-      console.error("Failed to submit invoice", error);
+      console.error("Failed to submit invoice:", error);
+      toastError(getErrorMessage(error));
     } finally {
       setIsSubmitting(false);
     }
@@ -143,8 +250,7 @@ const NewInvoice = () => {
             <div className="flex items-center gap-5">
               <span
                 onClick={() => navigate("/invoices")}
-                className="cursor-pointer"
-              >
+                className="cursor-pointer">
                 <ArrowLeft />
               </span>
               <p className="text-[20px] font-semibold text-[#1D1A27]">
@@ -155,7 +261,10 @@ const NewInvoice = () => {
               Create and Send a new invoice
             </p>
           </div>
-          <button className="flex items-center gap-2 px-3 py-[7px] rounded transition-colors whitespace-nowrap text-[#363146] bg-[#EEEEF4]">
+          <button
+            type="button"
+            onClick={() => handleSubmit((data) => onSubmit(data, true))()}
+            className="flex items-center gap-2 px-3 py-[7px] rounded transition-colors whitespace-nowrap text-[#363146] bg-[#EEEEF4] hover:bg-[#E5E7EB]">
             Save as Draft
           </button>
         </div>
@@ -169,16 +278,14 @@ const NewInvoice = () => {
               return (
                 <div
                   key={step}
-                  className="flex items-center flex-1 last:flex-none"
-                >
+                  className="flex items-center flex-1 last:flex-none">
                   <div className="flex items-center gap-2">
                     <div
                       className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
                         isActive || isCompleted
                           ? "bg-[#3C329D] text-white"
                           : "bg-[#F3F4F6] text-[#8B83A4]"
-                      }`}
-                    >
+                      }`}>
                       {isCompleted ? <CheckIcon /> : index + 1}
                     </div>
                     <span
@@ -186,8 +293,7 @@ const NewInvoice = () => {
                         isActive || isCompleted
                           ? "font-semibold text-[#3C329D]"
                           : "text-[#363146]"
-                      }`}
-                    >
+                      }`}>
                       {step}
                     </span>
                   </div>
@@ -195,8 +301,7 @@ const NewInvoice = () => {
                     <div
                       className={`flex items-center justify-center h-[2px] w-4 mx-4 rounded-full ${
                         isCompleted ? "bg-[#3C329D]" : "bg-[#E5E7EB]"
-                      }`}
-                    ></div>
+                      }`}></div>
                   )}
                 </div>
               );
@@ -212,8 +317,7 @@ const NewInvoice = () => {
                 <button
                   type="button"
                   onClick={handleBack}
-                  className="flex-1 py-2.5 rounded-lg font-semibold text-[#363146] bg-[#EEEEF4] hover:bg-[#E5E7EB] transition-colors text-sm"
-                >
+                  className="flex-1 py-2.5 rounded-lg font-semibold text-[#363146] bg-[#EEEEF4] hover:bg-[#E5E7EB] transition-colors text-sm">
                   Back
                 </button>
               )}
@@ -221,8 +325,7 @@ const NewInvoice = () => {
                 type="button"
                 onClick={handleNext}
                 disabled={isSubmitting}
-                className="flex-1 py-2.5 rounded font-semibold text-white bg-[#3C329D] hover:bg-[#342a8d] transition-colors text-sm disabled:opacity-60 disabled:cursor-not-allowed"
-              >
+                className="flex-1 py-2.5 rounded font-semibold text-white bg-[#3C329D] hover:bg-[#342a8d] transition-colors text-sm disabled:opacity-60 disabled:cursor-not-allowed">
                 {isSubmitting
                   ? "Submitting..."
                   : isLastStep

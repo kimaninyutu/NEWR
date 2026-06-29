@@ -1,11 +1,17 @@
 /* eslint-disable react-hooks/purity */
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSelector } from "react-redux";
+import { invoiceService } from "@/api/services/invoice.services";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { useFormContext, Controller } from "react-hook-form";
 import { TrashIcon } from "@/components/shared/icons";
-import Toggle from "@/components/shared/toggle";
+// import Toggle from "@/components/shared/toggle";
 import Input from "@/components/shared/form/input";
 import Textarea from "@/components/shared/form/textarea";
-import type { InvoiceFullType, LineItemType } from "@/utils/lib/form-validation/invoice-validation";
+import type {
+  InvoiceFullType,
+  LineItemType,
+} from "@/utils/lib/form-validation/invoice-validation";
 
 const ServiceDetails = () => {
   const {
@@ -16,9 +22,9 @@ const ServiceDetails = () => {
   } = useFormContext<InvoiceFullType>();
 
   const items = watch("items") ?? [];
-  const tax = watch("tax") ?? 0;
-  const discount = watch("discount") ?? 0;
-  const currency = watch("currency") ?? "USD";
+  const tax = watch("tax");
+  const discount = watch("discount");
+  const currency = watch("currency") ?? "";
   const clientPaysFee = watch("client_pays_fee") ?? false;
 
   const [draftItem, setDraftItem] = useState({
@@ -26,8 +32,6 @@ const ServiceDetails = () => {
     qty: "",
     unitPrice: "",
   });
-
-
 
   const draftQty = parseFloat(draftItem.qty) || 0;
   const draftUnitPrice = parseFloat(draftItem.unitPrice) || 0;
@@ -46,7 +50,7 @@ const ServiceDetails = () => {
 
     const updated = [...items, newItem];
     setValue("items", updated, { shouldValidate: true });
-    recalcTotals(updated);
+    // recalcTotals(updated);
     setDraftItem({ description: "", qty: "", unitPrice: "" });
   };
 
@@ -57,26 +61,64 @@ const ServiceDetails = () => {
   const handleDeleteItem = (id: string) => {
     const updated = items.filter((item) => item.id !== id);
     setValue("items", updated, { shouldValidate: true });
-    recalcTotals(updated);
+    // recalcTotals(updated);
   };
 
-  const recalcTotals = (updatedItems: LineItemType[]) => {
-    const subtotal = updatedItems.reduce((acc, item) => acc + item.total, 0);
-    const transactionFee = clientPaysFee ? subtotal * 0.05 : 0;
-    const total = subtotal + transactionFee + tax - discount;
-    setValue("subtotal", subtotal);
-    setValue("total", total);
-  };
+  const businessId = useSelector(selectBusinessId) as string;
+  const [apiTotals, setApiTotals] = useState({
+    subtotal: 0,
+    tax: 0,
+    discount: 0,
+    total: 0,
+  });
 
-  // Recalculate when tax/discount/clientPaysFee changes
-  const subtotal = items.reduce((acc, item) => acc + item.total, 0);
+  useEffect(() => {
+    const fetchTotals = async () => {
+      if (items.length === 0) {
+        setApiTotals({ subtotal: 0, tax: 0, discount: 0, total: 0 });
+        setValue("subtotal", 0);
+        setValue("total", 0);
+        return;
+      }
+      try {
+        const payload = {
+          currency,
+          tax_rate_bps: Math.round((tax || 0) * 100),
+          discount_rate_bps: Math.round((discount || 0) * 100),
+          line_items: items.map((item) => ({
+            description: item.description,
+            quantity: item.quantity.toString(),
+            unit_amount: item.unit_price.toString(),
+          })),
+        };
+        const res = await invoiceService.previewTotals(businessId, payload);
+        const data = res.data.data;
+        const subtotalCalc = parseFloat(data.subtotal_minor) / 100;
+        const totalCalc = parseFloat(data.total_minor) / 100;
+
+        setApiTotals({
+          subtotal: subtotalCalc,
+          tax: parseFloat(data.tax_minor) / 100,
+          discount: parseFloat(data.discount_minor) / 100,
+          total: totalCalc,
+        });
+
+        setValue("subtotal", subtotalCalc);
+        setValue("total", totalCalc);
+      } catch (error) {
+        console.error("Failed to fetch totals", error);
+      }
+    };
+
+    const timeoutId = setTimeout(fetchTotals, 500);
+    return () => clearTimeout(timeoutId);
+  }, [items, tax, discount, currency, businessId, setValue]);
+
   const transactionFeeRate = 0.05;
-  const transactionFee = clientPaysFee ? subtotal * transactionFeeRate : 0;
-  const total = subtotal + transactionFee + tax - discount;
-  const amountYouReceive =
-    subtotal - (clientPaysFee ? 0 : subtotal * transactionFeeRate);
-
-
+  const transactionFee = clientPaysFee
+    ? apiTotals.subtotal * transactionFeeRate
+    : 0;
+  const finalTotal = apiTotals.total + transactionFee;
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -215,7 +257,7 @@ const ServiceDetails = () => {
           )}
         />
         <p className="text-xs text-[#64748B] text-right mt-1">
-          {watch("notes")?.length ?? 0}/100
+          {watch("notes")?.length ?? 0}/500
         </p>
       </div>
 
@@ -273,7 +315,7 @@ const ServiceDetails = () => {
       </div>
 
       {/* Client Pays Fee */}
-      <div className="mb-8">
+      {/* <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold text-[#1D1A27]">
             Client Pays Transaction fee
@@ -291,20 +333,20 @@ const ServiceDetails = () => {
             Transaction fee: 5%
           </span>
           <span className="text-[#64748B] font-medium">
-            Client pays: {formatCurrency(total)}
+            Client pays: {formatCurrency(finalTotal)}
           </span>
           <span className="text-[#64748B] font-medium">
             You receive: {formatCurrency(amountYouReceive)}
           </span>
         </div>
-      </div>
+      </div> */}
 
       {/* Totals */}
       <div className="mb-8 pt-6 border-t border-[#E5E7EB] space-y-3">
         <div className="flex items-center justify-between text-sm">
           <span className="text-[#64748B]">Subtotal</span>
           <span className="text-[#363146] font-medium">
-            {formatCurrency(subtotal)}
+            {formatCurrency(apiTotals.subtotal)}
           </span>
         </div>
         <div className="flex items-center justify-between text-sm">
@@ -316,13 +358,13 @@ const ServiceDetails = () => {
         <div className="flex items-center justify-between text-sm">
           <span className="text-[#64748B]">Tax ({tax}%)</span>
           <span className="text-[#363146] font-medium">
-            {formatCurrency((subtotal * tax) / 100)}
+            {formatCurrency(apiTotals.tax)}
           </span>
         </div>
         <div className="flex items-center justify-between text-sm">
           <span className="text-[#64748B]">Discount ({discount}%)</span>
           <span className="text-[#363146] font-medium">
-            -{formatCurrency((subtotal * discount) / 100)}
+            -{formatCurrency(apiTotals.discount)}
           </span>
         </div>
 
@@ -331,7 +373,7 @@ const ServiceDetails = () => {
         <div className="flex items-center justify-between">
           <span className="text-base text-[#1D1A27] font-semibold">Total</span>
           <span className="text-base text-[#1D1A27] font-semibold">
-            {formatCurrency(total)}
+            {formatCurrency(finalTotal)}
           </span>
         </div>
       </div>
