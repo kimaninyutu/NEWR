@@ -31,11 +31,20 @@ const ServiceDetails = () => {
     description: "",
     qty: "",
     unitPrice: "",
+    unitPriceDisplay: "",
   });
 
   const draftQty = parseFloat(draftItem.qty) || 0;
   const draftUnitPrice = parseFloat(draftItem.unitPrice) || 0;
   const draftTotal = draftQty * draftUnitPrice;
+
+  const handleUnitPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/,/g, "");
+    if (raw !== "" && !/^\d*\.?\d*$/.test(raw)) return;
+    const numeric = parseFloat(raw) || 0;
+    const display = raw === "" ? "" : numeric.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    setDraftItem({ ...draftItem, unitPrice: raw, unitPriceDisplay: display });
+  };
 
   const handleAddLineItem = () => {
     if (!draftItem.description || draftQty <= 0 || draftUnitPrice <= 0) return;
@@ -51,11 +60,11 @@ const ServiceDetails = () => {
     const updated = [...items, newItem];
     setValue("items", updated, { shouldValidate: true });
     // recalcTotals(updated);
-    setDraftItem({ description: "", qty: "", unitPrice: "" });
+    setDraftItem({ description: "", qty: "", unitPrice: "", unitPriceDisplay: "" });
   };
 
   const handleCancelDraft = () => {
-    setDraftItem({ description: "", qty: "", unitPrice: "" });
+    setDraftItem({ description: "", qty: "", unitPrice: "", unitPriceDisplay: "" });
   };
 
   const handleDeleteItem = (id: string) => {
@@ -161,7 +170,7 @@ const ServiceDetails = () => {
                 key={item.id}
                 className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 items-center px-4 py-2"
               >
-                <p className="text-sm text-[#363146]">{item.description}</p>
+                <p className="text-sm text-[#363146] capitalize">{item.description}</p>
                 <p className="text-sm text-[#363146] text-center">
                   {item.quantity}
                 </p>
@@ -203,19 +212,18 @@ const ServiceDetails = () => {
               className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
             />
             <input
-              type="number"
+              type="text"
+              inputMode="decimal"
               placeholder="0.00"
-              value={draftItem.unitPrice}
-              onChange={(e) =>
-                setDraftItem({ ...draftItem, unitPrice: e.target.value })
-              }
+              value={draftItem.unitPriceDisplay}
+              onChange={handleUnitPriceChange}
               className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
             />
             <input
               type="text"
               placeholder="0.00"
               readOnly
-              value={draftTotal > 0 ? draftTotal.toFixed(2) : ""}
+              value={draftTotal > 0 ? draftTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
               className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
             />
             <button

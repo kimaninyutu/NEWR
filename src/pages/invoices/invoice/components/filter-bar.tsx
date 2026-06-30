@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronDownIcon, SearchIcon } from "../../../../components/shared/icons";
+import { ChevronDownIcon, SearchIcon } from "@/components/shared/icons";
+import DateFilterModal from "./date-filter-modal";
 
 export interface InvoiceFilters {
   status?: string;
@@ -9,6 +10,7 @@ export interface InvoiceFilters {
 
 interface FilterBarProps {
   onFilter: (filters: InvoiceFilters) => void;
+  onSearch: (query: string) => void;
 }
 
 const statusOptions = [
@@ -20,12 +22,12 @@ const statusOptions = [
   { label: "Void", value: "void" },
 ];
 
-export default function FilterBar({ onFilter }: FilterBarProps) {
+export default function FilterBar({ onFilter, onSearch }: FilterBarProps) {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [showDateInputs, setShowDateInputs] = useState(false);
+  const [showDateModal, setShowDateModal] = useState(false);
 
   const applyFilters = (overrides: Partial<InvoiceFilters> = {}) => {
     const filters: InvoiceFilters = {
@@ -46,16 +48,17 @@ export default function FilterBar({ onFilter }: FilterBarProps) {
     applyFilters({ status: value || undefined });
   };
 
-  const handleDateApply = () => {
-    setShowDateInputs(false);
-    applyFilters();
+  const handleDateConfirm = (from: string, to: string) => {
+    setDateFrom(from);
+    setDateTo(to);
+    setShowDateModal(false);
+    applyFilters({ date_from: from || undefined, date_to: to || undefined });
   };
 
   const clearFilters = () => {
     setSelectedStatus("");
     setDateFrom("");
     setDateTo("");
-    setShowDateInputs(false);
     onFilter({});
   };
 
@@ -63,12 +66,13 @@ export default function FilterBar({ onFilter }: FilterBarProps) {
 
   return (
     <div className="flex items-center gap-3 flex-wrap">
-      {/* Search — UI only for now */}
+      {/* Search */}
       <div className="w-full sm:w-[273px] h-[36px] rounded-[4px] bg-white border border-[#EEEEF4] flex items-center gap-2 px-3">
         <SearchIcon />
         <input
           type="text"
           placeholder="Search invoices"
+          onChange={(e) => onSearch(e.target.value)}
           className="w-full h-10 text-sm rounded-lg border border-transparent text-[#514A68] focus:outline-none"
         />
       </div>
@@ -102,48 +106,24 @@ export default function FilterBar({ onFilter }: FilterBarProps) {
       </div>
 
       {/* Date filter */}
-      <div className="relative">
-        <button
-          onClick={() => setShowDateInputs((p) => !p)}
-          className={`flex items-center gap-2 px-3 py-[7px] rounded transition-colors whitespace-nowrap bg-[#EEEEF4] ${
-            hasDateFilter ? "text-[#3C329D]" : "text-[#363146]"
-          }`}
-        >
-          Filter by Date
-          {hasDateFilter && <span className="w-1.5 h-1.5 rounded-full bg-[#3C329D]" />}
-        </button>
+      <button
+        onClick={() => setShowDateModal(true)}
+        className={`flex items-center gap-2 px-3 py-[7px] rounded transition-colors whitespace-nowrap bg-[#EEEEF4] ${
+          hasDateFilter ? "text-[#3C329D]" : "text-[#363146]"
+        }`}
+      >
+        Filter by Date
+        {hasDateFilter && <span className="w-1.5 h-1.5 rounded-full bg-[#3C329D]" />}
+      </button>
 
-        {showDateInputs && (
-          <div className="absolute left-0 top-[calc(100%+4px)] z-20 bg-white border border-gray-200 rounded-lg shadow-lg p-4 min-w-[260px]">
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs text-[#514A68] mb-1 block">From</label>
-                <input
-                  type="date"
-                  value={dateFrom}
-                  onChange={(e) => setDateFrom(e.target.value)}
-                  className="w-full border border-[#DFDFEA] rounded px-3 py-1.5 text-sm text-[#363146] focus:outline-none focus:border-[#3C329D]"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-[#514A68] mb-1 block">To</label>
-                <input
-                  type="date"
-                  value={dateTo}
-                  onChange={(e) => setDateTo(e.target.value)}
-                  className="w-full border border-[#DFDFEA] rounded px-3 py-1.5 text-sm text-[#363146] focus:outline-none focus:border-[#3C329D]"
-                />
-              </div>
-              <button
-                onClick={handleDateApply}
-                className="w-full py-2 rounded bg-[#3C329D] text-white text-sm font-semibold hover:bg-[#342a8d] transition-colors"
-              >
-                Apply
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      {showDateModal && (
+        <DateFilterModal
+          onConfirm={handleDateConfirm}
+          onClose={() => setShowDateModal(false)}
+          initialFrom={dateFrom}
+          initialTo={dateTo}
+        />
+      )}
 
       {/* Clear */}
       {(selectedStatus || hasDateFilter) && (

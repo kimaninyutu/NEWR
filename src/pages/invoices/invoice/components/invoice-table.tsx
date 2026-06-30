@@ -7,9 +7,10 @@ import type { Invoice } from "@/utils/lib/types/invoice.types";
 interface InvoiceTableProps {
   invoices: Invoice[];
   loading: boolean;
+  isFiltered?: boolean;
 }
 
-export const InvoiceTable = ({ invoices, loading }: InvoiceTableProps) => {
+export const InvoiceTable = ({ invoices, loading, isFiltered }: InvoiceTableProps) => {
   const navigate = useNavigate();
 
   const getStatusColor = (status: string) => {
@@ -86,10 +87,12 @@ export const InvoiceTable = ({ invoices, loading }: InvoiceTableProps) => {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center mt-8">
         <p className="text-[#514A68] font-medium text-base mb-1">
-          No invoices yet
+          {isFiltered ? "No results found" : "No invoices yet"}
         </p>
         <p className="text-[#8B83A4] text-sm">
-          Create your first invoice to get started
+          {isFiltered
+            ? "Try adjusting your search or filters"
+            : "Create your first invoice to get started"}
         </p>
       </div>
     );

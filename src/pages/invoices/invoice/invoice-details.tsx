@@ -33,21 +33,21 @@ const PaymentDetailRows = ({ payment }: { payment: Payment }) => {
   const rows: { label: string; value: React.ReactNode }[] = [
     {
       label: "Invoice Amount",
-      value: (
+      value: payment.invoice_amount ? (
         <FormatCurrency
           amount={parseFloat(payment.invoice_amount.amount)}
           code={payment.invoice_amount.currency}
         />
-      ),
+      ) : "—",
     },
     {
       label: "Settlement Amount",
-      value: (
+      value: payment.settlement_amount ? (
         <FormatCurrency
           amount={parseFloat(payment.settlement_amount.amount)}
           code={payment.settlement_amount.currency}
         />
-      ),
+      ) : "—",
     },
     {
       label: "Status",
@@ -286,6 +286,16 @@ const InvoiceDetails = () => {
     }
   };
 
+  const handlePrintInvoice = async () => {
+    if (!invoice || !businessId) return;
+    try {
+      const res = await invoiceService.getInvoicePdf(businessId, invoice.invoice_id);
+      window.open(res.data.data.url, "_blank");
+    } catch (error) {
+      showError(getErrorMessage(error));
+    }
+  };
+
   const handleCopyLink = () => {
     if (!invoice?.payment_link) return;
     void navigator.clipboard.writeText(invoice.payment_link);
@@ -475,7 +485,7 @@ const InvoiceDetails = () => {
                 Download PDF
               </button>
               <button
-                onClick={() => window.print()}
+                onClick={handlePrintInvoice}
                 className="px-3 py-[7px] rounded font-semibold text-[#363146] bg-[#EEEEF4] hover:bg-[#e5e5eb] transition-colors whitespace-nowrap text-sm">
                 Print Copy
               </button>
@@ -500,7 +510,7 @@ const InvoiceDetails = () => {
           invoice={invoice}
           onApprove={handleApprovePayment}
           onReject={handleRejectPayment}
-          onPrint={() => window.print()}
+          onPrint={handlePrintInvoice}
         />
       </div>
     </div>

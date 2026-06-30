@@ -70,6 +70,7 @@ const ClientInvoice = () => {
   const [deletingClient, setDeletingClient] = useState<InvoiceClient | null>(null);
 
   // Row dropdown state
+  const [searchQuery, setSearchQuery] = useState("");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -237,7 +238,7 @@ const ClientInvoice = () => {
       </div>
 
       <div className="bg-white mt-8 p-6 rounded-lg space-y-6">
-        <ClientFilter setIsAddModalOpen={setIsAddModalOpen} />
+        <ClientFilter setIsAddModalOpen={setIsAddModalOpen} onSearch={setSearchQuery} />
 
         {loading ? (
           <div className="space-y-3">
@@ -245,18 +246,42 @@ const ClientInvoice = () => {
               <div key={i} className="h-12 rounded bg-[#F3F4F6] animate-pulse" />
             ))}
           </div>
-        ) : clients.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <p className="text-[#514A68] font-medium text-base mb-1">No clients yet</p>
-            <p className="text-[#8B83A4] text-sm">Add your first client to get started</p>
-          </div>
-        ) : (
-          <Table
-            data={clients}
-            columns={columns}
-            keyExtractor={(item) => item.client_id}
-          />
-        )}
+        ) : (() => {
+          const filteredClients = searchQuery.trim()
+            ? clients.filter((c) => {
+                const q = searchQuery.toLowerCase();
+                return (
+                  c.company_name.toLowerCase().includes(q) ||
+                  c.email.toLowerCase().includes(q) ||
+                  c.contact_name?.toLowerCase().includes(q) ||
+                  c.country?.toLowerCase().includes(q)
+                );
+              })
+            : clients;
+
+          if (filteredClients.length === 0) {
+            return (
+              <div className="flex flex-col items-center justify-center py-16 text-center">
+                <p className="text-[#514A68] font-medium text-base mb-1">
+                  {searchQuery.trim() ? "No results found" : "No clients yet"}
+                </p>
+                <p className="text-[#8B83A4] text-sm">
+                  {searchQuery.trim()
+                    ? "Try adjusting your search"
+                    : "Add your first client to get started"}
+                </p>
+              </div>
+            );
+          }
+
+          return (
+            <Table
+              data={filteredClients}
+              columns={columns}
+              keyExtractor={(item) => item.client_id}
+            />
+          );
+        })()}
       </div>
 
       <Pagination

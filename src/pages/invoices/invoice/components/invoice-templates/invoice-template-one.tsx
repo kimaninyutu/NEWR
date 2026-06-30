@@ -14,7 +14,7 @@ export interface InvoiceData {
   companyName: string;
   notes: string;
   currency: string;
-  billFrom: {
+  billFrom?: {
     name: string;
     address: string;
     location: string;
@@ -64,40 +64,55 @@ const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
             />
           )}
           {!logoSrc && (
-            <p className="text-base font-bold text-[#1D1A27]">{data.companyName}</p>
+            <p className="text-base font-bold text-[#1D1A27]">
+              {data.companyName}
+            </p>
           )}
         </div>
-        <div className="text-right">
+        <div className="text-left">
           <h2 className="text-base font-bold text-[#1D1A27] mb-1">
             Invoice {data.invoiceNumber}
           </h2>
-          <p className="text-sm text-[#514A68] mb-3">Issued on {data.issueDate}</p>
-          <p className="text-sm font-medium text-[#1D1A27]">Due on {data.dueDate}</p>
+          <p className="text-sm text-[#000] font-medium mb-3">
+            Issued on {data.issueDate}
+          </p>
         </div>
       </div>
 
       {/* Bill From / To */}
-      <div className="flex justify-between mb-10 gap-8">
-        <div className="flex-1">
-          <p className="text-xs text-[#8B83A4] mb-3">Bill From</p>
-          <p className="text-sm font-semibold text-[#1D1A27] mb-1">{data.billFrom.name}</p>
-          {data.billFrom.address && (
-            <p className="text-sm text-[#514A68] mb-1">{data.billFrom.address}</p>
-          )}
-          {data.billFrom.location && (
-            <p className="text-sm text-[#514A68]">{data.billFrom.location}</p>
-          )}
-        </div>
-        <div className="flex-1 text-right">
-          <p className="text-xs text-[#8B83A4] mb-3">To</p>
-          <p className="text-sm font-semibold text-[#1D1A27] mb-1">{data.billedTo.name}</p>
+      <div className="flex justify-between items-center mb-10 gap-8">
+        {/* {data.billFrom && (
+          <div className="flex-1">
+            <p className="text-xs text-[#8B83A4] mb-3">Bill From</p>
+            <p className="text-sm font-semibold text-[#1D1A27] mb-1">{data.billFrom.name}</p>
+            {data.billFrom.address && (
+              <p className="text-sm font-semibold text-[#000] capitalize mb-1">{data.billFrom.address}</p>
+            )}
+            {data.billFrom.location && (
+              <p className="text-sm text-[#514A68]">{data.billFrom.location}</p>
+            )}
+          </div>
+        )} */}
+        <div className="text-left">
+          <p className="text-xs text-[#000] mb-3">Billed To</p>
+          <p className="text-sm font-medium text-[#000] capitalize mb-1">
+            {data.billedTo.name}
+          </p>
           {data.billedTo.address && (
-            <p className="text-sm text-[#514A68] mb-1">{data.billedTo.address}</p>
+            <p className="text-sm font-medium text-[#000] capitalize mb-1">
+              {data.billedTo.address}
+            </p>
           )}
           {data.billedTo.location && (
-            <p className="text-sm text-[#514A68]">{data.billedTo.location}</p>
+            <p className="text-sm font-medium text-[#000] capitalize">
+              {data.billedTo.location}
+            </p>
           )}
         </div>
+
+        <p className="text-sm font-medium text-[#1D1A27]">
+          Due on {data.dueDate}
+        </p>
       </div>
 
       {/* Table */}
@@ -123,10 +138,11 @@ const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
             {data.items.map((item, index) => (
               <tr
                 key={item.id}
-                className={index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"}
-              >
+                className={index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"}>
                 <td className="px-4 py-4 text-[#1D1A27]">{item.description}</td>
-                <td className="px-4 py-4 text-[#514A68] text-center">{item.quantity}</td>
+                <td className="px-4 py-4 text-[#514A68] text-center">
+                  {item.quantity}
+                </td>
                 <td className="px-4 py-4 text-[#514A68] text-center">
                   {formatCurrency(item.unitPrice, data.currency)}
                 </td>
@@ -161,15 +177,24 @@ const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
               <div className="flex justify-between">
                 <span className="text-[#514A68]">Tax ({data.tax}%)</span>
                 <span className="font-medium text-[#1D1A27]">
-                  {formatCurrency((data.subtotal * data.tax) / 100, data.currency)}
+                  {formatCurrency(
+                    (data.subtotal * data.tax) / 100,
+                    data.currency,
+                  )}
                 </span>
               </div>
             )}
             {data.discount > 0 && (
               <div className="flex justify-between">
-                <span className="text-[#514A68]">Discount ({data.discount}%)</span>
+                <span className="text-[#514A68]">
+                  Discount ({data.discount}%)
+                </span>
                 <span className="font-medium text-[#1D1A27]">
-                  -{formatCurrency((data.subtotal * data.discount) / 100, data.currency)}
+                  -
+                  {formatCurrency(
+                    (data.subtotal * data.discount) / 100,
+                    data.currency,
+                  )}
                 </span>
               </div>
             )}
@@ -188,8 +213,7 @@ const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
         <div className="mt-8">
           <button
             onClick={data.onDownload}
-            className="px-5 py-2 border border-[#DFDFEA] rounded text-sm font-medium text-[#363146] hover:bg-[#F8FAFC] transition-colors"
-          >
+            className="px-5 py-2 border border-[#DFDFEA] rounded text-sm font-medium text-[#363146] hover:bg-[#F8FAFC] transition-colors">
             Download Invoice
           </button>
         </div>

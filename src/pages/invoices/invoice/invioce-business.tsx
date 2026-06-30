@@ -19,6 +19,7 @@ export const InvoiceBusiness = () => {
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
   const [filters, setFilters] = useState<InvoiceFilters>({});
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     let ignore = false;
@@ -53,9 +54,20 @@ export const InvoiceBusiness = () => {
   }, [businessId, currentPage, filters]);
 
   const handleFilter = (newFilters: InvoiceFilters) => {
-    setCurrentPage(1); // reset to page 1 on filter change
+    setCurrentPage(1);
     setFilters(newFilters);
   };
+
+  const filteredInvoices = searchQuery.trim()
+    ? invoices.filter((inv) => {
+        const q = searchQuery.toLowerCase();
+        return (
+          inv.invoice_number?.toLowerCase().includes(q) ||
+          inv.client?.company_name?.toLowerCase().includes(q) ||
+          inv.client?.email?.toLowerCase().includes(q)
+        );
+      })
+    : invoices;
 
   return (
     <div className="py-8">
@@ -63,7 +75,7 @@ export const InvoiceBusiness = () => {
 
       <div className="bg-white mt-8 p-6 rounded-lg">
         <div className="flex items-center justify-between">
-          <FilterBar onFilter={handleFilter} />
+          <FilterBar onFilter={handleFilter} onSearch={setSearchQuery} />
           <button
             className="bg-[#3C329D] px-3 py-[7px] text-white text-semibold text-base rounded"
             onClick={() => navigate("/invoices/create")}
@@ -71,7 +83,11 @@ export const InvoiceBusiness = () => {
             Create New Invoice
           </button>
         </div>
-        <InvoiceTable invoices={invoices} loading={loading} />
+        <InvoiceTable
+          invoices={filteredInvoices}
+          loading={loading}
+          isFiltered={!!(searchQuery.trim() || filters.status || filters.date_from || filters.date_to)}
+        />
       </div>
       <Pagination
         currentPage={currentPage}

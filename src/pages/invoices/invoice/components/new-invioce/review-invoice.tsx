@@ -17,6 +17,13 @@ const ReviewInvoice = () => {
     invoiceNumber: data.invoice_number,
     issueDate: new Date().toLocaleDateString(),
     dueDate: data.due_date ?? "",
+    billFrom: {
+      name: data.company_name ?? "",
+      address: data.billing_address ?? "",
+      location: [data.business_city, data.business_state, data.business_country]
+        .filter(Boolean)
+        .join(", "),
+    },
     billedTo: {
       name: data.client_name ?? "",
       address: data.client_address ?? "",

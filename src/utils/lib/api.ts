@@ -23,6 +23,11 @@ import type {
 axiosInstance.interceptors.request.use((config) => {
   config.baseURL = config.meta?.baseURL || getConfig().apiUrl;
 
+  // Lift query params from meta into axios config
+  if (config.meta?.params) {
+    config.params = { ...config.meta.params, ...config.params };
+  }
+
   // Attach the token from Redux store unless skipAuth is true
   const token = getStoreState().auth.token;
 
