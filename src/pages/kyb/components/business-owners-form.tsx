@@ -135,8 +135,13 @@ const BusinessOwnersForm = ({
         );
         showSuccess(res?.data?.message || "Owner deleted successfully");
       } catch (err) {
+        const message =
+          err instanceof Error && "response" in err
+            ? (err as { response?: { data?: { message?: string } } }).response
+                ?.data?.message
+            : undefined;
         showError(
-          err?.response?.data?.message ||
+          message ||
             "Cannot remove the only owner. At least one owner is required.",
         );
         return;
