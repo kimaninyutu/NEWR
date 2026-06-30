@@ -43,8 +43,8 @@ export function Table<T>({ columns, data, keyExtractor, onClick }: TableProps<T>
               {columns.map((col, idx) => (
                 <td
                   key={idx}
-                  className={`px-6 py-4 ${idx === 0 ? "rounded-l-lg" : ""} ${
-                    idx === columns.length - 1 ? "rounded-r-lg" : ""
+                  className={`px-6 py-4  ${idx === 0 ? "rounded-l-lg" : ""} ${
+                    idx === columns.length - 1 ? "rounded-r-lg " : ""
                   }`}
                 >
                   {col.render

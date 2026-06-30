@@ -6,6 +6,7 @@ import { AddClientModal } from "./components/add-client-modal";
 import { ClientSuccessModal } from "./components/client-success-modal";
 import ClientFilter from "./components/client-filter";
 import type { CreateClientPayload, InvoiceClient } from "@/utils/lib/types/invoice.types";
+import { InvoiceCardSkeleton } from "../invoice/components/cards";
 import { useSelector } from "react-redux";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { invoiceService } from "@/api/services/invoice.services";
@@ -212,29 +213,33 @@ const ClientInvoice = () => {
   return (
     <div className="py-8">
       {/* KPI Cards */}
-      <div className="grid grid-cols-4 gap-6 mb-8">
-        <div className="min-w-[260px] h-[140px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start items-start flex-col space-y-4">
-          <p className="text-sm text-[#363146] font-medium mb-2">Total Clients</p>
-          <p className="text-2xl font-semibold text-[#3C329D] mb-2">
-            {loading ? "..." : totalClients}
-          </p>
-          <p className="text-xs text-[#64748B]">All Regions</p>
-        </div>
-        <div className="min-w-[260px] h-[140px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start items-start flex-col space-y-4">
-          <p className="text-sm text-[#363146] font-medium mb-2">Rolla Users</p>
-          <p className="text-2xl font-semibold text-[#FF4B4B] mb-2">—</p>
-          <p className="text-xs text-[#64748B]">Verified Users</p>
-        </div>
-        <div className="min-w-[260px] h-[140px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-center items-start flex-col space-y-4">
-          <p className="text-sm text-[#363146] font-medium mb-2">Active Invoices</p>
-          <p className="text-2xl font-semibold text-[#DA6D1F] mb-2">—</p>
-          <p className="text-xs text-[#64748B]">—</p>
-        </div>
-        <div className="min-w-[260px] h-[140px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-center items-start flex-col space-y-4">
-          <p className="text-sm text-[#363146] font-medium mb-2">Total Paid</p>
-          <p className="text-2xl font-semibold text-[#078900] mb-2">—</p>
-          <p className="text-xs text-[#64748B]">This Month</p>
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {loading ? (
+          [...Array(4)].map((_, i) => <InvoiceCardSkeleton key={i} />)
+        ) : (
+          <>
+            <div className="min-w-[260px] h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start items-start flex-col space-y-4">
+              <p className="text-sm text-[#363146] font-medium">Total Clients</p>
+              <p className="text-2xl font-semibold text-[#3C329D] ">{totalClients}</p>
+              <p className="text-xs text-[#64748B]">All Regions</p>
+            </div>
+            <div className="min-w-[260px] h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start items-start flex-col space-y-4">
+              <p className="text-sm text-[#363146] font-medium">Rolla Users</p>
+              <p className="text-2xl font-semibold text-[#FF4B4B]">—</p>
+              <p className="text-xs text-[#64748B]">Verified Users</p>
+            </div>
+            <div className="min-w-[260px] h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start items-start flex-col space-y-4">
+              <p className="text-sm text-[#363146] font-medium">Active Invoices</p>
+              <p className="text-2xl font-semibold text-[#DA6D1F]">—</p>
+              <p className="text-xs text-[#64748B]">—</p>
+            </div>
+            <div className="min-w-[260px] h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start items-start flex-col space-y-4">
+              <p className="text-sm text-[#363146] font-medium">Total Paid</p>
+              <p className="text-2xl font-semibold text-[#078900]">—</p>
+              <p className="text-xs text-[#64748B]">This Month</p>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="bg-white mt-8 p-6 rounded-lg space-y-6">
