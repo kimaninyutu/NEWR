@@ -14,7 +14,7 @@ const ReviewInvoice = () => {
   const discount = data.discount ?? 0;
 
   const previewData = {
-    invoiceNumber: data.invoice_number,
+    invoiceNumber: data.invoice_number || "Auto-generated on send",
     issueDate: new Date().toLocaleDateString(),
     dueDate: data.due_date ?? "",
     billFrom: {
