@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fileSchema } from "./fileSize-validation";
 
 // Helper used in both schemas to validate revenue consistency
 const revenueConsistencyCheck = (
@@ -59,7 +60,7 @@ export const businessDetailSchema = z
     email: z.string().email("Please enter a valid email address"),
     phone: z.string().min(10, "Please enter a valid phone number"),
     street: z.string().min(1, "Street address is required"),
-    state: z.string().min(1, "State is required"),
+    state: z.string().min(1, "State/Region is required"),
     city: z.string().min(1, "City is required"),
     zip_code: z.string().min(3, "Postal code is required"),
     tin_label: z.string().optional(),
@@ -75,19 +76,6 @@ export const businessDetailSchema = z
     }
     revenueConsistencyCheck(data, ctx);
   });
-
-const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
-const ACCEPTED_FILE_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/jpg"];
-
-const fileSchema = z
-  .instanceof(File)
-  .refine((file) => file.size <= MAX_FILE_SIZE, "File size must be less than 25MB.")
-  .refine(
-    (file) => ACCEPTED_FILE_TYPES.includes(file.type),
-    "Only .pdf, .jpg, .jpeg, and .png formats are supported."
-  )
-  .optional()
-  .or(z.null());
 
 // --- Business Owners ---
 export const businessOwnerSchema = z.object({
@@ -198,7 +186,7 @@ export const kybFullSchema = z
     email: z.string().email("Please enter a valid email address"),
     phone: z.string().min(10, "Please enter a valid phone number"),
     street: z.string().min(1, "Street address is required"),
-    state: z.string().min(1, "State is required"),
+    state: z.string().min(1, "State/Region is required"),
     city: z.string().min(1, "City is required"),
     zip_code: z.string().min(3, "Postal code is required"),
     tin_label: z.string().optional(),

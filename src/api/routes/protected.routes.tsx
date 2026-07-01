@@ -29,6 +29,10 @@ export const protectedRoutes = [
         element: <NewInvoice />,
       },
       {
+        path: "/invoices/:id/edit",
+        element: <NewInvoice />,
+      },
+      {
         path: "/invoices/:id",
         element: <InvoiceDetails />,
       },

@@ -1,93 +1,101 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useState } from "react";
-import {
-  ChevronDownIcon,
-  SearchIcon,
-} from "../../../../components/shared/icons";
+import { ChevronDownIcon, SearchIcon } from "@/components/shared/icons";
+import DateFilterModal from "./date-filter-modal";
 
-// type Option = { label: string; value: string };
+export interface InvoiceFilters {
+  status?: string;
+  date_from?: string;
+  date_to?: string;
+}
 
-export default function FilterBar() {
-  const [searchQuery, setSearchQuery] = useState("");
+interface FilterBarProps {
+  onFilter: (filters: InvoiceFilters) => void;
+  onSearch: (query: string) => void;
+}
+
+const statusOptions = [
+  { label: "All Status", value: "" },
+  { label: "Draft", value: "draft" },
+  { label: "Sent", value: "sent" },
+  { label: "Paid", value: "paid" },
+  { label: "Overdue", value: "overdue" },
+  { label: "Void", value: "void" },
+];
+
+export default function FilterBar({ onFilter, onSearch }: FilterBarProps) {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-
   const [selectedStatus, setSelectedStatus] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [showDateModal, setShowDateModal] = useState(false);
 
-  const [dateFrom, setDateFrom] = useState<string | null>(null);
-  const [dateTo, setDateTo] = useState<string | null>(null);
-  const [_showDateFilter, setShowDateFilter] = useState(false);
-
-  const filterMetadata = {
-    statuses: [
-      { label: "All Status", value: "" },
-      { label: "Successful", value: "success" },
-      { label: "Pending", value: "pending" },
-      { label: "Overdue", value: "overdue" },
-      { label: "Paid", value: "paid" },
-      { label: "Failed", value: "failed" },
-    ],
+  const applyFilters = (overrides: Partial<InvoiceFilters> = {}) => {
+    const filters: InvoiceFilters = {
+      status: overrides.status !== undefined ? overrides.status : selectedStatus || undefined,
+      date_from: overrides.date_from !== undefined ? overrides.date_from : dateFrom || undefined,
+      date_to: overrides.date_to !== undefined ? overrides.date_to : dateTo || undefined,
+    };
+    // Strip undefined keys
+    Object.keys(filters).forEach(
+      (k) => filters[k as keyof InvoiceFilters] === undefined && delete filters[k as keyof InvoiceFilters],
+    );
+    onFilter(filters);
   };
 
-  const toggleDropdown = (type: string) => {
-    setOpenDropdown((prev) => (prev === type ? null : type));
+  const handleStatusSelect = (value: string) => {
+    setSelectedStatus(value);
+    setOpenDropdown(null);
+    applyFilters({ status: value || undefined });
   };
 
-  const getSelectedLabel = (type: string) => {
-    if (type === "status") {
-      return (
-        filterMetadata.statuses.find((s) => s.value === selectedStatus)
-          ?.label || "Status"
-      );
-    }
+  const handleDateConfirm = (from: string, to: string) => {
+    setDateFrom(from);
+    setDateTo(to);
+    setShowDateModal(false);
+    applyFilters({ date_from: from || undefined, date_to: to || undefined });
   };
 
   const clearFilters = () => {
     setSelectedStatus("");
-    setDateFrom(null);
-    setDateTo(null);
+    setDateFrom("");
+    setDateTo("");
+    onFilter({});
   };
 
+  const hasDateFilter = dateFrom || dateTo;
+
   return (
-    <div className="flex items-center gap-3 ">
+    <div className="flex items-center gap-3 flex-wrap">
       {/* Search */}
-      <div className="w-full sm:w-[273px] h-[36px] rounded-[4px] bg-white border border-[#EEEEF4] flex items-center justify-center gap-2 px-3">
+      <div className="w-full sm:w-[273px] h-[36px] rounded-[4px] bg-white border border-[#EEEEF4] flex items-center gap-2 px-3">
         <SearchIcon />
         <input
           type="text"
-          placeholder="Search for transaction"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full h-10 body-xs rounded-lg border border-transparent text-(--color-text-disabled) focus:outline-none"
+          placeholder="Search invoices"
+          onChange={(e) => onSearch(e.target.value)}
+          className="w-full h-10 text-sm rounded-lg border border-transparent text-[#514A68] focus:outline-none"
         />
       </div>
 
       {/* Status */}
       <div className="relative">
         <button
-          onClick={() => toggleDropdown("status")}
+          onClick={() => setOpenDropdown((p) => (p === "status" ? null : "status"))}
           className="flex items-center gap-2 px-3 py-[7px] rounded text-[#363146] bg-[#EEEEF4] transition-colors whitespace-nowrap"
         >
-          {getSelectedLabel("status")}
-          <span
-            className={`transition-all duration-300 ${openDropdown === "status" ? "rotate-180" : ""}`}
-          >
+          {statusOptions.find((s) => s.value === selectedStatus)?.label ?? "Status"}
+          <span className={`transition-all duration-200 ${openDropdown === "status" ? "rotate-180" : ""}`}>
             <ChevronDownIcon />
           </span>
         </button>
-
         {openDropdown === "status" && (
           <div className="absolute left-0 top-[calc(100%+4px)] z-20 bg-white border border-gray-200 rounded-lg shadow-lg min-w-full overflow-hidden">
-            {filterMetadata.statuses.map((option) => (
+            {statusOptions.map((option) => (
               <button
                 key={option.value}
-                onClick={() => {
-                  setSelectedStatus(option.value);
-                  setOpenDropdown(null);
-                }}
-                className={`w-full text-left px-4 py-2 body-sm hover:bg-gray-50 transition-colors ${
-                  selectedStatus === option.value
-                    ? "text-[#3C329D] font-normal"
-                    : ""
+                onClick={() => handleStatusSelect(option.value)}
+                className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors ${
+                  selectedStatus === option.value ? "text-[#3C329D] font-medium" : "text-[#363146]"
                 }`}
               >
                 {option.label}
@@ -99,24 +107,33 @@ export default function FilterBar() {
 
       {/* Date filter */}
       <button
-        onClick={() => setShowDateFilter(true)}
-        className={`flex items-center gap-2 px-3 py-[7px] rounded transition-colors whitespace-nowrap ${
-          dateFrom || dateTo ? "text-[#3C329D]" : "text-[#363146]"
-        } bg-[#EEEEF4]`}
+        onClick={() => setShowDateModal(true)}
+        className={`flex items-center gap-2 px-3 py-[7px] rounded transition-colors whitespace-nowrap bg-[#EEEEF4] ${
+          hasDateFilter ? "text-[#3C329D]" : "text-[#363146]"
+        }`}
       >
         Filter by Date
-        {(dateFrom || dateTo) && (
-          <span className="w-1.5 h-1.5 rounded-full bg-[#3C329D]" />
-        )}
+        {hasDateFilter && <span className="w-1.5 h-1.5 rounded-full bg-[#3C329D]" />}
       </button>
 
-      {/* Clear filters */}
-      <button
-        onClick={clearFilters}
-        className="flex items-center gap-2 px-3 py-[7px] rounded transition-colors whitespace-nowrap text-[#363146] bg-[#EEEEF4]"
-      >
-        Clear Filters
-      </button>
+      {showDateModal && (
+        <DateFilterModal
+          onConfirm={handleDateConfirm}
+          onClose={() => setShowDateModal(false)}
+          initialFrom={dateFrom}
+          initialTo={dateTo}
+        />
+      )}
+
+      {/* Clear */}
+      {(selectedStatus || hasDateFilter) && (
+        <button
+          onClick={clearFilters}
+          className="px-3 py-[7px] rounded transition-colors whitespace-nowrap text-[#514A68] bg-[#EEEEF4] hover:bg-[#e5e5eb] text-sm"
+        >
+          Clear
+        </button>
+      )}
     </div>
   );
 }

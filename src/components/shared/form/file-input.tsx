@@ -18,6 +18,7 @@ interface FileInputProps {
   onChange?: (files: FileList | null) => void;
   defaultPreview?: string | string[];
   accept?: string;
+  placeholder?: string;
 }
 
 export default function FileInput({
@@ -34,6 +35,7 @@ export default function FileInput({
   onChange,
   defaultPreview,
   accept = ".jpg,.jpeg,.png,.csv,.pdf",
+  placeholder = "Upload Document",
 }: FileInputProps) {
   const [previews, setPreviews] = useState<string[]>([]);
 
@@ -92,14 +94,16 @@ export default function FileInput({
   return (
     <div
       className={cn("w-full cursor-pointer", containerClassName)}
-      onClick={() => document.getElementById(name)?.click()}>
+      onClick={() => document.getElementById(name)?.click()}
+    >
       {label && (
         <label
           htmlFor={name}
           className={cn(
             "block text-sm font-semibold text-[#363146] mb-2",
             labelClassName,
-          )}>
+          )}
+        >
           {label}
           <span className="text-[#f04c4c]">{required ? "" : "*"}</span>
         </label>
@@ -113,7 +117,8 @@ export default function FileInput({
             : "cursor-pointer hover:bg-gray-50",
           errorMessage ? "border-[#f04c4c]" : "border-[#8B83A4]",
           className,
-        )}>
+        )}
+      >
         <input
           id={name}
           name={name}
@@ -132,7 +137,7 @@ export default function FileInput({
                 <UploadIcon />
               </div>
               <div className="text-sm font-medium text-[#363146]">
-                Upload Document
+                {placeholder}
               </div>
               <div>
                 <p className="text-xs text-[#8B83A4] mt-1">
@@ -162,7 +167,8 @@ export default function FileInput({
           className={cn(
             "text-xs mt-1.5",
             errorMessage ? "text-[#990000]" : "text-gray-500",
-          )}>
+          )}
+        >
           {errorMessage || helperText}
         </p>
       )}
@@ -202,7 +208,8 @@ const PreviewItem = ({
           e.stopPropagation();
           onRemove(url, index);
         }}
-        className="absolute top-1 right-1 bg-white rounded-full p-1 shadow-md opacity-0 group-hover:opacity-100 transition z-10">
+        className="absolute top-1 right-1 bg-white rounded-full p-1 shadow-md opacity-0 group-hover:opacity-100 transition z-10"
+      >
         <CloseIcon />
       </button>
     </div>

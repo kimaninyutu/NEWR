@@ -4,41 +4,71 @@ import {
   PaidIcon,
   RevenueIcon,
 } from "@/components/shared/icons";
-import { InvoiceCard } from "./cards";
+import { InvoiceCard, InvoiceCardSkeleton } from "./cards";
+import type { InvoiceStats } from "@/utils/lib/types/invoice.types";
 
+interface CardWrapperProps {
+  stats: InvoiceStats | null;
+  loading: boolean;
+}
 
-export const CardWrapper = () => {
+// Stats money fields are keyed by currency — format every entry, not just the first
+const formatMoneyParts = (
+  moneyRecord?: Record<string, { amount: string; currency: string }>,
+) => {
+  if (!moneyRecord) return [];
+  return Object.values(moneyRecord)
+    .map(({ amount, currency }) => {
+      const num = parseFloat(amount);
+      if (isNaN(num)) return null;
+      return new Intl.NumberFormat("en-NG", {
+        style: "currency",
+        currency,
+      }).format(num);
+    })
+    .filter((formatted): formatted is string => formatted !== null);
+};
+
+export const CardWrapper = ({ stats, loading }: CardWrapperProps) => {
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {[...Array(4)].map((_, i) => <InvoiceCardSkeleton key={i} />)}
+      </div>
+    );
+  }
+
+  const revenueParts = formatMoneyParts(stats?.total_revenue);
+  const outstandingParts = formatMoneyParts(stats?.outstanding);
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       <InvoiceCard
         title="Total Revenue"
-        value="$120,000"
-        subtitle="10 invoices"
-        bottomText="+12.4% vs last month"
-        bottomTextType="positive"
+        value={revenueParts[0] ?? "—"}
+        subtitle={revenueParts.length > 1 ? revenueParts.slice(1).join(" · ") : "—"}
+        bottomTextType="neutral"
         icon={<RevenueIcon />}
       />
       <InvoiceCard
         title="Outstanding"
-        value="$2,356M"
-        subtitle="5 Invoices"
-        bottomText="-3.2% vs last month"
-        bottomTextType="negative"
+        value={outstandingParts[0] ?? "—"}
+        subtitle={outstandingParts.length > 1 ? outstandingParts.slice(1).join(" · ") : "—"}
+        bottomTextType="neutral"
         icon={<OutstandingIcon />}
       />
       <InvoiceCard
         title="Overdue"
-        value="2 Invoice"
-        subtitle="Immediate attention"
+        value={stats?.overdue_count?.toString() ?? "—"}
+        subtitle="—"
         bottomTextType="neutral"
         icon={<OverdueIcon />}
       />
       <InvoiceCard
         title="Paid Invoice"
-        value="$150,000.00"
-        subtitle="3 invoices settled"
-        bottomText="+14.8% vs last month"
-        bottomTextType="positive"
+        value={stats?.paid_invoice_count?.toString() ?? "—"}
+        subtitle="—"
+        bottomTextType="neutral"
         icon={<PaidIcon />}
       />
     </div>

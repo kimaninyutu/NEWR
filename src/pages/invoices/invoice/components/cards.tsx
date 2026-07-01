@@ -10,6 +10,19 @@ export interface InvoiceCardProps {
   icon?: React.ReactNode;
 }
 
+export const InvoiceCardSkeleton = () => (
+  <div className="min-w-[260px] h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex flex-col space-y-4">
+    <div className="flex items-center gap-2">
+      <div className="w-5 h-5 rounded bg-[#EEEEF4] animate-pulse" />
+      <div className="h-4 w-28 rounded bg-[#EEEEF4] animate-pulse" />
+    </div>
+    <div className="flex flex-col gap-2">
+      <div className="h-7 w-36 rounded bg-[#EEEEF4] animate-pulse" />
+      <div className="h-3 w-20 rounded bg-[#EEEEF4] animate-pulse" />
+    </div>
+  </div>
+);
+
 export const InvoiceCard: React.FC<InvoiceCardProps> = ({
   title,
   value,
