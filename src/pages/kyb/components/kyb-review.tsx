@@ -36,8 +36,7 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
           <button
             type="button"
             onClick={() => onEdit(0)}
-            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4"
-          >
+            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4">
             <PenIcon />
             Edit
           </button>
@@ -82,8 +81,7 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
           <button
             type="button"
             onClick={() => onEdit(1)}
-            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4"
-          >
+            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4">
             <PenIcon />
             Edit
           </button>
@@ -93,9 +91,17 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
           {owners.map((owner, idx) => (
             <div key={idx} className="bg-[#F7F8FF] p-4 rounded-[10px]">
               <div className="flex flex-col space-y-1">
-                <span className="body-md-medium text-[#1D1A27]">
-                  {owner.first_name} {owner.last_name}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="body-md-medium text-[#1D1A27]">
+                    {owner.first_name} {owner.last_name}
+                  </span>
+                  {(owner.is_beneficial_owner ||
+                    Number(owner.ownership_percentage) > 50) && (
+                    <span className="body-xs-medium text-[#11A75C] bg-[#E7F6ED] rounded p-1.5">
+                      Primary Owner
+                    </span>
+                  )}
+                </div>
                 <span className="text-sm text-[#514A68]">
                   {owner.ownership_percentage}% Ownership
                 </span>
@@ -115,8 +121,7 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
           <button
             type="button"
             onClick={() => onEdit(2)}
-            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4"
-          >
+            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4">
             <PenIcon />
             Edit
           </button>

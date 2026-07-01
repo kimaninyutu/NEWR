@@ -270,7 +270,7 @@ const BusinessOwnersForm = ({
                 : "Additional Owner Details"}
           </h2>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
               label="First Name"
               placeholder="Enter First Name"
@@ -330,7 +330,7 @@ const BusinessOwnersForm = ({
             {...register("street")}
             errorMessage={errors.street?.message}
           />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Controller
               name="nationality"
               control={control}

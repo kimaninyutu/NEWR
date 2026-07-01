@@ -106,7 +106,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
 
   return (
     <div className="mb-8 space-y-5">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Input
           label="Business Name"
           placeholder="Dunder Mifflin"
@@ -188,7 +188,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Input
           label="Industry Type"
           placeholder="e.g. Software & SaaS"
@@ -293,7 +293,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
         {...register("street")}
         errorMessage={errors.street?.message}
       />
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Controller
           name="state"
           control={control}

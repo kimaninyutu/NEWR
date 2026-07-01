@@ -1,6 +1,9 @@
 import Button from "@/components/shared/form/button";
+import { useLogout } from "@/utils/hooks/useLogout";
 
 export default function KybReviewPage() {
+  const { logout, isLoading } = useLogout();
+
   return (
     <div className="auth-background">
       <div className="bg-white rounded-xl p-8 w-full md:max-w-[537px]">
@@ -38,8 +41,12 @@ export default function KybReviewPage() {
           </div>
         </div>
 
-        <Button className="w-full" href="/">
-          Go to Dashboard
+        <Button
+          onClick={logout}
+          disabled={isLoading}
+          className="w-full"
+          href="/">
+          Log out
         </Button>
       </div>
     </div>
