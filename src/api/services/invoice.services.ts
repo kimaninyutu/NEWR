@@ -1,12 +1,14 @@
 import { apiService } from "@/utils/lib/api";
 import type {
   CreateInvoicePayload,
+  UpdateInvoicePayload,
   Invoice,
   PaymentOptionResponse,
   InvoiceClient,
   CreateClientPayload,
   UpdateClientPayload,
   InvoiceListResponse,
+  LogoUploadUrlResponse,
 } from "@/utils/lib/types/invoice.types";
 
 export interface ClientListResponse {
@@ -75,6 +77,18 @@ export const invoiceService = {
     );
   },
 
+  updateInvoice: (
+    businessId: string,
+    invoiceId: string,
+    data: UpdateInvoicePayload,
+  ) => {
+    return apiService.patch<{
+      status: string;
+      message?: string;
+      data: Invoice;
+    }>(`/${businessId}/invoices/${invoiceId}`, data);
+  },
+
   sendInvoice: (businessId: string, invoiceId: string) => {
     return apiService.post<{ status: string; message?: string; data: Invoice }>(
       `/${businessId}/invoices/${invoiceId}/send`,
@@ -90,6 +104,14 @@ export const invoiceService = {
       formData,
     );
   },
+
+  // Presigned upload: PUT the file to upload_url with the same Content-Type,
+  // then use public_url as logo_url on create/update. Expires in 15 minutes.
+  getLogoUploadUrl: (businessId: string, contentType: string) =>
+    apiService.post<LogoUploadUrlResponse>(
+      `/${businessId}/invoices/logo/upload-url`,
+      { content_type: contentType },
+    ),
 
   // Client endpoints
   listClients: (
@@ -124,7 +146,7 @@ export const invoiceService = {
   deleteClient: (businessId: string, clientId: string) =>
     apiService.delete(`/${businessId}/invoice-clients/${clientId}`),
 
-  approvePayment: (businessId: string, invoiceId: string, paymentId: string, data: { note?: string }) =>
+  approvePayment: (businessId: string, invoiceId: string, paymentId: string, data: { note?: string; transaction_id?: string }) =>
     apiService.post<{ status: string; data: import("@/utils/lib/types/invoice.types").Payment }>(
       `/${businessId}/invoices/${invoiceId}/payments/${paymentId}/approve`,
       data,

@@ -141,6 +141,8 @@ const InvoiceDetails = () => {
         <Input
           label="Invoice Number"
           placeholder="INV-2026-001"
+          optional
+          helperText="Leave blank to auto-generate when the invoice is sent"
           {...register("invoice_number")}
           errorMessage={errors.invoice_number?.message}
         />

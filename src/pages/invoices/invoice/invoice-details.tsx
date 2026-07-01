@@ -454,6 +454,11 @@ const InvoiceDetails = () => {
                 Delete Draft
               </button>
               <button
+                onClick={() => navigate(`/invoices/${invoice.invoice_id}/edit`)}
+                className="px-3 py-[7px] rounded font-semibold text-[#363146] bg-[#EEEEF4] hover:bg-[#e5e5eb] transition-colors whitespace-nowrap text-sm">
+                Edit Draft
+              </button>
+              <button
                 onClick={handleSend}
                 className="px-3 py-[7px] rounded font-semibold text-white bg-[#3C329D] hover:bg-[#342a8d] transition-colors whitespace-nowrap text-sm">
                 Send Invoice

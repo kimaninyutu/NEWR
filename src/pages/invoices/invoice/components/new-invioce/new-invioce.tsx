@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, CheckIcon } from "@/components/shared/icons";
@@ -20,6 +20,7 @@ import { useSelector } from "react-redux";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import type {
   CreateInvoicePayload,
+  Invoice,
   PaymentOptionPayload,
 } from "@/utils/lib/types/invoice.types";
 import { useToast } from "@/utils/hooks/useToast";
@@ -57,11 +58,7 @@ const initialValues: InvoiceFullType = {
   save_client: false,
 
   // Invoice Details
-  invoice_number: `INV-${new Date().getFullYear()}-${Math.floor(
-    Math.random() * 1000000,
-  )
-    .toString()
-    .padStart(3, "0")}`,
+  invoice_number: "", // left blank so the server assigns a sequential number on send
   invoice_title: "",
   currency: "",
   issue_date: "",
@@ -82,12 +79,82 @@ const initialValues: InvoiceFullType = {
   client_pays_fee: false,
 };
 
+// Maps a fetched draft invoice back into the builder's form shape.
+// accountCurrencyMap resolves payment_options[].account_id to a wallet currency.
+const mapInvoiceToForm = (
+  invoice: Invoice,
+  accountCurrencyMap: Record<string, string>,
+): InvoiceFullType => {
+  const receivingMethods: Record<string, string[]> = {};
+  invoice.payment_options?.forEach(({ account_id, method }) => {
+    const walletCurrency = accountCurrencyMap[account_id];
+    if (!walletCurrency) return;
+    if (!receivingMethods[walletCurrency]) receivingMethods[walletCurrency] = [];
+    if (!receivingMethods[walletCurrency].includes(method)) {
+      receivingMethods[walletCurrency].push(method);
+    }
+  });
+
+  return {
+    company_name: invoice.billing_info?.company_name ?? "",
+    business_email: invoice.billing_info?.email ?? "",
+    billing_address: invoice.billing_info?.address ?? "",
+    business_country: invoice.billing_info?.country ?? "",
+    business_state: invoice.billing_info?.state ?? "",
+    business_city: invoice.billing_info?.city ?? "",
+    business_zip_code: invoice.billing_info?.zip_code ?? "",
+    company_logo: null,
+
+    selected_client_id: invoice.client_id ?? "",
+    client_name: invoice.client?.company_name ?? "",
+    client_email: invoice.client?.email ?? "",
+    client_currency: invoice.client?.currency ?? "",
+    client_address: invoice.client?.billing_address ?? "",
+    client_country: invoice.client?.country ?? "",
+    client_state: invoice.client?.state ?? "",
+    client_city: invoice.client?.city ?? "",
+    client_zip_code: invoice.client?.zip_code ?? "",
+    save_client: false,
+
+    invoice_number: invoice.invoice_number ?? "",
+    invoice_title: invoice.title ?? "",
+    currency: invoice.currency,
+    issue_date: "",
+    due_date: invoice.due_date ?? "",
+    reminder: invoice.reminder_preset ?? "none",
+    payment_receiving_currencies: Object.keys(receivingMethods),
+    payment_receiving_methods: receivingMethods,
+    deposit_wallet: invoice.auto_convert_on_payment
+      ? (invoice.auto_convert_target_account_id ?? "")
+      : "",
+
+    items: invoice.line_items.map((item) => ({
+      id: item.line_item_id,
+      description: item.description,
+      quantity: parseFloat(item.quantity) || 0,
+      unit_price: parseFloat(item.unit_amount.amount) || 0,
+      total: parseFloat(item.total.amount) || 0,
+    })),
+    notes: invoice.notes ?? "",
+    tax: invoice.tax_rate_bps / 100,
+    discount: invoice.discount_rate_bps / 100,
+    subtotal: parseFloat(invoice.subtotal?.amount) || 0,
+    total: parseFloat(invoice.total?.amount) || 0,
+    payment_method: "",
+    client_pays_fee: false,
+  };
+};
+
 const NewInvoice = () => {
   const businessId = useSelector(selectBusinessId) as string;
   const navigate = useNavigate();
+  const { id: editInvoiceId } = useParams<{ id: string }>();
+  const isEditMode = Boolean(editInvoiceId);
   const [activeStep, setActiveStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [submitMode, setSubmitMode] = useState<"send" | "draft">("send");
+  const [loadingInvoice, setLoadingInvoice] = useState(isEditMode);
   const { showSuccess: toastSuccess, showError: toastError } = useToast();
 
   const methods = useForm<InvoiceFullType>({
@@ -97,6 +164,49 @@ const NewInvoice = () => {
   });
 
   const { trigger, handleSubmit } = methods;
+
+  // Edit mode: load the draft and prefill the form. Only drafts can be edited.
+  useEffect(() => {
+    if (!isEditMode || !businessId || !editInvoiceId) return;
+    let ignore = false;
+
+    const loadInvoice = async () => {
+      try {
+        const [invoiceRes, optionsRes] = await Promise.all([
+          invoiceService.getInvoice(businessId, editInvoiceId),
+          invoiceService.getPaymentOptions(businessId),
+        ]);
+        if (ignore) return;
+
+        const invoice = invoiceRes.data.data;
+        if (invoice.status !== "draft") {
+          toastError("Only draft invoices can be edited");
+          navigate(`/invoices/${editInvoiceId}`);
+          return;
+        }
+
+        const accountCurrencyMap: Record<string, string> = {};
+        optionsRes.data.data.wallets.forEach((wallet) => {
+          accountCurrencyMap[wallet.account_id] = wallet.currency;
+        });
+
+        methods.reset(mapInvoiceToForm(invoice, accountCurrencyMap));
+      } catch (error) {
+        if (!ignore) {
+          toastError(getErrorMessage(error));
+          navigate("/invoices");
+        }
+      } finally {
+        if (!ignore) setLoadingInvoice(false);
+      }
+    };
+
+    void loadInvoice();
+    return () => {
+      ignore = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditMode, businessId, editInvoiceId]);
 
   const isLastStep = activeStep === steps.length - 1;
   const isFirstStep = activeStep === 0;
@@ -118,27 +228,54 @@ const NewInvoice = () => {
     setActiveStep((prev) => prev - 1);
   };
 
+  // Drafts only need what the API requires: a currency and a client.
+  // All other fields stay optional until the invoice is sent.
+  const handleSaveDraft = async () => {
+    const isValid = await trigger(["currency", "client_name", "client_email"]);
+    if (!isValid) {
+      const { errors } = methods.formState;
+      if (errors.client_name || errors.client_email) {
+        setActiveStep(1);
+      } else if (errors.currency) {
+        setActiveStep(2);
+      }
+      toastError("A client and currency are required to save a draft");
+      return;
+    }
+    await onSubmit(methods.getValues(), true);
+  };
+
   const onSubmit = async (data: InvoiceFullType, isDraft = false) => {
+    setSubmitMode(isDraft ? "draft" : "send");
     setIsSubmitting(true);
     try {
       let logo_url = "";
       if (data.company_logo instanceof File) {
-        const logoRes = await invoiceService.uploadLogo(
+        const file = data.company_logo;
+        const presigned = await invoiceService.getLogoUploadUrl(
           businessId,
-          data.company_logo,
+          file.type,
         );
-        logo_url = logoRes.data.data.url;
+        const putRes = await fetch(presigned.data.data.upload_url, {
+          method: "PUT",
+          body: file,
+          headers: { "Content-Type": file.type },
+        });
+        if (!putRes.ok) {
+          throw new Error("Logo upload failed. Please try again.");
+        }
+        logo_url = presigned.data.data.public_url;
       }
 
       const payload: CreateInvoicePayload = {
         currency: data.currency,
-        title: data.invoice_title,
-        due_date: data.due_date,
-        notes: data.notes,
         tax_rate_bps: Math.round((data.tax || 0) * 100),
         discount_rate_bps: Math.round((data.discount || 0) * 100),
       };
 
+      if (data.invoice_title) payload.title = data.invoice_title;
+      if (data.due_date) payload.due_date = data.due_date;
+      if (data.notes) payload.notes = data.notes;
       if (data.invoice_number) payload.invoice_number = data.invoice_number;
       if (logo_url) payload.logo_url = logo_url;
 
@@ -204,10 +341,25 @@ const NewInvoice = () => {
         payload.auto_convert_target_account_id = data.deposit_wallet;
       }
 
-      const createRes = await invoiceService.createInvoice(businessId, payload);
-      const invoiceId = createRes.data.data.invoice_id;
+      let invoiceId: string;
+      let successMessage: string;
 
-      let successMessage = createRes.data.message || "Invoice saved as draft";
+      if (isEditMode && editInvoiceId) {
+        const updateRes = await invoiceService.updateInvoice(
+          businessId,
+          editInvoiceId,
+          payload,
+        );
+        invoiceId = editInvoiceId;
+        successMessage = updateRes.data.message || "Invoice draft updated";
+      } else {
+        const createRes = await invoiceService.createInvoice(
+          businessId,
+          payload,
+        );
+        invoiceId = createRes.data.data.invoice_id;
+        successMessage = createRes.data.message || "Invoice saved as draft";
+      }
 
       if (!isDraft) {
         const sendRes = await invoiceService.sendInvoice(businessId, invoiceId);
@@ -242,6 +394,18 @@ const NewInvoice = () => {
     }
   };
 
+  if (loadingInvoice) {
+    return (
+      <div className="flex justify-center items-center h-full">
+        <img
+          src="/assets/Loader.svg"
+          alt="loader"
+          className="animate-spin mb-4"
+        />
+      </div>
+    );
+  }
+
   return (
     <FormProvider {...methods}>
       <>
@@ -254,16 +418,18 @@ const NewInvoice = () => {
                 <ArrowLeft />
               </span>
               <p className="text-[20px] font-semibold text-[#1D1A27]">
-                New Invoice
+                {isEditMode ? "Edit Invoice" : "New Invoice"}
               </p>
             </div>
             <p className="text-base font-medium text-[#514A68]">
-              Create and Send a new invoice
+              {isEditMode
+                ? "Update and send your draft invoice"
+                : "Create and Send a new invoice"}
             </p>
           </div>
           <button
             type="button"
-            onClick={() => handleSubmit((data) => onSubmit(data, true))()}
+            onClick={() => void handleSaveDraft()}
             className="flex items-center gap-2 px-3 py-[7px] rounded transition-colors whitespace-nowrap text-[#363146] bg-[#EEEEF4] hover:bg-[#E5E7EB]">
             Save as Draft
           </button>
@@ -338,7 +504,11 @@ const NewInvoice = () => {
 
         {isSubmitting && (
           <Loading
-            message={`Sending invoice mail to ${methods.getValues("client_name") || "Client"}`}
+            message={
+              submitMode === "draft"
+                ? "Saving invoice draft"
+                : `Sending invoice mail to ${methods.getValues("client_name") || "Client"}`
+            }
           />
         )}
 
@@ -347,8 +517,14 @@ const NewInvoice = () => {
             <div className="bg-white rounded-xl w-[400px] p-2 shadow-xl">
               <SuccessModal
                 isOpen={showSuccess}
-                message={`Your invoice has been successfully sent to ${methods.getValues("client_name") || "Client"}.`}
-                title="Invoice sent"
+                message={
+                  submitMode === "draft"
+                    ? isEditMode
+                      ? "Your invoice draft has been updated."
+                      : "Your invoice has been saved as a draft."
+                    : `Your invoice has been successfully sent to ${methods.getValues("client_name") || "Client"}.`
+                }
+                title={submitMode === "draft" ? "Draft saved" : "Invoice sent"}
                 onClose={() => {
                   setShowSuccess(false);
                   navigate("/invoices");

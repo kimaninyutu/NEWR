@@ -12,19 +12,21 @@ interface CardWrapperProps {
   loading: boolean;
 }
 
-const formatMoney = (moneyRecord?: Record<string, { amount: string; currency: string }>) => {
-  if (!moneyRecord) return "—";
-  const firstCurrency = Object.values(moneyRecord)[0];
-  if (!firstCurrency) return "—";
-  
-  // Format with commas, assuming amount is already a decimal string
-  const num = parseFloat(firstCurrency.amount);
-  if (isNaN(num)) return "—";
-  
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: firstCurrency.currency,
-  }).format(num);
+// Stats money fields are keyed by currency — format every entry, not just the first
+const formatMoneyParts = (
+  moneyRecord?: Record<string, { amount: string; currency: string }>,
+) => {
+  if (!moneyRecord) return [];
+  return Object.values(moneyRecord)
+    .map(({ amount, currency }) => {
+      const num = parseFloat(amount);
+      if (isNaN(num)) return null;
+      return new Intl.NumberFormat("en-NG", {
+        style: "currency",
+        currency,
+      }).format(num);
+    })
+    .filter((formatted): formatted is string => formatted !== null);
 };
 
 export const CardWrapper = ({ stats, loading }: CardWrapperProps) => {
@@ -36,19 +38,22 @@ export const CardWrapper = ({ stats, loading }: CardWrapperProps) => {
     );
   }
 
+  const revenueParts = formatMoneyParts(stats?.total_revenue);
+  const outstandingParts = formatMoneyParts(stats?.outstanding);
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       <InvoiceCard
         title="Total Revenue"
-        value={formatMoney(stats?.total_revenue)}
-        subtitle="—"
+        value={revenueParts[0] ?? "—"}
+        subtitle={revenueParts.length > 1 ? revenueParts.slice(1).join(" · ") : "—"}
         bottomTextType="neutral"
         icon={<RevenueIcon />}
       />
       <InvoiceCard
         title="Outstanding"
-        value={formatMoney(stats?.outstanding)}
-        subtitle="—"
+        value={outstandingParts[0] ?? "—"}
+        subtitle={outstandingParts.length > 1 ? outstandingParts.slice(1).join(" · ") : "—"}
         bottomTextType="neutral"
         icon={<OutstandingIcon />}
       />

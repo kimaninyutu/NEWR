@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fileSchema } from "./fileSize-validation";
+import { logoFileSchema } from "./fileSize-validation";
 
 // --- Step 1: Business Info ---
 export const businessInfoSchema = z.object({
@@ -10,7 +10,7 @@ export const businessInfoSchema = z.object({
   business_state: z.string().min(1, "State/Region is required"),
   business_city: z.string().min(1, "City is required"),
   business_zip_code: z.string().min(3, "Postal code is required"),
-  company_logo: fileSchema,
+  company_logo: logoFileSchema,
 });
 
 // --- Step 2: Client Info ---
@@ -48,7 +48,15 @@ export const clientInfoSchema = clientInfoBaseSchema.superRefine((data, ctx) => 
 
 // --- Step 3: Invoice Details ---
 export const invoiceDetailsSchema = z.object({
-  invoice_number: z.string().min(1, "Invoice number is required"),
+  // Optional — when blank the server assigns a sequential number on send
+  invoice_number: z
+    .string()
+    .max(50, "Invoice number must be at most 50 characters")
+    .regex(
+      /^[A-Za-z0-9./_-]*$/,
+      "Only letters, numbers and . - _ / are allowed",
+    )
+    .optional(),
   invoice_title: z.string().min(1, "Invoice title is required"),
   currency: z.string().min(1, "Currency is required"),
   issue_date: z.string().optional(),
@@ -73,7 +81,7 @@ export const invoiceDetailsSchema = z.object({
 export const lineItemSchema = z.object({
   id: z.string(),
   description: z.string().min(1, "Description is required"),
-  quantity: z.number().min(1, "Quantity must be at least 1"),
+  quantity: z.number().gt(0, "Quantity must be greater than 0"),
   unit_price: z.number().min(0, "Unit price must be non-negative"),
   total: z.number(),
 });

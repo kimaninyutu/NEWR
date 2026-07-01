@@ -204,6 +204,8 @@ const ServiceDetails = () => {
             />
             <input
               type="number"
+              min="0"
+              step="any"
               placeholder="0"
               value={draftItem.qty}
               onChange={(e) =>

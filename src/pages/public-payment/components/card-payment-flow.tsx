@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import type { PaymentOption } from "@/utils/lib/types/public-payment.types";
 import Button from "@/components/shared/form/button";
 import FormatCurrency from "@/components/shared/format-currency";
@@ -25,32 +25,20 @@ const CardPaymentFlow = ({
   invoiceAmount,
   invoiceCurrency,
 }: CardPaymentFlowProps) => {
-  const [timeLeft, setTimeLeft] = useState(10 * 60); // 10 mins mockup
   const [formData, setFormData] = useState({
     card_number: "",
     card_holder_name: "",
     expiry: "",
     cvc: "",
   });
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m}:${s.toString().padStart(2, "0")}`;
-  };
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
+    setErrors((prev) => ({ ...prev, [name]: "" }));
 
     if (name === "card_number") {
-      const digits = value.replace(/\D/g, "").slice(0, 16);
+      const digits = value.replace(/\D/g, "").slice(0, 19);
       const formatted = digits.replace(/(.{4})/g, "$1-").replace(/-$/, "");
       setFormData({ ...formData, card_number: formatted });
       return;
@@ -63,13 +51,49 @@ const CardPaymentFlow = ({
       return;
     }
 
+    if (name === "cvc") {
+      setFormData({ ...formData, cvc: value.replace(/\D/g, "").slice(0, 3) });
+      return;
+    }
+
     setFormData({ ...formData, [name]: value });
+  };
+
+  const validate = () => {
+    const newErrors: Record<string, string> = {};
+
+    const cardDigits = formData.card_number.replace(/\D/g, "");
+    if (!cardDigits) {
+      newErrors.card_number = "Card number is required";
+    } else if (cardDigits.length < 12) {
+      newErrors.card_number = "Card number is incomplete";
+    }
+
+    const name = formData.card_holder_name.trim();
+    if (!name) {
+      newErrors.card_holder_name = "Card holder name is required";
+    } else if (name.split(/\s+/).length < 2) {
+      newErrors.card_holder_name = "Enter first and last name";
+    }
+
+    if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(formData.expiry)) {
+      newErrors.expiry = "Enter a valid expiry date (MM/YY)";
+    }
+
+    if (!/^\d{3}$/.test(formData.cvc)) {
+      newErrors.cvc = "CVC must be exactly 3 digits";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = (e: React.SyntheticEvent) => {
     e.preventDefault();
+    if (!validate()) return;
     onConfirm({
       ...formData,
+      card_holder_name: formData.card_holder_name.trim(),
       card_number: formData.card_number.replace(/-/g, ""),
     });
   };
@@ -130,10 +154,10 @@ const CardPaymentFlow = ({
           <line x1="12" y1="17" x2="12.01" y2="17"></line>
         </svg>
         <p>
-          Note: Your exchange rate is reserved for {formatTime(timeLeft)}{" "}
-          minutes. If the quote expires before payment is completed, the
-          exchange rate will update automatically and payment will continue at
-          the new rate.
+          Note: Your exchange rate will be quoted when you confirm payment and
+          is reserved for 15 minutes. If the quote expires before payment is
+          completed, the exchange rate will update automatically and payment
+          will continue at the new rate.
         </p>
       </div>
 
@@ -151,6 +175,7 @@ const CardPaymentFlow = ({
             onChange={handleChange}
             autoComplete="cc-number"
             inputMode="numeric"
+            errorMessage={errors.card_number || undefined}
             required
           />
           <Input
@@ -160,6 +185,7 @@ const CardPaymentFlow = ({
             value={formData.card_holder_name}
             onChange={handleChange}
             autoComplete="cc-name"
+            errorMessage={errors.card_holder_name || undefined}
             required
           />
           <div className="grid grid-cols-2 gap-4">
@@ -171,6 +197,7 @@ const CardPaymentFlow = ({
               onChange={handleChange}
               autoComplete="cc-exp"
               inputMode="numeric"
+              errorMessage={errors.expiry || undefined}
               required
             />
             <Input
@@ -181,6 +208,7 @@ const CardPaymentFlow = ({
               onChange={handleChange}
               autoComplete="cc-csc"
               inputMode="numeric"
+              errorMessage={errors.cvc || undefined}
               required
             />
           </div>

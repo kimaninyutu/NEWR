@@ -160,9 +160,10 @@ const BankTransferFlow = ({
       </div>
 
       <div className="mb-8">
-        <h3 className="font-semibold mb-2">Proof of Payment</h3>
+        <h3 className="font-semibold mb-2">Proof of Payment (Optional)</h3>
         <p className="text-sm text-[#514A68] mb-4">
-          Please upload a clear copy of your payment receipt
+          Upload a clear copy of your payment receipt to help the business
+          confirm your transfer faster
         </p>
         <FileInput
           name="receipt"
@@ -177,7 +178,7 @@ const BankTransferFlow = ({
       <Button
         className="w-full"
         onClick={() => onConfirm(receiptFile)}
-        disabled={isConfirming || !receiptFile}>
+        disabled={isConfirming}>
         Confirm Payment
       </Button>
     </div>

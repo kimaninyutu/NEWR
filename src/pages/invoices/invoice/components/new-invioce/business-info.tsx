@@ -149,6 +149,7 @@ const BusinessInfo = () => {
             <FileInput
               name="company_logo"
               label="Logo"
+              accept=".jpg,.jpeg,.png,.webp"
               errorMessage={errors.company_logo?.message as string}
               onChange={(files) =>
                 onChange(files && files.length > 0 ? files[0] : null)

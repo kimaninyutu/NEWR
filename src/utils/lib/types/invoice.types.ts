@@ -83,6 +83,16 @@ export interface CreateInvoicePayload {
   billing_zip_code?: string;
 }
 
+export type UpdateInvoicePayload = Partial<CreateInvoicePayload>;
+
+export interface LogoUploadUrlResponse {
+  status: string;
+  data: {
+    upload_url: string;
+    public_url: string;
+  };
+}
+
 export interface BillingInfo {
   company_name: string | null;
   email: string | null;
