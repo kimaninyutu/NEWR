@@ -65,7 +65,7 @@ const InvoiceSummary = ({ data, onPay, onDownload }: InvoiceSummaryProps) => {
         <div className="flex justify-between mb-8">
           <div>
             <h3 className="text-sm text-[#363146] mb-2">Bill From</h3>
-            <p className="font-semibold mb-1">{businessName}</p>
+            <p className="font-semibold mb-1 capitalize">{businessName}</p>
             {businessAddress && (
               <p className="text-sm text-[#514A68] whitespace-pre-wrap max-w-[200px] font-semibold">
                 {businessAddress}

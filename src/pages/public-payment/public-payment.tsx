@@ -185,7 +185,7 @@ const PublicPaymentPage = () => {
         <div className="max-w-3xl mx-auto px-4 md:px-0">
           {flowState === "summary" && (
             <h1 className="text-center font-semibold text-lg text-[#1D1A27] mb-6">
-              Payment Invoice from {businessName}
+              Payment Invoice from <span className="capitalize">{businessName}</span>
             </h1>
           )}
           {flowState === "summary" && (
