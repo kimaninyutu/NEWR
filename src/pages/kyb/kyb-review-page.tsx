@@ -1,8 +1,54 @@
+import { useEffect, useRef } from "react";
+import { useNavigate } from "react-router";
+import { useDispatch } from "react-redux";
 import Button from "@/components/shared/form/button";
 import { useLogout } from "@/utils/hooks/useLogout";
+import { kybService } from "@/utils/lib/api";
+import {
+  setBusinessId,
+  setBusinessStatusFields,
+} from "@/utils/lib/store/business-store/businessSlice";
+
+const POLL_INTERVAL_MS = 10_000;
 
 export default function KybReviewPage() {
   const { logout, isLoading } = useLogout();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    const checkStatus = async () => {
+      try {
+        const response = await kybService.getOnboardingProgress();
+        if (response.data.status === "success" && response.data.data) {
+          const progress = response.data.data;
+          if (progress.business) {
+            dispatch(setBusinessId(progress.business.business_id));
+            dispatch(
+              setBusinessStatusFields({
+                kyc_status: progress.business.kyc_status,
+                blaaiz_kyc_status: progress.business.blaaiz_kyc_status,
+              }),
+            );
+            if (progress.business.blaaiz_kyc_status === "VERIFIED") {
+              if (intervalRef.current) clearInterval(intervalRef.current);
+              navigate("/", { replace: true });
+            }
+          }
+        }
+      } catch {
+        // silently ignore — keep polling
+      }
+    };
+
+    checkStatus();
+    intervalRef.current = setInterval(checkStatus, POLL_INTERVAL_MS);
+
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, [dispatch, navigate]);
 
   return (
     <div className="auth-background">
