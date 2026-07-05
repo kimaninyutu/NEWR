@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "@/hooks/use-location";
 import { useFormContext, Controller } from "react-hook-form";
 import Input from "@/components/shared/form/input";
@@ -12,8 +12,16 @@ const BusinessInfo = () => {
     control,
     watch,
     setValue,
+    getValues,
     formState: { errors },
   } = useFormContext<InvoiceFullType>();
+
+  // Captured once on mount so picking a new file (which switches the field
+  // value to a File) doesn't fight with the preview of a pre-existing logo URL.
+  const [existingLogoPreview] = useState(() => {
+    const val = getValues("company_logo");
+    return typeof val === "string" ? val : undefined;
+  });
 
   const {
     countries,
@@ -149,7 +157,10 @@ const BusinessInfo = () => {
             <FileInput
               name="company_logo"
               label="Logo"
+              required
               accept=".jpg,.jpeg,.png,.webp"
+              formatHint="JPG, PNG or WEBP (max 2MB)"
+              defaultPreview={existingLogoPreview}
               errorMessage={errors.company_logo?.message as string}
               onChange={(files) =>
                 onChange(files && files.length > 0 ? files[0] : null)

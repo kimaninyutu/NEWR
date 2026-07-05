@@ -103,7 +103,7 @@ const mapInvoiceToForm = (
     business_state: invoice.billing_info?.state ?? "",
     business_city: invoice.billing_info?.city ?? "",
     business_zip_code: invoice.billing_info?.zip_code ?? "",
-    company_logo: null,
+    company_logo: invoice.logo_url ?? null,
 
     selected_client_id: invoice.client_id ?? "",
     client_name: invoice.client?.company_name ?? "",
@@ -265,6 +265,8 @@ const NewInvoice = () => {
           throw new Error("Logo upload failed. Please try again.");
         }
         logo_url = presigned.data.data.public_url;
+      } else if (typeof data.company_logo === "string" && data.company_logo) {
+        logo_url = data.company_logo;
       }
 
       const payload: CreateInvoicePayload = {

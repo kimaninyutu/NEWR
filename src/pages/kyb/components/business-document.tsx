@@ -177,6 +177,7 @@ const BusinessDocuments = ({
                 <FileInput
                   name="doc-file-upload"
                   label="Choose File"
+                  required
                   errorMessage={errors.file?.message as string}
                   onChange={(files) =>
                     onChange(files && files.length > 0 ? files[0] : null)

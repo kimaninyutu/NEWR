@@ -127,6 +127,7 @@ export const AddClientModal = ({
             <Input
               label="Contact Name"
               placeholder="Jane Doe"
+              optional
               {...register("contact_name")}
               errorMessage={errors.contact_name?.message}
             />
@@ -137,6 +138,7 @@ export const AddClientModal = ({
                 <Select
                   label="Currency"
                   options={currencies}
+                  optional
                   {...field}
                   errorMessage={errors.currency?.message}
                   placeholder="Select Currency"
@@ -146,6 +148,7 @@ export const AddClientModal = ({
             <Input
               label="Billing Address"
               placeholder="42 Snowbird Drive, Banff"
+              optional
               {...register("billing_address")}
               errorMessage={errors.billing_address?.message}
             />
@@ -157,6 +160,7 @@ export const AddClientModal = ({
                 <Select
                   label="Country"
                   options={countries}
+                  optional
                   {...field}
                   onChange={(e) => {
                     field.onChange(e);
@@ -176,6 +180,7 @@ export const AddClientModal = ({
                 <Select
                   label="State/Region"
                   options={states}
+                  optional
                   {...field}
                   onChange={(e) => {
                     field.onChange(e);
@@ -195,6 +200,7 @@ export const AddClientModal = ({
                 <Select
                   label="City"
                   options={cities}
+                  optional
                   {...field}
                   onChange={(e) => {
                     field.onChange(e);
@@ -214,6 +220,7 @@ export const AddClientModal = ({
             <Input
               label="ZIP Code"
               placeholder="T1L 1A1"
+              optional
               {...register("zip_code")}
               errorMessage={errors.zip_code?.message}
             />

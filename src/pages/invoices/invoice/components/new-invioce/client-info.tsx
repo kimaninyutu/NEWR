@@ -132,6 +132,7 @@ const ClientInfo = () => {
           label="Select Client"
           name="selected_client_id"
           options={clientOptions}
+          optional
           value={selectedClientOption}
           onChange={handleClientSelect}
         />
@@ -240,6 +241,7 @@ const ClientInfo = () => {
                   name="client_currency"
                   label="Currency"
                   options={currencies}
+                  optional
                   value={field.value}
                   onChange={field.onChange}
                 />
@@ -249,6 +251,7 @@ const ClientInfo = () => {
             <Input
               label="Billing Address"
               placeholder="42 Snowbird Drive, Banff"
+              optional
               {...register("client_address")}
               errorMessage={errors.client_address?.message}
             />
@@ -260,6 +263,7 @@ const ClientInfo = () => {
                 <Select
                   label="Country"
                   options={countries}
+                  optional
                   {...field}
                   onChange={(e) => {
                     field.onChange(e);
@@ -280,6 +284,7 @@ const ClientInfo = () => {
                 <Select
                   label="State/Region"
                   options={states}
+                  optional
                   {...field}
                   onChange={(e) => {
                     field.onChange(e);
@@ -300,6 +305,7 @@ const ClientInfo = () => {
                 <Select
                   label="City"
                   options={cities}
+                  optional
                   {...field}
                   onChange={(e) => {
                     field.onChange(e);
@@ -319,6 +325,7 @@ const ClientInfo = () => {
             <Input
               label="ZIP Code"
               placeholder="099023"
+              optional
               {...register("client_zip_code")}
               errorMessage={errors.client_zip_code?.message}
             />
