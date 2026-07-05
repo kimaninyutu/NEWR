@@ -27,3 +27,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.arch.md
+/arch.md
+/architecture.md
+/business-onboarding-api.md
+/PROJECT_SUMMARY.md
