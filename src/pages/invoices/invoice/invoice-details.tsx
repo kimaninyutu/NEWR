@@ -38,7 +38,9 @@ const PaymentDetailRows = ({ payment }: { payment: Payment }) => {
           amount={parseFloat(payment.invoice_amount.amount)}
           code={payment.invoice_amount.currency}
         />
-      ) : "—",
+      ) : (
+        "—"
+      ),
     },
     {
       label: "Settlement Amount",
@@ -47,7 +49,9 @@ const PaymentDetailRows = ({ payment }: { payment: Payment }) => {
           amount={parseFloat(payment.settlement_amount.amount)}
           code={payment.settlement_amount.currency}
         />
-      ) : "—",
+      ) : (
+        "—"
+      ),
     },
     {
       label: "Status",
@@ -289,7 +293,10 @@ const InvoiceDetails = () => {
   const handlePrintInvoice = async () => {
     if (!invoice || !businessId) return;
     try {
-      const res = await invoiceService.getInvoicePdf(businessId, invoice.invoice_id);
+      const res = await invoiceService.getInvoicePdf(
+        businessId,
+        invoice.invoice_id,
+      );
       window.open(res.data.data.url, "_blank");
     } catch (error) {
       showError(getErrorMessage(error));
@@ -322,6 +329,8 @@ const InvoiceDetails = () => {
             }
           : prev,
       );
+
+      location.reload(); 
     } catch (error) {
       showError(getErrorMessage(error));
     }
@@ -347,6 +356,8 @@ const InvoiceDetails = () => {
             }
           : prev,
       );
+      location.reload(); 
+
     } catch (error) {
       showError(getErrorMessage(error));
     }

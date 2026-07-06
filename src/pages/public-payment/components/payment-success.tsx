@@ -2,7 +2,7 @@ import Button from "@/components/shared/form/button";
 
 const PaymentSuccess = () => {
   return (
-    <div className="text-center text-[#1D1A27] py-4 px-4">
+    <div className="text-center text-[#1D1A27] py-4 px-4 mx-2 md:mx-0">
       <h2 className="h5 text-(--color-text-heading) text-start">
         Transaction Submitted
       </h2>

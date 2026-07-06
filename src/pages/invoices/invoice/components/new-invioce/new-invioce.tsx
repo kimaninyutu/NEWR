@@ -138,8 +138,8 @@ const mapInvoiceToForm = (
     notes: invoice.notes ?? "",
     tax: invoice.tax_rate_bps / 100,
     discount: invoice.discount_rate_bps / 100,
-    subtotal: parseFloat(invoice.subtotal?.amount) || 0,
-    total: parseFloat(invoice.total?.amount) || 0,
+    subtotal: parseFloat(invoice.subtotal?.amount) ,
+    total: parseFloat(invoice.total?.amount) ,
     payment_method: "",
     client_pays_fee: false,
   };
@@ -251,20 +251,11 @@ const NewInvoice = () => {
     try {
       let logo_url = "";
       if (data.company_logo instanceof File) {
-        const file = data.company_logo;
-        const presigned = await invoiceService.getLogoUploadUrl(
+        const uploaded = await invoiceService.uploadLogo(
           businessId,
-          file.type,
+          data.company_logo,
         );
-        const putRes = await fetch(presigned.data.data.upload_url, {
-          method: "PUT",
-          body: file,
-          headers: { "Content-Type": file.type },
-        });
-        if (!putRes.ok) {
-          throw new Error("Logo upload failed. Please try again.");
-        }
-        logo_url = presigned.data.data.public_url;
+        logo_url = uploaded.data.data.url;
       } else if (typeof data.company_logo === "string" && data.company_logo) {
         logo_url = data.company_logo;
       }
