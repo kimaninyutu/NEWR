@@ -19,6 +19,7 @@ interface FileInputProps {
   defaultPreview?: string | string[];
   accept?: string;
   placeholder?: string;
+  formatHint?: string;
 }
 
 export default function FileInput({
@@ -36,6 +37,7 @@ export default function FileInput({
   defaultPreview,
   accept = ".jpg,.jpeg,.png,.csv,.pdf",
   placeholder = "Upload Document",
+  formatHint = "JPG, PNG or PDF (max 5MB)",
 }: FileInputProps) {
   const [previews, setPreviews] = useState<string[]>([]);
 
@@ -105,7 +107,7 @@ export default function FileInput({
           )}
         >
           {label}
-          <span className="text-[#f04c4c]">{required ? "" : "*"}</span>
+          <span className="text-[#f04c4c]">{required ? "*" : ""}</span>
         </label>
       )}
 
@@ -141,7 +143,7 @@ export default function FileInput({
               </div>
               <div>
                 <p className="text-xs text-[#8B83A4] mt-1">
-                  JPG, PNG or PDF (max 5MB)
+                  {formatHint}
                 </p>
               </div>
             </>

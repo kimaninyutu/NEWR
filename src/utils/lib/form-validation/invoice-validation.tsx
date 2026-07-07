@@ -10,6 +10,8 @@ export const businessInfoSchema = z.object({
   business_state: z.string().min(1, "State/Region is required"),
   business_city: z.string().min(1, "City is required"),
   business_zip_code: z.string().min(3, "Postal code is required"),
+  // Nullable at the type level (see initialValues); presence is enforced
+  // in invoiceFullSchema's superRefine below, alongside the other required checks.
   company_logo: logoFileSchema,
 });
 
@@ -103,6 +105,13 @@ export const invoiceFullSchema = businessInfoSchema
   .merge(invoiceDetailsSchema)
   .merge(serviceDetailsSchema)
   .superRefine((data, ctx) => {
+    if (!data.company_logo) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["company_logo"],
+        message: "Logo is required",
+      });
+    }
     if (!data.selected_client_id) {
       if (!data.client_name || data.client_name.trim() === "") {
         ctx.addIssue({
@@ -139,6 +148,7 @@ export const INVOICE_STEP_FIELDS: Record<number, (keyof InvoiceFullType)[]> = {
     "business_state",
     "business_city",
     "business_zip_code",
+    "company_logo",
   ],
   1: ["selected_client_id", "client_name", "client_email"],
   2: ["invoice_number", "invoice_title", "currency", "due_date"],
@@ -151,13 +161,21 @@ export const INVOICE_STEP_FIELDS: Record<number, (keyof InvoiceFullType)[]> = {
 export const addClientSchema = z.object({
   company_name: z.string().min(1, "Company name is required"),
   email: z.string().email("Please enter a valid email address"),
-  billing_address: z.string().min(3, "Billing address is required").optional(),
-  country: z.string().min(1, "Country is required"),
-  state: z.string().min(1, "State/Region is required"),
-  city: z.string().min(1, "City is required"),
-  zip_code: z.string().min(3, "Postal code is required").optional(),
-  contact_name: z.string().min(1, "Contact name is required").optional(),
-  currency: z.string().min(1, "Currency is required").optional(),
+  billing_address: z
+    .string()
+    .min(3, "Billing address must be at least 3 characters")
+    .optional()
+    .or(z.literal("")),
+  country: z.string().optional(),
+  state: z.string().optional(),
+  city: z.string().optional(),
+  zip_code: z
+    .string()
+    .min(3, "Postal code must be at least 3 characters")
+    .optional()
+    .or(z.literal("")),
+  contact_name: z.string().optional(),
+  currency: z.string().optional(),
 });
 
 export type AddClientSchema = z.infer<typeof addClientSchema>;

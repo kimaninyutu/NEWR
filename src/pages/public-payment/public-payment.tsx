@@ -76,7 +76,7 @@ const PublicPaymentPage = () => {
   if (error || !data) {
     return (
       <div className="auth-background">
-        <div className="bg-white rounded p-10 mx-4 max-w-md ">
+        <div className="bg-white rounded p-10 mx-3 max-w-md ">
           <PaymentError />
         </div>
       </div>
@@ -181,11 +181,12 @@ const PublicPaymentPage = () => {
 
   return (
     <div className="auth-background min-h-screen py-8 overflow-y-auto">
-      <div className="bg-white border border-[#EEEEF4] rounded p-6 md:p-10 shadow-sm relative overflow-hidden">
+      <div className="bg-white border border-[#EEEEF4] rounded p-6 md:p-10 mx-3 md:mx-[20px] shadow-sm relative overflow-hidden">
         <div className="max-w-3xl mx-auto px-4 md:px-0">
           {flowState === "summary" && (
             <h1 className="text-center font-semibold text-lg text-[#1D1A27] mb-6">
-              Payment Invoice from <span className="capitalize">{businessName}</span>
+              Payment Invoice from{" "}
+              <span className="capitalize">{businessName}</span>
             </h1>
           )}
           {flowState === "summary" && (
