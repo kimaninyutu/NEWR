@@ -83,7 +83,7 @@ const InvoiceSummary = ({ data, onPay, onDownload }: InvoiceSummaryProps) => {
           </div>
         </div>
 
-        <div className="border border-[#EEEEF4] rounded-lg overflow-hidden mb-4">
+        <div className="border border-[#EEEEF4] rounded-lg overflow-x-scroll mb-4">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-[#514A68] bg-[#F8FAFC]">
