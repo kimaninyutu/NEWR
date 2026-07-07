@@ -184,7 +184,7 @@ export interface InvoiceStats {
 
 export interface InvoiceListResponse {
   status: "success" | "error";
-  message: string;
+  message?: string;
   data: {
     invoices: Invoice[];
     stats: InvoiceStats;

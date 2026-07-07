@@ -318,7 +318,7 @@ const InvoiceDetails = () => {
         paymentId,
         { note: note || undefined },
       );
-      showSuccess("Payment approved");
+      showSuccess("Invoice payment approved");
       setInvoice((prev) =>
         prev
           ? {
@@ -329,8 +329,11 @@ const InvoiceDetails = () => {
             }
           : prev,
       );
-
-      location.reload(); 
+      const refreshed = await invoiceService.getInvoice(
+        businessId,
+        invoice.invoice_id,
+      );
+      setInvoice(refreshed.data.data);
     } catch (error) {
       showError(getErrorMessage(error));
     }
@@ -345,7 +348,7 @@ const InvoiceDetails = () => {
         paymentId,
         { note: note || undefined },
       );
-      showSuccess("Payment rejected");
+      showSuccess("Invoice payment rejected");
       setInvoice((prev) =>
         prev
           ? {
@@ -356,7 +359,11 @@ const InvoiceDetails = () => {
             }
           : prev,
       );
-      location.reload(); 
+      const refreshed = await invoiceService.getInvoice(
+        businessId,
+        invoice.invoice_id,
+      );
+      setInvoice(refreshed.data.data); 
 
     } catch (error) {
       showError(getErrorMessage(error));

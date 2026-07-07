@@ -138,8 +138,8 @@ const mapInvoiceToForm = (
     notes: invoice.notes ?? "",
     tax: invoice.tax_rate_bps / 100,
     discount: invoice.discount_rate_bps / 100,
-    subtotal: parseFloat(invoice.subtotal?.amount) ,
-    total: parseFloat(invoice.total?.amount) ,
+    subtotal: parseFloat(invoice.subtotal?.amount) || 0,
+    total: parseFloat(invoice.total?.amount) || 0,
     payment_method: "",
     client_pays_fee: false,
   };
