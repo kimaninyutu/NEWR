@@ -25,8 +25,14 @@ const ClientInfo = () => {
   const [clientOptions, setClientOptions] = useState([
     { value: "", label: "Select existing client" },
   ]);
-  const [selectedClientOption, setSelectedClientOption] = useState("");
-  const [isCreatingNew, setIsCreatingNew] = useState(false);
+  // The invoice's client (if any) already comes back from the backend on the
+  // form itself (set via methods.reset in edit mode) — read it straight from
+  // the form instead of keeping a separate local copy that can drift out of
+  // sync with what the backend actually returned.
+  const selectedClientId = watch("selected_client_id");
+  const [isCreatingNew, setIsCreatingNew] = useState(
+    () => !selectedClientId && !!watch("client_name"),
+  );
 
   useEffect(() => {
     const fetchClients = async () => {
@@ -80,8 +86,8 @@ const ClientInfo = () => {
 
   const handleClientSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
-    setSelectedClientOption(val);
     setValue("selected_client_id", val);
+    setIsCreatingNew(false);
 
     if (val) {
       const selected = clients.find((c) => c.client_id === val);
@@ -108,7 +114,6 @@ const ClientInfo = () => {
 
   const handleNewClientClick = () => {
     setIsCreatingNew(true);
-    setSelectedClientOption("");
     setValue("selected_client_id", "");
     setValue("client_name", "");
     setValue("client_email", "");
@@ -133,70 +138,62 @@ const ClientInfo = () => {
           name="selected_client_id"
           options={clientOptions}
           optional
-          value={selectedClientOption}
+          value={selectedClientId}
           onChange={handleClientSelect}
         />
 
-        {selectedClientOption && (
+        {selectedClientId && (
           <div className="bg-[#FAFAFD] rounded-lg p-6 border border-[#F3F4F6]">
-            {(() => {
-              const selectedClient = clients.find(
-                (c) => c.client_id === selectedClientOption,
-              );
-              if (!selectedClient) return null;
-              return (
-                <div className="grid grid-cols-2 gap-y-6 gap-x-4">
-                  <div>
-                    <p className="text-[13px] text-[#64748B] mb-1">
-                      Company Name
-                    </p>
-                    <p className="text-[14px] font-medium text-[#1D1A27]">
-                      {selectedClient.company_name}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[13px] text-[#64748B] mb-1">Email</p>
-                    <p className="text-[14px] font-medium text-[#1D1A27]">
-                      {selectedClient.email}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[13px] text-[#64748B] mb-1">Currency</p>
-                    <p className="text-[14px] font-medium text-[#1D1A27]">
-                      {selectedClient.currency || "N/A"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[13px] text-[#64748B] mb-1">
-                      Billing Address
-                    </p>
-                    <p className="text-[14px] font-medium text-[#1D1A27]">
-                      {selectedClient.billing_address || "N/A"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[13px] text-[#64748B] mb-1">City</p>
-                    <p className="text-[14px] font-medium text-[#1D1A27]">
-                      {selectedClient.city || "N/A"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[13px] text-[#64748B] mb-1">Country</p>
-                    <p className="text-[14px] font-medium text-[#1D1A27]">
-                      {selectedClient.country || "N/A"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[13px] text-[#64748B] mb-1">
-                      State/Region
-                    </p>
-                    <p className="text-[14px] font-medium text-[#1D1A27]">
-                      {selectedClient.state || "N/A"}
-                    </p>
-                  </div>
-                </div>
-              );
-            })()}
+            <div className="grid grid-cols-2 gap-y-6 gap-x-4">
+              <div>
+                <p className="text-[13px] text-[#64748B] mb-1">
+                  Company Name
+                </p>
+                <p className="text-[14px] font-medium text-[#1D1A27]">
+                  {watch("client_name")}
+                </p>
+              </div>
+              <div>
+                <p className="text-[13px] text-[#64748B] mb-1">Email</p>
+                <p className="text-[14px] font-medium text-[#1D1A27]">
+                  {watch("client_email")}
+                </p>
+              </div>
+              <div>
+                <p className="text-[13px] text-[#64748B] mb-1">Currency</p>
+                <p className="text-[14px] font-medium text-[#1D1A27]">
+                  {watch("client_currency") || "N/A"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[13px] text-[#64748B] mb-1">
+                  Billing Address
+                </p>
+                <p className="text-[14px] font-medium text-[#1D1A27]">
+                  {watch("client_address") || "N/A"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[13px] text-[#64748B] mb-1">City</p>
+                <p className="text-[14px] font-medium text-[#1D1A27]">
+                  {watch("client_city") || "N/A"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[13px] text-[#64748B] mb-1">Country</p>
+                <p className="text-[14px] font-medium text-[#1D1A27]">
+                  {watch("client_country") || "N/A"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[13px] text-[#64748B] mb-1">
+                  State/Region
+                </p>
+                <p className="text-[14px] font-medium text-[#1D1A27]">
+                  {watch("client_state") || "N/A"}
+                </p>
+              </div>
+            </div>
           </div>
         )}
 

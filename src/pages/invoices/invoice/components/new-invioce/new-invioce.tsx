@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { format } from "date-fns";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, CheckIcon } from "@/components/shared/icons";
@@ -25,6 +26,7 @@ import type {
 } from "@/utils/lib/types/invoice.types";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
+import { scrollToTop } from "@/utils/utils";
 
 const steps = [
   "Business Info",
@@ -120,7 +122,7 @@ const mapInvoiceToForm = (
     invoice_title: invoice.title ?? "",
     currency: invoice.currency,
     issue_date: "",
-    due_date: invoice.due_date ?? "",
+    due_date: invoice.due_date ? format(new Date(invoice.due_date), "yyyy-MM-dd") : "",
     reminder: invoice.reminder_preset ?? "none",
     payment_receiving_currencies: Object.keys(receivingMethods),
     payment_receiving_methods: receivingMethods,
@@ -210,6 +212,13 @@ const NewInvoice = () => {
 
   const isLastStep = activeStep === steps.length - 1;
   const isFirstStep = activeStep === 0;
+
+  // The stepper doesn't change the URL, so DashboardLayout's route-based
+  // scroll reset never fires between steps — reset the actual scroll
+  // container (its <main>) here instead.
+  useEffect(() => {
+    scrollToTop("dashboard-scroll-container");
+  }, [activeStep]);
 
   const handleNext = async () => {
     const fieldsToValidate = INVOICE_STEP_FIELDS[activeStep];

@@ -11,6 +11,7 @@ import Toggle from "@/components/shared/toggle";
 import { PlusIcon, TrashIcon, PenIcon } from "@/components/shared/icons";
 import {
   businessOwnerSchema,
+  BACK_ID_REQUIRED_DOCUMENT_TYPES,
   type BusinessOwnerType,
   type KybFullType,
 } from "@/utils/lib/form-validation/kyb-validation";
@@ -525,9 +526,7 @@ const BusinessOwnersForm = ({
               />
             </div>
 
-            {["drivers_license", "resident_permit", "id_card"].includes(
-              selectedDocType,
-            ) && (
+            {BACK_ID_REQUIRED_DOCUMENT_TYPES.includes(selectedDocType) && (
               <div className="space-y-2">
                 <h2 className="body-sm-semibold text-[#1D1A27]">
                   ID Document (Back)<span className="text-[#f04c4c]">*</span>
