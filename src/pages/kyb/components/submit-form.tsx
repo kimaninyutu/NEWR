@@ -28,6 +28,7 @@ import Button from "@/components/shared/form/button";
 import { CheckIcon } from "@/components/shared/icons";
 import {
   kybFullSchema,
+  BACK_ID_REQUIRED_DOCUMENT_TYPES,
   type KybFullType,
 } from "@/utils/lib/form-validation/kyb-validation";
 import type {
@@ -35,7 +36,7 @@ import type {
   OnboardingDocument,
   OnboardingMetadataData,
 } from "@/utils/lib/types/kyb.types";
-import { formatDateToYyyyMmDd, parsePhoneForApi } from "@/utils/utils";
+import { formatDateToYyyyMmDd, parsePhoneForApi, scrollToTop } from "@/utils/utils";
 
 const initialBusinessData: Partial<KybFullType> = {
   business_name: "",
@@ -258,6 +259,11 @@ const SubmitForm = () => {
   const totalSteps = steps.length;
   const isLastStep = currentStep === totalSteps - 1;
   const isFirstStep = currentStep === 0;
+
+  
+  useEffect(() => {
+    scrollToTop();
+  }, [currentStep]);
 
   const handleNext = async () => {
     setIsSubmitting(true);
@@ -500,7 +506,7 @@ const SubmitForm = () => {
                 }
 
                 if (
-                  ["drivers_license", "resident_permit", "id_card"].includes(
+                  BACK_ID_REQUIRED_DOCUMENT_TYPES.includes(
                     updatedOwner.id_document_type,
                   ) &&
                   updatedOwner.idDocumentBack instanceof File

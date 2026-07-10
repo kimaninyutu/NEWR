@@ -46,6 +46,18 @@ export const formatDateToYyyyMmDd = (
   return dateStr;
 };
 
+// Scrolls to top on state-driven step changes (e.g. a wizard's local
+// currentStep) that don't touch the URL, so route-based scroll reset
+// (DashboardLayout) doesn't cover them. Pass a containerId when the
+// scrollable element isn't the window (e.g. DashboardLayout's <main>).
+export const scrollToTop = (containerId?: string) => {
+  if (containerId) {
+    document.getElementById(containerId)?.scrollTo({ top: 0 });
+  } else {
+    window.scrollTo({ top: 0 });
+  }
+};
+
 export const sanitizePhoneNumber = (phone: string) => {
   if (!phone) return "";
   let sanitized = phone.replace(/[\s\-()]/g, "");

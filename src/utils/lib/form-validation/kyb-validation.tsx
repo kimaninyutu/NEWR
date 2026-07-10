@@ -77,8 +77,16 @@ export const businessDetailSchema = z
     revenueConsistencyCheck(data, ctx);
   });
 
+// Document types that also require the back of the ID (used by both the
+// schema below and the conditional back-upload UI in business-owners-form).
+export const BACK_ID_REQUIRED_DOCUMENT_TYPES = [
+  "drivers_license",
+  "resident_permit",
+  "id_card",
+];
+
 // --- Business Owners ---
-export const businessOwnerSchema = z.object({
+const businessOwnerBaseSchema = z.object({
   first_name: z.string().min(1, "First name is required"),
   last_name: z.string().min(1, "Last name is required"),
   ownership_percentage: z
@@ -144,6 +152,32 @@ export const businessOwnerSchema = z.object({
   is_signer: z.boolean().optional(),
   has_control: z.boolean().optional(),
 });
+
+export const businessOwnerSchema = businessOwnerBaseSchema.superRefine(
+  (data, ctx) => {
+    // A document is only required the first time — once id_document_*_file_id
+    // is set (already uploaded to the backend), editing the owner shouldn't
+    // force a re-upload, since the stored File object can't be rehydrated.
+    if (!data.idDocument && !data.id_document_front_file_id) {
+      ctx.addIssue({
+        path: ["idDocument"],
+        code: z.ZodIssueCode.custom,
+        message: "Front ID document is required",
+      });
+    }
+    if (
+      BACK_ID_REQUIRED_DOCUMENT_TYPES.includes(data.id_document_type) &&
+      !data.idDocumentBack &&
+      !data.id_document_back_file_id
+    ) {
+      ctx.addIssue({
+        path: ["idDocumentBack"],
+        code: z.ZodIssueCode.custom,
+        message: "Back ID document is required",
+      });
+    }
+  },
+);
 
 // --- Business Documents ---
 export const businessDocumentsSchema = z.object({

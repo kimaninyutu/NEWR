@@ -363,8 +363,7 @@ const InvoiceDetails = () => {
         businessId,
         invoice.invoice_id,
       );
-      setInvoice(refreshed.data.data); 
-
+      setInvoice(refreshed.data.data);
     } catch (error) {
       showError(getErrorMessage(error));
     }
