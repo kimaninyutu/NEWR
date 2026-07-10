@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, CheckIcon } from "@/components/shared/icons";
@@ -122,7 +122,7 @@ const mapInvoiceToForm = (
     invoice_title: invoice.title ?? "",
     currency: invoice.currency,
     issue_date: "",
-    due_date: invoice.due_date ? format(new Date(invoice.due_date), "yyyy-MM-dd") : "",
+    due_date: invoice.due_date ? format(parseISO(invoice.due_date), "yyyy-MM-dd") : "",
     reminder: invoice.reminder_preset ?? "none",
     payment_receiving_currencies: Object.keys(receivingMethods),
     payment_receiving_methods: receivingMethods,

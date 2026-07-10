@@ -407,19 +407,6 @@ const InvoiceDetails = () => {
       invoice.billing_info?.company_name || invoice.client?.company_name || "—",
     notes: invoice.notes || "",
     currency: invoice.currency || "NGN",
-    client: {
-      client_id: invoice.client?.client_id || "_",
-      name: invoice.client?.company_name || "—",
-      email: invoice.client?.email || "—",
-      company_name: invoice.client?.company_name || "—",
-      currency: invoice.client?.currency || "-",
-      billing_address: invoice.client?.billing_address || "—",
-      country: invoice.client?.country || "N-G",
-      city: invoice.client?.city || "-",
-      state: invoice.client?.state || "-",
-      zip_code: invoice.client?.zip_code || "-",
-    },
-
     billFrom: {
       name: invoice.billing_info?.company_name || "—",
       address: invoice.billing_info?.address || "",
