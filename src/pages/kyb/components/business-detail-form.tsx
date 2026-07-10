@@ -174,7 +174,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
             placeholder={`Enter your ${tinLabel}`}
             {...register("tin_value")}
             errorMessage={errors.tin_value?.message}
-            containerClassName="col-span-2"
+            containerClassName="md:col-span-2"
           />
         )}
       </div>
@@ -260,7 +260,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
               {...field}
               placeholder="Select Account Purpose"
               errorMessage={errors.account_purpose?.message}
-              containerClassName="col-span-2"
+              containerClassName="md:col-span-2"
             />
           )}
         />
@@ -274,7 +274,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
               placeholder="7010203040"
               {...field}
               errorMessage={errors.phone?.message}
-              containerClassName="col-span-2"
+              containerClassName="md:col-span-2"
             />
           )}
         />
