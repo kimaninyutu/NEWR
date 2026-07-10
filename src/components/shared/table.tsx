@@ -1,0 +1,63 @@
+import { type ReactNode } from "react";
+
+export interface Column<T> {
+  header: string;
+  accessor?: keyof T;
+  render?: (item: T) => ReactNode;
+}
+
+interface TableProps<T> {
+  columns: Column<T>[];
+  data: T[];
+  keyExtractor: (item: T) => string;
+  onClick?: (item: T) => void;
+}
+
+export function Table<T>({ columns, data, keyExtractor, onClick }: TableProps<T>) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="min-w-full text-center border-separate border-spacing-y-2">
+        <thead>
+          <tr className="text-[#363146] font-medium text-base bg-[#F8FAFC]">
+            {columns.map((col, idx) => (
+              <th
+                key={idx}
+                className={`px-6 py-4 font-medium ${
+                  idx === 0 ? "rounded-l-lg" : ""
+                } ${idx === columns.length - 1 ? "rounded-r-lg" : ""}`}
+              >
+                {col.header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="text-sm ">
+          {data.map((item, index) => (
+            <tr
+              onClick={onClick ? () => onClick(item) : undefined}
+              key={keyExtractor(item)}
+              className={`${onClick ? "cursor-pointer hover:bg-gray-50" : ""} ${
+                index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"
+              } transition-colors text-[#363146] text-base`}
+            >
+              {columns.map((col, idx) => (
+                <td
+                  key={idx}
+                  className={`px-6 py-4  ${idx === 0 ? "rounded-l-lg" : ""} ${
+                    idx === columns.length - 1 ? "rounded-r-lg " : ""
+                  }`}
+                >
+                  {col.render
+                    ? col.render(item)
+                    : col.accessor
+                      ? (item[col.accessor] as ReactNode)
+                      : null}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

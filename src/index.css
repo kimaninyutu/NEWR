@@ -283,11 +283,16 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-image: url("https://res.cloudinary.com/examqueat/image/upload/v1771307943/authbackground_vlta5o.png");
+  background-image: url('https://res.cloudinary.com/examqueat/image/upload/v1771307943/authbackground_vlta5o.png');
   background-size: cover;
   background-position: center;
 }
 
+.walletbg {
+  background-image: url('https://res.cloudinary.com/examqueat/image/upload/v1773508504/wallet_card_bg_sjr2n0.png');
+  background-size: cover;
+  background-position: center;
+}
 /* =====================
    LOADING STATE - Disable interactions
 ===================== */
@@ -320,4 +325,17 @@ button {
 
 .animate-marquee {
   animation: marquee 70s linear infinite;
+}
+
+
+.flexCenter {
+  @apply flex justify-center items-center;
+}
+
+.flexStart {
+  @apply flex justify-center items-start;
+}
+
+.flexBetween {
+  @apply flex flex-col md:flex-row items-start md:items-center md:justify-between justify-start;
 }

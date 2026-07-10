@@ -1,0 +1,210 @@
+# ─────────────────────────────────────────────
+# rolla-business — React + Vite SPA, Deploy to S3 + CloudFront via GitHub OIDC
+# Staging:    business-staging.rollapay.app  (dev branch)
+# Production: business.rollapay.app          (main branch)
+#
+# Required GitHub environment variables (per environment):
+#   AWS_ROLE_ARN           — Terraform output: github_actions_business_role_arn
+#   S3_BUCKET              — Terraform output: module.static_business.bucket_name
+#   CF_DISTRIBUTION_ID     — Terraform output: module.static_business.distribution_id
+#   VITE_API_URL           — Backend API base URL for this environment
+#   VITE_GOOGLE_CLIENT_ID  — Google OAuth client ID for this environment
+#
+# Required GitHub environment secrets (per environment):
+#   REDUX_PERSIST_SECRET   — AES encryption key for redux-persist localStorage
+# ─────────────────────────────────────────────
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+
+concurrency:
+  group: deploy-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ─── Determine environment ───
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.env.outputs.environment }}
+    steps:
+      - name: Determine environment
+        id: env
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ENV="${{ github.event.inputs.environment }}"
+          elif [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            ENV="production"
+          else
+            ENV="staging"
+          fi
+          echo "environment=${ENV}" >> $GITHUB_OUTPUT
+          echo "Environment: ${ENV}"
+
+  # ─── Build & Deploy ───
+  deploy:
+    needs: [setup]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.setup.outputs.environment }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          VITE_REDUX_PERSIST_SECRET: ${{ secrets.REDUX_PERSIST_SECRET }}
+        run: npm run build
+       
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Sync to S3
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          BUCKET="s3://${{ vars.S3_BUCKET }}"
+
+          # Top-level public files, such as favicon.svg and icons.svg.
+          aws s3 sync dist/ "$BUCKET" \
+            --delete \
+            --cache-control "public, max-age=300" \
+            --exclude "index.html" \
+            --exclude "assets/*"
+
+          find dist -maxdepth 1 -type f ! -name "index.html" -print0 | while IFS= read -r -d '' file; do
+            aws s3 cp "$file" "$BUCKET/$(basename "$file")" \
+              --cache-control "public, max-age=300"
+          done
+
+          # Vite-managed files in dist/assets root are fingerprinted.
+          aws s3 sync dist/assets/ "$BUCKET/assets/" \
+            --delete \
+            --cache-control "public, max-age=31536000, immutable" \
+            --exclude "images/*" \
+            --exclude "svg/*"
+
+          find dist/assets -maxdepth 1 -type f -print0 | while IFS= read -r -d '' file; do
+            aws s3 cp "$file" "$BUCKET/assets/$(basename "$file")" \
+              --cache-control "public, max-age=31536000, immutable"
+          done
+
+          # Public assets keep stable filenames, so do not mark them immutable.
+          for dir in images svg; do
+            if [ -d "dist/assets/$dir" ]; then
+              aws s3 sync "dist/assets/$dir/" "$BUCKET/assets/$dir/" \
+                --delete \
+                --cache-control "public, max-age=300"
+              aws s3 cp "dist/assets/$dir/" "$BUCKET/assets/$dir/" \
+                --recursive \
+                --cache-control "public, max-age=300"
+            fi
+          done
+
+          # index.html is never cached.
+          aws s3 cp dist/index.html "$BUCKET/index.html" \
+            --cache-control "no-cache, no-store, must-revalidate"
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ vars.CF_DISTRIBUTION_ID }} \
+            --paths "/*"
+
+  # ─── Notify ───
+  notify:
+    needs: [setup, deploy]
+    if: ${{ always() && needs.setup.result == 'success' && needs.deploy.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    environment: ${{ needs.setup.outputs.environment }}
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+    steps:
+      - name: Skip Slack notification when webhook is not configured
+        if: ${{ env.SLACK_WEBHOOK_URL == '' }}
+        run: echo "SLACK_WEBHOOK_URL is not set; skipping Slack notification."
+
+      - name: Send Slack notification
+        if: ${{ env.SLACK_WEBHOOK_URL != '' }}
+        env:
+          ENVIRONMENT: ${{ needs.setup.outputs.environment }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GIT_SHA: ${{ github.sha }}
+          GIT_REF: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+
+          if [ "$DEPLOY_RESULT" = "success" ]; then
+            STATUS="SUCCESS"
+            EMOJI=":white_check_mark:"
+            COLOR="#2eb886"
+          else
+            STATUS="FAILED"
+            EMOJI=":x:"
+            COLOR="#e01e5a"
+          fi
+
+          SHORT_SHA="${GIT_SHA::7}"
+          TEXT="$EMOJI Business deploy *$STATUS* for *$ENVIRONMENT* (\`$GIT_REF\` @ \`$SHORT_SHA\`) by *$ACTOR*"
+
+          jq -n \
+            --arg text "$TEXT" \
+            --arg color "$COLOR" \
+            --arg env "$ENVIRONMENT" \
+            --arg deploy "$DEPLOY_RESULT" \
+            --arg url "$WORKFLOW_URL" \
+            '{
+              text: $text,
+              attachments: [
+                {
+                  color: $color,
+                  fields: [
+                    { title: "Environment", value: $env, short: true },
+                    { title: "Deploy", value: $deploy, short: true },
+                    { title: "Run", value: $url, short: false }
+                  ]
+                }
+              ]
+            }' > slack-payload.json
+
+          curl -sS -X POST \
+            -H 'Content-type: application/json' \
+            --data @slack-payload.json \
+            "$SLACK_WEBHOOK_URL"

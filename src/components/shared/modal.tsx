@@ -1,0 +1,52 @@
+import { useEffect, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { cn } from "@/utils/utils";
+
+interface ModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  children: ReactNode;
+  className?: string;
+  closeOnOutsideClick?: boolean;
+}
+
+const Modal = ({
+  isOpen,
+  onClose,
+  children,
+  className = "",
+  closeOnOutsideClick = true,
+}: ModalProps) => {
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "unset";
+    }
+    return () => {
+      document.body.style.overflow = "unset";
+    };
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div
+        className="fixed inset-0"
+        onClick={closeOnOutsideClick ? onClose : undefined}
+      />
+      <div
+        className={cn(
+          "relative bg-white rounded-lg shadow-xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in duration-200",
+          className
+        )}
+      >
+        {children}
+      </div>
+    </div>,
+    document.body
+  );
+};
+
+export default Modal;

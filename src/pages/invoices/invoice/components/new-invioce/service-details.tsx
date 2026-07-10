@@ -1,85 +1,140 @@
-import { useState } from "react";
-import FormInput from "@/components/shared/form-input";
+/* eslint-disable react-hooks/purity */
+import { useState, useEffect } from "react";
+import { useSelector } from "react-redux";
+import { invoiceService } from "@/api/services/invoice.services";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import { useFormContext, Controller } from "react-hook-form";
 import { TrashIcon } from "@/components/shared/icons";
-import PaymentMethodModal, { paymentOptions } from "./payment-method-modal";
-import Toggle from "@/components/shared/toggle";
+// import Toggle from "@/components/shared/toggle";
+import Input from "@/components/shared/form/input";
+import Textarea from "@/components/shared/form/textarea";
+import type {
+  InvoiceFullType,
+  LineItemType,
+} from "@/utils/lib/form-validation/invoice-validation";
 
-interface LineItem {
-  id: string;
-  description: string;
-  qty: number;
-  unitPrice: number;
-  total: number;
-}
+const ServiceDetails = () => {
+  const {
+    control,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useFormContext<InvoiceFullType>();
 
-interface ServiceDetailsProps {
-  nextStep: () => void;
-  prevStep: () => void;
-}
-
-const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
-  const [items, setItems] = useState<LineItem[]>([]);
+  const items = watch("items") ?? [];
+  const tax = watch("tax");
+  const discount = watch("discount");
+  const currency = watch("currency") ?? "";
+  const clientPaysFee = watch("client_pays_fee") ?? false;
 
   const [draftItem, setDraftItem] = useState({
     description: "",
     qty: "",
     unitPrice: "",
+    unitPriceDisplay: "",
   });
-
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<
-    string | null
-  >(null);
-  const [clientPaysFee, setClientPaysFee] = useState(false);
 
   const draftQty = parseFloat(draftItem.qty) || 0;
   const draftUnitPrice = parseFloat(draftItem.unitPrice) || 0;
   const draftTotal = draftQty * draftUnitPrice;
 
+  const handleUnitPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/,/g, "");
+    if (raw !== "" && !/^\d*\.?\d*$/.test(raw)) return;
+    const numeric = parseFloat(raw) || 0;
+    const display = raw === "" ? "" : numeric.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    setDraftItem({ ...draftItem, unitPrice: raw, unitPriceDisplay: display });
+  };
+
   const handleAddLineItem = () => {
     if (!draftItem.description || draftQty <= 0 || draftUnitPrice <= 0) return;
 
-    const newItem: LineItem = {
+    const newItem: LineItemType = {
       id: Date.now().toString(),
       description: draftItem.description,
-      qty: draftQty,
-      unitPrice: draftUnitPrice,
+      quantity: draftQty,
+      unit_price: draftUnitPrice,
       total: draftTotal,
     };
 
-    setItems((prev) => [...(prev || []), newItem]);
-    setDraftItem({ description: "", qty: "", unitPrice: "" });
+    const updated = [...items, newItem];
+    setValue("items", updated, { shouldValidate: true });
+    // recalcTotals(updated);
+    setDraftItem({ description: "", qty: "", unitPrice: "", unitPriceDisplay: "" });
   };
 
   const handleCancelDraft = () => {
-    setDraftItem({ description: "", qty: "", unitPrice: "" });
+    setDraftItem({ description: "", qty: "", unitPrice: "", unitPriceDisplay: "" });
   };
 
   const handleDeleteItem = (id: string) => {
-    setItems(items.filter((item) => item.id !== id));
+    const updated = items.filter((item) => item.id !== id);
+    setValue("items", updated, { shouldValidate: true });
+    // recalcTotals(updated);
   };
 
-  // Calculations for summary
-  const subtotal = items.reduce((acc, item) => acc + item.total, 0);
-  const tax = 0; // Mocked
-  const discount = 0; // Mocked
+  const businessId = useSelector(selectBusinessId) as string;
+  const [apiTotals, setApiTotals] = useState({
+    subtotal: 0,
+    tax: 0,
+    discount: 0,
+    total: 0,
+  });
 
-  const transactionFeeRate = 0.05; // 5% mock fee
-  const transactionFee = clientPaysFee ? subtotal * transactionFeeRate : 0;
+  useEffect(() => {
+    const fetchTotals = async () => {
+      if (items.length === 0) {
+        setApiTotals({ subtotal: 0, tax: 0, discount: 0, total: 0 });
+        setValue("subtotal", 0);
+        setValue("total", 0);
+        return;
+      }
+      try {
+        const payload = {
+          currency,
+          tax_rate_bps: Math.round((tax || 0) * 100),
+          discount_rate_bps: Math.round((discount || 0) * 100),
+          line_items: items.map((item) => ({
+            description: item.description,
+            quantity: item.quantity.toString(),
+            unit_amount: item.unit_price.toString(),
+          })),
+        };
+        const res = await invoiceService.previewTotals(businessId, payload);
+        const data = res.data.data;
+        const subtotalCalc = parseFloat(data.subtotal_minor) / 100;
+        const totalCalc = parseFloat(data.total_minor) / 100;
 
-  const total = subtotal + transactionFee + tax - discount;
+        setApiTotals({
+          subtotal: subtotalCalc,
+          tax: parseFloat(data.tax_minor) / 100,
+          discount: parseFloat(data.discount_minor) / 100,
+          total: totalCalc,
+        });
 
-  const amountYouReceive =
-    subtotal - (clientPaysFee ? 0 : subtotal * transactionFeeRate);
+        setValue("subtotal", subtotalCalc);
+        setValue("total", totalCalc);
+      } catch (error) {
+        console.error("Failed to fetch totals", error);
+      }
+    };
 
-  const selectedOption = paymentOptions.find(
-    (opt) => opt.id === selectedPaymentMethod,
-  );
+    const timeoutId = setTimeout(fetchTotals, 500);
+    return () => clearTimeout(timeoutId);
+  }, [items, tax, discount, currency, businessId, setValue]);
+
+  const transactionFeeRate = 0.05;
+  const transactionFee = clientPaysFee
+    ? apiTotals.subtotal * transactionFeeRate
+    : 0;
+  const finalTotal = apiTotals.total + transactionFee;
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "USD",
+      currency: ["USD", "EUR", "GBP", "NGN", "CAD"].includes(currency)
+        ? currency
+        : "USD",
       minimumFractionDigits: 2,
     }).format(amount);
   };
@@ -108,22 +163,25 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
             <div></div>
           </div>
 
-          {/* Items */}
+          {/* Existing Items */}
           <div className="flex flex-col">
             {items.map((item) => (
               <div
                 key={item.id}
                 className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 items-center px-4 py-2"
               >
-                <p className="text-sm text-[#363146]">{item.description}</p>
-                <p className="text-sm text-[#363146] text-center">{item.qty}</p>
+                <p className="text-sm text-[#363146] capitalize">{item.description}</p>
                 <p className="text-sm text-[#363146] text-center">
-                  {formatCurrency(item.unitPrice)}
+                  {item.quantity}
+                </p>
+                <p className="text-sm text-[#363146] text-center">
+                  {formatCurrency(item.unit_price)}
                 </p>
                 <p className="text-sm text-[#363146] text-center">
                   {formatCurrency(item.total)}
                 </p>
                 <button
+                  type="button"
                   onClick={() => handleDeleteItem(item.id)}
                   className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors"
                 >
@@ -133,7 +191,7 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
             ))}
           </div>
 
-          {/* Input Row */}
+          {/* Draft Input Row */}
           <div className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 items-center px-4 py-2 mt-2">
             <input
               type="text"
@@ -142,33 +200,36 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
               onChange={(e) =>
                 setDraftItem({ ...draftItem, description: e.target.value })
               }
-              className="w-full px-3 py-2 border border-[#E5E7EB] rounded text-sm text-[#363146] placeholder:text-[#64748B] focus:outline-none focus:border-[#3C329D] bg-white"
+              className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
             />
             <input
               type="number"
+              min="0"
+              step="any"
+              placeholder="0"
               value={draftItem.qty}
               onChange={(e) =>
                 setDraftItem({ ...draftItem, qty: e.target.value })
               }
-              className="w-full px-3 py-2 border border-[#E5E7EB] rounded text-sm text-[#363146] focus:outline-none focus:border-[#3C329D] text-center bg-white"
+              className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
             />
             <input
-              type="number"
+              type="text"
+              inputMode="decimal"
               placeholder="0.00"
-              value={draftItem.unitPrice}
-              onChange={(e) =>
-                setDraftItem({ ...draftItem, unitPrice: e.target.value })
-              }
-              className="w-full px-3 py-2 border border-[#E5E7EB] rounded text-sm text-[#363146] placeholder:text-[#64748B] focus:outline-none focus:border-[#3C329D] text-center bg-white"
+              value={draftItem.unitPriceDisplay}
+              onChange={handleUnitPriceChange}
+              className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
             />
             <input
               type="text"
               placeholder="0.00"
               readOnly
-              value={draftTotal > 0 ? draftTotal.toFixed(2) : ""}
-              className="w-full px-3 py-2 border border-[#E5E7EB] rounded text-sm text-[#64748B] bg-white focus:outline-none text-center"
+              value={draftTotal > 0 ? draftTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
+              className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
             />
             <button
+              type="button"
               onClick={handleCancelDraft}
               className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors"
             >
@@ -178,62 +239,36 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
         </div>
 
         <button
+          type="button"
           onClick={handleAddLineItem}
           className="mt-4 px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-[#EEEEF4] text-[#363146] hover:bg-[#E5E7EB]"
         >
           Add Line Item
         </button>
+
+        {errors.items && (
+          <p className="text-xs text-red-500 mt-2">{errors.items.message}</p>
+        )}
       </div>
 
       {/* Additional Notes */}
       <div className="mb-8">
-        <label className="block text-sm font-semibold text-[#363146] mb-1.5">
-          Additional Notes (Optional)
-        </label>
-        <textarea
-          placeholder="Placeholder"
-          className="w-full px-3 py-3 border border-[#E5E7EB] rounded text-sm text-[#363146] placeholder:text-[#64748B] focus:outline-none focus:border-[#3C329D] min-h-[100px] resize-y"
-        ></textarea>
-        <p className="text-xs text-[#64748B] text-right mt-1">0/100</p>
-      </div>
-
-      {/* Payment Method */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-[#363146]">
-              Payment Method
-            </h3>
-            <p className="text-sm text-[#64748B] mt-0.5">
-              Choose how Dunder Mifflin can pay
-            </p>
-          </div>
-          <button
-            onClick={() => setIsPaymentModalOpen(true)}
-            className="px-4 py-2 rounded-lg bg-[#EEEEF4] text-[#363146] text-sm font-semibold hover:bg-[#E5E7EB] transition-colors"
-          >
-            {selectedPaymentMethod ? "Change Method" : "Add Payment Method"}
-          </button>
-        </div>
-
-        {selectedOption && (
-          <div className="mt-4 flex items-center justify-between p-4 border border-[#E5E7EB] rounded-lg bg-white">
-            <div className="flex items-center gap-4">
-              <div className="text-[#3C329D]">{selectedOption.icon}</div>
-              <div>
-                <p className="text-sm font-semibold text-[#1D1A27]">
-                  {selectedOption.title}
-                </p>
-                <p className="text-xs text-[#64748B] mt-0.5">
-                  {selectedOption.description}
-                </p>
-              </div>
-            </div>
-            <div className="w-4 h-4 rounded-full border border-[#3C329D] flex items-center justify-center">
-              <div className="w-2 h-2 rounded-full bg-[#3C329D]" />
-            </div>
-          </div>
-        )}
+        <Controller
+          name="notes"
+          control={control}
+          render={({ field, fieldState: { error } }) => (
+            <Textarea
+              {...field}
+              label="Additional Notes"
+              optional
+              placeholder="Enter additional notes"
+              errorMessage={error?.message}
+            />
+          )}
+        />
+        <p className="text-xs text-[#64748B] text-right mt-1">
+          {watch("notes")?.length ?? 0}/500
+        </p>
       </div>
 
       {/* Amount Summary */}
@@ -242,38 +277,86 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
           Amount Summary
         </h3>
         <div className="space-y-4">
-          <FormInput label="Tax Rate %" placeholder="0" type="number" />
-          <FormInput label="Discount %" placeholder="0" type="number" />
+          <Controller
+            name="tax"
+            control={control}
+            render={({
+              field: { onChange, value, ...rest },
+              fieldState: { error },
+            }) => (
+              <Input
+                {...rest}
+                name="tax"
+                type="number"
+                label="Tax Rate %"
+                optional
+                placeholder="0"
+                value={value ?? 0}
+                onChange={(e) => {
+                  onChange(parseFloat(e.target.value) || 0);
+                }}
+                errorMessage={error?.message}
+              />
+            )}
+          />
+          <Controller
+            name="discount"
+            control={control}
+            render={({
+              field: { onChange, value, ...rest },
+              fieldState: { error },
+            }) => (
+              <Input
+                {...rest}
+                name="discount"
+                type="number"
+                label="Discount %"
+                optional
+                placeholder="0"
+                value={value ?? 0}
+                onChange={(e) => {
+                  onChange(parseFloat(e.target.value) || 0);
+                }}
+                errorMessage={error?.message}
+              />
+            )}
+          />
         </div>
       </div>
 
       {/* Client Pays Fee */}
-      <div className="mb-8">
+      {/* <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold text-[#1D1A27]">
             Client Pays Transaction fee
           </h3>
-          <Toggle checked={clientPaysFee} onChange={setClientPaysFee} />
+          <Controller
+            name="client_pays_fee"
+            control={control}
+            render={({ field: { onChange, value } }) => (
+              <Toggle checked={value ?? false} onChange={onChange} />
+            )}
+          />
         </div>
         <div className="bg-[#FBFBFB] rounded border border-[#E5E7EB] p-4 flex items-center justify-between text-sm">
           <span className="text-[#64748B] font-medium">
             Transaction fee: 5%
           </span>
           <span className="text-[#64748B] font-medium">
-            Client pays: {formatCurrency(total)}
+            Client pays: {formatCurrency(finalTotal)}
           </span>
           <span className="text-[#64748B] font-medium">
             You receive: {formatCurrency(amountYouReceive)}
           </span>
         </div>
-      </div>
+      </div> */}
 
       {/* Totals */}
       <div className="mb-8 pt-6 border-t border-[#E5E7EB] space-y-3">
         <div className="flex items-center justify-between text-sm">
           <span className="text-[#64748B]">Subtotal</span>
           <span className="text-[#363146] font-medium">
-            {formatCurrency(subtotal)}
+            {formatCurrency(apiTotals.subtotal)}
           </span>
         </div>
         <div className="flex items-center justify-between text-sm">
@@ -283,15 +366,15 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
           </span>
         </div>
         <div className="flex items-center justify-between text-sm">
-          <span className="text-[#64748B]">Tax(0%)</span>
+          <span className="text-[#64748B]">Tax ({tax}%)</span>
           <span className="text-[#363146] font-medium">
-            {formatCurrency(tax)}
+            {formatCurrency(apiTotals.tax)}
           </span>
         </div>
         <div className="flex items-center justify-between text-sm">
-          <span className="text-[#64748B]">Discount (0%)</span>
+          <span className="text-[#64748B]">Discount ({discount}%)</span>
           <span className="text-[#363146] font-medium">
-            -{formatCurrency(discount)}
+            -{formatCurrency(apiTotals.discount)}
           </span>
         </div>
 
@@ -300,33 +383,10 @@ const ServiceDetails = ({ nextStep, prevStep }: ServiceDetailsProps) => {
         <div className="flex items-center justify-between">
           <span className="text-base text-[#1D1A27] font-semibold">Total</span>
           <span className="text-base text-[#1D1A27] font-semibold">
-            {formatCurrency(total)}
+            {formatCurrency(finalTotal)}
           </span>
         </div>
       </div>
-
-      {/* Actions */}
-      <div className="flex items-center gap-4">
-        <button
-          className="flex-1 py-2.5 rounded-lg font-semibold text-[#363146] bg-[#EEEEF4] hover:bg-[#E5E7EB] transition-colors text-sm"
-          onClick={prevStep}
-        >
-          Back
-        </button>
-        <button
-          className="flex-1 py-2.5 rounded-lg font-semibold text-white bg-[#3C329D] hover:bg-[#342a8d] transition-colors text-sm"
-          onClick={nextStep}
-        >
-          Continue
-        </button>
-      </div>
-
-      <PaymentMethodModal
-        isOpen={isPaymentModalOpen}
-        onClose={() => setIsPaymentModalOpen(false)}
-        onSelect={setSelectedPaymentMethod}
-        selectedMethod={selectedPaymentMethod}
-      />
     </div>
   );
 };

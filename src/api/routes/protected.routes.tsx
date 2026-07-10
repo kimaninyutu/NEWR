@@ -1,11 +1,20 @@
-import { DashboardLayout } from "../../components/layout/DashboardLayout";
-import DashboardPage from "../../pages/dashboard/dashboard";
-import InvoicesPage from "../../pages/invoices/invioces";
-import NewInvoice from "../../pages/invoices/invoice/components/new-invioce/new-invioce";
+import InvoiceDetails from "@/pages/invoices/invoice/invoice-details";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import DashboardPage from "@/pages/dashboard/dashboard";
+import InvoicesPage from "@/pages/invoices/invioces";
+import NewInvoice from "@/pages/invoices/invoice/components/new-invioce/new-invioce";
+import { NotFound } from "@/pages/404-page/notfound";
+import Accounts from "@/pages/accounts/accounts";
+import WalletDetails from "@/pages/accounts/wallet-details";
+import ProtectBusinessRoute from "./protect-business-route";
 
 export const protectedRoutes = [
   {
-    element: <DashboardLayout />,
+    element: (
+      <ProtectBusinessRoute>
+      <DashboardLayout />
+      </ProtectBusinessRoute>
+    ),
     children: [
       {
         path: "/",
@@ -19,6 +28,28 @@ export const protectedRoutes = [
         path: "/invoices/create",
         element: <NewInvoice />,
       },
+      {
+        path: "/invoices/:id/edit",
+        element: <NewInvoice />,
+      },
+      {
+        path: "/invoices/:id",
+        element: <InvoiceDetails />,
+      },
+
+      {
+        path: "/accounts",
+        element: <Accounts />,
+      },
+      {
+        path: "/wallet/:id",
+        element: <WalletDetails />,
+      },
     ],
+  },
+
+  {
+    path: "*",
+    element: <NotFound />,
   },
 ];
