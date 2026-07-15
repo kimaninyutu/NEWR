@@ -1,12 +1,28 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 interface HeaderProps {
   onMenuClick: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
+  const [displayTitle, setDisplayTitle] = useState(() => {
+    const docTitle = document.title;
+    return docTitle.includes(" - ") ? docTitle.split(" - ")[1] : docTitle || "Dashboard";
+  });
+
+  useEffect(() => {
+    const updateTitle = () => {
+      const docTitle = document.title;
+      const newTitle = docTitle.includes(" - ") ? docTitle.split(" - ")[1] : docTitle;
+      setDisplayTitle(newTitle || "Dashboard");
+    };
+
+    window.addEventListener("documentTitleChanged", updateTitle);
+    return () => window.removeEventListener("documentTitleChanged", updateTitle);
+  }, []);
+
   return (
-    <header className="h-16 px-4 md:px-8 flex items-center justify-between bg-white border-b border-gray-100 shrink-0">
+    <header className="h-16 px-4 md:px-8 flex items-center justify-between bg-white border-b border-gray-100 ">
       <button
         onClick={onMenuClick}
         aria-label="Toggle menu"
@@ -29,7 +45,11 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
         </svg>
       </button>
 
-      <div className="flex items-center gap-4">
+      <h1 className="hidden md:block text-xl font-semibold text-[var(--color-text-heading)]">
+        {displayTitle}
+      </h1>
+
+      <div className="flex items-center justify-between gap-4">
         {/* Exchange Rates Button */}
         <button className="flex items-center gap-2 px-3 py-2 text-sm font-medium bg-[var(--color-surface-button-sec-default)] hover:bg-[var(--color-surface-button-sec-hover)] text-[var(--color-text-body)] rounded-md transition-colors">
           <svg

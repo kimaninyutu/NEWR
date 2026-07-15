@@ -1,3 +1,4 @@
+import { cn } from "@/utils/utils";
 import { type ReactNode } from "react";
 
 export interface Column<T> {
@@ -11,11 +12,18 @@ interface TableProps<T> {
   data: T[];
   keyExtractor: (item: T) => string;
   onClick?: (item: T) => void;
+  className?: string;
 }
 
-export function Table<T>({ columns, data, keyExtractor, onClick }: TableProps<T>) {
+export function Table<T>({
+  columns,
+  data,
+  keyExtractor,
+  onClick,
+  className,
+}: TableProps<T>) {
   return (
-    <div className="overflow-x-auto">
+    <div className={cn("overflow-x-auto", className)}>
       <table className="min-w-full text-center border-separate border-spacing-y-2">
         <thead>
           <tr className="text-[#363146] font-medium text-base bg-[#F8FAFC]">
@@ -24,8 +32,7 @@ export function Table<T>({ columns, data, keyExtractor, onClick }: TableProps<T>
                 key={idx}
                 className={`px-6 py-4 font-medium ${
                   idx === 0 ? "rounded-l-lg" : ""
-                } ${idx === columns.length - 1 ? "rounded-r-lg" : ""}`}
-              >
+                } ${idx === columns.length - 1 ? "rounded-r-lg" : ""}`}>
                 {col.header}
               </th>
             ))}
@@ -38,15 +45,13 @@ export function Table<T>({ columns, data, keyExtractor, onClick }: TableProps<T>
               key={keyExtractor(item)}
               className={`${onClick ? "cursor-pointer hover:bg-gray-50" : ""} ${
                 index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"
-              } transition-colors text-[#363146] text-base`}
-            >
+              } transition-colors text-[#363146] text-base`}>
               {columns.map((col, idx) => (
                 <td
                   key={idx}
                   className={`px-6 py-4  ${idx === 0 ? "rounded-l-lg" : ""} ${
                     idx === columns.length - 1 ? "rounded-r-lg " : ""
-                  }`}
-                >
+                  }`}>
                   {col.render
                     ? col.render(item)
                     : col.accessor

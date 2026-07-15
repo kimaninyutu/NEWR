@@ -8,6 +8,29 @@ import { useSelector } from "react-redux";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { invoiceService } from "@/api/services/invoice.services";
 import type { Invoice, InvoiceStats } from "@/utils/lib/types/invoice.types";
+import {
+  OutstandingIcon,
+  OverdueIcon,
+  PaidIcon,
+  RevenueIcon,
+} from "@/components/shared/icons";
+
+// Stats money fields are keyed by currency — format every entry, not just the first
+const formatMoneyParts = (
+  moneyRecord?: Record<string, { amount: string; currency: string }>,
+) => {
+  if (!moneyRecord) return [];
+  return Object.values(moneyRecord)
+    .map(({ amount, currency }) => {
+      const num = parseFloat(amount);
+      if (isNaN(num)) return null;
+      return new Intl.NumberFormat("en-NG", {
+        style: "currency",
+        currency,
+      }).format(num);
+    })
+    .filter((formatted): formatted is string => formatted !== null);
+};
 
 export const InvoiceBusiness = () => {
   const businessId = useSelector(selectBusinessId) as string;
@@ -69,24 +92,63 @@ export const InvoiceBusiness = () => {
       })
     : invoices;
 
+  const revenueParts = formatMoneyParts(stats?.total_revenue);
+  const outstandingParts = formatMoneyParts(stats?.outstanding);
+
+  const cards = [
+    {
+      title: "Total Revenue",
+      value: revenueParts[0] ?? "—",
+      subtitle: `
+      ${invoices.length.toString() ?? "—"} Invoice`,
+      icon: <RevenueIcon />,
+    },
+    {
+      title: "Outstanding",
+      value: outstandingParts[0] ?? "—",
+      subtitle:
+        outstandingParts.length > 1
+          ? outstandingParts.slice(1).join(" · ")
+          : "—",
+      icon: <OutstandingIcon />,
+    },
+    {
+      title: "Overdue",
+      value: stats?.overdue_count?.toString() ?? "",
+      icon: <OverdueIcon />,
+      subtitle: "Immediate attention",
+    },
+    {
+      title: "Paid Invoice",
+      value: stats?.paid_invoice_count?.toString() ?? "—",
+      icon: <PaidIcon />,
+    },
+  ];
+
   return (
     <div className="py-8">
-      <CardWrapper stats={stats} loading={loading} />
+      <CardWrapper cards={cards} loading={loading} />
 
       <div className="bg-white mt-8 p-6 rounded-lg">
-        <div className="flex items-center justify-between">
+        <div className="sectionReverse justify-between gap-5">
           <FilterBar onFilter={handleFilter} onSearch={setSearchQuery} />
           <button
-            className="bg-[#3C329D] px-3 py-[7px] text-white text-semibold text-base rounded"
-            onClick={() => navigate("/invoices/create")}
-          >
+            className="bg-[#3C329D] px-3 py-[7px] text-white text-semibold text-base rounded w-fit"
+            onClick={() => navigate("/invoices/create")}>
             Create New Invoice
           </button>
         </div>
         <InvoiceTable
           invoices={filteredInvoices}
           loading={loading}
-          isFiltered={!!(searchQuery.trim() || filters.status || filters.date_from || filters.date_to)}
+          isFiltered={
+            !!(
+              searchQuery.trim() ||
+              filters.status ||
+              filters.date_from ||
+              filters.date_to
+            )
+          }
         />
       </div>
       <Pagination
