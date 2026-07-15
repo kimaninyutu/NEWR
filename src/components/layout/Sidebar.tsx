@@ -3,12 +3,28 @@ import { NavItem, NavSection } from "./nav-link";
 import Modal from "@/components/shared/modal";
 import { useLogout } from "@/utils/hooks/useLogout";
 
-export const Sidebar: React.FC = () => {
+interface SidebarProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const { logout, isLoading } = useLogout();
 
   return (
-    <aside className="w-64 bg-white border-r border-[#EEEEF4] flex flex-col h-full ">
+    <>
+      <div
+        onClick={onClose}
+        className={`md:hidden fixed top-16 inset-x-0 bottom-0 bg-black/50 z-40 transition-opacity duration-300 ${
+          isOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+      />
+      <aside
+        className={`fixed top-16 bottom-0 md:static md:top-auto md:bottom-auto left-0 z-50 w-64 bg-white border-r border-[#EEEEF4] flex flex-col h-full transition-transform duration-300 md:translate-x-0 ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
       <div className="h-16 flex items-center px-14 border-b border-[#EEEEF4]">
         <img src="/assets/Logo 1.svg" alt="Rolla Logo" />
       </div>
@@ -307,6 +323,7 @@ export const Sidebar: React.FC = () => {
           </div>
         </div>
       </Modal>
-    </aside>
+      </aside>
+    </>
   );
 };

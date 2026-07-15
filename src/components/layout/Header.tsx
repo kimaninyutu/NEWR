@@ -1,28 +1,33 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 
-export const Header: React.FC = () => {
-  const [displayTitle, setDisplayTitle] = useState(() => {
-    const docTitle = document.title;
-    return docTitle.includes(" - ") ? docTitle.split(" - ")[1] : docTitle || "Dashboard";
-  });
+interface HeaderProps {
+  onMenuClick: () => void;
+}
 
-  useEffect(() => {
-    const updateTitle = () => {
-      const docTitle = document.title;
-      const newTitle = docTitle.includes(" - ") ? docTitle.split(" - ")[1] : docTitle;
-      setDisplayTitle(newTitle || "Dashboard");
-    };
-
-    // Listen for custom title change event
-    window.addEventListener("documentTitleChanged", updateTitle);
-    return () => window.removeEventListener("documentTitleChanged", updateTitle);
-  }, []);
-
+export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
   return (
-    <header className="h-16 px-8 flex items-center justify-between bg-white border-b border-gray-100 shrink-0">
-      <h1 className="text-xl font-semibold text-[var(--color-text-heading)]">
-        {displayTitle}
-      </h1>
+    <header className="h-16 px-4 md:px-8 flex items-center justify-between bg-white border-b border-gray-100 shrink-0">
+      <button
+        onClick={onMenuClick}
+        aria-label="Toggle menu"
+        className="md:hidden p-2 -ml-2 text-[var(--color-icon-default)] hover:bg-gray-50 rounded-full transition-colors flex items-center justify-center"
+      >
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 22 22"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M2.75 6.41667H19.25M2.75 11H19.25M2.75 15.5833H19.25"
+            stroke="#514A68"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
 
       <div className="flex items-center gap-4">
         {/* Exchange Rates Button */}
