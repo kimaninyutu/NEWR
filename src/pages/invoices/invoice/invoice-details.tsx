@@ -123,7 +123,7 @@ const PaymentPanel = ({
   // No active payment yet
   if (!activePayment) {
     return (
-      <div className="min-w-[404px] shrink-0 bg-white p-6 border border-[#EEEEF4] rounded">
+      <div className="w-full md:min-w-[404px] md:w-auto md:shrink-0 bg-white p-6 border border-[#EEEEF4] rounded">
         <h3 className="text-xl font-bold text-[#1D1A27] mb-6">
           Payment Details
         </h3>
@@ -152,7 +152,7 @@ const PaymentPanel = ({
   // Pending confirmation — review panel
   if (activePayment.status === "pending_confirmation") {
     return (
-      <div className="min-w-[404px] shrink-0 bg-white p-6 border border-[#EEEEF4] rounded">
+      <div className="w-full md:min-w-[404px] md:w-auto md:shrink-0 bg-white p-6 border border-[#EEEEF4] rounded">
         <h3 className="text-xl font-bold text-[#1D1A27] mb-6">
           Payment Details
         </h3>
@@ -192,7 +192,7 @@ const PaymentPanel = ({
 
   // Settled — completed panel
   return (
-    <div className="min-w-[404px] shrink-0 bg-white p-6 border border-[#EEEEF4] rounded">
+    <div className="w-full md:min-w-[404px] md:w-auto md:shrink-0 bg-white p-6 border border-[#EEEEF4] rounded">
       <h3 className="text-xl font-bold text-[#1D1A27] mb-6">Payment Details</h3>
       <ReceiptFileRow payment={activePayment} />
       <PaymentDetailRows payment={activePayment} />
@@ -443,17 +443,19 @@ const InvoiceDetails = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-8">
-        <div className="flex items-center gap-4">
-          <span
-            onClick={() => navigate("/invoices")}
-            className="cursor-pointer">
-            <ArrowLeft />
-          </span>
-          <div>
-            <p className="text-[20px] font-semibold text-[#1D1A27]">
-              {invoiceData.invoiceNumber}
-            </p>
+      <div className="flex flex-col md:flex-row  md:items-center justify-between gap-8 ">
+        <div className="flex items-center justify-between gap-6">
+          <div className="flex items-start flex-col">
+            <div className="flex items-center gap-4">
+              <span
+                onClick={() => navigate("/invoices")}
+                className="cursor-pointer">
+                <ArrowLeft />
+              </span>
+              <p className="text-[20px] font-semibold text-[#1D1A27]">
+                {invoiceData.invoiceNumber}
+              </p>
+            </div>
             <p className="text-sm font-medium text-[#514A68]">
               Invoice from Rolla Business
             </p>
@@ -523,7 +525,7 @@ const InvoiceDetails = () => {
         />
       )}
 
-      <div className="boxWidth mt-8 flex items-start gap-6">
+      <div className="boxWidth mt-8 flex flex-col sm:flex-row items-stretch sm:items-start gap-6">
         <div className="flex-1 min-w-0">
           <InvoiceTemplateOne data={invoiceData} />
         </div>

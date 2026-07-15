@@ -457,7 +457,7 @@ const NewInvoice = () => {
                       {isCompleted ? <CheckIcon /> : index + 1}
                     </div>
                     <span
-                      className={`whitespace-nowrap text-base ${
+                      className={`whitespace-nowrap text-base hidden md:block ${
                         isActive || isCompleted
                           ? "font-semibold text-[#3C329D]"
                           : "text-[#363146]"
