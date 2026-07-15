@@ -2,6 +2,7 @@ import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 import { apiService } from "../lib/api";
 import { clearAuthUser } from "../lib/store/auth-store/authSlice";
+import { clearBusinessData } from "../lib/store/business-store/businessSlice";
 import { useToast } from "./useToast";
 import { getErrorMessage } from "../lib/error-utils";
 import { useState } from "react";
@@ -20,6 +21,7 @@ export const useLogout = () => {
       console.warn("Backend logout failed:", getErrorMessage(err));
     } finally {
       dispatch(clearAuthUser());
+      dispatch(clearBusinessData());
 
       setIsLoading(false);
 
