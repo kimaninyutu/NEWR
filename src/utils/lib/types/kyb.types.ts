@@ -59,6 +59,12 @@ export type RegisterDocumentResponse = BaseResponse<{
 
 export type SubmitReviewResponse = BaseResponse<undefined>;
 
+interface DocumentFiles {
+  id_document_front_url: string | null;
+  id_document_back_url: string | null;
+  proof_of_address_url: string | null;
+}
+
 export interface OnboardingOwner {
   owner_id: string;
   business_id: string;
@@ -85,6 +91,7 @@ export interface OnboardingOwner {
   zip_code: string | null;
   country: string | null;
   created_at: string;
+  documents: DocumentFiles | null;
 }
 
 export interface OnboardingDocument {
@@ -99,7 +106,13 @@ export interface OnboardingDocument {
 }
 
 export interface OnboardingProgressData {
-  current_step: "business" | "owners" | "owner_files" | "documents" | "submit" | "submitted";
+  current_step:
+    | "business"
+    | "owners"
+    | "owner_files"
+    | "documents"
+    | "submit"
+    | "submitted";
   business: BusinessDetails | null;
   owners: OnboardingOwner[];
   documents: OnboardingDocument[];

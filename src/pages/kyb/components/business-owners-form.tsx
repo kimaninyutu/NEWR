@@ -45,6 +45,8 @@ const defaultOwnerValues: Partial<BusinessOwnerType> = {
   country: "",
   idDocument: undefined,
   idDocumentBack: undefined,
+  id_document_front_url: null,
+  id_document_back_url: null,
   is_beneficial_owner: true,
   is_signer: true,
   has_control: true,
@@ -90,6 +92,8 @@ const BusinessOwnersForm = ({
   const selectedDocType = watch("id_document_type");
   const selectedCountryVal = watch("country");
   const selectedStateVal = watch("state");
+  const idDocumentFrontUrl = watch("id_document_front_url");
+  const idDocumentBackUrl = watch("id_document_back_url");
 
   // Sync useLocation hook with owner's selected country and state
   useEffect(() => {
@@ -179,6 +183,8 @@ const BusinessOwnersForm = ({
       owner_id: owner.owner_id,
       id_document_front_file_id: owner.id_document_front_file_id ?? null,
       id_document_back_file_id: owner.id_document_back_file_id ?? null,
+      id_document_front_url: owner.id_document_front_url ?? null,
+      id_document_back_url: owner.id_document_back_url ?? null,
       idDocument: undefined,
       idDocumentBack: undefined,
     });
@@ -518,6 +524,7 @@ const BusinessOwnersForm = ({
                   <FileInput
                     name="owner-id-document"
                     errorMessage={errors.idDocument?.message as string}
+                    defaultPreview={idDocumentFrontUrl ?? undefined}
                     onChange={(files) =>
                       onChange(files && files.length > 0 ? files[0] : null)
                     }
@@ -541,6 +548,7 @@ const BusinessOwnersForm = ({
                     <FileInput
                       name="owner-id-document-back"
                       errorMessage={errors.idDocumentBack?.message as string}
+                      defaultPreview={idDocumentBackUrl ?? undefined}
                       onChange={(files) =>
                         onChange(files && files.length > 0 ? files[0] : null)
                       }

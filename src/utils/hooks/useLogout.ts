@@ -25,7 +25,7 @@ export const useLogout = () => {
 
       setIsLoading(false);
 
-      showSuccess("Successfully logged out");
+      showSuccess("Session expired. Please log in again.");
       navigate("/auth/login", { replace: true });
     }
   };

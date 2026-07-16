@@ -148,6 +148,8 @@ const businessOwnerBaseSchema = z.object({
   owner_id: z.string().optional(),
   id_document_front_file_id: z.string().optional().or(z.null()),
   id_document_back_file_id: z.string().optional().or(z.null()),
+  id_document_front_url: z.string().optional().or(z.null()),
+  id_document_back_url: z.string().optional().or(z.null()),
   is_beneficial_owner: z.boolean().optional(),
   is_signer: z.boolean().optional(),
   has_control: z.boolean().optional(),
