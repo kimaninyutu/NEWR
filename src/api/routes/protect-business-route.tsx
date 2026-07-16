@@ -6,6 +6,7 @@ import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "@/utils/lib/store/store";
 import { kybService } from "@/utils/lib/api";
 import {
+  clearBusinessData,
   setBusinessId,
   setBusinessStatusFields,
 } from "@/utils/lib/store/business-store/businessSlice";
@@ -37,6 +38,11 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
                 blaaiz_kyc_status: progress.business.blaaiz_kyc_status,
               }),
             );
+          } else {
+            // Server is authoritative: no business means any stale
+            // business_id/blaaiz_kyc_status left over from a previous
+            // session must not leak into this one.
+            dispatch(clearBusinessData());
           }
         }
       } catch (error) {

@@ -7,6 +7,7 @@ import { apiService } from "@/utils/lib/api";
 import { useToast } from "@/utils/hooks/useToast";
 import type { LoginResponseData } from "@/utils/lib/types/user.types";
 import { setAuthUser } from "@/utils/lib/store/auth-store/authSlice";
+import { clearBusinessData } from "@/utils/lib/store/business-store/businessSlice";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 
 interface GoogleSignInProps {
@@ -56,6 +57,7 @@ const GoogleSignIn = ({ type }: GoogleSignInProps) => {
           }
 
           showSuccess(message!);
+          dispatch(clearBusinessData());
           dispatch(setAuthUser({ user, token, is_verified }));
           navigate("/");
         },

@@ -1,5 +1,5 @@
+import { cn } from "@/utils/utils";
 import React from "react";
-import { cn } from "../../../../utils/utils";
 
 export interface InvoiceCardProps {
   title: string;
@@ -32,15 +32,15 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
   icon,
 }) => {
   return (
-    <div className="min-w-[260px] h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start flex-col space-y-4">
+    <div className="w-full min-w-[167px] h-[172px] md:min-w-[260px] md:h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start flex-col space-y-4">
       <div className="flex items-center gap-2">
         {icon}
-        <h3 className="text-[#363146] font-medium text-base">{title}</h3>
+        <h3 className="text-[#363146] font-medium text-sm md:text-base">{title}</h3>
       </div>
 
       <div>
         <div className="flex flex-col gap-1">
-          <h2 className="text-[24px] font-semibold text-[#3C329D]">{value}</h2>
+          <h2 className="text-base text-wrap md:text-[24px] font-semibold text-(--color-text-active)">{value}</h2>
           {subtitle && <p className="text-sm text-[#514A68]">{subtitle}</p>}
         </div>
 

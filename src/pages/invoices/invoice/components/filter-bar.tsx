@@ -67,13 +67,13 @@ export default function FilterBar({ onFilter, onSearch }: FilterBarProps) {
   return (
     <div className="flex items-center gap-3 flex-wrap">
       {/* Search */}
-      <div className="w-full sm:w-[273px] h-[36px] rounded-[4px] bg-white border border-[#EEEEF4] flex items-center gap-2 px-3">
+      <div className="w-full sm:w-[273px] h-10 rounded bg-white border border-[#EEEEF4] flex items-center gap-2 px-3">
         <SearchIcon />
         <input
           type="text"
           placeholder="Search invoices"
           onChange={(e) => onSearch(e.target.value)}
-          className="w-full h-10 text-sm rounded-lg border border-transparent text-[#514A68] focus:outline-none"
+          className="w-full h-14 text-sm rounded-lg border border-transparent text-[#514A68] focus:outline-none"
         />
       </div>
 

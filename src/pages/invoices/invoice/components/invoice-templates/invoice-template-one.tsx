@@ -52,15 +52,15 @@ const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
   const hasAdjustments = data.tax > 0 || data.discount > 0;
 
   return (
-    <div className="bg-white max-w-[800px] mx-auto p-12 text-[#1D1A27] font-sans">
+    <div className="bg-white w-full md:max-w-[800px] mx-auto p-4  md:p-12 text-[#1D1A27] font-sans">
       {/* Header */}
-      <div className="flex justify-between items-start mb-10">
+      <div className="flex flex-wrap justify-between items-start gap-4 mb-10">
         <div className="flex flex-col max-w-[200px]">
           {logoSrc && (
             <img
               src={logoSrc}
               alt={data.companyName}
-              className="max-w-full max-h-[80px] object-contain object-left"
+              className="max-w-full max-h-[50px] object-contain object-left"
             />
           )}
           {!logoSrc && (
@@ -80,19 +80,7 @@ const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
       </div>
 
       {/* Bill From / To */}
-      <div className="flex justify-between items-center mb-10 gap-8">
-        {/* {data.billFrom && (
-          <div className="flex-1">
-            <p className="text-xs text-[#8B83A4] mb-3">Bill From</p>
-            <p className="text-sm font-semibold text-[#1D1A27] mb-1">{data.billFrom.name}</p>
-            {data.billFrom.address && (
-              <p className="text-sm font-semibold text-[#000] capitalize mb-1">{data.billFrom.address}</p>
-            )}
-            {data.billFrom.location && (
-              <p className="text-sm text-[#514A68]">{data.billFrom.location}</p>
-            )}
-          </div>
-        )} */}
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-10 gap-4 sm:gap-8">
         <div className="text-left">
           <p className="text-xs text-[#000] mb-3">Billed To</p>
           <p className="text-sm font-medium text-[#000] capitalize mb-1">
@@ -116,7 +104,7 @@ const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
       </div>
 
       {/* Table */}
-      <div className="border border-[#EEEEF4] rounded-lg overflow-hidden mb-10">
+      <div className="border border-[#EEEEF4] rounded-lg overflow-x-auto mb-10 ">
         <table className="w-full text-sm">
           <thead>
             <tr>
@@ -134,11 +122,9 @@ const InvoiceTemplateOne = ({ data }: InvoiceTemplateOneProps) => {
               </th>
             </tr>
           </thead>
-          <tbody>
-            {data.items.map((item, index) => (
-              <tr
-                key={item.id}
-                className={index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"}>
+          <tbody className="divide-y divide-[#EEEEF4]">
+            {data.items.map((item) => (
+              <tr key={item.id} className="bg-white">
                 <td className="px-4 py-4 text-[#1D1A27]">{item.description}</td>
                 <td className="px-4 py-4 text-[#514A68] text-center">
                   {item.quantity}

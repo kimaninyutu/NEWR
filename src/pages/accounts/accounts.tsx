@@ -13,17 +13,21 @@ const Accounts = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div className="space-y-2">
+      <div className="space-y-1">
+        <div className="flex items-center justify-between gap-4">
           <h1 className="h5 text-(--color-text-heading)">Accounts</h1>
-          <p className="body-md text-(--color-text-caption)">
-            Manage your existing accounts and create new ones
-          </p>
+          <Button
+            className="gap-2"
+            onClick={() => setModalOpen(true)}
+            size="SMALL">
+            <PlusIcon color="#fff" />
+            New Account
+          </Button>
         </div>
-        <Button className="gap-2" onClick={() => setModalOpen(true)} size="SMALL">
-          <PlusIcon color="#fff" />
-          New Account
-        </Button>
+
+        <p className="body-md text-(--color-text-caption)">
+          Manage your existing accounts and create new ones
+        </p>
       </div>
 
       <WalletCards
