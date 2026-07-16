@@ -5,6 +5,7 @@ export interface Column<T> {
   header: string;
   accessor?: keyof T;
   render?: (item: T) => ReactNode;
+  hideOnMobile?: boolean;
 }
 
 interface TableProps<T> {
@@ -32,7 +33,9 @@ export function Table<T>({
                 key={idx}
                 className={`px-6 py-4 font-medium ${
                   idx === 0 ? "rounded-l-lg" : ""
-                } ${idx === columns.length - 1 ? "rounded-r-lg" : ""}`}>
+                } ${idx === columns.length - 1 ? "rounded-r-lg" : ""} ${
+                  col.hideOnMobile ? "hidden md:table-cell" : ""
+                }`}>
                 {col.header}
               </th>
             ))}
@@ -51,7 +54,7 @@ export function Table<T>({
                   key={idx}
                   className={`px-6 py-4  ${idx === 0 ? "rounded-l-lg" : ""} ${
                     idx === columns.length - 1 ? "rounded-r-lg " : ""
-                  }`}>
+                  } ${col.hideOnMobile ? "hidden md:table-cell" : ""}`}>
                   {col.render
                     ? col.render(item)
                     : col.accessor

@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { type Column } from "@/components/shared/table";
-import { ResponsiveList } from "@/components/shared/responsive-list";
+import { Table, type Column } from "@/components/shared/table";
 import { Pagination } from "@/components/shared/pagination";
 import { DotsIcon } from "@/components/shared/icons";
 import { AddClientModal } from "./components/add-client-modal";
@@ -160,9 +159,9 @@ const ClientInvoice = () => {
 
   const columns: Column<InvoiceClient>[] = [
     { header: "Company Name", accessor: "company_name" },
-    { header: "Email", accessor: "email" },
-    { header: "Country", accessor: "country" },
-    { header: "Currency", accessor: "currency" },
+    { header: "Email", accessor: "email", hideOnMobile: true },
+    { header: "Country", accessor: "country", hideOnMobile: true },
+    { header: "Currency", accessor: "currency", hideOnMobile: true },
     {
       header: "",
       render: (item) => {
@@ -266,46 +265,10 @@ const ClientInvoice = () => {
             }
 
             return (
-              <ResponsiveList
+              <Table
                 data={filteredClients}
                 columns={columns}
                 keyExtractor={(item) => item.client_id}
-                renderMobileCard={(client) => (
-                  <div className="py-4 space-y-2.5">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-[#8B83A4]">Company Name</span>
-                      <span className="text-sm font-semibold text-[#363146]">
-                        {client.company_name}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-[#8B83A4]">Email</span>
-                      <span className="text-sm text-[#363146]">{client.email}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-[#8B83A4]">Country</span>
-                      <span className="text-sm text-[#363146]">{client.country || "—"}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-[#8B83A4]">Currency</span>
-                      <span className="text-sm text-[#363146]">{client.currency || "—"}</span>
-                    </div>
-                    <div className="flex gap-3 mt-1">
-                      <button
-                        onClick={() => setEditingClient(client)}
-                        className="flex-1 py-2 border border-gray-200 rounded-lg text-sm text-[#363146] hover:bg-gray-50 transition-colors"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => setDeletingClient(client)}
-                        className="flex-1 py-2 border border-gray-200 rounded-lg text-sm text-[#F04C4C] hover:bg-[#FFF5F5] transition-colors"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                )}
               />
             );
           })()
