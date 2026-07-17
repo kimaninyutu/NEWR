@@ -6,6 +6,8 @@ import NewInvoice from "@/pages/invoices/invoice/components/new-invioce/new-invi
 import { NotFound } from "@/pages/404-page/notfound";
 import Accounts from "@/pages/accounts/accounts";
 import WalletDetails from "@/pages/accounts/wallet-details";
+import SendMoney from "@/pages/send-money/send-money";
+import Swap from "@/pages/swap/swap";
 import ProtectBusinessRoute from "./protect-business-route";
 
 export const protectedRoutes = [
@@ -44,6 +46,14 @@ export const protectedRoutes = [
       {
         path: "/wallet/:id",
         element: <WalletDetails />,
+      },
+      {
+        path: "/wallet/:id/send-fund",
+        element: <SendMoney />,
+      },
+      {
+        path: "/swap",
+        element: <Swap />,
       },
     ],
   },
