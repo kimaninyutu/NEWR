@@ -42,7 +42,13 @@ const ServiceDetails = () => {
     const raw = e.target.value.replace(/,/g, "");
     if (raw !== "" && !/^\d*\.?\d*$/.test(raw)) return;
     const numeric = parseFloat(raw) || 0;
-    const display = raw === "" ? "" : numeric.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const display =
+      raw === ""
+        ? ""
+        : numeric.toLocaleString("en-US", {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2,
+          });
     setDraftItem({ ...draftItem, unitPrice: raw, unitPriceDisplay: display });
   };
 
@@ -60,11 +66,21 @@ const ServiceDetails = () => {
     const updated = [...items, newItem];
     setValue("items", updated, { shouldValidate: true });
     // recalcTotals(updated);
-    setDraftItem({ description: "", qty: "", unitPrice: "", unitPriceDisplay: "" });
+    setDraftItem({
+      description: "",
+      qty: "",
+      unitPrice: "",
+      unitPriceDisplay: "",
+    });
   };
 
   const handleCancelDraft = () => {
-    setDraftItem({ description: "", qty: "", unitPrice: "", unitPriceDisplay: "" });
+    setDraftItem({
+      description: "",
+      qty: "",
+      unitPrice: "",
+      unitPriceDisplay: "",
+    });
   };
 
   const handleDeleteItem = (id: string) => {
@@ -152,7 +168,9 @@ const ServiceDetails = () => {
           <div className="hidden md:block">
             {/* Header */}
             <div className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 px-4 py-2 place-items-center">
-              <p className="text-sm font-semibold text-[#363146]">Description</p>
+              <p className="text-sm font-semibold text-[#363146]">
+                Description
+              </p>
               <p className="text-sm font-semibold text-[#363146] text-center">
                 Qty
               </p>
@@ -170,9 +188,10 @@ const ServiceDetails = () => {
               {items.map((item) => (
                 <div
                   key={item.id}
-                  className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 items-center px-4 py-2"
-                >
-                  <p className="text-sm text-[#363146] capitalize">{item.description}</p>
+                  className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 items-center px-4 py-2">
+                  <p className="text-sm text-[#363146] capitalize">
+                    {item.description}
+                  </p>
                   <p className="text-sm text-[#363146] text-center">
                     {item.quantity}
                   </p>
@@ -185,8 +204,7 @@ const ServiceDetails = () => {
                   <button
                     type="button"
                     onClick={() => handleDeleteItem(item.id)}
-                    className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors"
-                  >
+                    className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors">
                     <TrashIcon />
                   </button>
                 </div>
@@ -227,14 +245,20 @@ const ServiceDetails = () => {
                 type="text"
                 placeholder="0.00"
                 readOnly
-                value={draftTotal > 0 ? draftTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
+                value={
+                  draftTotal > 0
+                    ? draftTotal.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })
+                    : ""
+                }
                 className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
               />
               <button
                 type="button"
                 onClick={handleCancelDraft}
-                className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors"
-              >
+                className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors">
                 <TrashIcon />
               </button>
             </div>
@@ -243,12 +267,14 @@ const ServiceDetails = () => {
           {/* ── Mobile: stacked cards ── */}
           <div className="md:hidden divide-y divide-[#E5E7EB]">
             {items.map((item) => (
-              <div key={item.id} className="flex items-start justify-between gap-3 px-4 py-3">
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="flex flex-col gap-1 min-w-0">
                   <p className="text-sm font-medium text-[#363146] capitalize truncate">
                     {item.description}
                   </p>
-                  <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-[#8B83A4]">
+                  <div className="flex flex-col gap-x-4 gap-y-0.5 text-xs text-[#8B83A4]">
                     <span>Qty: {item.quantity}</span>
                     <span>Unit: {formatCurrency(item.unit_price)}</span>
                     <span className="font-semibold text-[#363146]">
@@ -259,8 +285,7 @@ const ServiceDetails = () => {
                 <button
                   type="button"
                   onClick={() => handleDeleteItem(item.id)}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors shrink-0"
-                >
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors shrink-0">
                   <TrashIcon />
                 </button>
               </div>
@@ -324,7 +349,10 @@ const ServiceDetails = () => {
                   readOnly
                   value={
                     draftTotal > 0
-                      ? draftTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                      ? draftTotal.toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })
                       : ""
                   }
                   className="w-full text-center outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-sm border border-[#DFDFEA] rounded px-3 py-2.5 text-sm"
@@ -338,17 +366,8 @@ const ServiceDetails = () => {
           <button
             type="button"
             onClick={handleAddLineItem}
-            className="w-full sm:w-auto px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-[#EEEEF4] text-[#363146] hover:bg-[#E5E7EB]"
-          >
+            className="w-full sm:w-auto px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-[#EEEEF4] text-[#363146] hover:bg-[#E5E7EB]">
             Add Line Item
-          </button>
-          <button
-            type="button"
-            onClick={handleCancelDraft}
-            aria-label="Clear draft item"
-            className="md:hidden w-9 h-9 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors shrink-0"
-          >
-            <TrashIcon />
           </button>
         </div>
 
