@@ -1,16 +1,16 @@
 import { cn } from "@/utils/utils";
 import React from "react";
 
-export interface InvoiceCardProps {
+export interface StatsCardProps {
   title: string;
   value: string;
   subtitle?: string;
   bottomText?: string;
-  bottomTextType?: "positive" | "negative" | "neutral";
+  bottomTextType?: "positive" | "negative" | "neutral" | undefined;
   icon?: React.ReactNode;
 }
 
-export const InvoiceCardSkeleton = () => (
+export const StatsCardSkeleton = () => (
   <div className="min-w-[260px] h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex flex-col space-y-4">
     <div className="flex items-center gap-2">
       <div className="w-5 h-5 rounded bg-[#EEEEF4] animate-pulse" />
@@ -23,7 +23,7 @@ export const InvoiceCardSkeleton = () => (
   </div>
 );
 
-export const InvoiceCard: React.FC<InvoiceCardProps> = ({
+export const StatsCard: React.FC<StatsCardProps> = ({
   title,
   value,
   subtitle,

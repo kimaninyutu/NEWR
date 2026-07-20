@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import CardWrapper from "./components/card-wrapper";
+import CardWrapper from "../../../components/common/card-wrapper";
 import FilterBar, { type InvoiceFilters } from "./components/filter-bar";
 import { InvoiceTable } from "./components/invoice-table";
 import { Pagination } from "../../../components/shared/pagination";
