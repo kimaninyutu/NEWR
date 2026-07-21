@@ -43,7 +43,7 @@ const DashboardStats = () => {
   const [loading, _] = useState<boolean>(false);
   return (
     <div>
-      <CardWrapper cards={cards} loading={loading} />
+      <CardWrapper cards={cards} loading={loading} gridCols="grid-cols-1" />
     </div>
   );
 };

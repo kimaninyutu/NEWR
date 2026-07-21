@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { StatsCard, StatsCardSkeleton } from "./cards";
+import { cn } from "@/utils/utils";
 
 export interface StatCardConfig {
   title: string;
@@ -7,15 +8,16 @@ export interface StatCardConfig {
   subtitle?: string;
   icon?: ReactNode;
   bottomText?: string;
-  bottomTextType: "positive" | "negative" | "neutral";
+  bottomTextType?: "positive" | "negative" | "neutral";
 }
 
 interface CardWrapperProps {
   cards: StatCardConfig[];
+  gridCols?: "grid-cols-1" | "grid-cols-2" | "grid-cols-3" | "grid-cols-4";
   loading: boolean;
 }
 
-export const CardWrapper = ({ cards, loading }: CardWrapperProps) => {
+export const CardWrapper = ({ cards, gridCols, loading }: CardWrapperProps) => {
   if (loading) {
     return (
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -27,7 +29,11 @@ export const CardWrapper = ({ cards, loading }: CardWrapperProps) => {
   }
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div
+      className={cn(
+        "grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6",
+        gridCols,
+      )}>
       {cards.map((card) => (
         <StatsCard
           key={card.title}
