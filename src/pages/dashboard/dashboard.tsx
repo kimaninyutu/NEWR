@@ -21,19 +21,17 @@ const DashboardPage = () => {
         <DashboardTransaction />
       </div>
 
-      {/* Desktop view*/}
-      <div className="hidden md:flex md:flex-col gap-6">
-        <div className="flex flex-row gap-6">
+      {/* Desktop view */}
+      <div className="hidden md:grid md:grid-cols-[1fr_393px] gap-6">
+        <div className="flex flex-col gap-6">
           <DashboardCashFlow />
-          <DashboardCurrencyAllocation />
+          <DashboardTransaction />
         </div>
 
-        <div className="flex flex-row gap-4">
-          <DashboardTransaction />
-          <div className="flex flex-col gap-4 shrink-0">
-            <DashboardQuickAction />
-            <DashboardMonthlyStats />
-          </div>
+        <div className="flex flex-col gap-6">
+          <DashboardCurrencyAllocation />
+          <DashboardQuickAction />
+          <DashboardMonthlyStats />
         </div>
       </div>
     </div>

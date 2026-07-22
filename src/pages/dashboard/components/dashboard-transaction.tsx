@@ -30,7 +30,7 @@ const STATUS_CLASSES: Record<DashboardTransactionRow["status"], string> = {
 
 const DashboardTransaction = ({ onClick }: DashboardTransactionProps) => {
   return (
-    <div className="flex-1 w-full flex flex-col gap-4 rounded bg-white p-6">
+    <div className="flex-1 w-full h-fit flex flex-col gap-4 rounded bg-white p-6">
       <div className="flex items-center justify-between">
         <p className="body-md font-semibold text-(--color-text-heading)">
           Recent Transactions
