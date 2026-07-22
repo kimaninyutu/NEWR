@@ -20,7 +20,7 @@ const DashboardMonthlyStats = () => {
   return (
     <div className="flex flex-col gap-4 w-full md:w-[393px] h-[272px] rounded bg-white p-6">
       <p className="text-(--color-text-body) body-md font-semibold mb-3">
-        Quick Actions
+        Monthly Stats
       </p>
 
       <div className="flex flex-col gap-4">
