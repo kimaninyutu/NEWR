@@ -261,35 +261,36 @@ const NewInvoice = () => {
     setSubmitMode(isDraft ? "draft" : "send");
     setIsSubmitting(true);
     try {
-      // if (data.company_logo instanceof File) {
-      //   const file = data.company_logo;
-      //   const presigned = await invoiceService.getLogoUploadUrl(
-      //     businessId,
-      //     file.type,
-      //   );
-      //   const { upload_url, public_url } = presigned.data.data;
-
-      //   const uploadRes = await fetch(upload_url, {
-      //     method: "PUT",
-      //     headers: { "Content-Type": file.type },
-      //     body: file,
-      //   });
-      //   if (!uploadRes.ok) throw new Error("Failed to upload logo");
-
-      //   logo_url = public_url;
-      // } else if (typeof data.company_logo === "string" && data.company_logo) {
-      //   logo_url = data.company_logo;
-      // }
       let logo_url = "";
+
       if (data.company_logo instanceof File) {
-        const uploaded = await invoiceService.uploadLogo(
+        const file = data.company_logo;
+        const presigned = await invoiceService.getLogoUploadUrl(
           businessId,
-          data.company_logo,
+          file.type,
         );
-        logo_url = uploaded.data.data.url;
+        const { upload_url, public_url } = presigned.data.data;
+
+        const uploadRes = await fetch(upload_url, {
+          method: "PUT",
+          headers: { "Content-Type": file.type },
+          body: file,
+        });
+        if (!uploadRes.ok) throw new Error("Failed to upload logo");
+
+        logo_url = public_url;
       } else if (typeof data.company_logo === "string" && data.company_logo) {
         logo_url = data.company_logo;
       }
+      // if (data.company_logo instanceof File) {
+      //   const uploaded = await invoiceService.uploadLogo(
+      //     businessId,
+      //     data.company_logo,
+      //   );
+      //   logo_url = uploaded.data.data.url;
+      // } else if (typeof data.company_logo === "string" && data.company_logo) {
+      //   logo_url = data.company_logo;
+      // }
 
       const payload: CreateInvoicePayload = {
         currency: data.currency,
