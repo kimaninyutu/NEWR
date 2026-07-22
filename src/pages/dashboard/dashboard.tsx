@@ -12,7 +12,7 @@ const DashboardPage = () => {
     <div className="space-y-6">
       <DashboardStats />
 
-      {/* Mobile: Stats → Quick Actions → Charts → Monthly Stats → Transactions */}
+      {/* Mobile view */}
       <div className="flex flex-col gap-6 md:hidden">
         <DashboardQuickAction />
         <DashboardCashFlow />
@@ -21,7 +21,7 @@ const DashboardPage = () => {
         <DashboardTransaction />
       </div>
 
-      {/* Desktop: charts row, then transaction + quick actions/monthly stats sidebar */}
+      {/* Desktop view*/}
       <div className="hidden md:flex md:flex-col gap-6">
         <div className="flex flex-row gap-6">
           <DashboardCashFlow />
