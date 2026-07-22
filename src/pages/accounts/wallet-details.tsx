@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
 import { FAKE_STATS, FAKE_TRANSACTIONS } from "@/data/wallet-fake-data";
 import WalletHero from "./components/wallet-hero";
@@ -15,6 +15,7 @@ import type { WalletData } from "@/utils/lib/types/wallet.types";
 
 const WalletDetails = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const businessId = useSelector(selectBusinessId);
 
   const { queryFn: fetchWalletById, data: wallet, loading } = useRequest<
@@ -50,8 +51,8 @@ const WalletDetails = () => {
           <WalletHero
             wallet={wallet}
             isLoading={loading}
-            onSwap={() => console.log("Swap")}
-            onSendMoney={() => console.log("Send Money")}
+            onSwap={() => navigate(`/swap?currency=${wallet?.currency ?? ""}`)}
+            onSendMoney={() => navigate(`/wallet/${id}/send-fund`)}
             onFundWallet={() => console.log("Fund Wallet")}
           />
         </div>
