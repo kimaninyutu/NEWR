@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { persistStore } from "redux-persist";
 import { store } from "./lib/store/store";
 import { ToastProvider } from "./context/ToastContext";
+import { ModalProvider } from "./context/ModalContext";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { getConfig } from "./lib/config";
 
@@ -15,11 +16,13 @@ export function WrapperMain({ children }: { children: ReactNode }) {
   return (
     <GoogleOAuthProvider clientId={googleClientId}>
       <ToastProvider>
-        <Provider store={store}>
-          <PersistGate persistor={persistor} loading={null}>
-            {children}
-          </PersistGate>
-        </Provider>
+        <ModalProvider>
+          <Provider store={store}>
+            <PersistGate persistor={persistor} loading={null}>
+              {children}
+            </PersistGate>
+          </Provider>
+        </ModalProvider>
       </ToastProvider>
     </GoogleOAuthProvider>
   );

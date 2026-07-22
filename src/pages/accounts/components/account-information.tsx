@@ -2,7 +2,10 @@ import { useState } from "react";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
 import { CopyIcon, InfoIcon } from "@/components/shared/icons";
 import { useToast } from "@/utils/hooks/useToast";
+import { useModal } from "@/utils/hooks/useModal";
 import { getErrorMessage } from "@/utils/lib/error-utils";
+import Button from "@/components/shared/form/button";
+import AddInteracEmailModal from "./interac-email/add-interac-email-modal";
 
 interface AccountInformationProps {
   data: WalletData | null;
@@ -33,7 +36,7 @@ const InfoField = ({
   colSpan2?: boolean;
 }) => (
   <div className={`flex flex-col gap-1 ${colSpan2 ? "md:col-span-2" : ""}`}>
-    <span className="body-xs text-(--color-text-caption)">{label}</span>
+    <span className="body-sm text-(--color-text-caption)">{label}</span>
     <span className="body-sm font-medium text-(--color-text-body) break-all">
       {value}
     </span>
@@ -43,6 +46,7 @@ const InfoField = ({
 const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
   const [copied, setCopied] = useState(false);
   const { showSuccess, showError } = useToast();
+  const { openModal } = useModal();
 
   if (isLoading) return <LoadingSkeleton />;
   if (!data) return null;
@@ -57,6 +61,8 @@ const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
     { label: "Sort Code", value: data.sort_code },
     { label: "Routing Details", value: data.routing_details },
   ].filter((f): f is { label: string; value: string } => Boolean(f.value));
+
+  const canAddInteracEmail = data.currency === "CAD" && !data.interac_email;
 
   const bankAddress = data.bank_address;
   const hasAccountInfo = fields.length > 0 || bankAddress;
@@ -91,8 +97,7 @@ const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
             <button
               onClick={copyAllAccountInfo}
               title="Copy all account details"
-              className="flex items-center gap-1.5 text-(--color-text-caption) hover:text-(--color-text-body) transition-colors cursor-pointer"
-            >
+              className="flex items-center gap-1.5 text-(--color-text-caption) hover:text-(--color-text-body) transition-colors cursor-pointer">
               <CopyIcon />
               <span className="body-xs font-medium">
                 {copied ? "Copied!" : "Copy all"}
@@ -108,6 +113,22 @@ const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
           ))}
           {bankAddress && (
             <InfoField label="Bank Address" value={bankAddress} colSpan2 />
+          )}
+
+          {canAddInteracEmail && (
+            <div className="flex flex-col gap-1">
+              <span className="body-sm text-(--color-text-caption)">
+                Interac Email Address
+              </span>
+              <Button
+                variant="SECONDARY"
+                color="WHITE"
+                size="SMALL"
+                className="w-fit"
+                onClick={() => openModal(<AddInteracEmailModal currency={data.currency} />)}>
+                Add Email
+              </Button>
+            </div>
           )}
 
           {!hasAccountInfo && (
