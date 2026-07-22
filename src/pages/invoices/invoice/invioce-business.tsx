@@ -1,5 +1,7 @@
 import { useNavigate } from "react-router";
-import CardWrapper from "./components/card-wrapper";
+import CardWrapper, {
+  type StatCardConfig,
+} from "../../../components/common/card-wrapper";
 import FilterBar, { type InvoiceFilters } from "./components/filter-bar";
 import { InvoiceTable } from "./components/invoice-table";
 import { Pagination } from "../../../components/shared/pagination";
@@ -95,7 +97,7 @@ export const InvoiceBusiness = () => {
   const revenueParts = formatMoneyParts(stats?.total_revenue);
   const outstandingParts = formatMoneyParts(stats?.outstanding);
 
-  const cards = [
+  const cards: StatCardConfig[] = [
     {
       title: "Total Revenue",
       value: revenueParts[0] ?? "—",

@@ -1,40 +1,47 @@
 import type { ReactNode } from "react";
-import { InvoiceCard, InvoiceCardSkeleton } from "./cards";
+import { StatsCard, StatsCardSkeleton } from "./cards";
+import { cn } from "@/utils/utils";
 
 export interface StatCardConfig {
   title: string;
   value: string;
   subtitle?: string;
   icon?: ReactNode;
+  bottomText?: string;
+  bottomTextType?: "positive" | "negative" | "neutral";
 }
 
 interface CardWrapperProps {
   cards: StatCardConfig[];
+  gridCols?: "grid-cols-1" | "grid-cols-2" | "grid-cols-3" | "grid-cols-4";
   loading: boolean;
 }
 
-// Shared stat-card grid — invoice and client tabs each build their own
-// `cards` list and get the same responsive layout/skeleton for free.
-export const CardWrapper = ({ cards, loading }: CardWrapperProps) => {
+export const CardWrapper = ({ cards, gridCols, loading }: CardWrapperProps) => {
   if (loading) {
     return (
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {[...Array(cards.length)].map((_, i) => (
-          <InvoiceCardSkeleton key={i} />
+          <StatsCardSkeleton key={i} />
         ))}
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div
+      className={cn(
+        "grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6",
+        gridCols,
+      )}>
       {cards.map((card) => (
-        <InvoiceCard
+        <StatsCard
           key={card.title}
           title={card.title}
           value={card.value}
           subtitle={card.subtitle ?? "—"}
-          bottomTextType="neutral"
+          bottomTextType={card.bottomTextType}
+          bottomText={card.bottomText}
           icon={card.icon}
         />
       ))}

@@ -46,9 +46,10 @@ export function Table<T>({
             <tr
               onClick={onClick ? () => onClick(item) : undefined}
               key={keyExtractor(item)}
-              className={`${onClick ? "cursor-pointer hover:bg-gray-50" : ""} ${
+              className={`${onClick ? "cursor-pointer" : ""} ${
                 index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"
-              } transition-colors text-[#363146] text-base`}>
+                } transition-colors text-[#363146] text-base`}
+            >
               {columns.map((col, idx) => (
                 <td
                   key={idx}
