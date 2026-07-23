@@ -39,20 +39,21 @@ const FundCadWallet = ({ data }: { data: WalletData }) => {
         Deposit with Interac e-Transfer
       </p>
 
-      <p className="text-(--color-text-body) body-md font-medium mt-6 mb-4">
-        Send an Interac e-Transfer to your Interac email to fund your
-        wallet.
-      </p>
-
-      {interac_email && (
-        <div className="flex items-center gap-5">
-          <h3 className="text-(--color-text-heading) body-md-semibold">
-            {interac_email}
-          </h3>
-          <span className="cursor-pointer" onClick={copyInteracEmail}>
-            <CopyIcon />
-          </span>
-        </div>
+      {interac_email ? (
+        <>
+          <div className="flex items-center gap-5">
+            <h3 className="text-(--color-text-heading) body-md-semibold">
+              {interac_email}
+            </h3>
+            <span className="cursor-pointer" onClick={copyInteracEmail}>
+              <CopyIcon />
+            </span>
+          </div>
+        </>
+      ) : (
+        <p className="text-(--color-text-body) body-md font-medium mt-6 mb-4">
+        You have not added an Interac email to fund your wallet.
+        </p>
       )}
       <div className="my-6 border  border-(--color-text-error) p-1">
         <p className="text-(--color-text-error) body-md">
