@@ -4,16 +4,15 @@ import { CloseIcon, CopyIcon } from "@/components/shared/icons";
 import { useModal } from "@/utils/hooks/useModal";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
+import type { WalletData } from "@/utils/lib/types/wallet.types";
 import { useState } from "react";
 
-const linked_email = "johndeo@gmail.com";
-const interac_email = "cadwallet@rollapay.com";
-
-const FundCadWallet = () => {
+const FundCadWallet = ({ data }: { data: WalletData }) => {
   const { closeModal } = useModal();
   const { showSuccess, showError } = useToast();
   const [_, setCopied] = useState(false);
 
+  const interac_email = data.interac_email ?? "";
   const copyInteracEmail = async () => {
     try {
       await navigator.clipboard.writeText(interac_email);
@@ -41,18 +40,20 @@ const FundCadWallet = () => {
       </p>
 
       <p className="text-(--color-text-body) body-md font-medium mt-6 mb-4">
-        Send an Interac e-Transfer from your linked email {linked_email} to the
-        email below to fund your wallet.
+        Send an Interac e-Transfer to your Interac email to fund your
+        wallet.
       </p>
 
-      <div className="flex items-center gap-5">
-        <h3 className="text-(--color-text-heading) body-md-semibold">
-          {interac_email}
-        </h3>
-        <span className="cursor-pointer" onClick={copyInteracEmail}>
-          <CopyIcon />
-        </span>
-      </div>
+      {interac_email && (
+        <div className="flex items-center gap-5">
+          <h3 className="text-(--color-text-heading) body-md-semibold">
+            {interac_email}
+          </h3>
+          <span className="cursor-pointer" onClick={copyInteracEmail}>
+            <CopyIcon />
+          </span>
+        </div>
+      )}
       <div className="my-6 border  border-(--color-text-error) p-1">
         <p className="text-(--color-text-error) body-md">
           Please note that transfers from any other email addresses will NOT be

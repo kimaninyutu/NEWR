@@ -50,7 +50,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
 
       {content && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+          className="fixed w- inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
           onClick={() => {
             if (options.closeOnBackdropClick !== false) closeModal();
           }}

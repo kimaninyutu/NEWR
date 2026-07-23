@@ -6,17 +6,17 @@ interface InteracOtpStepProps {
   email: string;
   onClose: () => void;
   onSubmit: (code: string) => Promise<{ success: boolean; message?: string }>;
-  onResend: () => Promise<void>;
+  // onResend: () => Promise<void>; // no resend endpoint yet — see BUSINESS_INTERAC_EMAIL_FRONTEND_HANDOFF.md
 }
 
 const DIGIT_COUNT = 6;
 
-const InteracOtpStep = ({ email, onClose, onSubmit, onResend }: InteracOtpStepProps) => {
+const InteracOtpStep = ({ email, onClose, onSubmit }: InteracOtpStepProps) => {
   const [digits, setDigits] = useState<string[]>(Array(DIGIT_COUNT).fill(""));
   const [acknowledged, setAcknowledged] = useState([false, false, false]);
   const [errorMessage, setErrorMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [resending, setResending] = useState(false);
+  // const [resending, setResending] = useState(false); // resend disabled — see below
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const code = digits.join("");
@@ -81,14 +81,14 @@ const InteracOtpStep = ({ email, onClose, onSubmit, onResend }: InteracOtpStepPr
     }
   };
 
-  const handleResend = async () => {
-    setResending(true);
-    try {
-      await onResend();
-    } finally {
-      setResending(false);
-    }
-  };
+  // const handleResend = async () => {
+  //   setResending(true);
+  //   try {
+  //     await onResend();
+  //   } finally {
+  //     setResending(false);
+  //   }
+  // };
 
   return (
     <div className="bg-white rounded w-[380px] p-6">
@@ -133,6 +133,7 @@ const InteracOtpStep = ({ email, onClose, onSubmit, onResend }: InteracOtpStepPr
         <p className="body-xs text-(--color-text-error) mb-2">{errorMessage}</p>
       )}
 
+      {/* Resend disabled — no backend endpoint yet, see BUSINESS_INTERAC_EMAIL_FRONTEND_HANDOFF.md
       <p className="body-xs text-(--color-text-body)">
         Didn&rsquo;t receive the code?{" "}
         <button
@@ -144,6 +145,7 @@ const InteracOtpStep = ({ email, onClose, onSubmit, onResend }: InteracOtpStepPr
           {resending ? "Resending…" : "Resend code"}
         </button>
       </p>
+      */}
 
       <p className="body-xs text-(--color-text-caption) mt-4">
         By linking <span className="font-semibold text-(--color-text-body)">{email}</span>

@@ -43,7 +43,7 @@ const WalletDetails = () => {
 
   const handlerFundWallet = () => {
     if (wallet?.currency === "CAD") {
-      openModal(<FundCadWallet />);
+      openModal(<FundCadWallet data={wallet} />);
     } else {
       console.log(`Fund Wallet for ${wallet?.currency}`);
     }
@@ -76,7 +76,10 @@ const WalletDetails = () => {
         </div>
       </div>
 
-      <AccountInformation data={wallet} />
+      <AccountInformation
+        data={wallet}
+        onInteracEmailLinked={() => id && fetchWalletById(id)}
+      />
 
       <div className="w-full flex flex-col-reverse sm:flex-row mt-[30px] sm:mt-10 gap-8">
         <RecentTransactions

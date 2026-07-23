@@ -23,21 +23,28 @@ export interface GetWalletResponse {
   data: WalletData;
 }
 
-export interface InteracEmailLinkData {
-  confirm_token: string;
-  two_fa_method?: "email" | "authenticator";
+// See BUSINESS_INTERAC_EMAIL_FRONTEND_HANDOFF.md for the full contract.
+export interface StartInteracEmailVerificationData {
+  challenge_token: string;
+  email: string;
 }
 
-export interface RequestInteracEmailLinkResponse {
+export interface StartInteracEmailVerificationResponse {
   status: "success" | "error";
   message: string;
-  data: InteracEmailLinkData;
+  data: StartInteracEmailVerificationData;
 }
 
-export interface ConfirmInteracEmailLinkResponse {
+export interface ConfirmInteracEmailVerificationData {
+  email: string;
+  status: "processing";
+  rejection_reason: string | null;
+}
+
+export interface ConfirmInteracEmailVerificationResponse {
   status: "success" | "error";
   message: string;
-  data: { status: string };
+  data: ConfirmInteracEmailVerificationData;
 }
 
 export const walletService = {
@@ -52,32 +59,33 @@ export const walletService = {
       `/${businessId}/wallets/${walletId}`,
     ),
 
-  // Link an Interac email to a CAD wallet: request → OTP confirm, mirroring
-  // the payouts/swaps confirm-token pattern used elsewhere in this app.
-  requestInteracEmailLink: (
-    data: { wallet_id: string; email: string },
-    businessId: string,
-  ) =>
-    apiService.post<RequestInteracEmailLinkResponse>(
-      `/${businessId}/wallets/${data.wallet_id}/interac-email`,
+  // Link an Interac email to the business's CAD wallet: start → OTP confirm.
+  // Per the handoff doc there's no per-wallet id in the path — a business has
+  // one CAD wallet — and no resend endpoint (see interac-otp-step.tsx).
+  startInteracEmailVerification: (data: { email: string }, businessId: string) =>
+    apiService.post<StartInteracEmailVerificationResponse>(
+      `/${businessId}/wallets/interac-email`,
       { email: data.email },
     ),
 
-  confirmInteracEmailLink: (
-    data: { wallet_id: string; confirm_token: string; code: string },
+  confirmInteracEmailVerification: (
+    data: { challenge_token: string; code: string },
     businessId: string,
   ) =>
-    apiService.post<ConfirmInteracEmailLinkResponse>(
-      `/${businessId}/wallets/${data.wallet_id}/interac-email/confirm`,
-      { confirm_token: data.confirm_token, code: data.code },
+    apiService.post<ConfirmInteracEmailVerificationResponse>(
+      `/${businessId}/wallets/interac-email/confirm`,
+      { challenge_token: data.challenge_token, code: data.code },
     ),
 
-  resendInteracEmailLinkOtp: (
-    data: { wallet_id: string; confirm_token: string },
-    businessId: string,
-  ) =>
-    apiService.post<{ status: string; message: string; data: undefined }>(
-      `/${businessId}/wallets/${data.wallet_id}/interac-email/resend-otp`,
-      { confirm_token: data.confirm_token },
-    ),
+  // Resend not supported by the backend yet — see
+  // BUSINESS_INTERAC_EMAIL_FRONTEND_HANDOFF.md ("no resend endpoint";
+  // recovery is restarting the email-submission step for a fresh challenge_token).
+  // resendInteracEmailVerification: (
+  //   data: { challenge_token: string },
+  //   businessId: string,
+  // ) =>
+  //   apiService.post<{ status: string; message: string; data: undefined }>(
+  //     `/${businessId}/wallets/interac-email/resend-otp`,
+  //     { challenge_token: data.challenge_token },
+  //   ),
 };

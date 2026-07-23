@@ -7,9 +7,10 @@ import { getErrorMessage } from "@/utils/lib/error-utils";
 import Button from "@/components/shared/form/button";
 import AddInteracEmailModal from "./interac-email/add-interac-email-modal";
 
-interface AccountInformationProps {
+export interface AccountInformationProps {
   data: WalletData | null;
   isLoading?: boolean;
+  onInteracEmailLinked?: () => void;
 }
 
 const LoadingSkeleton = () => (
@@ -43,7 +44,11 @@ const InfoField = ({
   </div>
 );
 
-const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
+const AccountInformation = ({
+  data,
+  isLoading,
+  onInteracEmailLinked,
+}: AccountInformationProps) => {
   const [copied, setCopied] = useState(false);
   const { showSuccess, showError } = useToast();
   const { openModal } = useModal();
@@ -62,7 +67,11 @@ const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
     { label: "Routing Details", value: data.routing_details },
   ].filter((f): f is { label: string; value: string } => Boolean(f.value));
 
-  const canAddInteracEmail = data.currency === "CAD" && !data.interac_email;
+  // Behavior by status — see BUSINESS_INTERAC_EMAIL_FRONTEND_HANDOFF.md.
+  // `interac_email` is only ever populated once status is "approved", so the
+  // field above already covers that case; this block covers the rest.
+  const isCadWallet = data.currency === "CAD";
+  const interacEmailStatus = data.interac_email_status ?? null;
 
   const bankAddress = data.bank_address;
   const hasAccountInfo = fields.length > 0 || bankAddress;
@@ -115,19 +124,46 @@ const AccountInformation = ({ data, isLoading }: AccountInformationProps) => {
             <InfoField label="Bank Address" value={bankAddress} colSpan2 />
           )}
 
-          {canAddInteracEmail && (
+          {isCadWallet && !data.interac_email && (
             <div className="flex flex-col gap-1">
               <span className="body-sm text-(--color-text-caption)">
                 Interac Email Address
               </span>
-              <Button
-                variant="SECONDARY"
-                color="WHITE"
-                size="SMALL"
-                className="w-fit"
-                onClick={() => openModal(<AddInteracEmailModal currency={data.currency} />)}>
-                Add Email
-              </Button>
+
+              {interacEmailStatus === "processing" ? (
+                <span className="w-fit body-sm font-medium text-(--color-text-warning) bg-[#FFF6E9] rounded px-3 py-1.5">
+                  Under review
+                </span>
+              ) : (
+                <>
+                  {interacEmailStatus === "rejected" &&
+                    data.interac_email_rejection_reason && (
+                      <p className="w-fit body-sm font-medium text-(--color-text-error) bg-[#FDE9E7] rounded px-3 py-1.5">
+                        {data.interac_email_rejection_reason}
+                      </p>
+                    )}
+                  <Button
+                    variant="SECONDARY"
+                    color="WHITE"
+                    size="SMALL"
+                    className="w-fit"
+                    onClick={() =>
+                      openModal(
+                        <AddInteracEmailModal
+                          currency={data.currency}
+                          interacEmailStatus={interacEmailStatus}
+                          onLinked={onInteracEmailLinked}
+                        />,
+                      )
+                    }>
+                    {interacEmailStatus === "pending_verification"
+                      ? "Continue Verification"
+                      : interacEmailStatus === "rejected"
+                        ? "Try a Different Email"
+                        : "Add Email"}
+                  </Button>
+                </>
+              )}
             </div>
           )}
 

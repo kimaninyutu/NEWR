@@ -16,13 +16,11 @@ export function WrapperMain({ children }: { children: ReactNode }) {
   return (
     <GoogleOAuthProvider clientId={googleClientId}>
       <ToastProvider>
-        <ModalProvider>
-          <Provider store={store}>
-            <PersistGate persistor={persistor} loading={null}>
-              {children}
-            </PersistGate>
-          </Provider>
-        </ModalProvider>
+        <Provider store={store}>
+          <PersistGate persistor={persistor} loading={null}>
+            <ModalProvider>{children}</ModalProvider>
+          </PersistGate>
+        </Provider>
       </ToastProvider>
     </GoogleOAuthProvider>
   );
