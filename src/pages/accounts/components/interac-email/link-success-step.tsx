@@ -10,7 +10,7 @@ const LinkSuccessStep = ({ onDone }: LinkSuccessStepProps) => {
     <div className="bg-white rounded w-[380px] p-6">
       <div className="flex items-start justify-between mb-6">
         <h2 className="h6 text-(--color-text-heading)">Interac Email Submitted</h2>
-        <button onClick={onDone} className="p-1 -mr-1 mt-0.5 cursor-pointer">
+        <button type="button" onClick={onDone} className="p-1 -mr-1 mt-0.5 cursor-pointer">
           <CloseIcon />
         </button>
       </div>

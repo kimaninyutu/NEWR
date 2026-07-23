@@ -19,7 +19,6 @@ const FundCadWallet = ({ data }: { data: WalletData }) => {
       setCopied(true);
       showSuccess("Interac email copied.");
       closeModal();
-      setTimeout(() => setCopied(false), 2000);
     } catch (error) {
       showError(getErrorMessage(error));
     }
@@ -30,6 +29,7 @@ const FundCadWallet = ({ data }: { data: WalletData }) => {
       <div className="flex items-start justify-between mb-1">
         <h2 className="h6 text-(--color-text-heading)">Fund Wallet</h2>
         <button
+          type="button"
           onClick={closeModal}
           className="p-1 -mr-1 mt-0.5 cursor-pointer">
           <CloseIcon />

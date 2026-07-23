@@ -94,7 +94,7 @@ const InteracOtpStep = ({ email, onClose, onSubmit }: InteracOtpStepProps) => {
     <div className="bg-white rounded w-[380px] p-6">
       <div className="flex items-start justify-between mb-1">
         <h2 className="h6 text-(--color-text-heading)">Transaction OTP</h2>
-        <button onClick={onClose} className="p-1 -mr-1 mt-0.5 cursor-pointer">
+        <button type="button" onClick={onClose} className="p-1 -mr-1 mt-0.5 cursor-pointer">
           <CloseIcon />
         </button>
       </div>
