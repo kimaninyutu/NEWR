@@ -23,6 +23,30 @@ export interface GetWalletResponse {
   data: WalletData;
 }
 
+// See BUSINESS_INTERAC_EMAIL_FRONTEND_HANDOFF.md for the full contract.
+export interface StartInteracEmailVerificationData {
+  challenge_token: string;
+  email: string;
+}
+
+export interface StartInteracEmailVerificationResponse {
+  status: "success" | "error";
+  message: string;
+  data: StartInteracEmailVerificationData;
+}
+
+export interface ConfirmInteracEmailVerificationData {
+  email: string;
+  status: "processing";
+  rejection_reason: string | null;
+}
+
+export interface ConfirmInteracEmailVerificationResponse {
+  status: "success" | "error";
+  message: string;
+  data: ConfirmInteracEmailVerificationData;
+}
+
 export const walletService = {
   createWallet: (data: CreateWalletRequest, businessId: string) =>
     apiService.post<CreateWalletResponse>(`/${businessId}/wallets`, data),
@@ -34,4 +58,34 @@ export const walletService = {
     apiService.get<GetWalletResponse>(
       `/${businessId}/wallets/${walletId}`,
     ),
+
+  // Link an Interac email to the business's CAD wallet: start → OTP confirm.
+  // Per the handoff doc there's no per-wallet id in the path — a business has
+  // one CAD wallet — and no resend endpoint (see interac-otp-step.tsx).
+  startInteracEmailVerification: (data: { email: string }, businessId: string) =>
+    apiService.post<StartInteracEmailVerificationResponse>(
+      `/${businessId}/wallets/interac-email`,
+      { email: data.email },
+    ),
+
+  confirmInteracEmailVerification: (
+    data: { challenge_token: string; code: string },
+    businessId: string,
+  ) =>
+    apiService.post<ConfirmInteracEmailVerificationResponse>(
+      `/${businessId}/wallets/interac-email/confirm`,
+      { challenge_token: data.challenge_token, code: data.code },
+    ),
+
+  // Resend not supported by the backend yet — see
+  // BUSINESS_INTERAC_EMAIL_FRONTEND_HANDOFF.md ("no resend endpoint";
+  // recovery is restarting the email-submission step for a fresh challenge_token).
+  // resendInteracEmailVerification: (
+  //   data: { challenge_token: string },
+  //   businessId: string,
+  // ) =>
+  //   apiService.post<{ status: string; message: string; data: undefined }>(
+  //     `/${businessId}/wallets/interac-email/resend-otp`,
+  //     { challenge_token: data.challenge_token },
+  //   ),
 };

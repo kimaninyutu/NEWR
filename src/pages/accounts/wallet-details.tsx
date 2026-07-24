@@ -12,17 +12,23 @@ import { walletService } from "@/api/services/wallet.service";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { useSelector } from "react-redux";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
+import { useModal } from "@/utils/hooks/useModal";
+import FundCadWallet from "./components/fund-wallet/fund-card-wallet";
 
 const WalletDetails = () => {
+  const { openModal } = useModal();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const businessId = useSelector(selectBusinessId);
 
-  const { queryFn: fetchWalletById, data: wallet, loading } = useRequest<
-    string,
-    string,
-    WalletData
-  >(walletService.walletById, businessId as string);
+  const {
+    queryFn: fetchWalletById,
+    data: wallet,
+    loading,
+  } = useRequest<string, string, WalletData>(
+    walletService.walletById,
+    businessId as string,
+  );
 
   useEffect(() => {
     if (id) fetchWalletById(id);
@@ -34,6 +40,14 @@ const WalletDetails = () => {
     ...tx,
     currency: wallet?.currency ?? tx.currency,
   }));
+
+  const handlerFundWallet = () => {
+    if (wallet?.currency === "CAD") {
+      openModal(<FundCadWallet data={wallet} />);
+    } else {
+      console.log(`Fund Wallet for ${wallet?.currency}`);
+    }
+  };
 
   return (
     <div className="w-full flex flex-col">
@@ -53,7 +67,7 @@ const WalletDetails = () => {
             isLoading={loading}
             onSwap={() => navigate(`/swap?currency=${wallet?.currency ?? ""}`)}
             onSendMoney={() => navigate(`/wallet/${id}/send-fund`)}
-            onFundWallet={() => console.log("Fund Wallet")}
+            onFundWallet={handlerFundWallet}
           />
         </div>
 
@@ -62,7 +76,10 @@ const WalletDetails = () => {
         </div>
       </div>
 
-      <AccountInformation data={wallet} />
+      <AccountInformation
+        data={wallet}
+        onInteracEmailLinked={() => id && fetchWalletById(id)}
+      />
 
       <div className="w-full flex flex-col-reverse sm:flex-row mt-[30px] sm:mt-10 gap-8">
         <RecentTransactions
