@@ -4,15 +4,20 @@ import { useSelector } from "react-redux";
 import { invoiceService } from "@/api/services/invoice.services";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import Input from "@/components/shared/form/input";
+import Button from "@/components/shared/form/button";
 import { currencies } from "@/utils/constants/mock-data";
 import type { InvoiceFullType } from "@/utils/lib/form-validation/invoice-validation";
 import {
   BankIcon,
   CardIcon,
+  WalletIcon,
   CheckSquare,
   CurrencyIcon,
 } from "@/components/shared/icons";
 import Select from "@/components/shared/form/select";
+import { useModal } from "@/utils/hooks/useModal";
+import AddInteracEmailModal from "@/pages/accounts/components/interac-email/add-interac-email-modal";
+import type { BusinessInteracEmailStatus } from "@/utils/lib/types/wallet.types";
 
 const reminderOptions = [
   { value: "none", label: "No reminder" },
@@ -25,6 +30,10 @@ interface PaymentCurrency {
   label: string;
   symbol: string;
   methods: { id: string; name: string; fee: string; icon: string }[];
+  interacStatus?: {
+    status: BusinessInteracEmailStatus | null;
+    accountId: string;
+  } | null;
 }
 
 const InvoiceDetails = () => {
@@ -37,12 +46,14 @@ const InvoiceDetails = () => {
   } = useFormContext<InvoiceFullType>();
 
   const businessId = useSelector(selectBusinessId) as string;
+  const { openModal } = useModal();
   const [paymentCurrencies, setPaymentCurrencies] = useState<PaymentCurrency[]>(
     [],
   );
   const [walletOptions, setWalletOptions] = useState<
     { value: string; label: string }[]
   >([]);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     const fetchOptions = async () => {
@@ -72,6 +83,12 @@ const InvoiceDetails = () => {
               methods: [],
             };
           }
+          if (w.currency === "CAD" && !w.methods.includes("interac")) {
+            curMap[w.currency].interacStatus = {
+              status: w.interac_email_status ?? null,
+              accountId: w.account_id,
+            };
+          }
           w.methods.forEach((m) => {
             if (
               !curMap[w.currency].methods.find((existing) => existing.id === m)
@@ -83,12 +100,17 @@ const InvoiceDetails = () => {
                     ? "Bank Transfer"
                     : m === "card"
                       ? "Bank Card"
-                      : m,
+                      : m === "interac"
+                        ? "Interac e-Transfer"
+                        : m,
                 fee:
                   m === "bank_transfer"
                     ? "Instant transfer, $0.10 fee"
-                    : "2.9% + $0.30 fee",
-                icon: m === "card" ? "card" : "bank",
+                    : m === "interac"
+                      ? "No fee"
+                      : "2.9% + $0.30 fee",
+                icon:
+                  m === "card" ? "card" : m === "interac" ? "interac" : "bank",
               });
             }
           });
@@ -101,7 +123,7 @@ const InvoiceDetails = () => {
     if (businessId) {
       fetchOptions();
     }
-  }, [businessId]);
+  }, [businessId, refreshKey]);
 
   const selectedCurrencies = watch("payment_receiving_currencies") ?? [];
   const selectedMethods = watch("payment_receiving_methods") ?? {};
@@ -212,8 +234,7 @@ const InvoiceDetails = () => {
                   <button
                     type="button"
                     onClick={() => toggleCurrency(cur.code)}
-                    className="w-full flex items-center justify-between px-4 py-3 border border-[#E5E7EB] rounded-lg bg-white hover:bg-[#FAFAFA] transition-colors"
-                  >
+                    className="w-full flex items-center justify-between px-4 py-3 border border-[#E5E7EB] rounded-lg bg-white hover:bg-[#FAFAFA] transition-colors">
                     <div className="flex items-center gap-3">
                       <CurrencyIcon symbol={cur.symbol} />
                       <span className="text-sm font-medium text-[#1D1A27]">
@@ -238,12 +259,13 @@ const InvoiceDetails = () => {
                             key={method.id}
                             type="button"
                             onClick={() => toggleMethod(cur.code, method.id)}
-                            className="w-full mb-5 flex items-center justify-between px-4 py-3 border border-[#E5E7EB] rounded-lg bg-white hover:bg-[#FAFAFA] transition-colors"
-                          >
+                            className="w-full mb-5 flex items-center justify-between px-4 py-3 border border-[#E5E7EB] rounded-lg bg-white hover:bg-[#FAFAFA] transition-colors">
                             <div className="flex items-center gap-3">
                               <div className="text-[#514A68]">
                                 {method.icon === "card" ? (
                                   <CardIcon />
+                                ) : method.icon === "interac" ? (
+                                  <WalletIcon />
                                 ) : (
                                   <BankIcon />
                                 )}
@@ -259,6 +281,50 @@ const InvoiceDetails = () => {
                           </button>
                         );
                       })}
+
+                      {cur.interacStatus && (
+                        <div className="w-full mb-5 flex items-center justify-between px-4 py-3 border border-[#E5E7EB] rounded-lg bg-white">
+                          <div className="flex items-center gap-3">
+                            <div className="text-[#514A68]">
+                              <WalletIcon />
+                            </div>
+                            <span className="text-sm font-medium text-[#1D1A27]">
+                              Interac e-Transfer
+                            </span>
+                            {cur.interacStatus.status === "processing" ||
+                            cur.interacStatus.status === null ? (
+                              <span className="text-xs font-medium text-(--color-text-warning) bg-[#FFF6E9] rounded px-2 py-1">
+                                Under review
+                              </span>
+                            ) : cur.interacStatus.status === "rejected" ? (
+                              <span className="text-xs font-medium text-(--color-text-error) bg-[#FDE9E7] rounded px-2 py-1">
+                                Setup required
+                              </span>
+                            ) : null}
+                          </div>
+                          <Button
+                            type="button"
+                            variant="SECONDARY"
+                            color="WHITE"
+                            size="SMALL"
+                            className="w-fit"
+                            onClick={() =>
+                              openModal(
+                                <AddInteracEmailModal
+                                  currency="CAD"
+                                  interacEmailStatus={cur.interacStatus!.status}
+                                  onLinked={() => setRefreshKey((k) => k + 1)}
+                                />,
+                              )
+                            }>
+                            {cur.interacStatus.status === "pending_verification"
+                              ? "Continue Verification"
+                              : cur.interacStatus.status === "rejected"
+                                ? "Try a Different Email"
+                                : "Add Email"}
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

@@ -1,9 +1,9 @@
 import { apiService } from "@/utils/lib/api";
 import { getConfig } from "@/utils/lib/config";
-import type { Payment } from "@/utils/lib/types/invoice.types";
 import type {
   PublicInvoiceResponse,
-  BankTransferIntentResponse,
+  PaymentIntentResponse,
+  PaymentConfirmationResponse,
   CardIntentResponse,
   PresignedReceiptResponse,
 } from "@/utils/lib/types/public-payment.types";
@@ -16,40 +16,49 @@ const publicOpts = () => ({
   baseURL: getPublicBaseURL(),
 });
 
+interface CardDetails {
+  card_holder_name: string;
+  card_number: string;
+  expiry: string;
+  cvc: string;
+}
+
+function createPaymentIntent(
+  token: string,
+  paymentOptionId: string,
+): ReturnType<typeof apiService.post<PaymentIntentResponse>>;
+
+function createPaymentIntent(
+  token: string,
+  paymentOptionId: string,
+  card: CardDetails,
+): ReturnType<typeof apiService.post<CardIntentResponse>>;
+
+function createPaymentIntent(
+  token: string,
+  paymentOptionId: string,
+  card?: CardDetails,
+) {
+  return apiService.post<PaymentIntentResponse | CardIntentResponse>(
+    `/invoice-payment/${token}/payment-intent`,
+    card
+      ? { payment_option_id: paymentOptionId, card }
+      : { payment_option_id: paymentOptionId },
+    publicOpts(),
+  );
+}
+
 export const publicPaymentService = {
   getPublicInvoice: (token: string) => {
     return apiService.get<PublicInvoiceResponse>(`/invoice-payment/${token}`, publicOpts());
   },
 
-  createBankTransferIntent: (token: string, paymentOptionId: string) => {
-    return apiService.post<BankTransferIntentResponse>(
-      `/invoice-payment/${token}/payment-options/${paymentOptionId}/bank-transfer-intent`,
-      {},
-      publicOpts(),
-    );
-  },
+  createPaymentIntent,
 
-  confirmBankTransfer: (token: string, paymentOptionId: string) => {
-    return apiService.post<{ status: string; data: Payment }>(
-      `/invoice-payment/${token}/payment-options/${paymentOptionId}/confirm-bank-transfer`,
-      {},
-      publicOpts(),
-    );
-  },
-
-  createCardIntent: (
-    token: string,
-    paymentOptionId: string,
-    data: {
-      card_holder_name: string;
-      card_number: string;
-      expiry: string;
-      cvc: string;
-    },
-  ) => {
-    return apiService.post<CardIntentResponse>(
-      `/invoice-payment/${token}/payment-options/${paymentOptionId}/card-intent`,
-      data,
+  confirmPayment: (token: string, paymentId: string) => {
+    return apiService.post<PaymentConfirmationResponse>(
+      `/invoice-payment/${token}/payment-confirmation`,
+      { payment_id: paymentId },
       publicOpts(),
     );
   },

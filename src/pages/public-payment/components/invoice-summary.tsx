@@ -5,6 +5,19 @@ import type {
 } from "@/utils/lib/types/public-payment.types";
 import Button from "@/components/shared/form/button";
 import FormatCurrency from "@/components/shared/format-currency";
+import { BankIcon, CardIcon, WalletIcon } from "@/components/shared/icons";
+
+const methodMeta: Record<string, { label: string; fee: string }> = {
+  bank_transfer: { label: "Bank Transfer", fee: "Instant transfer, $0.10 fee" },
+  card: { label: "Bank Card", fee: "2.9% + $0.30 fee" },
+  interac: { label: "Interac e-Transfer", fee: "No fee" },
+};
+
+const MethodIcon = ({ method }: { method: string }) => {
+  if (method === "card") return <CardIcon />;
+  if (method === "interac") return <WalletIcon />;
+  return <BankIcon />;
+};
 
 interface InvoiceSummaryProps {
   data: PublicInvoiceData;
@@ -174,36 +187,14 @@ const InvoiceSummary = ({ data, onPay, onDownload }: InvoiceSummaryProps) => {
                       }`}>
                       <div className="flex items-center gap-3">
                         <div className="text-gray-400">
-                          {/* Method Icon Placeholder */}
-                          <svg
-                            width="20"
-                            height="20"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round">
-                            <rect
-                              x="3"
-                              y="4"
-                              width="18"
-                              height="18"
-                              rx="2"
-                              ry="2"></rect>
-                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                          </svg>
+                          <MethodIcon method={opt.method} />
                         </div>
                         <div>
                           <p className="font-medium text-sm">
-                            {opt.method === "bank_transfer"
-                              ? "Bank Transfer"
-                              : "Bank Card"}
+                            {methodMeta[opt.method]?.label ?? opt.method}
                           </p>
                           <p className="text-xs text-[#514A68]">
-                            Instant transfer, $0.10 fee
+                            {methodMeta[opt.method]?.fee ?? ""}
                           </p>
                         </div>
                       </div>
