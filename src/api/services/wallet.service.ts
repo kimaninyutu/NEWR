@@ -1,5 +1,5 @@
 import { apiService } from "@/utils/lib/api";
-import type { WalletData } from "@/utils/lib/types/wallet.types";
+import type { WalletData, WalletStats } from "@/utils/lib/types/wallet.types";
 
 export interface CreateWalletRequest {
   currency: string;
@@ -21,6 +21,17 @@ export interface GetWalletResponse {
   status: "success" | "error";
   message: string;
   data: WalletData;
+}
+
+export interface WalletStatsQuery {
+  walletId: string;
+  period?: string;
+}
+
+export interface GetWalletStatsResponse {
+  status: "success" | "error";
+  message: string;
+  data: WalletStats;
 }
 
 // See BUSINESS_INTERAC_EMAIL_FRONTEND_HANDOFF.md for the full contract.
@@ -57,6 +68,12 @@ export const walletService = {
   walletById: (walletId: string, businessId: string) =>
     apiService.get<GetWalletResponse>(
       `/${businessId}/wallets/${walletId}`,
+    ),
+
+  walletStats: (query: WalletStatsQuery, businessId: string) =>
+    apiService.get<GetWalletStatsResponse>(
+      `/${businessId}/wallets/${query.walletId}/stats`,
+      query.period ? { params: { period: query.period } } : undefined,
     ),
 
   // Link an Interac email to the business's CAD wallet: start → OTP confirm.
