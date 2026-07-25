@@ -28,7 +28,7 @@ const WalletDetails = () => {
     loading,
   } = useRequest<string, string, WalletData>(
     walletService.walletById,
-    businessId as string,
+    businessId ?? "",
   );
 
   useEffect(() => {
@@ -45,11 +45,11 @@ const WalletDetails = () => {
   );
 
   useEffect(() => {
-    if (id) fetchWalletStats({ walletId: id });
-  }, [fetchWalletStats, id]);
+    if (id && businessId) fetchWalletStats({ walletId: id });
+  }, [fetchWalletStats, id, businessId]);
 
   const handlePeriodChange = (period: string) => {
-    if (id) fetchWalletStats({ walletId: id, period });
+    if (id && businessId) fetchWalletStats({ walletId: id, period });
   };
 
   useDocumentTitle(`Rolla Business - ${wallet?.currency ?? ""} Wallet`);

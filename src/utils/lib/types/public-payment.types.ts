@@ -12,7 +12,7 @@ export interface PaymentOption {
     bank_name: string;
     sort_code?: string;
     routing_details?: string;
-  };
+  } | null;
   interac_details?: {
     account_id: string;
     currency: string;

@@ -23,17 +23,9 @@ interface BusinessDocumentsProps {
 }
 
 const reqDocs = [
-  // {
-  //   id: "CERTIFICATE_OF_INCORPORATION",
-  //   text: "Certificate of Incorporation",
-  // },
+  
   { id: "ARTICLES_OF_INCORPORATION", text: "Articles of Incorporation" },
-  // {
-  //   id: "BENEFICIAL_OWNERSHIP_CERTIFICATE",
-  //   text: "Beneficial Ownership Certificate",
-  // },
-  // { id: "INCORPORATION_DOCUMENTS", text: "Incorporation Documents" },
-  // { value: "CAC_STATUS_REPORT", text: "CAC Status Report" },
+ 
 ];
 
 const fallbackDocumentTypes = [
