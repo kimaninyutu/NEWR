@@ -23,18 +23,9 @@ interface BusinessDocumentsProps {
 }
 
 const reqDocs = [
-  {
-    id: "cac",
-    text: "Certificate of Incorporation",
-  },
-  {
-    id: "business_address",
-    text: "Proof of business address",
-  },
-  {
-    id: "license",
-    text: "Regulatory/operating license (if applicable)",
-  },
+  
+  { id: "ARTICLES_OF_INCORPORATION", text: "Articles of Incorporation" },
+ 
 ];
 
 const fallbackDocumentTypes = [
@@ -50,7 +41,6 @@ const fallbackDocumentTypes = [
   { value: "INCORPORATION_DOCUMENTS", label: "Incorporation Documents" },
   { value: "CAC_STATUS_REPORT", label: "CAC Status Report" },
 ];
-
 
 const BusinessDocuments = ({
   documents,
@@ -96,8 +86,6 @@ const BusinessDocuments = ({
     setDocuments(documents.filter((_, i) => i !== index));
   };
 
-  
-
   return (
     <div className="mb-8 space-y-8">
       <div className="bg-[#F9F9F9] p-6 rounded-[10px]">
@@ -123,8 +111,7 @@ const BusinessDocuments = ({
         {documents.map((field, index) => (
           <div
             key={index}
-            className="p-4 rounded bg-[#F7F8FF] flex items-center justify-between"
-          >
+            className="p-4 rounded bg-[#F7F8FF] flex items-center justify-between">
             <div className="flex flex-col">
               <span className="body-sm-semibold text-(--color-text-body)">
                 {field.documentName}.pdf
@@ -136,8 +123,7 @@ const BusinessDocuments = ({
             <button
               type="button"
               onClick={() => removeDoc(index)}
-              className="text-red-500 hover:text-red-700 transition-colors"
-            >
+              className="text-red-500 hover:text-red-700 transition-colors">
               <CloseIcon />
             </button>
           </div>
@@ -196,8 +182,7 @@ const BusinessDocuments = ({
               onClick={() => {
                 setIsAdding(false);
                 reset();
-              }}
-            >
+              }}>
               Cancel
             </Button>
             <Button size="SMALL" type="submit">
@@ -210,8 +195,7 @@ const BusinessDocuments = ({
           <button
             type="button"
             className="w-full h-16 flex items-center justify-center gap-2 border-[#514A68] border border-dashed rounded text-[#514A68] hover:bg-gray-50 transition-colors"
-            onClick={() => setIsAdding(true)}
-          >
+            onClick={() => setIsAdding(true)}>
             <PlusIcon />
             Upload Document
           </button>

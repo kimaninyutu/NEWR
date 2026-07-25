@@ -94,7 +94,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               </svg>
             }
           />
-          <NavItem
+          {/* <NavItem
             to="/payments"
             label="Payments"
             icon={
@@ -114,7 +114,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 />
               </svg>
             }
-          />
+          /> */}
           <NavItem
             to="/swap"
             label="Swap"
@@ -157,7 +157,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               </svg>
             }
           />
-          <NavItem
+          {/* <NavItem
             to="/transactions"
             label="Transactions"
             icon={
@@ -177,10 +177,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 />
               </svg>
             }
-          />
+          /> */}
         </NavSection>
 
-        <NavSection title="Operations">
+        {/* <NavSection title="Operations">
           <NavItem
             to="/payroll"
             label="Payroll"
@@ -223,9 +223,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               </svg>
             }
           />
-        </NavSection>
+        </NavSection> */}
 
-        <NavSection title="Preference">
+        {/* <NavSection title="Preference">
           <NavItem
             to="/settings"
             label="Settings"
@@ -254,7 +254,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               </svg>
             }
           />
-        </NavSection>
+        </NavSection> */}
 
         {/* Bottom Action */}
         <div className="px-7 mt-8 mb-2">

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import FormatCurrency from "@/components/shared/format-currency";
 import type { Transaction } from "@/utils/lib/types/wallet.types";
+import { format } from "date-fns";
 
 interface RecentTransactionsProps {
   transactions: Transaction[];
@@ -14,14 +15,6 @@ const STATUS_CLASSES: Record<string, string> = {
   completed: "text-(--color-text-success) font-medium",
   pending: "text-(--color-text-warning) font-medium",
   failed: "text-(--color-text-error) font-medium",
-};
-
-const formatDate = (iso: string) => {
-  return new Date(iso).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
 };
 
 const getTransactionType = (tx: Transaction) => {
@@ -50,8 +43,7 @@ const TableSkeleton = () => (
       {[1, 2, 3, 4, 5].map((_, i) => (
         <tr
           key={i}
-          className={`text-center ${i % 2 === 1 ? "bg-[#F7F7F9]" : ""}`}
-        >
+          className={`text-center ${i % 2 === 1 ? "bg-[#F7F7F9]" : ""}`}>
           <td className="px-3 py-[10px] hidden sm:table-cell">
             <div className="w-16 h-4 bg-gray-200 rounded animate-pulse mx-auto" />
           </td>
@@ -93,8 +85,7 @@ const RecentTransactions = ({
         </p>
         <button
           onClick={onViewAll}
-          className="body-xs text-(--color-text-active) font-semibold cursor-pointer hover:underline"
-        >
+          className="body-xs text-(--color-text-active) font-semibold cursor-pointer hover:underline">
           View all
         </button>
       </div>
@@ -130,18 +121,16 @@ const RecentTransactions = ({
                   onClick={() => handleRowClick(tx)}
                   className={`text-(--color-text-body) body-sm font-normal text-center cursor-pointer hover:bg-[#F7F7F9] transition-colors ${
                     i % 2 === 1 ? "bg-[#F7F7F9]" : ""
-                  } `}
-                >
+                  } `}>
                   <td className="px-3 py-[10px] hidden sm:table-cell">
-                    {formatDate(tx.created_at)}
+                    {format(new Date(tx.created_at), "dd/MM/yyyy")}
                   </td>
                   <td className="px-3 py-[10px]">{getTransactionType(tx)}</td>
                   <td className="px-3 py-[10px]">
                     <FormatCurrency amount={tx.amount} code={currency} />
                   </td>
                   <td
-                    className={`px-3 py-[10px] capitalize ${STATUS_CLASSES[tx.status] ?? ""}`}
-                  >
+                    className={`px-3 py-[10px] capitalize ${STATUS_CLASSES[tx.status] ?? ""}`}>
                     {tx.status}
                   </td>
                 </tr>

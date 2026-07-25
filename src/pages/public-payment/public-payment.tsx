@@ -6,12 +6,12 @@ import type { Payment } from "@/utils/lib/types/invoice.types";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import InvoiceSummary from "./components/invoice-summary";
-import BankTransferFlow from "./components/bank-transfer-flow";
+import ManualPaymentFlow from "./components/manual-payment-flow";
 import CardPaymentFlow from "./components/card-payment-flow";
 import PaymentSuccess from "./components/payment-success";
 import PaymentError from "./payment-error";
 
-export type PaymentFlowState = "summary" | "bank_transfer" | "card" | "success";
+export type PaymentFlowState = "summary" | "manual" | "card" | "success";
 
 const PublicPaymentPage = () => {
   const { token } = useParams<{ token: string }>();
@@ -93,15 +93,15 @@ const PublicPaymentPage = () => {
 
     setSelectedOptionId(optionId);
 
-    if (option.method === "bank_transfer") {
+    if (option.method === "bank_transfer" || option.method === "interac") {
       setIsProcessing(true);
       try {
-        const res = await publicPaymentService.createBankTransferIntent(
+        const res = await publicPaymentService.createPaymentIntent(
           token!,
           optionId,
         );
         setIntentData(res.data.data);
-        setFlowState("bank_transfer");
+        setFlowState("manual");
       } catch (err) {
         showError(getErrorMessage(err));
       } finally {
@@ -112,12 +112,13 @@ const PublicPaymentPage = () => {
     }
   };
 
-  const handleBankConfirm = async (file: File | null) => {
+  const handleManualConfirm = async (file: File | null) => {
+    if (!intentData) return;
     setIsProcessing(true);
     try {
-      const res = await publicPaymentService.confirmBankTransfer(
+      const res = await publicPaymentService.confirmPayment(
         token!,
-        selectedOptionId,
+        intentData.payment_id,
       );
 
       if (file && res.data.data?.payment_id) {
@@ -157,7 +158,7 @@ const PublicPaymentPage = () => {
   }) => {
     setIsProcessing(true);
     try {
-      const res = await publicPaymentService.createCardIntent(
+      const res = await publicPaymentService.createPaymentIntent(
         token!,
         selectedOptionId,
         cardData,
@@ -196,8 +197,8 @@ const PublicPaymentPage = () => {
               onDownload={handleDownload}
             />
           )}
-          {flowState === "bank_transfer" && (
-            <BankTransferFlow
+          {flowState === "manual" && (
+            <ManualPaymentFlow
               paymentOption={
                 data.payment_options.find(
                   (o) => o.payment_option_id === selectedOptionId,
@@ -205,7 +206,7 @@ const PublicPaymentPage = () => {
               }
               intentData={intentData!}
               invoiceNumber={data.invoice.invoice_number || ""}
-              onConfirm={handleBankConfirm}
+              onConfirm={handleManualConfirm}
               isConfirming={isProcessing}
             />
           )}

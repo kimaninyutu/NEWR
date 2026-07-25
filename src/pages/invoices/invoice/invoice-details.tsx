@@ -64,8 +64,16 @@ const PaymentDetailRows = ({ payment }: { payment: Payment }) => {
     { label: "Transaction Type", value: "Invoice Payment" },
     {
       label: "Payment Method",
-      value: payment.method === "bank_transfer" ? "Bank Transfer" : "Card",
+      value:
+        payment.method === "bank_transfer"
+          ? "Bank Transfer"
+          : payment.method === "interac"
+            ? "Interac e-Transfer"
+            : "Card",
     },
+    ...(payment.method === "interac" && payment.interac_details?.email
+      ? [{ label: "Interac Email", value: payment.interac_details.email }]
+      : []),
     {
       label: "Time",
       value: dateSource ? format(new Date(dateSource), "HH:mm") : "—",

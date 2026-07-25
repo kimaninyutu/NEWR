@@ -102,6 +102,7 @@ export interface WalletStats {
   completed: number;
   failed: number;
   period: string;
+  period_label?: string;
   period_options: { label: string; value: string }[];
 }
 

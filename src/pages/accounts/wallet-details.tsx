@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
-import { FAKE_STATS, FAKE_TRANSACTIONS } from "@/data/wallet-fake-data";
+import { FAKE_TRANSACTIONS } from "@/data/wallet-fake-data";
 import WalletHero from "./components/wallet-hero";
 import MonthlySummary from "./components/monthly-summary";
 import AccountInformation from "./components/account-information";
@@ -9,9 +9,10 @@ import RecentTransactions from "./components/recent-transactions";
 import TransactionLimits from "./components/transaction-limits";
 import useRequest from "@/api/hooks/useRequest";
 import { walletService } from "@/api/services/wallet.service";
+import type { WalletStatsQuery } from "@/api/services/wallet.service";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { useSelector } from "react-redux";
-import type { WalletData } from "@/utils/lib/types/wallet.types";
+import type { WalletData, WalletStats } from "@/utils/lib/types/wallet.types";
 import { useModal } from "@/utils/hooks/useModal";
 import FundCadWallet from "./components/fund-wallet/fund-card-wallet";
 
@@ -27,12 +28,29 @@ const WalletDetails = () => {
     loading,
   } = useRequest<string, string, WalletData>(
     walletService.walletById,
-    businessId as string,
+    businessId ?? "",
   );
 
   useEffect(() => {
     if (id) fetchWalletById(id);
   }, [fetchWalletById, id]);
+
+  const {
+    queryFn: fetchWalletStats,
+    data: stats,
+    loading: statsLoading,
+  } = useRequest<WalletStatsQuery, string, WalletStats>(
+    walletService.walletStats,
+    businessId as string,
+  );
+
+  useEffect(() => {
+    if (id && businessId) fetchWalletStats({ walletId: id });
+  }, [fetchWalletStats, id, businessId]);
+
+  const handlePeriodChange = (period: string) => {
+    if (id && businessId) fetchWalletStats({ walletId: id, period });
+  };
 
   useDocumentTitle(`Rolla Business - ${wallet?.currency ?? ""} Wallet`);
 
@@ -72,7 +90,11 @@ const WalletDetails = () => {
         </div>
 
         <div className="w-full lg:w-1/2 flex flex-col">
-          <MonthlySummary stats={FAKE_STATS} />
+          <MonthlySummary
+            stats={stats}
+            isLoading={statsLoading}
+            onPeriodChange={handlePeriodChange}
+          />
         </div>
       </div>
 

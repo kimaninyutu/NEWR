@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import type { PaymentOption } from "@/utils/lib/types/public-payment.types";
 import type { Payment } from "@/utils/lib/types/invoice.types";
 
-interface BankTransferFlowProps {
+interface ManualPaymentFlowProps {
   paymentOption: PaymentOption;
   intentData: Payment;
   invoiceNumber: string;
@@ -13,13 +13,13 @@ interface BankTransferFlowProps {
   isConfirming: boolean;
 }
 
-const BankTransferFlow = ({
+const ManualPaymentFlow = ({
   paymentOption,
   intentData,
   invoiceNumber,
   onConfirm,
   isConfirming,
-}: BankTransferFlowProps) => {
+}: ManualPaymentFlowProps) => {
   const [timeLeft, setTimeLeft] = useState(() => {
     if (intentData?.quote_expires_at) {
       const diff = Math.floor(
@@ -45,6 +45,7 @@ const BankTransferFlow = ({
   };
 
   const bankDetails = paymentOption.bank_details;
+  const interacDetails = paymentOption.interac_details;
 
   return (
     <div className="text-[#1D1A27]">
@@ -93,6 +94,23 @@ const BankTransferFlow = ({
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {!bankDetails && interacDetails && (
+        <div className="border border-[#EEEEF4] rounded-lg p-6 mb-8">
+          <h3 className="font-semibold mb-6">Interac e-Transfer Details</h3>
+          <div className="mb-4">
+            <p className="text-xs text-[#514A68] mb-1">Interac Email</p>
+            <p className="font-semibold text-sm text-[#1D1A27]">
+              {interacDetails.email}
+            </p>
+          </div>
+          <p className="text-sm text-[#514A68]">
+            Send your Interac e-Transfer to the email above, and include the
+            payment reference below in the transfer memo/message so the
+            business can match your payment.
+          </p>
         </div>
       )}
 
@@ -185,4 +203,4 @@ const BankTransferFlow = ({
   );
 };
 
-export default BankTransferFlow;
+export default ManualPaymentFlow;
