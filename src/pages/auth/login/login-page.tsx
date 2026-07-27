@@ -14,6 +14,7 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { LoginResponseData } from "@/utils/lib/types/user.types";
 import { setAuthUser } from "@/utils/lib/store/auth-store/authSlice";
+import { clearBusinessData } from "@/utils/lib/store/business-store/businessSlice";
 import {
   getErrorMessage,
   handleServerValidationError,
@@ -51,6 +52,7 @@ const LoginPage = () => {
         }
 
         showSuccess(message!);
+        dispatch(clearBusinessData());
         dispatch(setAuthUser({ user, token, is_verified }));
         navigate("/");
       },

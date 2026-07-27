@@ -1,3 +1,5 @@
+import type { BusinessInteracEmailStatus } from "./wallet.types";
+
 export interface InvoiceClient {
   client_id: string;
   company_name: string;
@@ -41,6 +43,8 @@ export interface PaymentOptionResponse {
     account_number: string;
     bank_name: string;
     methods: string[];
+    interac_email?: string | null;
+    interac_email_status?: BusinessInteracEmailStatus | null;
   }>;
 }
 
@@ -118,7 +122,7 @@ export interface LineItem {
 
 export interface Payment {
   payment_id: string;
-  method: 'bank_transfer' | 'card';
+  method: 'bank_transfer' | 'card' | 'interac';
   status: 'pending' | 'pending_confirmation' | 'settled' | 'rejected';
   invoice_amount: Money;
   settlement_amount: Money;
@@ -135,6 +139,7 @@ export interface Payment {
   created_at?: string | null;
   receipt_url?: string | null;
   receipt_filename?: string | null;
+  interac_details?: { email: string } | null;
 }
 
 export interface Invoice {

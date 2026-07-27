@@ -15,6 +15,10 @@ export interface ClientListResponse {
   status: "success" | "error";
   data: {
     clients: InvoiceClient[];
+    stats: {
+      total_clients: number;
+      rolla_users: number;
+    };
     pagination: {
       page: number;
       limit: number;

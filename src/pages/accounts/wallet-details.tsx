@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
-import { FAKE_STATS, FAKE_TRANSACTIONS } from "@/data/wallet-fake-data";
+import { FAKE_TRANSACTIONS } from "@/data/wallet-fake-data";
 import WalletHero from "./components/wallet-hero";
 import MonthlySummary from "./components/monthly-summary";
 import AccountInformation from "./components/account-information";
@@ -9,23 +9,48 @@ import RecentTransactions from "./components/recent-transactions";
 import TransactionLimits from "./components/transaction-limits";
 import useRequest from "@/api/hooks/useRequest";
 import { walletService } from "@/api/services/wallet.service";
+import type { WalletStatsQuery } from "@/api/services/wallet.service";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { useSelector } from "react-redux";
-import type { WalletData } from "@/utils/lib/types/wallet.types";
+import type { WalletData, WalletStats } from "@/utils/lib/types/wallet.types";
+import { useModal } from "@/utils/hooks/useModal";
+import FundCadWallet from "./components/fund-wallet/fund-card-wallet";
 
 const WalletDetails = () => {
+  const { openModal } = useModal();
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const businessId = useSelector(selectBusinessId);
 
-  const { queryFn: fetchWalletById, data: wallet, loading } = useRequest<
-    string,
-    string,
-    WalletData
-  >(walletService.walletById, businessId as string);
+  const {
+    queryFn: fetchWalletById,
+    data: wallet,
+    loading,
+  } = useRequest<string, string, WalletData>(
+    walletService.walletById,
+    businessId ?? "",
+  );
 
   useEffect(() => {
     if (id) fetchWalletById(id);
   }, [fetchWalletById, id]);
+
+  const {
+    queryFn: fetchWalletStats,
+    data: stats,
+    loading: statsLoading,
+  } = useRequest<WalletStatsQuery, string, WalletStats>(
+    walletService.walletStats,
+    businessId as string,
+  );
+
+  useEffect(() => {
+    if (id && businessId) fetchWalletStats({ walletId: id });
+  }, [fetchWalletStats, id, businessId]);
+
+  const handlePeriodChange = (period: string) => {
+    if (id && businessId) fetchWalletStats({ walletId: id, period });
+  };
 
   useDocumentTitle(`Rolla Business - ${wallet?.currency ?? ""} Wallet`);
 
@@ -33,6 +58,14 @@ const WalletDetails = () => {
     ...tx,
     currency: wallet?.currency ?? tx.currency,
   }));
+
+  const handlerFundWallet = () => {
+    if (wallet?.currency === "CAD") {
+      openModal(<FundCadWallet data={wallet} />);
+    } else {
+      console.log(`Fund Wallet for ${wallet?.currency}`);
+    }
+  };
 
   return (
     <div className="w-full flex flex-col">
@@ -50,18 +83,25 @@ const WalletDetails = () => {
           <WalletHero
             wallet={wallet}
             isLoading={loading}
-            onSwap={() => console.log("Swap")}
-            onSendMoney={() => console.log("Send Money")}
-            onFundWallet={() => console.log("Fund Wallet")}
+            onSwap={() => navigate(`/swap?currency=${wallet?.currency ?? ""}`)}
+            onSendMoney={() => navigate(`/wallet/${id}/send-fund`)}
+            onFundWallet={handlerFundWallet}
           />
         </div>
 
         <div className="w-full lg:w-1/2 flex flex-col">
-          <MonthlySummary stats={FAKE_STATS} />
+          <MonthlySummary
+            stats={stats}
+            isLoading={statsLoading}
+            onPeriodChange={handlePeriodChange}
+          />
         </div>
       </div>
 
-      <AccountInformation data={wallet} />
+      <AccountInformation
+        data={wallet}
+        onInteracEmailLinked={() => id && fetchWalletById(id)}
+      />
 
       <div className="w-full flex flex-col-reverse sm:flex-row mt-[30px] sm:mt-10 gap-8">
         <RecentTransactions

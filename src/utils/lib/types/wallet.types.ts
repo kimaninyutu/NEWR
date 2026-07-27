@@ -65,6 +65,12 @@ export interface TransactionLimits {
 
 //  Wallet
 
+export type BusinessInteracEmailStatus =
+  | "pending_verification"
+  | "processing"
+  | "approved"
+  | "rejected";
+
 export interface WalletData {
   account_id: string;
   currency: string;
@@ -73,6 +79,8 @@ export interface WalletData {
   status: "pending" | "active" | "inactive" | "suspended";
   account_number?: string | null;
   interac_email?: string | null;
+  interac_email_status?: BusinessInteracEmailStatus | null;
+  interac_email_rejection_reason?: string | null;
   iban?: string | null;
   account_name?: string | null;
   bank_name?: string | null;
@@ -94,6 +102,7 @@ export interface WalletStats {
   completed: number;
   failed: number;
   period: string;
+  period_label?: string;
   period_options: { label: string; value: string }[];
 }
 

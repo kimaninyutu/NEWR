@@ -339,3 +339,43 @@ button {
 .flexBetween {
   @apply flex flex-col md:flex-row items-start md:items-center md:justify-between justify-start;
 }
+
+.paddingX {
+  @apply sm:px-16 px-6;
+}
+
+.paddingY {
+  @apply sm:py-16 py-6;
+}
+
+.padding {
+  @apply sm:px-16 px-6 sm:py-12 py-4;
+}
+
+.marginX {
+  @apply sm:mx-16 mx-0;
+}
+
+.marginY {
+  @apply sm:my-16 my-6;
+}
+
+.section {
+  @apply flex md:flex-row flex-col;
+}
+
+.sectionRow {
+  @apply flex flex-row md:flex-col;
+}
+
+.sectionReverse {
+  @apply flex md:flex-row flex-col-reverse;
+}
+
+.sectionImgReverse {
+  @apply flex-1 flex justify-center items-center md:mr-10 mr-0 md:mt-0 mt-10 relative;
+}
+
+.sectionImg {
+  @apply flex-1 flex justify-center items-center md:ml-10 ml-0 md:mt-0 mt-10 relative;
+}

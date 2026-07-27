@@ -37,12 +37,11 @@ const WalletCards = ({ refreshKey = 0, onWalletsLoaded }: WalletCardsProps) => {
 
   if (loading) {
     return (
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8 sm:gap-10 my-6">
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="w-full h-[182px] bg-(--color-surface-primary) border border-[#EEEEF4] rounded p-6 flex flex-col justify-between animate-pulse"
-          >
+            className="w-full h-[182px] bg-(--color-surface-primary) border border-[#EEEEF4] rounded p-6 flex flex-col justify-between animate-pulse">
             <div className="flex items-center justify-between">
               <div className="flex flex-col gap-1.5">
                 <div className="h-4 w-16 bg-gray-200 rounded" />
@@ -81,7 +80,7 @@ const WalletCards = ({ refreshKey = 0, onWalletsLoaded }: WalletCardsProps) => {
   }
 
   return (
-    <div className="grid grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8 sm:gap-10 my-6">
       {walletList.map((wallet) => (
         <WalletCard key={wallet.account_id} {...wallet} />
       ))}

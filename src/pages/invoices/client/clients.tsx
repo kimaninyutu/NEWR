@@ -5,8 +5,11 @@ import { DotsIcon } from "@/components/shared/icons";
 import { AddClientModal } from "./components/add-client-modal";
 import { ClientSuccessModal } from "./components/client-success-modal";
 import ClientFilter from "./components/client-filter";
-import type { CreateClientPayload, InvoiceClient } from "@/utils/lib/types/invoice.types";
-import { InvoiceCardSkeleton } from "../invoice/components/cards";
+import type {
+  CreateClientPayload,
+  InvoiceClient,
+} from "@/utils/lib/types/invoice.types";
+import CardWrapper from "../../../components/common/card-wrapper";
 import { useSelector } from "react-redux";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { invoiceService } from "@/api/services/invoice.services";
@@ -19,28 +22,32 @@ interface DeleteConfirmModalProps {
   onClose: () => void;
 }
 
-const DeleteConfirmModal = ({ clientName, onConfirm, onClose }: DeleteConfirmModalProps) => (
+const DeleteConfirmModal = ({
+  clientName,
+  onConfirm,
+  onClose,
+}: DeleteConfirmModalProps) => (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
     <div
       className="bg-white rounded-lg w-[400px] p-6 shadow-xl"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <h2 className="text-lg font-semibold text-[#1D1A27] mb-2">Delete Client</h2>
+      onClick={(e) => e.stopPropagation()}>
+      <h2 className="text-lg font-semibold text-[#1D1A27] mb-2">
+        Delete Client
+      </h2>
       <p className="text-sm text-[#514A68] mb-6">
-        Are you sure you want to delete <span className="font-medium text-[#1D1A27]">{clientName}</span>?
+        Are you sure you want to delete{" "}
+        <span className="font-medium text-[#1D1A27]">{clientName}</span>?
         Clients with invoices cannot be deleted.
       </p>
       <div className="flex gap-3">
         <button
           onClick={onClose}
-          className="flex-1 py-2.5 rounded font-semibold text-[#363146] bg-[#EEEEF4] hover:bg-[#e5e5eb] transition-colors text-sm"
-        >
+          className="flex-1 py-2.5 rounded font-semibold text-[#363146] bg-[#EEEEF4] hover:bg-[#e5e5eb] transition-colors text-sm">
           Cancel
         </button>
         <button
           onClick={onConfirm}
-          className="flex-1 py-2.5 rounded font-semibold text-white bg-[#F04C4C] hover:bg-[#d63d3d] transition-colors text-sm"
-        >
+          className="flex-1 py-2.5 rounded font-semibold text-white bg-[#F04C4C] hover:bg-[#d63d3d] transition-colors text-sm">
           Delete
         </button>
       </div>
@@ -62,20 +69,21 @@ const ClientInvoice = () => {
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
   const [totalClients, setTotalClients] = useState(0);
+  const [rollaUsers, setRollaUsers] = useState(0);
   const [refetchTrigger, setRefetchTrigger] = useState(0);
 
-  // Edit state
-  const [editingClient, setEditingClient] = useState<InvoiceClient | null>(null);
+  const [editingClient, setEditingClient] = useState<InvoiceClient | null>(
+    null,
+  );
 
-  // Delete state
-  const [deletingClient, setDeletingClient] = useState<InvoiceClient | null>(null);
+  const [deletingClient, setDeletingClient] = useState<InvoiceClient | null>(
+    null,
+  );
 
-  // Row dropdown state
   const [searchQuery, setSearchQuery] = useState("");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -98,9 +106,10 @@ const ClientInvoice = () => {
           limit: 20,
         });
         if (!ignore) {
-          const { clients: list, pagination } = res.data.data;
+          const { clients: list, stats, pagination } = res.data.data;
           setClients(list);
-          setTotalClients(pagination.total);
+          setTotalClients(stats.total_clients);
+          setRollaUsers(stats.rolla_users);
           setTotalPages(Math.ceil(pagination.total / pagination.limit) || 1);
         }
       } catch (err) {
@@ -136,7 +145,11 @@ const ClientInvoice = () => {
     if (!editingClient) return;
     setIsSaving(true);
     try {
-      await invoiceService.updateClient(businessId, editingClient.client_id, clientData);
+      await invoiceService.updateClient(
+        businessId,
+        editingClient.client_id,
+        clientData,
+      );
       showSuccess("Client updated successfully");
       setEditingClient(null);
       setRefetchTrigger((prev) => prev + 1);
@@ -161,132 +174,130 @@ const ClientInvoice = () => {
 
   const columns: Column<InvoiceClient>[] = [
     { header: "Company Name", accessor: "company_name" },
-    { header: "Email", accessor: "email" },
-    { header: "Country", accessor: "country" },
-    { header: "Currency", accessor: "currency" },
+    { header: "Email", accessor: "email", hideOnMobile: true },
+    { header: "Country", accessor: "country", hideOnMobile: true },
+    { header: "Currency", accessor: "currency", hideOnMobile: true },
     {
       header: "",
       render: (item) => {
         const idx = clients.indexOf(item);
         const opensUpward = idx >= clients.length - 2;
         return (
-        <div className="relative" ref={openMenuId === item.client_id ? menuRef : null}>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setOpenMenuId((prev) => (prev === item.client_id ? null : item.client_id));
-            }}
-            className="text-gray-400 hover:text-[#3C329D] transition-colors p-2"
-          >
-            <DotsIcon />
-          </button>
-          {openMenuId === item.client_id && (
-            <div className={`absolute right-0 z-50 bg-white border border-gray-200 rounded-lg shadow-lg w-32 ${opensUpward ? "bottom-[calc(100%+2px)]" : "top-[calc(100%+2px)]"}`}>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setEditingClient(item);
-                  setOpenMenuId(null);
-                }}
-                className="w-full text-left px-4 py-2 text-sm text-[#363146] hover:bg-gray-50 transition-colors"
-              >
-                Edit
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDeletingClient(item);
-                  setOpenMenuId(null);
-                }}
-                className="w-full text-left px-4 py-2 text-sm text-[#F04C4C] hover:bg-[#FFF5F5] transition-colors"
-              >
-                Delete
-              </button>
-            </div>
-          )}
-        </div>
+          <div
+            className="relative"
+            ref={openMenuId === item.client_id ? menuRef : null}>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenMenuId((prev) =>
+                  prev === item.client_id ? null : item.client_id,
+                );
+              }}
+              className="text-gray-400 hover:text-[#3C329D] transition-colors p-2">
+              <DotsIcon />
+            </button>
+            {openMenuId === item.client_id && (
+              <div
+                className={`absolute right-0 z-50 bg-white border border-gray-200 rounded-lg shadow-lg w-32 ${opensUpward ? "bottom-[calc(100%+2px)]" : "top-[calc(100%+2px)]"}`}>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setEditingClient(item);
+                    setOpenMenuId(null);
+                  }}
+                  className="w-full text-left px-4 py-2 text-sm text-[#363146] hover:bg-gray-50 transition-colors">
+                  Edit
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDeletingClient(item);
+                    setOpenMenuId(null);
+                  }}
+                  className="w-full text-left px-4 py-2 text-sm text-[#F04C4C] hover:bg-[#FFF5F5] transition-colors">
+                  Delete
+                </button>
+              </div>
+            )}
+          </div>
         );
       },
     },
   ];
 
+  const cards = [
+    {
+      title: "Total Clients",
+      value: totalClients.toString(),
+      subtitle: "All Regions",
+    },
+    {
+      title: "Rolla Users",
+      value: rollaUsers.toString(),
+      subtitle: "Verified Users",
+    },
+    { title: "Active Invoices", value: "—" },
+    { title: "Total Paid", value: "—", subtitle: "This Month" },
+  ];
+
   return (
     <div className="py-8">
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        {loading ? (
-          [...Array(4)].map((_, i) => <InvoiceCardSkeleton key={i} />)
-        ) : (
-          <>
-            <div className="min-w-[260px] h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start items-start flex-col space-y-4">
-              <p className="text-sm text-[#363146] font-medium">Total Clients</p>
-              <p className="text-2xl font-semibold text-[#3C329D] ">{totalClients}</p>
-              <p className="text-xs text-[#64748B]">All Regions</p>
-            </div>
-            <div className="min-w-[260px] h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start items-start flex-col space-y-4">
-              <p className="text-sm text-[#363146] font-medium">Rolla Users</p>
-              <p className="text-2xl font-semibold text-[#FF4B4B]">—</p>
-              <p className="text-xs text-[#64748B]">Verified Users</p>
-            </div>
-            <div className="min-w-[260px] h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start items-start flex-col space-y-4">
-              <p className="text-sm text-[#363146] font-medium">Active Invoices</p>
-              <p className="text-2xl font-semibold text-[#DA6D1F]">—</p>
-              <p className="text-xs text-[#64748B]">—</p>
-            </div>
-            <div className="min-w-[260px] h-[172px] bg-white border border-[#EEEEF4] rounded p-[24px] flex justify-start items-start flex-col space-y-4">
-              <p className="text-sm text-[#363146] font-medium">Total Paid</p>
-              <p className="text-2xl font-semibold text-[#078900]">—</p>
-              <p className="text-xs text-[#64748B]">This Month</p>
-            </div>
-          </>
-        )}
-      </div>
+      <CardWrapper cards={cards} loading={loading} />
 
       <div className="bg-white mt-8 p-6 rounded-lg space-y-6">
-        <ClientFilter setIsAddModalOpen={setIsAddModalOpen} onSearch={setSearchQuery} />
+        <ClientFilter
+          setIsAddModalOpen={setIsAddModalOpen}
+          onSearch={setSearchQuery}
+        />
 
         {loading ? (
           <div className="space-y-3">
             {[...Array(5)].map((_, i) => (
-              <div key={i} className="h-12 rounded bg-[#F3F4F6] animate-pulse" />
+              <div
+                key={i}
+                className="h-12 rounded bg-[#F3F4F6] animate-pulse"
+              />
             ))}
           </div>
-        ) : (() => {
-          const filteredClients = searchQuery.trim()
-            ? clients.filter((c) => {
-                const q = searchQuery.toLowerCase();
-                return (
-                  c.company_name.toLowerCase().includes(q) ||
-                  c.email.toLowerCase().includes(q) ||
-                  c.contact_name?.toLowerCase().includes(q) ||
-                  c.country?.toLowerCase().includes(q)
-                );
-              })
-            : clients;
+        ) : (
+          (() => {
+            const filteredClients = searchQuery.trim()
+              ? clients.filter((c) => {
+                  const q = searchQuery.toLowerCase();
+                  return (
+                    c.company_name.toLowerCase().includes(q) ||
+                    c.email.toLowerCase().includes(q) ||
+                    c.contact_name?.toLowerCase().includes(q) ||
+                    c.country?.toLowerCase().includes(q)
+                  );
+                })
+              : clients;
 
-          if (filteredClients.length === 0) {
+            if (filteredClients.length === 0) {
+              return (
+                <div className="flex flex-col items-center justify-center py-16 text-center">
+                  <p className="text-[#514A68] font-medium text-base mb-1">
+                    {searchQuery.trim() ? "No results found" : "No clients yet"}
+                  </p>
+                  <p className="text-[#8B83A4] text-sm">
+                    {searchQuery.trim()
+                      ? "Try adjusting your search"
+                      : "Add your first client to get started"}
+                  </p>
+                </div>
+              );
+            }
+
             return (
-              <div className="flex flex-col items-center justify-center py-16 text-center">
-                <p className="text-[#514A68] font-medium text-base mb-1">
-                  {searchQuery.trim() ? "No results found" : "No clients yet"}
-                </p>
-                <p className="text-[#8B83A4] text-sm">
-                  {searchQuery.trim()
-                    ? "Try adjusting your search"
-                    : "Add your first client to get started"}
-                </p>
-              </div>
+              <Table
+                data={filteredClients}
+                columns={columns}
+                keyExtractor={(item) => item.client_id}
+              />
             );
-          }
-
-          return (
-            <Table
-              data={filteredClients}
-              columns={columns}
-              keyExtractor={(item) => item.client_id}
-            />
-          );
-        })()}
+          })()
+        )}
       </div>
 
       <Pagination

@@ -12,7 +12,12 @@ export interface PaymentOption {
     bank_name: string;
     sort_code?: string;
     routing_details?: string;
-  };
+  } | null;
+  interac_details?: {
+    account_id: string;
+    currency: string;
+    email: string;
+  } | null;
 }
 
 export interface PublicInvoiceData {
@@ -25,7 +30,12 @@ export interface PublicInvoiceResponse {
   data: PublicInvoiceData;
 }
 
-export interface BankTransferIntentResponse {
+export interface PaymentIntentResponse {
+  status: "success" | "error";
+  data: Payment;
+}
+
+export interface PaymentConfirmationResponse {
   status: "success" | "error";
   data: Payment;
 }

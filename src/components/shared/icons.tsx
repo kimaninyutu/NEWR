@@ -606,6 +606,22 @@ export const InfoIcon = () => (
     />
   </svg>
 );
+export const UserIcon = () => (
+  <svg
+    width="19"
+    height="16"
+    viewBox="0 0 19 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M12.4999 1.22574C13.7347 1.83936 14.5833 3.11355 14.5833 4.58594C14.5833 6.05832 13.7347 7.33251 12.4999 7.94614M14.1666 12.3079C15.4261 12.8779 16.5604 13.8068 17.4999 15.0026M0.833252 15.0026C2.45533 12.9381 4.65757 11.6693 7.08325 11.6693C9.50894 11.6693 11.7112 12.9381 13.3333 15.0026M10.8333 4.58594C10.8333 6.65701 9.15432 8.33594 7.08325 8.33594C5.01218 8.33594 3.33325 6.65701 3.33325 4.58594C3.33325 2.51487 5.01218 0.835938 7.08325 0.835938C9.15432 0.835938 10.8333 2.51487 10.8333 4.58594Z"
+      stroke="#363146"
+      stroke-width="1.66667"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+);
 
 export const USDIcon = () => (
   <svg
@@ -713,6 +729,41 @@ export const CurrencyIcon = ({ symbol }: { symbol: string }) => (
   </div>
 );
 
+export const BackArrowIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M19 12H5M5 12L12 19M5 12L12 5"
+      stroke="#1D1A27"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const SwapArrowIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M12 5V19M12 19L6 13M12 19L18 13"
+      stroke="white"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const SpinnerIcon = ({ className = "h-4 w-4 text-(--color-text-caption)" }: { className?: string }) => (
+  <svg className={`animate-spin ${className}`} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+    <path
+      className="opacity-75"
+      fill="currentColor"
+      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+    />
+  </svg>
+);
+
 export const CheckSquare = ({ checked }: { checked: boolean }) => (
   <div
     className={`w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors border ${
@@ -731,4 +782,21 @@ export const CheckSquare = ({ checked }: { checked: boolean }) => (
       </svg>
     )}
   </div>
+);
+
+export const SwapIcon = () => (
+  <svg
+    width="32"
+    height="32"
+    viewBox="0 0 32 32"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M8.00008 2.66406L10.6667 5.33073L8.00008 7.9974M10.6667 5.33073H8.00008C5.05456 5.33073 2.66675 7.71854 2.66675 10.6641M24.0001 29.3307L21.3334 26.6641L24.0001 23.9974M21.3334 26.6641H24.0001C26.9456 26.6641 29.3334 24.2762 29.3334 21.3307M17.8896 17.887C18.9326 18.3851 20.1005 18.6641 21.3334 18.6641C25.7517 18.6641 29.3334 15.0823 29.3334 10.6641C29.3334 6.24578 25.7517 2.66406 21.3334 2.66406C16.9151 2.66406 13.3334 6.24578 13.3334 10.6641C13.3334 11.897 13.6123 13.0648 14.1105 14.1078M18.6667 21.3307C18.6667 25.749 15.085 29.3307 10.6667 29.3307C6.24847 29.3307 2.66675 25.749 2.66675 21.3307C2.66675 16.9125 6.24847 13.3307 10.6667 13.3307C15.085 13.3307 18.6667 16.9125 18.6667 21.3307Z"
+      stroke="#3C329D"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
 );

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { WalletStats } from "@/utils/lib/types/wallet.types";
 import { Skeleton } from "@/components/common/skeleton";
 
@@ -31,10 +30,9 @@ const MonthlySummary = ({
   isLoading,
   onPeriodChange,
 }: MonthlySummaryProps) => {
-  const [period, setPeriod] = useState(stats?.period ?? "this_month");
+  const period = stats?.period ?? "";
 
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setPeriod(e.target.value);
     onPeriodChange?.(e.target.value);
   };
 

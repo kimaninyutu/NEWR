@@ -91,7 +91,8 @@ const mapInvoiceToForm = (
   invoice.payment_options?.forEach(({ account_id, method }) => {
     const walletCurrency = accountCurrencyMap[account_id];
     if (!walletCurrency) return;
-    if (!receivingMethods[walletCurrency]) receivingMethods[walletCurrency] = [];
+    if (!receivingMethods[walletCurrency])
+      receivingMethods[walletCurrency] = [];
     if (!receivingMethods[walletCurrency].includes(method)) {
       receivingMethods[walletCurrency].push(method);
     }
@@ -122,7 +123,9 @@ const mapInvoiceToForm = (
     invoice_title: invoice.title ?? "",
     currency: invoice.currency,
     issue_date: "",
-    due_date: invoice.due_date ? format(parseISO(invoice.due_date), "yyyy-MM-dd") : "",
+    due_date: invoice.due_date
+      ? format(parseISO(invoice.due_date), "yyyy-MM-dd")
+      : "",
     reminder: invoice.reminder_preset ?? "none",
     payment_receiving_currencies: Object.keys(receivingMethods),
     payment_receiving_methods: receivingMethods,
@@ -259,15 +262,35 @@ const NewInvoice = () => {
     setIsSubmitting(true);
     try {
       let logo_url = "";
+
       if (data.company_logo instanceof File) {
-        const uploaded = await invoiceService.uploadLogo(
+        const file = data.company_logo;
+        const presigned = await invoiceService.getLogoUploadUrl(
           businessId,
-          data.company_logo,
+          file.type,
         );
-        logo_url = uploaded.data.data.url;
+        const { upload_url, public_url } = presigned.data.data;
+
+        const uploadRes = await fetch(upload_url, {
+          method: "PUT",
+          headers: { "Content-Type": file.type },
+          body: file,
+        });
+        if (!uploadRes.ok) throw new Error("Failed to upload logo");
+
+        logo_url = public_url;
       } else if (typeof data.company_logo === "string" && data.company_logo) {
         logo_url = data.company_logo;
       }
+      // if (data.company_logo instanceof File) {
+      //   const uploaded = await invoiceService.uploadLogo(
+      //     businessId,
+      //     data.company_logo,
+      //   );
+      //   logo_url = uploaded.data.data.url;
+      // } else if (typeof data.company_logo === "string" && data.company_logo) {
+      //   logo_url = data.company_logo;
+      // }
 
       const payload: CreateInvoicePayload = {
         currency: data.currency,
@@ -457,7 +480,7 @@ const NewInvoice = () => {
                       {isCompleted ? <CheckIcon /> : index + 1}
                     </div>
                     <span
-                      className={`whitespace-nowrap text-base ${
+                      className={`whitespace-nowrap text-base hidden md:block ${
                         isActive || isCompleted
                           ? "font-semibold text-[#3C329D]"
                           : "text-[#363146]"

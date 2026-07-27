@@ -42,7 +42,13 @@ const ServiceDetails = () => {
     const raw = e.target.value.replace(/,/g, "");
     if (raw !== "" && !/^\d*\.?\d*$/.test(raw)) return;
     const numeric = parseFloat(raw) || 0;
-    const display = raw === "" ? "" : numeric.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const display =
+      raw === ""
+        ? ""
+        : numeric.toLocaleString("en-US", {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2,
+          });
     setDraftItem({ ...draftItem, unitPrice: raw, unitPriceDisplay: display });
   };
 
@@ -60,11 +66,21 @@ const ServiceDetails = () => {
     const updated = [...items, newItem];
     setValue("items", updated, { shouldValidate: true });
     // recalcTotals(updated);
-    setDraftItem({ description: "", qty: "", unitPrice: "", unitPriceDisplay: "" });
+    setDraftItem({
+      description: "",
+      qty: "",
+      unitPrice: "",
+      unitPriceDisplay: "",
+    });
   };
 
   const handleCancelDraft = () => {
-    setDraftItem({ description: "", qty: "", unitPrice: "", unitPriceDisplay: "" });
+    setDraftItem({
+      description: "",
+      qty: "",
+      unitPrice: "",
+      unitPriceDisplay: "",
+    });
   };
 
   const handleDeleteItem = (id: string) => {
@@ -148,103 +164,212 @@ const ServiceDetails = () => {
       {/* Line Items */}
       <div className="mb-8">
         <div className="border border-[#E5E7EB] rounded-lg bg-[#FBFBFB] py-2">
-          {/* Header */}
-          <div className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 px-4 py-2 place-items-center">
-            <p className="text-sm font-semibold text-[#363146]">Description</p>
-            <p className="text-sm font-semibold text-[#363146] text-center">
-              Qty
-            </p>
-            <p className="text-sm font-semibold text-[#363146] text-center">
-              Unit Price
-            </p>
-            <p className="text-sm font-semibold text-[#363146] text-center">
-              Total
-            </p>
-            <div></div>
+          {/* ── Desktop: grid table ── */}
+          <div className="hidden md:block">
+            {/* Header */}
+            <div className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 px-4 py-2 place-items-center">
+              <p className="text-sm font-semibold text-[#363146]">
+                Description
+              </p>
+              <p className="text-sm font-semibold text-[#363146] text-center">
+                Qty
+              </p>
+              <p className="text-sm font-semibold text-[#363146] text-center">
+                Unit Price
+              </p>
+              <p className="text-sm font-semibold text-[#363146] text-center">
+                Total
+              </p>
+              <div></div>
+            </div>
+
+            {/* Existing Items */}
+            <div className="flex flex-col">
+              {items.map((item) => (
+                <div
+                  key={item.id}
+                  className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 items-center px-4 py-2">
+                  <p className="text-sm text-[#363146] capitalize">
+                    {item.description}
+                  </p>
+                  <p className="text-sm text-[#363146] text-center">
+                    {item.quantity}
+                  </p>
+                  <p className="text-sm text-[#363146] text-center">
+                    {formatCurrency(item.unit_price)}
+                  </p>
+                  <p className="text-sm text-[#363146] text-center">
+                    {formatCurrency(item.total)}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteItem(item.id)}
+                    className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors">
+                    <TrashIcon />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Draft Input Row */}
+            <div className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 items-center px-4 py-2 mt-2">
+              <input
+                type="text"
+                placeholder="Item description"
+                value={draftItem.description}
+                onChange={(e) =>
+                  setDraftItem({ ...draftItem, description: e.target.value })
+                }
+                className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
+              />
+              <input
+                type="number"
+                min="0"
+                step="any"
+                placeholder="0"
+                value={draftItem.qty}
+                onChange={(e) =>
+                  setDraftItem({ ...draftItem, qty: e.target.value })
+                }
+                className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
+              />
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={draftItem.unitPriceDisplay}
+                onChange={handleUnitPriceChange}
+                className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
+              />
+              <input
+                type="text"
+                placeholder="0.00"
+                readOnly
+                value={
+                  draftTotal > 0
+                    ? draftTotal.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })
+                    : ""
+                }
+                className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
+              />
+              <button
+                type="button"
+                onClick={handleCancelDraft}
+                className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors">
+                <TrashIcon />
+              </button>
+            </div>
           </div>
 
-          {/* Existing Items */}
-          <div className="flex flex-col">
+          {/* ── Mobile: stacked cards ── */}
+          <div className="md:hidden divide-y divide-[#E5E7EB]">
             {items.map((item) => (
               <div
                 key={item.id}
-                className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 items-center px-4 py-2"
-              >
-                <p className="text-sm text-[#363146] capitalize">{item.description}</p>
-                <p className="text-sm text-[#363146] text-center">
-                  {item.quantity}
-                </p>
-                <p className="text-sm text-[#363146] text-center">
-                  {formatCurrency(item.unit_price)}
-                </p>
-                <p className="text-sm text-[#363146] text-center">
-                  {formatCurrency(item.total)}
-                </p>
+                className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="flex flex-col gap-1 min-w-0">
+                  <p className="text-sm font-medium text-[#363146] capitalize truncate">
+                    {item.description}
+                  </p>
+                  <div className="flex flex-col gap-x-4 gap-y-0.5 text-xs text-[#8B83A4]">
+                    <span>Qty: {item.quantity}</span>
+                    <span>Unit: {formatCurrency(item.unit_price)}</span>
+                    <span className="font-semibold text-[#363146]">
+                      Total: {formatCurrency(item.total)}
+                    </span>
+                  </div>
+                </div>
                 <button
                   type="button"
                   onClick={() => handleDeleteItem(item.id)}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors"
-                >
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors shrink-0">
                   <TrashIcon />
                 </button>
               </div>
             ))}
-          </div>
 
-          {/* Draft Input Row */}
-          <div className="grid grid-cols-[1fr_80px_100px_100px_32px] gap-3 items-center px-4 py-2 mt-2">
-            <input
-              type="text"
-              placeholder="Item description"
-              value={draftItem.description}
-              onChange={(e) =>
-                setDraftItem({ ...draftItem, description: e.target.value })
-              }
-              className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
-            />
-            <input
-              type="number"
-              min="0"
-              step="any"
-              placeholder="0"
-              value={draftItem.qty}
-              onChange={(e) =>
-                setDraftItem({ ...draftItem, qty: e.target.value })
-              }
-              className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
-            />
-            <input
-              type="text"
-              inputMode="decimal"
-              placeholder="0.00"
-              value={draftItem.unitPriceDisplay}
-              onChange={handleUnitPriceChange}
-              className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
-            />
-            <input
-              type="text"
-              placeholder="0.00"
-              readOnly
-              value={draftTotal > 0 ? draftTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
-              className="w-full outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-xs border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white"
-            />
-            <button
-              type="button"
-              onClick={handleCancelDraft}
-              className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#FFE5E5] transition-colors"
-            >
-              <TrashIcon />
-            </button>
+            {/* Draft item — one field per row, per design */}
+            <div className="flex flex-col">
+              <div className="px-4 py-4 bg-white text-center">
+                <label className="block text-sm font-semibold text-[#363146] mb-2">
+                  Description
+                </label>
+                <input
+                  type="text"
+                  placeholder="Item description"
+                  value={draftItem.description}
+                  onChange={(e) =>
+                    setDraftItem({ ...draftItem, description: e.target.value })
+                  }
+                  className="w-full text-center outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-sm border border-[#DFDFEA] rounded px-3 py-2.5 text-sm"
+                />
+              </div>
+
+              <div className="px-4 py-4 bg-[#FBFBFB] text-center">
+                <label className="block text-sm font-semibold text-[#363146] mb-2">
+                  Quantity
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="0.00"
+                  value={draftItem.qty}
+                  onChange={(e) =>
+                    setDraftItem({ ...draftItem, qty: e.target.value })
+                  }
+                  className="w-full text-center outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-sm border border-[#DFDFEA] rounded px-3 py-2.5 text-sm"
+                />
+              </div>
+
+              <div className="px-4 py-4 bg-white text-center">
+                <label className="block text-sm font-semibold text-[#363146] mb-2">
+                  Unit Price
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={draftItem.unitPriceDisplay}
+                  onChange={handleUnitPriceChange}
+                  className="w-full text-center outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-sm border border-[#DFDFEA] rounded px-3 py-2.5 text-sm"
+                />
+              </div>
+
+              <div className="px-4 py-4 bg-[#FBFBFB] text-center">
+                <label className="block text-sm font-semibold text-[#363146] mb-2">
+                  Total
+                </label>
+                <input
+                  type="text"
+                  placeholder="0.00"
+                  readOnly
+                  value={
+                    draftTotal > 0
+                      ? draftTotal.toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })
+                      : ""
+                  }
+                  className="w-full text-center outline-none transition-all duration-200 bg-white text-(--color-text-body) placeholder:text-[#A8A3BC] placeholder:text-sm border border-[#DFDFEA] rounded px-3 py-2.5 text-sm"
+                />
+              </div>
+            </div>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleAddLineItem}
-          className="mt-4 px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-[#EEEEF4] text-[#363146] hover:bg-[#E5E7EB]"
-        >
-          Add Line Item
-        </button>
+        <div className="mt-4 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleAddLineItem}
+            className="w-full sm:w-auto px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-[#EEEEF4] text-[#363146] hover:bg-[#E5E7EB]">
+            Add Line Item
+          </button>
+        </div>
 
         {errors.items && (
           <p className="text-xs text-red-500 mt-2">{errors.items.message}</p>

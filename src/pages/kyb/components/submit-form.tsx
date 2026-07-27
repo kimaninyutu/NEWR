@@ -36,7 +36,11 @@ import type {
   OnboardingDocument,
   OnboardingMetadataData,
 } from "@/utils/lib/types/kyb.types";
-import { formatDateToYyyyMmDd, parsePhoneForApi, scrollToTop } from "@/utils/utils";
+import {
+  formatDateToYyyyMmDd,
+  parsePhoneForApi,
+  scrollToTop,
+} from "@/utils/utils";
 
 const initialBusinessData: Partial<KybFullType> = {
   business_name: "",
@@ -124,7 +128,8 @@ const SubmitForm = () => {
               registration_number: business.registration_number || "",
               trading_name: business.trading_name || "",
               incorporation_country: business.incorporation_country || "",
-              incorporation_date: business.incorporation_date || "",
+              incorporation_date:
+                formatDateToYyyyMmDd(business.incorporation_date) || "",
               industry_type: business.industry_type || "",
               business_description: business.business_description || "",
               source_of_funds: business.source_of_funds || "",
@@ -147,11 +152,11 @@ const SubmitForm = () => {
                 ownership_percentage: String(o.ownership_percentage ?? ""),
                 email: o.email || "",
                 phone: o.phone || "",
-                dob: o.dob || "",
+                dob: formatDateToYyyyMmDd(o.dob) || "",
                 nationality: o.nationality || "",
                 id_document_type: o.id_document_type || "",
                 id_document_number: o.id_document_number || "",
-                id_expiry_date: o.id_expiry_date || "",
+                id_expiry_date: formatDateToYyyyMmDd(o.id_expiry_date) || "",
                 street: o.street || "",
                 city: o.city || "",
                 state: o.state || "",
@@ -159,8 +164,18 @@ const SubmitForm = () => {
                 country: o.country || "",
                 id_document_front_file_id: o.id_document_front_file_id || null,
                 id_document_back_file_id: o.id_document_back_file_id || null,
+                id_document_front_url: o.documents?.id_document_front_url || null,
+                id_document_back_url: o.documents?.id_document_back_url || null,
                 idDocument: null,
                 idDocumentBack: null,
+                documents: {
+                  id_document_front_url:
+                    o.documents?.id_document_front_url || null,
+                  id_document_back_url:
+                    o.documents?.id_document_back_url || null,
+                  proof_of_address_url:
+                    o.documents?.proof_of_address_url || null,
+                },
               })),
               documents: (progress.documents || []).map(
                 (d: OnboardingDocument) => ({
@@ -260,7 +275,6 @@ const SubmitForm = () => {
   const isLastStep = currentStep === totalSteps - 1;
   const isFirstStep = currentStep === 0;
 
-  
   useEffect(() => {
     scrollToTop();
   }, [currentStep]);
@@ -561,7 +575,7 @@ const SubmitForm = () => {
               dispatch(setKybData({ owners: updatedOwners }));
               showSuccess(lastMessage);
             } catch (error) {
-              console.error("Failed to submit business owners", error);
+              // console.error("Failed to submit business owners", error);
               const isValidationError = handleServerValidationError(
                 error,
                 setError,
@@ -629,7 +643,7 @@ const SubmitForm = () => {
               dispatch(setKybData({ documents }));
               showSuccess(lastMessage);
             } catch (error) {
-              console.error("Failed to submit business documents", error);
+              // console.error("Failed to submit business documents", error);
               const isValidationError = handleServerValidationError(
                 error,
                 setError,
@@ -672,7 +686,7 @@ const SubmitForm = () => {
       console.log("Final KYB Data:", data);
       navigate("/auth/kyb-review");
     } catch (error) {
-      console.error("Failed to submit final review", error);
+      // console.error("Failed to submit final review", error);
       const isValidationError = handleServerValidationError(
         error,
         setError,
@@ -701,21 +715,18 @@ const SubmitForm = () => {
           className="animate-spin h-10 w-10 text-[#3c329d]"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
-          viewBox="0 0 24 24"
-        >
+          viewBox="0 0 24 24">
           <circle
             className="opacity-25"
             cx="12"
             cy="12"
             r="10"
             stroke="currentColor"
-            strokeWidth="4"
-          ></circle>
+            strokeWidth="4"></circle>
           <path
             className="opacity-75"
             fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-          ></path>
+            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
         </svg>
       </div>
     );
@@ -735,8 +746,7 @@ const SubmitForm = () => {
                     isActive || isCompleted
                       ? "bg-[#3C329D] text-white"
                       : "bg-[#F3F4F6] text-[#8B83A4]"
-                  }`}
-                >
+                  }`}>
                   {isCompleted ? <CheckIcon /> : index + 1}
                 </div>
 
@@ -764,8 +774,7 @@ const SubmitForm = () => {
                 variant="SECONDARY"
                 type="button"
                 className="w-full bg-[#F3F3F3] text-[#1D1A27] border-none"
-                onClick={handleBack}
-              >
+                onClick={handleBack}>
                 Back
               </Button>
             )}
@@ -774,8 +783,7 @@ const SubmitForm = () => {
               className="w-full"
               type="button"
               onClick={handleNext}
-              disabled={isSubmitting}
-            >
+              disabled={isSubmitting}>
               {isSubmitting
                 ? "Submitting..."
                 : isLastStep

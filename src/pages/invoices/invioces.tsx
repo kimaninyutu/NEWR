@@ -1,5 +1,5 @@
 import { useState } from "react";
-import useDocumentTitle from "../../utils/hooks/useDocuments";
+import useDocumentTitle from "@/utils/hooks/useDocuments";
 import { InvoiceBusiness } from "./invoice/invioce-business";
 import ClientInvoice from "./client/clients";
 
