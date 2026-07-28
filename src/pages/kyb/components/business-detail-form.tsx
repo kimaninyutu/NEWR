@@ -170,7 +170,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
         {tinLabel && (
           <Input
             label={tinLabel}
-            placeholder="Enter your government-issued business Tax number (Example: Canada Business Number(BN), US EIN, UK UTR)"
+            placeholder="Enter your government-issued Tax number (Ex: Canada BN, US EIN, UK UTR)"
             {...register("tin_value")}
             errorMessage={errors.tin_value?.message}
             containerClassName="md:col-span-2"
