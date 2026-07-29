@@ -10,6 +10,7 @@ import SendMoney from "@/pages/send-money/send-money";
 import Swap from "@/pages/swap/swap";
 import ProtectBusinessRoute from "./protect-business-route";
 import TeamsPage from "@/pages/teams/teams";
+import CreateTeams from "@/pages/teams/create-teams";
 
 export const protectedRoutes = [
   {
@@ -59,6 +60,10 @@ export const protectedRoutes = [
       {
         path: "/teams",
         element: <TeamsPage />,
+      },
+      {
+        path: "/teams/create",
+        element: <CreateTeams />,
       },
     ],
   },
