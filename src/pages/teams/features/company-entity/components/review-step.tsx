@@ -77,7 +77,6 @@ const ReviewStep = () => {
 
   return (
     <div className="space-y-8">
-      {/* Personal Information */}
       <div>
         <SectionTitle title="Personal Information" />
         <div className="grid grid-cols-3 gap-x-6 gap-y-5">
@@ -91,7 +90,6 @@ const ReviewStep = () => {
 
       <hr className="border-[#EEEEF4]" />
 
-      {/* Employment Details */}
       <div>
         <SectionTitle title="Employment Details" />
         <div className="grid grid-cols-3 gap-x-6 gap-y-5">
@@ -118,7 +116,6 @@ const ReviewStep = () => {
 
       <hr className="border-[#DFDFEA]" />
 
-      {/* Compensation Details */}
       <div>
         <SectionTitle title="Compensation Details" />
         <div className="grid grid-cols-3 gap-x-6 gap-y-5">

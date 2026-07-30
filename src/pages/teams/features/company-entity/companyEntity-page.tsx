@@ -4,6 +4,7 @@ import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, CheckIcon } from "@/components/shared/icons";
 import { scrollToTop } from "@/utils/utils";
+import SuccessModal from "@/components/shared/success-modal";
 
 import {
   employeeCompanyFullSchema,
@@ -91,6 +92,7 @@ const CompanyEntityPage = () => {
   const navigate = useNavigate();
   const [activeStep, setActiveStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   const methods = useForm<EmployeeCompanyFullType>({
     resolver: zodResolver(employeeCompanyFullSchema),
@@ -135,7 +137,7 @@ const CompanyEntityPage = () => {
     setIsSubmitting(true);
     try {
       console.log("Employee onboarding payload:", data);
-      navigate("/teams");
+      setShowSuccess(true);
     } catch (err) {
       console.error(err);
     } finally {
@@ -163,7 +165,6 @@ const CompanyEntityPage = () => {
   return (
     <FormProvider {...methods}>
       <div className="w-full bg-[#F9F9FB] min-h-screen py-6 px-4">
-        {/* Top Navigation & Stepper Header */}
         <div className="flex items-center justify-between gap-4 relative mx-auto mb-10">
           <button
             type="button"
@@ -174,7 +175,6 @@ const CompanyEntityPage = () => {
             <ArrowLeft />
           </button>
 
-          {/* Stepper Bar */}
           <div className="flex items-center justify-between w-full">
             {STEPS.map((step, index) => {
               const isCurrent = index === activeStep;
@@ -217,18 +217,15 @@ const CompanyEntityPage = () => {
           </div>
         </div>
 
-        {/* Centered Step Heading */}
         <div className="text-center mb-6">
           <h1 className="text-2xl font-bold text-[#1D1A27]">{title}</h1>
           <p className="text-sm text-[#514A68] mt-1">{sub}</p>
         </div>
 
-        {/* Form Card */}
         <div className="bg-white border border-[#EBEBEF] rounded p-6 md:p-8 max-w-3xl mx-auto">
           {renderStep()}
         </div>
 
-        {/* Action Buttons Row Below Card */}
         <div className="flex items-center gap-4 mt-6 max-w-2xl mx-auto">
           {isLastStep ? (
             <>
@@ -266,6 +263,23 @@ const CompanyEntityPage = () => {
             </>
           )}
         </div>
+
+        {showSuccess && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
+            <div className="bg-white rounded-xl w-[400px] p-2 shadow-xl">
+              <SuccessModal
+                isOpen={showSuccess}
+                title="Onboarding Invite Sent"
+                message={`You have successfully invited ${methods.getValues("full_name") || "the employee"}.`}
+                buttonText="Done"
+                onClose={() => {
+                  setShowSuccess(false);
+                  navigate("/teams");
+                }}
+              />
+            </div>
+          </div>
+        )}
       </div>
     </FormProvider>
   );

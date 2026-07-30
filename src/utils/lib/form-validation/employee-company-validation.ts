@@ -50,9 +50,7 @@ export const compensationSchema = z.object({
   parental_leave_enabled: z.boolean().optional(),
   parental_leave: z.string().optional(),
   probation_period: z.string().optional(),
-  tools_and_devices: z
-    .array(z.object({ name: z.string() }))
-    .optional(),
+  tools_and_devices: z.array(z.object({ name: z.string() })).optional(),
   healthcare: z.array(z.object({ name: z.string() })).optional(),
   pension: z.array(z.object({ name: z.string() })).optional(),
 });
@@ -64,15 +62,10 @@ export const employeeCompanyFullSchema = employeeDetailsSchema
 
 export type EmployeeCompanyFullType = z.infer<typeof employeeCompanyFullSchema>;
 
-// Map of which fields belong to which step for targeted validation
 export const EMPLOYEE_STEP_FIELDS: (keyof EmployeeCompanyFullType)[][] = [
-  // Step 0: Employee Details
   ["full_name", "email", "phone", "country", "state"],
-  // Step 1: Employment Details
   ["job_title", "department", "employment_type", "start_date", "work_type"],
-  // Step 2: Compensation
   ["annual_salary", "salary_currency", "pay_frequency"],
-  // Step 3: Review — no extra validation needed
   [],
 ];
 

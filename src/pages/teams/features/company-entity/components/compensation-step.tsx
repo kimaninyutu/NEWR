@@ -61,7 +61,6 @@ const CompensationStep = () => {
 
   return (
     <div className="space-y-6">
-      {/* Annual Salary with Currency */}
       <div className="w-full">
         <label className="block text-xs md:text-sm font-semibold text-[#363146] mb-2">
           Annual Salary<span className="text-[#f04c4c]">*</span>
@@ -101,7 +100,6 @@ const CompensationStep = () => {
         )}
       </div>
 
-      {/* Pay Frequency */}
       <Controller
         name="pay_frequency"
         control={control}
@@ -118,7 +116,6 @@ const CompensationStep = () => {
         )}
       />
 
-      {/* Sign Up Bonus */}
       <div>
         <div className="flex items-center justify-between">
           <div>
@@ -147,7 +144,6 @@ const CompensationStep = () => {
         )}
       </div>
 
-      {/* Fixed Allowance */}
       <div>
         <SectionHeaderBtn
           title="Fixed Allowance"
@@ -172,7 +168,6 @@ const CompensationStep = () => {
         </div>
       </div>
 
-      {/* Additional Allowance */}
       <div>
         <SectionHeaderBtn
           title="Additional Allowance"
@@ -197,7 +192,6 @@ const CompensationStep = () => {
         </div>
       </div>
 
-      {/* Time Off Section */}
       <div>
         <p className="text-sm font-semibold text-[#363146]">Time Off</p>
         <p className="text-xs text-[#8B83A4] mt-0.5 mb-3">Select Time Off Policy</p>
@@ -238,7 +232,6 @@ const CompensationStep = () => {
         </div>
       </div>
 
-      {/* Specific Time Off fields */}
       {timeOffPolicy === "specific" && (
         <div className="space-y-4 pt-2">
           <div className="grid grid-cols-2 gap-4">
@@ -307,7 +300,6 @@ const CompensationStep = () => {
             />
           </div>
 
-          {/* Maternity, Paternity, Parental leave rows */}
           {[
             {
               key: "maternity_leave_enabled" as const,
@@ -390,7 +382,6 @@ const CompensationStep = () => {
             </div>
           ))}
 
-          {/* Probation Period */}
           <Controller
             name="probation_period"
             control={control}
@@ -409,7 +400,6 @@ const CompensationStep = () => {
         </div>
       )}
 
-      {/* Tools and Devices */}
       <div>
         <SectionHeaderBtn
           title="Tools and Devices"
@@ -435,7 +425,6 @@ const CompensationStep = () => {
         </div>
       </div>
 
-      {/* Healthcare */}
       <div>
         <SectionHeaderBtn
           title="Healthcare"
@@ -461,7 +450,6 @@ const CompensationStep = () => {
         </div>
       </div>
 
-      {/* Pension */}
       <div>
         <SectionHeaderBtn
           title="Pension"

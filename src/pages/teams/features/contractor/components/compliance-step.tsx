@@ -1,0 +1,77 @@
+import { Controller, useFormContext } from "react-hook-form";
+import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
+import FileInput from "@/components/shared/form/file-input";
+import Toggle from "@/components/shared/toggle";
+
+const ComplianceStep = () => {
+  const { control } = useFormContext<ContractorFullType>();
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-sm font-semibold text-[#363146]">
+          Contract Agreement
+        </p>
+        <p className="text-xs text-[#8B83A4] mt-0.5 mb-3">
+          Upload a signed copy of your contract Agreement
+        </p>
+        <Controller
+          name="contract_agreement_file"
+          control={control}
+          render={({ field }) => (
+            <FileInput
+              name="contract_agreement_file"
+              placeholder="Upload Document"
+              formatHint="JPG, PNG or PDF (max 5MB)"
+              accept=".jpg,.jpeg,.png,.pdf"
+              onChange={(files) => field.onChange(files?.[0] ?? null)}
+            />
+          )}
+        />
+      </div>
+
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm font-semibold text-[#363146]">
+            Compliance Document
+          </p>
+          <p className="text-xs text-[#8B83A4] mt-0.5">
+            Require the contractor to upload the necessary compliance
+            documents
+          </p>
+        </div>
+        <Controller
+          name="require_compliance_document"
+          control={control}
+          render={({ field }) => (
+            <Toggle checked={!!field.value} onChange={field.onChange} />
+          )}
+        />
+      </div>
+
+      <div>
+        <p className="text-sm font-semibold text-[#363146]">
+          Additional Documents
+        </p>
+        <p className="text-xs text-[#8B83A4] mt-0.5 mb-3">
+          Attach any additional document for the contract
+        </p>
+        <Controller
+          name="additional_documents_file"
+          control={control}
+          render={({ field }) => (
+            <FileInput
+              name="additional_documents_file"
+              placeholder="Upload Document"
+              formatHint="JPG, PNG or PDF (max 5MB)"
+              accept=".jpg,.jpeg,.png,.pdf"
+              onChange={(files) => field.onChange(files?.[0] ?? null)}
+            />
+          )}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default ComplianceStep;

@@ -14,6 +14,7 @@ import CreateTeams from "@/pages/teams/create-teams";
 import RollaEntityPage from "@/pages/teams/features/rolla-entity/rollaEnitity-page";
 import CompanyEntityPage from "@/pages/teams/features/company-entity/companyEntity-page";
 import ContractorPage from "@/pages/teams/features/contractor/contractor-page";
+import MemberDetails from "@/pages/teams/member/member-details";
 
 export const protectedRoutes = [
   {
@@ -63,6 +64,10 @@ export const protectedRoutes = [
       {
         path: "/teams",
         element: <TeamsPage />,
+      },
+      {
+        path: "/teams/:id",
+        element: <MemberDetails />,
       },
       {
         path: "/teams/create",
