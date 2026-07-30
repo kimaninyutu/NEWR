@@ -4,8 +4,7 @@ import { cn } from "@/utils/utils";
 import { forwardRef, useState, useMemo } from "react";
 import { Country } from "country-state-city";
 
-// Inline Chevron icon since we need a smaller one specifically or use the imported one.
-// Let's use a simple SVG for the small caret.
+
 const CaretDown = () => (
   <svg
     width="10"
@@ -32,7 +31,7 @@ const WRAPPER_VARIANTS = {
 };
 
 const SIZE_VARIANTS = {
-  SMALL: "h-[38px]", // py-[8px] roughly translates to 38px total height
+  SMALL: "h-[38px]",
   MEDIUM: "h-[46px]",
   LARGE: "h-[54px]",
 };
@@ -56,7 +55,7 @@ export interface PhoneInputProps
   className?: string;
   labelClassName?: string;
   containerClassName?: string;
-  defaultCountry?: string; // isoCode, e.g. "NG"
+  defaultCountry?: string;
 }
 
 const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
@@ -74,7 +73,7 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
       className = "",
       labelClassName = "",
       containerClassName = "",
-      defaultCountry = "NG",
+      defaultCountry = "CA",
       value,
       onChange,
       ...rest
@@ -88,8 +87,7 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
 
     let currentSelectedCountry = countries.find((c) => c.isoCode === selectedCountryCode) || countries[0];
 
-    // Follows React docs: "Adjusting state when a prop changes"
-    // Updates state during render so React skips the extra layout/paint pass.
+
     if (value !== prevValue) {
       setPrevValue(value);
       if (value) {
@@ -156,7 +154,6 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
         )}
 
         <div className={wrapperClasses}>
-          {/* Prefix Section (Flag + Dropdown) */}
           <div className="relative flex items-center h-full px-3 hover:bg-gray-50 transition-colors">
             <select
               value={selectedCountryCode}
@@ -179,15 +176,12 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
             </span>
           </div>
 
-          {/* Divider */}
           <div className="w-[1px] h-[60%] bg-[#DFDFEA]"></div>
 
-          {/* Phone Code */}
           <div className="pl-1 text-xs font-medium pointer-events-none shrink-0">
             +{selectedCountry.phonecode}
           </div>
 
-          {/* Actual Input */}
           <input
             id={name}
             ref={ref}

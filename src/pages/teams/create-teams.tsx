@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import Button from "@/components/shared/form/button";
 import { ArrowLeft } from "@/components/shared/icons";
 import CreateTeamCard from "./common/createTeam-card";
@@ -61,8 +61,9 @@ const stepCopy = {
 
 const CreateTeams = () => {
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const [step, setStep] = useState<Step>("hire");
+  const step: Step = location.pathname.endsWith("/entity") ? "entity" : "hire";
   const [hireType, setHireType] = useState<HireType | null>(null);
   const [entity, setEntity] = useState<EntityType | null>(null);
 
@@ -78,7 +79,7 @@ const CreateTeams = () => {
   const handleContinue = () => {
     if (step === "hire") {
       if (hireType === "employee") {
-        setStep("entity");
+        navigate("/teams/create/entity");
         return;
       }
 
@@ -89,14 +90,16 @@ const CreateTeams = () => {
       return;
     }
 
-    if (entity) {
-      navigate(`/teams/create/employee?entity=${entity}`);
+    if (entity === "rolla") {
+      navigate("/teams/create/rolla");
+    } else if (entity === "company") {
+      navigate("/teams/create/company");
     }
   };
 
   const handleBack = () => {
     if (step === "entity") {
-      setStep("hire");
+      navigate("/teams/create");
       setEntity(null);
       return;
     }

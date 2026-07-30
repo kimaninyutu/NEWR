@@ -11,6 +11,9 @@ import Swap from "@/pages/swap/swap";
 import ProtectBusinessRoute from "./protect-business-route";
 import TeamsPage from "@/pages/teams/teams";
 import CreateTeams from "@/pages/teams/create-teams";
+import RollaEntityPage from "@/pages/teams/features/rolla-entity/rollaEnitity-page";
+import CompanyEntityPage from "@/pages/teams/features/company-entity/companyEntity-page";
+import ContractorPage from "@/pages/teams/features/contractor/contractor-page";
 
 export const protectedRoutes = [
   {
@@ -64,6 +67,26 @@ export const protectedRoutes = [
       {
         path: "/teams/create",
         element: <CreateTeams />,
+      },
+      {
+        path: "/teams/create/entity",
+        element: <CreateTeams />,
+      },
+      {
+        path: "/teams/create/contractor",
+        element: <ContractorPage />,
+      },
+      {
+        path: "/teams/create/rolla",
+        element: <RollaEntityPage />,
+      },
+      {
+        path: "/teams/create/company",
+        element: <CompanyEntityPage />,
+      },
+      {
+        path: "/teams/rolla-entity",
+        element: <RollaEntityPage />,
       },
     ],
   },
