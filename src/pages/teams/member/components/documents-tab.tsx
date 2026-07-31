@@ -82,7 +82,7 @@ export const DocumentsTab = ({ member }: { member: TeamMember }) => {
   ];
 
   return (
-    <div className="">
+    <div className="bg-white border border-[#EBEBEF] rounded p-6">
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
         <div className="flex items-center gap-3">
           <div className="w-full sm:w-[273px] h-10 rounded bg-white border border-[#EEEEF4] flex items-center gap-2 px-3">

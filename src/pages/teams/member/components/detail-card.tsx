@@ -1,24 +1,27 @@
 import type { ReactNode } from "react";
 import { PenIcon } from "@/components/shared/icons";
+import { cn } from "@/utils/utils";
 
 export const DetailCard = ({
   title,
   onEdit,
   children,
+  className,
 }: {
   title: string;
   onEdit?: () => void;
   children: ReactNode;
+  className?: string;
 }) => (
-  <div className="">
+  <div
+    className={cn("bg-white border border-[#EBEBEF] rounded p-6", className)}>
     <div className="flex items-center justify-between mb-5">
       <h3 className="text-sm font-semibold text-[#1D1A27]">{title}</h3>
       {onEdit && (
         <button
           type="button"
           onClick={onEdit}
-          className="text-[#3C329D] hover:opacity-80 transition-opacity cursor-pointer"
-        >
+          className="text-[#3C329D] hover:opacity-80 transition-opacity cursor-pointer">
           <PenIcon />
         </button>
       )}

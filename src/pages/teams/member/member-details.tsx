@@ -34,7 +34,7 @@ const MemberDetails = () => {
 
   const member = FAKE_TEAM_MEMBERS.find((m) => m.id === id);
 
-  useDocumentTitle(`Rolla Business - ${member?.name ?? "Team Member"}`);
+  useDocumentTitle(`Rolla Business - Team`);
 
   if (!member) {
     return (
@@ -119,9 +119,7 @@ const MemberDetails = () => {
             ? "grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6 items-start"
             : ""
         }>
-        <div className="bg-white border border-[#EBEBEF] rounded p-6">
-          {renderTab()}
-        </div>
+        <div>{renderTab()}</div>
         {hasSidebar && <EmploymentStatusCard member={member} />}
       </div>
     </div>

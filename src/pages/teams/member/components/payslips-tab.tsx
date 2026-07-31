@@ -36,7 +36,7 @@ export const PayslipsTab = ({ member }: { member: TeamMember }) => {
   ];
 
   return (
-    <div className="">
+    <div className="bg-white border border-[#EBEBEF] rounded p-6">
       <Table data={member.payslips} columns={columns} keyExtractor={(p) => p.id} />
     </div>
   );
