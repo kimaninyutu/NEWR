@@ -15,6 +15,8 @@ import RollaEntityPage from "@/pages/teams/features/rolla-entity/rollaEnitity-pa
 import CompanyEntityPage from "@/pages/teams/features/company-entity/companyEntity-page";
 import ContractorPage from "@/pages/teams/features/contractor/contractor-page";
 import MemberDetails from "@/pages/teams/member/member-details";
+import TeamsOnboarding from "@/pages/teams-onboarding/teams-onboarding";
+import OnboardingDetails from "@/pages/teams-onboarding/onboarding-details";
 
 export const protectedRoutes = [
   {
@@ -92,6 +94,14 @@ export const protectedRoutes = [
       {
         path: "/teams/rolla-entity",
         element: <RollaEntityPage />,
+      },
+      {
+        path: "/onboarding",
+        element: <TeamsOnboarding />,
+      },
+      {
+        path: "/onboarding/:id",
+        element: <OnboardingDetails />,
       },
     ],
   },
