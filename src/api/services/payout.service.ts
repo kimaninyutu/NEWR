@@ -39,7 +39,7 @@ export const payoutService = {
     ),
 
   listBanks: (query: { currency: string; country: string }, businessId: string) =>
-    apiService.get<ApiResponse<Bank[]>>(`/${businessId}/banks`, {
+    apiService.get<ApiResponse<{ banks: Bank[] }>>(`/${businessId}/banks`, {
       params: query,
     }),
 

@@ -32,9 +32,17 @@ export type Beneficiary =
     };
 
 export interface Bank {
-  bank_id: string;
+  id: number;
   name: string;
-  code?: string | null;
+  code: string | null;
+  national_bank_code: string | null;
+  country_id: number;
+  country: {
+    name: string;
+    code: string;
+    short_name: string;
+    alt_short_name: string;
+  };
 }
 
 export interface PayoutBreakdown {

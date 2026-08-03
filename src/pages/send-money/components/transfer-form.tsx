@@ -66,7 +66,7 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
     payoutService
       .listBanks({ currency: wallet.currency, country: "NG" }, businessId)
       .then((res) => {
-        if (!ignore) setBanks(res.data.data ?? []);
+        if (!ignore) setBanks(res.data.data.banks ?? []);
       })
       .catch(() => {
         if (!ignore) setBanks([]);
@@ -76,7 +76,7 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
     };
   }, [needsBankSelect, wallet.currency, businessId]);
 
-  const bankOptions: SelectOption[] = banks.map((b) => ({ label: b.name, value: b.bank_id }));
+  const bankOptions: SelectOption[] = banks.map((b) => ({ label: b.name, value: String(b.id) }));
 
   const handleFieldChange = (name: string, value: string) => {
     setValues((prev) => ({ ...prev, [name]: value }));
