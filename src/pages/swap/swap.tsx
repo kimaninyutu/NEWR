@@ -5,13 +5,11 @@ import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
+import { getAmountLimitError } from "@/utils/lib/wallet-limits";
 import { useDebouncedValue } from "@/utils/hooks/useDebouncedValue";
 import useRequest from "@/api/hooks/useRequest";
 import { walletService } from "@/api/services/wallet.service";
-// There is no Swap API on the business backend yet — fakeSwapApi mirrors
-// swap.service.ts's shape so swapping to the real service later is a
-// one-line import change. See src/data/send-swap-fake-data.ts.
-import { fakeSwapApi } from "@/data/send-swap-fake-data";
+import { swapService } from "@/api/services/swap.service";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
 import type { SwapBreakdown, SwapData } from "@/utils/lib/types/payout.types";
@@ -104,20 +102,23 @@ const Swap = () => {
     let ignore = false;
     setIsConverting(true);
 
-    fakeSwapApi
-      .breakdown({
-        from_currency: fromCurrency,
-        to_currency: toCurrency,
-        ...(lastEditedSide === "to" ? { amount_to: clean } : { amount: clean }),
-      })
+    swapService
+      .breakdown(
+        {
+          from_currency: fromCurrency,
+          to_currency: toCurrency,
+          ...(lastEditedSide === "to" ? { amount_to: clean } : { amount: clean }),
+        },
+        businessId,
+      )
       .then((res) => {
         if (ignore) return;
         const data = res.data.data;
         setBreakdown(data);
         if (lastEditedSide === "to") {
-          setFromAmount(data.from_amount ?? data.amount ?? "");
+          setFromAmount(data.from_amount);
         } else {
-          setToAmount(data.amount_received ?? data.recipient_gets ?? "");
+          setToAmount(data.amount_received);
         }
       })
       .catch(() => {
@@ -131,36 +132,14 @@ const Swap = () => {
       ignore = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedFrom, debouncedTo, lastEditedSide, fromCurrency, toCurrency]);
-
-  const getAmountLimitError = (): string | null => {
-    if (!fromWallet?.limits) return null;
-    const raw = lastEditedSide === "to" ? (breakdown?.from_amount ?? "") : fromAmount;
-    const amt = Number(raw.replace(/,/g, ""));
-    if (!amt) return null;
-
-    const { min_transaction_amount, max_transaction_amount, daily_remaining, weekly_remaining, monthly_remaining } = fromWallet.limits;
-    const currency = fromWallet.currency;
-    if (Number(min_transaction_amount) > 0 && amt < Number(min_transaction_amount)) {
-      return `Minimum swap amount is ${min_transaction_amount} ${currency}`;
-    }
-    if (Number(max_transaction_amount) > 0 && amt > Number(max_transaction_amount)) {
-      return `Maximum swap amount is ${max_transaction_amount} ${currency}`;
-    }
-    if (Number(daily_remaining) >= 0 && amt > Number(daily_remaining)) {
-      return `This exceeds your daily remaining limit of ${daily_remaining} ${currency}`;
-    }
-    if (Number(weekly_remaining) >= 0 && amt > Number(weekly_remaining)) {
-      return `This exceeds your weekly remaining limit of ${weekly_remaining} ${currency}`;
-    }
-    if (Number(monthly_remaining) >= 0 && amt > Number(monthly_remaining)) {
-      return `This exceeds your monthly remaining limit of ${monthly_remaining} ${currency}`;
-    }
-    return null;
-  };
+  }, [debouncedFrom, debouncedTo, lastEditedSide, fromCurrency, toCurrency, businessId]);
 
   const hasEnteredAmount = Boolean(fromAmount.trim() || toAmount.trim());
-  const limitError = getAmountLimitError();
+  const limitError = (() => {
+    const raw = lastEditedSide === "to" ? (breakdown?.from_amount ?? "") : fromAmount;
+    const amt = Number(raw.replace(/,/g, ""));
+    return getAmountLimitError(amt, fromWallet?.limits, fromWallet?.currency ?? "", "swap");
+  })();
   const insufficientFunds = Boolean(breakdown?.insufficient_funds);
   const invalidAmount =
     (fromAmount && !AMOUNT_PATTERN.test(fromAmount)) || (toAmount && !AMOUNT_PATTERN.test(toAmount));
@@ -187,19 +166,17 @@ const Swap = () => {
     if (!breakdown) return;
     setSubmitting(true);
     try {
-      const res = await fakeSwapApi.createSwap({
-        from_currency: fromCurrency,
-        to_currency: toCurrency,
-        amount: Number(breakdown.from_amount),
-      });
-      if (res.data.data.confirm_token) {
-        setSwapData(res.data.data);
-        setOtpOpen(true);
-        showSuccess("Swap initiated. Please confirm with the code sent to you.");
-      } else {
-        showSuccess("Swap completed successfully.");
-        resetForm();
-      }
+      const res = await swapService.createSwap(
+        {
+          from_currency: fromCurrency,
+          to_currency: toCurrency,
+          amount: Number(breakdown.from_amount),
+        },
+        businessId,
+      );
+      setSwapData(res.data.data);
+      setOtpOpen(true);
+      showSuccess("Swap initiated. Please confirm with the code sent to you.");
     } catch (err) {
       showError(getErrorMessage(err) || "Failed to complete swap.");
     } finally {
@@ -354,9 +331,9 @@ const Swap = () => {
                   </div>
                 )}
 
-                {!isConverting && breakdown && (breakdown.total_fees ?? breakdown.fee_amount) != null && (
+                {!isConverting && breakdown && (
                   <p className="body-xs font-semibold text-(--color-text-body)">
-                    Fee: <FormatCurrency amount={Number(breakdown.total_fees ?? breakdown.fee_amount)} code={fromCurrency} />. You pay{" "}
+                    Fee: <FormatCurrency amount={Number(breakdown.total_fees)} code={fromCurrency} />. You pay{" "}
                     <FormatCurrency amount={Number(breakdown.from_amount)} code={fromCurrency} /> total.
                   </p>
                 )}
@@ -412,7 +389,7 @@ const Swap = () => {
         onConfirm={async (code) => {
           if (!swapData) return { success: false };
           try {
-            await fakeSwapApi.confirmSwap({ code });
+            await swapService.confirmSwap({ confirm_token: swapData.confirm_token, code }, businessId);
             return { success: true };
           } catch (err) {
             return { success: false, message: getErrorMessage(err) };
@@ -420,11 +397,11 @@ const Swap = () => {
         }}
         onResend={async () => {
           if (!swapData) return;
-          await fakeSwapApi.resendOtp();
+          await swapService.resendOtp({ confirm_token: swapData.confirm_token }, businessId);
         }}
         onCancel={async () => {
           if (!swapData) return;
-          await fakeSwapApi.cancelSwap();
+          await swapService.cancelSwap({ confirm_token: swapData.confirm_token }, businessId);
         }}
         onClose={() => {
           setOtpOpen(false);

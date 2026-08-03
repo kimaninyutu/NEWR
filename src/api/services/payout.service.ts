@@ -32,8 +32,8 @@ export const payoutService = {
       { params: query },
     ),
 
-  lookupUser: (query: { email: string; currency: string }, businessId: string) =>
-    apiService.get<ApiResponse<Record<string, unknown>>>(
+  lookupUser: (query: { recipient: string; currency: string }, businessId: string) =>
+    apiService.get<ApiResponse<{ name: string }>>(
       `/${businessId}/payouts/lookup-user`,
       { params: query },
     ),

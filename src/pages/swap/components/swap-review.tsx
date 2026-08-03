@@ -11,9 +11,9 @@ interface SwapReviewProps {
 
 const SwapReview = ({ breakdown, onBack, onConfirm, submitting }: SwapReviewProps) => {
   const fromAmount = Number(breakdown.from_amount);
-  const fee = Number(breakdown.total_fees ?? breakdown.fee_amount ?? "0");
+  const fee = Number(breakdown.total_fees);
   const convertAmount = fromAmount - fee;
-  const received = Number(breakdown.amount_received ?? breakdown.recipient_gets ?? "0");
+  const received = Number(breakdown.amount_received);
 
   return (
     <div>

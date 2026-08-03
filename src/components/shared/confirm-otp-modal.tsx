@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { CloseIcon, SpinnerIcon } from "@/components/shared/icons";
+import OtpInput from "@/components/shared/otp-input";
 
 interface ConfirmOtpModalProps {
   isOpen: boolean;
@@ -34,7 +35,6 @@ const ConfirmOtpModal = ({
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [resending, setResending] = useState(false);
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   if (!isOpen) return null;
 
@@ -60,41 +60,6 @@ const ConfirmOtpModal = ({
   const handleDone = () => {
     reset();
     onClose();
-  };
-
-  const setDigitAt = (index: number, val: string) => {
-    setDigits((prev) => {
-      const next = [...prev];
-      next[index] = val;
-      return next;
-    });
-  };
-
-  const handleDigitChange = (index: number, val: string) => {
-    const clean = val.replace(/\D/g, "").slice(-1);
-    setDigitAt(index, clean);
-    if (clean && index < DIGIT_COUNT - 1) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && !digits[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    const pasted = e.clipboardData.getData("text").replace(/\D/g, "");
-    if (!pasted) return;
-    e.preventDefault();
-    const next = Array(DIGIT_COUNT).fill("");
-    for (let i = 0; i < DIGIT_COUNT && i < pasted.length; i++) {
-      next[i] = pasted[i];
-    }
-    setDigits(next);
-    const focusIndex = Math.min(pasted.length, DIGIT_COUNT) - 1;
-    inputRefs.current[Math.max(focusIndex, 0)]?.focus();
   };
 
   const code = digits.join("");
@@ -155,28 +120,12 @@ const ConfirmOtpModal = ({
                   Enter 6-digit code
                 </label>
 
-                <div className="flex justify-between gap-2">
-                  {digits.map((digit, index) => (
-                    <input
-                      key={index}
-                      ref={(el) => {
-                        inputRefs.current[index] = el;
-                      }}
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete={index === 0 ? "one-time-code" : undefined}
-                      value={digit}
-                      onChange={(e) => handleDigitChange(index, e.target.value)}
-                      onKeyDown={(e) => handleKeyDown(index, e)}
-                      onPaste={handlePaste}
-                      className={`w-[49px] h-[52px] text-center rounded-[8px] border focus:border-(--color-primary) focus:ring-0 focus:outline-none body-lg font-semibold transition-colors ${
-                        touched && codeIncomplete
-                          ? "bg-(--color-surface-error) border-(--color-error) text-(--color-text-error)"
-                          : "bg-[#F7F7F9] border-transparent text-(--color-text-heading)"
-                      }`}
-                    />
-                  ))}
-                </div>
+                <OtpInput
+                  digits={digits}
+                  onChange={setDigits}
+                  digitCount={DIGIT_COUNT}
+                  hasError={touched && codeIncomplete}
+                />
 
                 {touched && codeIncomplete && (
                   <div className="flex justify-start items-start mt-6 gap-2">
