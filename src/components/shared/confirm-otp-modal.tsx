@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CloseIcon, SpinnerIcon } from "@/components/shared/icons";
 import OtpInput from "@/components/shared/otp-input";
+import Button from "./form/button";
 
 interface ConfirmOtpModalProps {
   isOpen: boolean;
@@ -58,8 +59,10 @@ const ConfirmOtpModal = ({
   };
 
   const handleDone = () => {
+  location.reload();
     reset();
     onClose();
+
   };
 
   const code = digits.join("");
@@ -98,17 +101,21 @@ const ConfirmOtpModal = ({
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-[373px] rounded-[4px] bg-white p-6 shadow-xl">
+      <div className="w-full max-w-[402px] rounded-[4px] bg-white p-6 shadow-xl">
         {step === "otp" && (
           <div>
             <div className="w-full flex justify-between items-center">
-              <h2 className="body-lg font-semibold text-(--color-text-heading)">Transaction OTP</h2>
-              <button onClick={handleCloseBeforeComplete} className="cursor-pointer">
+              <h2 className="body-lg font-semibold text-(--color-text-heading)">
+                Transaction OTP
+              </h2>
+              <button
+                onClick={handleCloseBeforeComplete}
+                className="cursor-pointer">
                 <CloseIcon color="#F04C4C" />
               </button>
             </div>
 
-            <p className="mt-1 mb-10 font-normal body-xs text-(--color-text-body)">
+            <p className="mt-5 mb-10 font-normal body-sm text-(--color-text-body)">
               {twoFaMethod === "email"
                 ? "Please enter the OTP code sent to your email to verify and complete this transaction. The code is valid for a short time."
                 : "Please enter the OTP code gotten from authenticator app to verify and complete this transaction. The code is valid for a short time."}
@@ -129,21 +136,22 @@ const ConfirmOtpModal = ({
 
                 {touched && codeIncomplete && (
                   <div className="flex justify-start items-start mt-6 gap-2">
-                    <span className="body-xs text-(--color-text-error)">Verification code is required</span>
+                    <span className="body-xs text-(--color-text-error)">
+                      Verification code is required
+                    </span>
                   </div>
                 )}
               </div>
             </div>
 
             {twoFaMethod === "email" ? (
-              <p className="mt-6 mb-3 text-center cursor-auto font-normal body-xs text-(--color-text-body)">
+              <p className="mt-6 mb-3 text-center cursor-auto font-normal body-sm text-(--color-text-body)">
                 Didn&rsquo;t receive the code?{" "}
                 <button
                   type="button"
                   onClick={handleResend}
                   disabled={resending}
-                  className="font-bold cursor-pointer text-(--color-text-active) disabled:opacity-60"
-                >
+                  className="font-bold cursor-pointer text-(--color-text-active) disabled:opacity-60">
                   {resending ? "Resending…" : "Resend code"}
                 </button>
               </p>
@@ -153,29 +161,23 @@ const ConfirmOtpModal = ({
               </p>
             )}
 
-            <div className="flex gap-12 mt-8 pt-4">
-              <button
-                type="button"
-                onClick={handleCloseBeforeComplete}
-                className="flex-1 rounded-[4px] bg-gray-100 px-4 py-3 body-xs font-semibold text-gray-700 cursor-pointer"
-              >
+            <div className="flex items-center gap-4 mt-8 w-full">
+              <Button onClick={handleCloseBeforeComplete} color="WHITE">
                 Cancel
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="flex-1 rounded-sm bg-[#3C329D] px-4 py-3 body-xs font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
-              >
+                className="flex-1 px-4 text-nowrap">
                 {submitting ? (
-                  <div className="flex items-center">
+                  <div className="flex items-center justify-center">
                     <SpinnerIcon className="-ml-1 mr-3 h-5 w-5 text-white" />
                     <span>Processing...</span>
                   </div>
                 ) : (
                   <span>Complete Transaction</span>
                 )}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -183,28 +185,48 @@ const ConfirmOtpModal = ({
         {step === "failed" && (
           <div>
             <div className="w-full flex justify-between items-center">
-              <h2 className="body-lg font-semibold text-(--color-text-heading)">Transaction Failed</h2>
+              <h2 className="body-lg font-semibold text-(--color-text-heading)">
+                Transaction Failed
+              </h2>
               <button onClick={handleDone} className="cursor-pointer">
                 <CloseIcon color="#F04C4C" />
               </button>
             </div>
+            <div className="flex justify-center my-4">
+              <div className="relative flex items-center justify-center w-60 h-60">
+                <div className="absolute w-full h-full rounded-full shadow-lg opacity-60"></div>
+                <div className="absolute w-50 h-50 rounded-full shadow-lg opacity-80"></div>
+                <div className="absolute w-40 h-40 rounded-full shadow-lg"></div>
 
-            <div className="my-6 mx-auto w-[100px] h-[100px] rounded-full bg-[#FDE9E7] flex items-center justify-center">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-[#F04C4C]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+                <div className="relative w-20 h-20 bg-[#F04C4C] rounded-full flex items-center justify-center shadow-sm z-10">
+                  <svg
+                    width="50"
+                    height="50"
+                    viewBox="0 0 39 39"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path
+                      d="M29.2495 9.75L9.74951 29.25M29.2495 29.25L9.74951 9.75"
+                      stroke="white"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="5"
+                    />
+                  </svg>
+                </div>
+              </div>
             </div>
 
-            <p className="mt-6 mb-3 text-start cursor-auto font-normal body-xs text-(--color-text-body)">
-              {errorMessage || "Something went wrong while processing your transaction. Please try again in a moment."}
+            <p className="mt-6 mb-3 text-start cursor-auto font-normal body-md text-(--color-text-body)">
+              {errorMessage ||
+                "Something went wrong while processing your transaction. Please try again in a moment."}
             </p>
 
             <div className="flex gap-12 mt-8 pt-4">
               <button
                 type="button"
                 onClick={() => setStep("otp")}
-                className="flex-1 rounded-sm bg-[#3C329D] px-4 py-3 body-xs font-semibold text-white flex items-center justify-center cursor-pointer"
-              >
+                className="flex-1 rounded-sm bg-[#3C329D] px-4 py-3 body-xs font-semibold text-white flex items-center justify-center cursor-pointer">
                 Try Again
               </button>
             </div>
@@ -214,19 +236,39 @@ const ConfirmOtpModal = ({
         {step === "success" && (
           <div>
             <div className="w-full flex justify-between items-center">
-              <h2 className="body-lg font-semibold text-(--color-text-heading)">{successTitle}</h2>
+              <h2 className="body-lg font-semibold text-(--color-text-heading)">
+                {successTitle}
+              </h2>
               <button onClick={handleDone} className="cursor-pointer">
                 <CloseIcon color="#F04C4C" />
               </button>
             </div>
 
-            <div className="my-6 mx-auto w-[100px] h-[100px] rounded-full bg-[#69F0AE] flex items-center justify-center">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
-              </svg>
+            <div className="flex justify-center my-8">
+              <div className="relative flex items-center justify-center w-60 h-60">
+                <div className="absolute w-full h-full rounded-full shadow-lg opacity-60"></div>
+                <div className="absolute w-50 h-50 rounded-full shadow-lg opacity-80"></div>
+                <div className="absolute w-40 h-40 rounded-full shadow-lg"></div>
+
+                <div className="relative w-20 h-20 bg-[#69F0AE] rounded-full flex items-center justify-center shadow-sm z-10">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-15 w-50 text-white"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="3"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                </div>
+              </div>
             </div>
 
-            <p className="mt-6 mb-3 text-start cursor-auto font-normal body-xs text-(--color-text-body)">
+            <p className="mt-6 mb-3 text-start cursor-auto font-normal body-md text-(--color-text-body)">
               {successMessage}
             </p>
 
@@ -234,8 +276,7 @@ const ConfirmOtpModal = ({
               <button
                 type="button"
                 onClick={handleDone}
-                className="flex-1 rounded-sm bg-[#3C329D] px-4 py-3 body-xs font-semibold text-white flex items-center justify-center cursor-pointer"
-              >
+                className="flex-1 rounded-sm bg-[#3C329D] px-4 py-3 body-xs font-semibold text-white flex items-center justify-center cursor-pointer">
                 Done
               </button>
             </div>

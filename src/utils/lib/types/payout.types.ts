@@ -84,12 +84,12 @@ export interface ConfirmResult {
 export interface SwapBreakdown {
   from_currency: string;
   to_currency: string;
-  from_amount: string;
-  rate: string;
+  from_amount: number;
+  rate: number;
   rate_display: string;
   is_inverse: boolean;
-  total_fees: string;
-  amount_received: string;
+  total_fees: number;
+  amount_received: number;
   insufficient_funds: boolean;
 }
 
@@ -99,9 +99,9 @@ export interface SwapData {
   expires_at: string;
   from_currency: string;
   to_currency: string;
-  from_amount: string;
-  rate: string;
+  from_amount: number;
+  rate: number;
   is_inverse: boolean;
-  fee: string;
-  amount_received: string;
+  fee: number;
+  amount_received: number;
 }
