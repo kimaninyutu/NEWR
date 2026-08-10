@@ -47,8 +47,9 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
     const isPublicRequest = error.config?.meta?.skipAuth === true;
+    const skipRedirect = error.config?.meta?.skip401Redirect === true;
 
-    if (error.response?.status === 401 && !isPublicRequest) {
+    if (error.response?.status === 401 && !isPublicRequest && !skipRedirect) {
       store.dispatch(clearAuthUser());
       store.dispatch(clearBusinessData());
 

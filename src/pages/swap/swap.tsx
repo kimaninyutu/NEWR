@@ -137,7 +137,10 @@ const Swap = () => {
 
   const hasEnteredAmount = Boolean(fromAmount.trim() || toAmount.trim());
   const limitError = (() => {
-    const amt = lastEditedSide === "to" ? Number(breakdown?.from_amount) : Number(fromAmount);
+   const amt =
+     lastEditedSide === "to"
+       ? Number(breakdown?.from_amount)
+       : Number(fromAmount.replace(/,/g, ""));
     return getAmountLimitError(amt, fromWallet?.limits, fromWallet?.currency ?? "", "swap");
   })();
   const insufficientFunds = Boolean(breakdown?.insufficient_funds);

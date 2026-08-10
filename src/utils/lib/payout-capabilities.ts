@@ -45,7 +45,12 @@ export const getPayoutCapabilities = (currency: string): WalletCapabilities => {
                   populates: ["account_name"],
                 },
                 fields: [
-                  { name: "bank_id", type: "select", required: true, label: "Bank" },
+                  {
+                    name: "bank_id",
+                    type: "select",
+                    required: true,
+                    label: "Bank",
+                  },
                   {
                     name: "account_number",
                     type: "text",
@@ -60,32 +65,104 @@ export const getPayoutCapabilities = (currency: string): WalletCapabilities => {
                     label: "Account Name",
                     readonly: true,
                   },
-                  { name: "amount", type: "decimal", required: true, label: "Amount to Send" },
+                  {
+                    name: "amount",
+                    type: "decimal",
+                    required: true,
+                    label: "Amount to Send",
+                  },
                 ],
               }
             : currency === "CAD"
               ? {
                   fields: [
-                    { name: "email", type: "email", required: true, label: "Recipient Email" },
-                    { name: "first_name", type: "text", required: true, label: "First Name" },
-                    { name: "last_name", type: "text", required: true, label: "Last Name" },
-                    { name: "amount", type: "decimal", required: true, label: "Amount to Send" },
+                    {
+                      name: "email",
+                      type: "email",
+                      required: true,
+                      label: "Recipient Email",
+                    },
+                    {
+                      name: "first_name",
+                      type: "text",
+                      required: true,
+                      label: "First Name",
+                    },
+                    {
+                      name: "last_name",
+                      type: "text",
+                      required: true,
+                      label: "Last Name",
+                    },
+                    {
+                      name: "amount",
+                      type: "decimal",
+                      required: true,
+                      label: "Amount to Send",
+                    },
                   ],
                 }
               : {
                   fields: [
-                    { name: "account_number", type: "text", required: true, label: "Account Number" },
-                    { name: "account_name", type: "text", required: true, label: "Account Name" },
-                    { name: "sort_code", type: "text", required: true, label: "Sort Code" },
-                    { name: "country", type: "text", required: true, label: "Country" },
-                    { name: "street", type: "text", required: true, label: "Street" },
-                    { name: "city", type: "text", required: true, label: "City" },
-                    { name: "zip_code", type: "text", required: true, label: "Zip Code" },
-                    { name: "amount", type: "decimal", required: true, label: "Amount to Send" },
+                    {
+                      name: "account_number",
+                      type: "text",
+                      required: true,
+                      label: "Account Number",
+                    },
+                    {
+                      name: "account_name",
+                      type: "text",
+                      required: true,
+                      label: "Account Name",
+                    },
+                    {
+                      name: "sort_code",
+                      type: "text",
+                      required: true,
+                      label: "Sort Code",
+                    },
+                    {
+                      name: "country",
+                      type: "text",
+                      required: true,
+                      label: "Country",
+                    },
+                    {
+                      name: "street",
+                      type: "text",
+                      required: true,
+                      label: "Street",
+                    },
+                    {
+                      name: "city",
+                      type: "text",
+                      required: true,
+                      label: "City",
+                    },
+                    {
+                      name: "zip_code",
+                      type: "text",
+                      required: true,
+                      label: "Zip Code",
+                    },
+                    {
+                      name: "amount",
+                      type: "decimal",
+                      required: true,
+                      label: "Amount to Send",
+                    },
                   ],
                 }),
         }
-      : { enabled: false, label: "", payout_type: "external", transfer_method: "", show_breakdown: false, fields: [] },
+      : {
+          enabled: false,
+          label: "",
+          payout_type: "external",
+          transfer_method: "",
+          show_breakdown: false,
+          fields: [],
+        },
     wallet_transfer: internalCapability(`${currency} Wallet`),
     other_wallet_transfer: {
       ...internalCapability("Other Wallet")!,
@@ -95,16 +172,33 @@ export const getPayoutCapabilities = (currency: string): WalletCapabilities => {
           type: "select",
           required: true,
           label: "Recipient Currency",
-          options: Object.keys(EXTERNAL_RAIL).concat(["USD", "EUR", "GHS"]).filter((c) => c !== currency),
+          options: Object.keys(EXTERNAL_RAIL)
+            .concat(["USD", "EUR", "GHS"])
+            .filter((c) => c !== currency),
         },
-        { name: "recipient", type: "text", required: true, label: "Recipient Email or Rolla Tag" },
-        { name: "name", type: "text", required: false, label: "Recipient Name", readonly: true },
+        {
+          name: "recipient",
+          type: "text",
+          required: true,
+          label: "Recipient Email or Rolla Tag",
+        },
+        {
+          name: "name",
+          type: "text",
+          required: false,
+          label: "Recipient Name",
+          readonly: true,
+        },
         {
           name: "amount",
           type: "dual_decimal",
           required: true,
           label: "Amount to Send",
-          pair: { name: "amount_to", label: "Amount to Receive", currency: "USD" },
+          pair: {
+            name: "amount_to",
+            label: "Amount to Receive",
+            currency: "to_currency",
+          },
         },
       ],
     },

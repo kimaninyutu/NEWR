@@ -1,7 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CloseIcon, SpinnerIcon } from "@/components/shared/icons";
 import OtpInput from "@/components/shared/otp-input";
+import { getErrorMessage } from "@/utils/lib/error-utils";
 import Button from "./form/button";
+
+const MAX_RESENDS = 3;
+const RESEND_COOLDOWN_SECONDS = 60;
 
 interface ConfirmOtpModalProps {
   isOpen: boolean;
@@ -36,6 +40,17 @@ const ConfirmOtpModal = ({
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [resending, setResending] = useState(false);
+  const [resendCount, setResendCount] = useState(0);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendError, setResendError] = useState("");
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown((s) => (s <= 1 ? 0 : s - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
 
   if (!isOpen) return null;
 
@@ -44,6 +59,9 @@ const ConfirmOtpModal = ({
     setDigits(Array(DIGIT_COUNT).fill(""));
     setTouched(false);
     setErrorMessage("");
+    setResendCount(0);
+    setResendCooldown(0);
+    setResendError("");
   };
 
   const handleCloseBeforeComplete = async () => {
@@ -90,14 +108,31 @@ const ConfirmOtpModal = ({
     }
   };
 
+  const resendDisabled =
+    resending || resendCooldown > 0 || resendCount >= MAX_RESENDS;
+
   const handleResend = async () => {
+    if (resendDisabled) return;
     setResending(true);
+    setResendError("");
     try {
       await onResend();
+      setResendCount((c) => c + 1);
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    } catch (err) {
+      setResendError(getErrorMessage(err));
     } finally {
       setResending(false);
     }
   };
+
+  const resendLabel = resending
+    ? "Resending…"
+    : resendCount >= MAX_RESENDS
+      ? "Max resends reached"
+      : resendCooldown > 0
+        ? `Resend code (${resendCooldown}s)`
+        : "Resend code";
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4">
@@ -145,16 +180,23 @@ const ConfirmOtpModal = ({
             </div>
 
             {twoFaMethod === "email" ? (
-              <p className="mt-6 mb-3 text-center cursor-auto font-normal body-sm text-(--color-text-body)">
-                Didn&rsquo;t receive the code?{" "}
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={resending}
-                  className="font-bold cursor-pointer text-(--color-text-active) disabled:opacity-60">
-                  {resending ? "Resending…" : "Resend code"}
-                </button>
-              </p>
+              <>
+                <p className="mt-6 mb-3 text-center cursor-auto font-normal body-sm text-(--color-text-body)">
+                  Didn&rsquo;t receive the code?{" "}
+                  <button
+                    type="button"
+                    onClick={handleResend}
+                    disabled={resendDisabled}
+                    className="font-bold cursor-pointer text-(--color-text-active) disabled:opacity-60 disabled:cursor-not-allowed">
+                    {resendLabel}
+                  </button>
+                </p>
+                {resendError && (
+                  <p className="mb-3 text-center body-xs text-(--color-text-error)">
+                    {resendError}
+                  </p>
+                )}
+              </>
             ) : (
               <p className="mt-6 mb-3 text-center cursor-auto font-normal body-xs text-(--color-text-body)">
                 Get code from 2fa application setup

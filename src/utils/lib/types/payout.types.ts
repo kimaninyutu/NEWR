@@ -48,10 +48,10 @@ export interface Bank {
 export interface PayoutBreakdown {
   currency: string;
   payout_type: "internal" | "external";
-  amount: string;
-  fee_amount: string;
-  total_debit: string;
-  recipient_gets: string;
+  amount: number;
+  fee_amount: number;
+  total_debit: number;
+  recipient_gets: number;
   insufficient_funds: boolean;
   limit_exceeded: boolean;
   limits: TransactionLimits | null;
@@ -64,12 +64,12 @@ export interface PayoutData {
   confirm_token: string;
   two_fa_method: "email" | "authenticator";
   expires_at: string;
-  amount: string;
+  amount: number;
   currency: string;
   payout_type: "internal" | "external";
-  fee_amount: string;
-  total_debit: string;
-  recipient_gets: string;
+  fee_amount: number;
+  total_debit: number;
+  recipient_gets: number;
   account_name?: string;
   to_currency?: string;
   exchange_rate?: string;

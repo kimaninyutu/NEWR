@@ -77,6 +77,9 @@ export const payoutService = {
     apiService.post<ApiResponse<ConfirmResult>>(
       `/${businessId}/payouts/confirm`,
       data,
+      // 401 here means the token expired or hit 3 failed attempts, not an
+      // invalid session — handle it locally instead of logging the user out.
+      { skip401Redirect: true },
     ),
 
   resendOtp: (data: { confirm_token: string }, businessId: string) =>

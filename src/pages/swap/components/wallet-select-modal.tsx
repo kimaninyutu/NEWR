@@ -1,4 +1,5 @@
-import { useState } from "react";
+/* eslint-disable react-hooks/set-state-in-effect */
+import { useEffect, useState } from "react";
 import { CurrencyIcon } from "@/components/shared/currency-info";
 import { CURRENCY_NAMES } from "@/utils/constants/currency-names";
 import FormatCurrency from "@/components/shared/format-currency";
@@ -26,6 +27,10 @@ const WalletSelectModal = ({
   onClose,
 }: WalletSelectModalProps) => {
   const [picked, setPicked] = useState(selected);
+
+  useEffect(() => {
+    if (isOpen) setPicked(selected);
+  }, [isOpen, selected, excludeCurrency]);
 
   if (!isOpen) return null;
 

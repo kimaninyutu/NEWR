@@ -123,9 +123,9 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
         setBreakdown(data);
         if (amountField.pair) {
           if (lastEditedSide === "to") {
-            setValues((prev) => ({ ...prev, [amountField.name]: data.amount }));
+            setValues((prev) => ({ ...prev, [amountField.name]: String(data.amount) }));
           } else {
-            setValues((prev) => ({ ...prev, [amountField.pair!.name]: data.recipient_gets }));
+            setValues((prev) => ({ ...prev, [amountField.pair!.name]: String(data.recipient_gets) }));
           }
         }
       })
@@ -168,7 +168,10 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
 
     const request = lookup.endpoint === "banks/resolve-account"
       ? payoutService.resolveAccount({ bank_id: currentValues.bank_id ?? "", account_number: currentValues.account_number ?? "" }, businessId)
-      : payoutService.lookupUser({ recipient: currentValues.recipient ?? "", currency: wallet.currency }, businessId);
+      : payoutService.lookupUser(
+          { recipient: currentValues.recipient ?? "", currency: currentValues.to_currency ?? wallet.currency },
+          businessId,
+        );
 
     request
       .then((res) => {
@@ -204,7 +207,7 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
     // Only re-run when the debounced required-field values actually change —
     // `values` itself isn't a dep because this effect's own setValues() calls
     // (populating the resolved name) would otherwise re-trigger it in a loop.
-  }, [debouncedRequired, lookup, businessId, wallet.currency]);
+  }, [debouncedRequired, lookup, businessId, wallet.currency, values.to_currency]);
 
   const selectBeneficiary = (b: Beneficiary) => {
     setValues((prev) => ({ ...prev, ...getBeneficiaryFieldValues(b) }));
@@ -231,7 +234,10 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
 
   const limitError = (() => {
     if (!amountField) return null;
-    const raw = lastEditedSide === "to" ? (values[amountField.pair?.name ?? ""] ?? "") : (values[amountField.name] ?? "");
+    // wallet.limits/wallet.currency are always source-side, so validate the
+    // primary field — the breakdown effect keeps it synced to the converted
+    // source-currency amount even when the user edited the "to" side.
+    const raw = values[amountField.name] ?? "";
     const amt = Number(raw.replace(/,/g, ""));
     return getAmountLimitError(amt, wallet.limits, wallet.currency, "transfer");
   })();
@@ -298,6 +304,7 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
             error={errors[field.name]}
             currencyCode={wallet.currency}
             pairValue={field.pair ? (values[field.pair.name] ?? "") : undefined}
+            pairCurrencyCode={field.pair ? (values[field.pair.currency] || field.pair.currency) : undefined}
             bankOptions={bankOptions}
             isLookingUp={isFieldLookingUp(field)}
           />
@@ -329,7 +336,7 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
       {!isBreakingDown && breakdown && (
         <p className="body-xs font-semibold text-(--color-text-body) mt-4">
           {breakdown.rate_display && <>{breakdown.rate_display} · </>}
-          Fee: <FormatCurrency amount={parseFloat(breakdown.fee_amount)} code={wallet.currency} />
+          Fee: <FormatCurrency amount={breakdown.fee_amount} code={wallet.currency} />
         </p>
       )}
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import axios from "axios";
 import { useNavigate, useParams } from "react-router";
 import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
@@ -10,7 +11,10 @@ import { payoutService } from "@/api/services/payout.service";
 import { getPayoutCapabilities } from "@/utils/lib/payout-capabilities";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
-import type { PayoutBreakdown, PayoutData } from "@/utils/lib/types/payout.types";
+import type {
+  PayoutBreakdown,
+  PayoutData,
+} from "@/utils/lib/types/payout.types";
 import FormatCurrency from "@/components/shared/format-currency";
 import { BackArrowIcon } from "@/components/shared/icons";
 import { CurrencyIcon } from "@/components/shared/currency-info";
@@ -19,7 +23,11 @@ import ConfirmOtpModal from "@/components/shared/confirm-otp-modal";
 import TransferForm from "./components/transfer-form";
 import SendReview from "./components/send-review";
 
-const TAB_ORDER = ["external_transfer", "wallet_transfer", "other_wallet_transfer"] as const;
+const TAB_ORDER = [
+  "external_transfer",
+  "wallet_transfer",
+  "other_wallet_transfer",
+] as const;
 type TabKey = (typeof TAB_ORDER)[number];
 
 const tabFallbackLabel = (tab: TabKey, currency: string) => {
@@ -34,11 +42,14 @@ const SendMoney = () => {
   const businessId = useSelector(selectBusinessId) as string;
   const { showError, showSuccess } = useToast();
 
-  const { queryFn: fetchWallet, data: wallet, loading: walletLoading } = useRequest<
-    string,
-    string,
-    WalletData
-  >(walletService.walletById, businessId);
+  const {
+    queryFn: fetchWallet,
+    data: wallet,
+    loading: walletLoading,
+  } = useRequest<string, string, WalletData>(
+    walletService.walletById,
+    businessId,
+  );
 
   useEffect(() => {
     if (id) fetchWallet(id);
@@ -57,7 +68,10 @@ const SendMoney = () => {
   );
 
   const [manualTab, setManualTab] = useState<TabKey | null>(null);
-  const activeTab = (manualTab && availableTabs.includes(manualTab) ? manualTab : availableTabs[0]) ?? null;
+  const activeTab =
+    (manualTab && availableTabs.includes(manualTab)
+      ? manualTab
+      : availableTabs[0]) ?? null;
   const capability = activeTab ? capabilities?.[activeTab] : undefined;
 
   const [step, setStep] = useState<1 | 2>(1);
@@ -69,7 +83,10 @@ const SendMoney = () => {
   const [payoutData, setPayoutData] = useState<PayoutData | null>(null);
   const [otpOpen, setOtpOpen] = useState(false);
 
-  const handleContinue = (values: Record<string, string>, nextBreakdown: PayoutBreakdown) => {
+  const handleContinue = (
+    values: Record<string, string>,
+    nextBreakdown: PayoutBreakdown,
+  ) => {
     setReviewValues(values);
     setBreakdown(nextBreakdown);
     setStep(2);
@@ -83,7 +100,7 @@ const SendMoney = () => {
     };
 
     capability.fields.forEach((field) => {
-      if (field.readonly || field.name === "to_currency") return;
+      if (field.readonly) return;
 
       if (field.type === "decimal" || field.type === "dual_decimal") {
         const val = reviewValues[field.name];
@@ -120,24 +137,36 @@ const SendMoney = () => {
   const getRecipientLabel = () => {
     if (reviewValues.name) return reviewValues.name;
     if (reviewValues.account_name) return reviewValues.account_name;
-    if (reviewValues.first_name || reviewValues.last_name) return `${reviewValues.first_name ?? ""} ${reviewValues.last_name ?? ""}`.trim();
+    if (reviewValues.first_name || reviewValues.last_name)
+      return `${reviewValues.first_name ?? ""} ${reviewValues.last_name ?? ""}`.trim();
     if (reviewValues.email) return reviewValues.email;
     if (reviewValues.recipient) return reviewValues.recipient;
     return "Recipient";
   };
 
-  const getRecipientSub = () => reviewValues.account_number || reviewValues.email || reviewValues.recipient || undefined;
+  const getRecipientSub = () =>
+    reviewValues.account_number ||
+    reviewValues.email ||
+    reviewValues.recipient ||
+    undefined;
 
   return (
     <div className="w-full">
       <div>
         <div className="w-full flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="cursor-pointer" aria-label="Go back">
+          <button
+            onClick={() => navigate(-1)}
+            className="cursor-pointer"
+            aria-label="Go back">
             <BackArrowIcon />
           </button>
-          <h1 className="body-md font-semibold mb-0 text-(--color-text-heading)">Send Funds</h1>
+          <h1 className="body-md font-semibold mb-0 text-(--color-text-heading)">
+            Send Funds
+          </h1>
         </div>
-        <span className="body-sm text-(--color-text-caption)">Transfer money quickly and securely.</span>
+        <span className="body-sm text-(--color-text-caption)">
+          Transfer money quickly and securely.
+        </span>
       </div>
 
       {(walletLoading || !wallet) && (
@@ -154,60 +183,77 @@ const SendMoney = () => {
 
       {!walletLoading && wallet && availableTabs.length === 0 && (
         <div className="w-full lg:w-[600px] mx-auto mt-8 p-8 border border-(--color-surface-page) bg-white text-center">
-          <p className="body-sm text-(--color-text-caption)">Send is not available for this wallet.</p>
+          <p className="body-sm text-(--color-text-caption)">
+            Send is not available for this wallet.
+          </p>
         </div>
       )}
 
-      {!walletLoading && wallet && availableTabs.length > 0 && activeTab && capability && step === 1 && (
-        <div className="w-full lg:w-[600px] h-max mx-auto mt-8 p-8 border border-(--color-surface-page) bg-white">
-          <h1 className="body-md font-semibold text-(--color-text-heading)">Wallet</h1>
+      {!walletLoading &&
+        wallet &&
+        availableTabs.length > 0 &&
+        activeTab &&
+        capability &&
+        step === 1 && (
+          <div className="w-full lg:w-[600px] h-max mx-auto mt-8 p-8 border border-(--color-surface-page) bg-white">
+            <h1 className="body-md font-semibold text-(--color-text-heading)">
+              Wallet
+            </h1>
 
-          <div className="w-full mt-6 p-6 rounded-[4px] border border-(--color-focus)">
-            <div className="flex items-center">
-              <span className="inline-flex mr-2">
-                <CurrencyIcon currency={wallet.currency} />
-              </span>
-              <span className="body-sm">{CURRENCY_NAMES[wallet.currency] || wallet.currency}</span>
-              <div className="w-[46px] h-[26px] p-[5px] bg-(--color-surface-success) rounded-[4px] ml-auto flex items-center justify-center">
-                <span className="font-normal body-xs text-(--color-text-success)">Active</span>
-              </div>
-            </div>
-            <div className="flex items-center mt-4">
-              <span className="body-xs text-(--color-text-caption)">Available Balance:&nbsp;&nbsp;&nbsp;&nbsp;</span>
-              <FormatCurrency
-                amount={parseFloat(wallet.ledger_balance)}
-                code={wallet.currency}
-                className="body-xs font-semibold text-(--color-text-active)"
-              />
-            </div>
-          </div>
-
-          <div className="h-[30px] w-full border-b border-(--color-primary) mt-8 flex items-center justify-between gap-6">
-            {availableTabs.map((tab) => (
-              <div
-                key={tab}
-                onClick={() => setManualTab(tab)}
-                className={`h-[30px] min-w-max cursor-pointer pb-[2px] ${
-                  activeTab === tab ? "border-b-2 border-b-(--color-focus)" : ""
-                }`}
-              >
-                <span className="body-xs font-semibold text-(--color-text-heading)">
-                  {capabilities?.[tab]?.label || tabFallbackLabel(tab, wallet.currency)}
+            <div className="w-full mt-6 p-6 rounded-[4px] border border-(--color-focus)">
+              <div className="flex items-center">
+                <span className="inline-flex mr-2">
+                  <CurrencyIcon currency={wallet.currency} />
                 </span>
+                <span className="body-sm">
+                  {CURRENCY_NAMES[wallet.currency] || wallet.currency}
+                </span>
+                <div className="w-[46px] h-[26px] p-[5px] bg-(--color-surface-success) rounded-[4px] ml-auto flex items-center justify-center">
+                  <span className="font-normal body-xs text-(--color-text-success)">
+                    Active
+                  </span>
+                </div>
               </div>
-            ))}
-          </div>
+              <div className="flex items-center mt-4">
+                <span className="body-xs text-(--color-text-caption)">
+                  Available Balance:&nbsp;&nbsp;&nbsp;&nbsp;
+                </span>
+                <FormatCurrency
+                  amount={parseFloat(wallet.ledger_balance)}
+                  code={wallet.currency}
+                  className="body-xs font-semibold text-(--color-text-active)"
+                />
+              </div>
+            </div>
 
-          <TransferForm
-            key={activeTab}
-            wallet={wallet}
-            businessId={businessId}
-            capability={capability}
-            activeTab={activeTab}
-            onContinue={handleContinue}
-          />
-        </div>
-      )}
+            <div className="h-[30px] w-full border-b border-(--color-primary) mt-8 flex items-center justify-between gap-6">
+              {availableTabs.map((tab) => (
+                <div
+                  key={tab}
+                  onClick={() => setManualTab(tab)}
+                  className={`h-[30px] min-w-max cursor-pointer pb-[2px] ${
+                    activeTab === tab
+                      ? "border-b-2 border-b-(--color-focus)"
+                      : ""
+                  }`}>
+                  <span className="body-xs font-semibold text-(--color-text-heading)">
+                    {capabilities?.[tab]?.label ||
+                      tabFallbackLabel(tab, wallet.currency)}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <TransferForm
+              key={activeTab}
+              wallet={wallet}
+              businessId={businessId}
+              capability={capability}
+              activeTab={activeTab}
+              onContinue={handleContinue}
+            />
+          </div>
+        )}
 
       {!walletLoading && wallet && step === 2 && breakdown && (
         <div className="w-full lg:w-[600px] h-max mx-auto mt-8 p-8 border border-(--color-surface-page) bg-white">
@@ -235,19 +281,37 @@ const SendMoney = () => {
         onConfirm={async (code) => {
           if (!payoutData) return { success: false };
           try {
-            await payoutService.confirmPayout({ confirm_token: payoutData.confirm_token, code }, businessId);
+            await payoutService.confirmPayout(
+              { confirm_token: payoutData.confirm_token, code },
+              businessId,
+            );
             return { success: true };
           } catch (err) {
+            if (axios.isAxiosError(err) && err.response?.status === 401) {
+              // Token expired or hit 3 failed attempts — the contract requires
+              // starting over, not retrying with the now-dead confirm_token.
+              setPayoutData(null);
+              setOtpOpen(false);
+              setStep(1);
+              showError(getErrorMessage(err) || "This confirmation code has expired. Please start over.");
+              return { success: false };
+            }
             return { success: false, message: getErrorMessage(err) };
           }
         }}
         onResend={async () => {
           if (!payoutData) return;
-          await payoutService.resendOtp({ confirm_token: payoutData.confirm_token }, businessId);
+          await payoutService.resendOtp(
+            { confirm_token: payoutData.confirm_token },
+            businessId,
+          );
         }}
         onCancel={async () => {
           if (!payoutData) return;
-          await payoutService.cancelPayout({ confirm_token: payoutData.confirm_token }, businessId);
+          await payoutService.cancelPayout(
+            { confirm_token: payoutData.confirm_token },
+            businessId,
+          );
         }}
         onClose={() => {
           setOtpOpen(false);
