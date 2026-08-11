@@ -9,6 +9,7 @@ interface DualAmountFieldProps {
   error?: string;
   pairError?: string;
   currencyCode: string;
+  pairCurrencyCode: string;
 }
 
 /**
@@ -23,6 +24,7 @@ const DualAmountField = ({
   error,
   pairError,
   currencyCode,
+  pairCurrencyCode,
 }: DualAmountFieldProps) => (
   <div>
     <div className="flex gap-6 items-end w-full">
@@ -49,7 +51,7 @@ const DualAmountField = ({
         optional
         amount
         placeholder="0.00"
-        icon={<span className="body-xs font-medium text-gray-500">{field.pair.currency}</span>}
+        icon={<span className="body-xs font-medium text-gray-500">{pairCurrencyCode}</span>}
         iconClassName="left-3"
         className="pl-14"
         containerClassName="w-full"

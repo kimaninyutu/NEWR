@@ -15,6 +15,7 @@ import { useSelector } from "react-redux";
 import type { WalletData, WalletStats } from "@/utils/lib/types/wallet.types";
 import { useModal } from "@/utils/hooks/useModal";
 import FundCadWallet from "./components/fund-wallet/fund-card-wallet";
+import FundOtherWallet from "./components/fund-wallet/fund-other-wallet";
 
 const WalletDetails = () => {
   const { openModal } = useModal();
@@ -60,10 +61,11 @@ const WalletDetails = () => {
   }));
 
   const handlerFundWallet = () => {
-    if (wallet?.currency === "CAD") {
+    if (!wallet) return;
+    if (wallet.currency === "CAD") {
       openModal(<FundCadWallet data={wallet} />);
     } else {
-      console.log(`Fund Wallet for ${wallet?.currency}`);
+      openModal(<FundOtherWallet data={wallet} />);
     }
   };
 
