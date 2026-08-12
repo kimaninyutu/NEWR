@@ -2,12 +2,13 @@ import { useState } from "react";
 import Button from "@/components/shared/form/button";
 import { PlusIcon } from "@/components/shared/icons";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
+import { useModal } from "@/utils/hooks/useModal";
 import WalletCards from "./components/wallet-cards";
 import AddWalletModal from "./components/add-wallet-modal";
 
 const Accounts = () => {
   useDocumentTitle("Rolla Business - Accounts");
-  const [modalOpen, setModalOpen] = useState(false);
+  const { openModal } = useModal();
   const [refreshKey, setRefreshKey] = useState(0);
   const [existingCurrencies, setExistingCurrencies] = useState<string[]>([]);
 
@@ -18,7 +19,14 @@ const Accounts = () => {
           <h1 className="h5 text-(--color-text-heading)">Accounts</h1>
           <Button
             className="gap-2"
-            onClick={() => setModalOpen(true)}
+            onClick={() =>
+              openModal(
+                <AddWalletModal
+                  existingCurrencies={existingCurrencies}
+                  onCreate={() => setRefreshKey((k) => k + 1)}
+                />,
+              )
+            }
             size="SMALL">
             <PlusIcon color="#fff" />
             New Account
@@ -33,15 +41,6 @@ const Accounts = () => {
       <WalletCards
         refreshKey={refreshKey}
         onWalletsLoaded={setExistingCurrencies}
-      />
-
-      <AddWalletModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        existingCurrencies={existingCurrencies}
-        onCreate={() => {
-          setRefreshKey((k) => k + 1);
-        }}
       />
     </div>
   );

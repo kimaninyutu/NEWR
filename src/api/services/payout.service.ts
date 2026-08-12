@@ -32,14 +32,14 @@ export const payoutService = {
       { params: query },
     ),
 
-  lookupUser: (query: { email: string; currency: string }, businessId: string) =>
-    apiService.get<ApiResponse<Record<string, unknown>>>(
+  lookupUser: (query: { recipient: string; currency: string }, businessId: string) =>
+    apiService.get<ApiResponse<{ name: string }>>(
       `/${businessId}/payouts/lookup-user`,
       { params: query },
     ),
 
   listBanks: (query: { currency: string; country: string }, businessId: string) =>
-    apiService.get<ApiResponse<Bank[]>>(`/${businessId}/banks`, {
+    apiService.get<ApiResponse<{ banks: Bank[] }>>(`/${businessId}/banks`, {
       params: query,
     }),
 
@@ -77,6 +77,9 @@ export const payoutService = {
     apiService.post<ApiResponse<ConfirmResult>>(
       `/${businessId}/payouts/confirm`,
       data,
+      // 401 here means the token expired or hit 3 failed attempts, not an
+      // invalid session — handle it locally instead of logging the user out.
+      { skip401Redirect: true },
     ),
 
   resendOtp: (data: { confirm_token: string }, businessId: string) =>

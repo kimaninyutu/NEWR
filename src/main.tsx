@@ -4,11 +4,14 @@ import "./index.css";
 import App from "./App.tsx";
 
 import { WrapperMain } from "./utils/main-wrapper.tsx";
+import { BrowserRouter } from "react-router";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <WrapperMain>
-      <App />
-    </WrapperMain>
+    <BrowserRouter>
+      <WrapperMain>
+        <App />
+      </WrapperMain>
+    </BrowserRouter>
   </StrictMode>,
 );

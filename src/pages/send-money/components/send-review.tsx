@@ -35,9 +35,9 @@ const SendReview = ({
   onConfirm,
   submitting,
 }: SendReviewProps) => {
-  const recipientGets = breakdown.recipient_gets ?? breakdown.amount_to ?? breakdown.amount;
-  const fee = breakdown.total_fees ?? breakdown.fee_amount;
-  const total = breakdown.total_debit ?? breakdown.amount;
+  const recipientGets = breakdown.recipient_gets;
+  const fee = breakdown.fee_amount;
+  const total = breakdown.total_debit;
 
   return (
     <div>

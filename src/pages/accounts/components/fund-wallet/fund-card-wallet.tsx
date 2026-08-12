@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
+import { useState } from "react";
 import Button from "@/components/shared/form/button";
 import { CloseIcon, CopyIcon } from "@/components/shared/icons";
 import { useModal } from "@/utils/hooks/useModal";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
-import { useState } from "react";
 
 const FundCadWallet = ({ data }: { data: WalletData }) => {
   const { closeModal } = useModal();

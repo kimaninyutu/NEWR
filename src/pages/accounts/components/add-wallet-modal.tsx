@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { CloseIcon, ChevronDownIcon } from "@/components/shared/icons";
@@ -9,6 +8,7 @@ import { useSelector } from "react-redux";
 import useRequest from "@/api/hooks/useRequest";
 import { walletService } from "@/api/services/wallet.service";
 import { useToast } from "@/utils/hooks/useToast";
+import { useModal } from "@/utils/hooks/useModal";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 
@@ -22,8 +22,6 @@ const ALL_CURRENCIES = [
 ];
 
 interface AddWalletModalProps {
-  isOpen: boolean;
-  onClose: () => void;
   existingCurrencies?: string[];
   onCreate?: (currency: {
     currency: string;
@@ -33,12 +31,11 @@ interface AddWalletModalProps {
 }
 
 const AddWalletModal = ({
-  isOpen,
-  onClose,
   onCreate,
   existingCurrencies = [],
 }: AddWalletModalProps) => {
   const navigate = useNavigate();
+  const { closeModal } = useModal();
   const { showError, showSuccess } = useToast();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selected, setSelected] = useState<{
@@ -81,7 +78,7 @@ const AddWalletModal = ({
     setStep("select");
     setSelected(null);
     setDropdownOpen(false);
-    onClose();
+    closeModal();
   };
 
   const handleCreate = () => {
@@ -103,18 +100,8 @@ const AddWalletModal = ({
     );
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
-      onClick={handleClose}
-    >
-      <div
-        className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* ── Header ── */}
+    <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between px-6 pt-6 pb-4">
           <div>
             <h2 className="h6 text-(--color-text-heading)">
@@ -296,7 +283,6 @@ const AddWalletModal = ({
             </div>
           </div>
         )}
-      </div>
     </div>
   );
 };
