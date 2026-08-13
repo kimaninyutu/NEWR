@@ -8,6 +8,8 @@ import {
 } from "@/components/shared/icons";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
 import { Link } from "react-router";
+import { useModal } from "@/utils/hooks/useModal";
+import VerificationInProgressModal from "./wallet-usd/verification-in-progress-modal";
 
 const WalletCard = ({
   account_id,
@@ -16,7 +18,12 @@ const WalletCard = ({
   ledger_balance,
   status,
 }: WalletData) => {
+  const { openModal } = useModal();
   const isActive = status === "active";
+  // USD wallets sit in "pending" while their business verification is
+  // reviewed by the verification partner — surface that distinctly rather
+  // than the generic pending badge other currencies use.
+  const isUnderReview = currency === "USD" && status === "pending";
 
   const renderCurrency = (currency: string) => {
     switch (currency) {
@@ -70,11 +77,8 @@ const WalletCard = ({
     }
   };
 
-  return (
-    <Link
-      className="w-full h-[182px] bg-(--color-surface-primary) border border-[#EEEEF4] rounded p-6 flex flex-col justify-between cursor-pointer"
-      to={`/wallet/${account_id}`}
-    >
+  const cardContent = (
+    <>
       <div className="flex items-center justify-between">
         {renderCurrency(currency)}
         {/* {account_name && (
@@ -86,12 +90,14 @@ const WalletCard = ({
         {/* Status Badge */}
         <span
           className={`flex items-center justify-center text-xs px-2 h-5 rounded capitalize ${
-            isActive
-              ? "bg-(--color-surface-success) text-(--color-text-success)"
-              : "bg-(--color-surface-disabled) text-(--color-text-disabled)"
+            isUnderReview
+              ? "bg-(--color-surface-warning) text-(--color-text-warning)"
+              : isActive
+                ? "bg-(--color-surface-success) text-(--color-text-success)"
+                : "bg-(--color-surface-disabled) text-(--color-text-disabled)"
           }`}
         >
-          {status}
+          {isUnderReview ? "Under Review" : status}
         </span>
       </div>
 
@@ -107,6 +113,27 @@ const WalletCard = ({
           <FormatCurrency amount={parseFloat(ledger_balance)} code={currency} />
         </p>
       </div>
+    </>
+  );
+
+  const cardClassName =
+    "w-full h-[182px] bg-(--color-surface-primary) border border-[#EEEEF4] rounded p-6 flex flex-col justify-between cursor-pointer text-left";
+
+  if (isUnderReview) {
+    return (
+      <button
+        type="button"
+        className={cardClassName}
+        onClick={() => openModal(<VerificationInProgressModal />)}
+      >
+        {cardContent}
+      </button>
+    );
+  }
+
+  return (
+    <Link className={cardClassName} to={`/wallet/${account_id}`}>
+      {cardContent}
     </Link>
   );
 };

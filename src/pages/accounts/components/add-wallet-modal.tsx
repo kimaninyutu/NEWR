@@ -11,8 +11,8 @@ import { useToast } from "@/utils/hooks/useToast";
 import { useModal } from "@/utils/hooks/useModal";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import WalletUSD from "./wallet-usd/wallet-use";
 
-// Full list of supported currencies the user can create a wallet for
 const ALL_CURRENCIES = [
   { currency: "United States Dollars", code: "USD", symbol: "$" },
   { currency: "British Pounds", code: "GBP", symbol: "£" },
@@ -35,7 +35,7 @@ const AddWalletModal = ({
   existingCurrencies = [],
 }: AddWalletModalProps) => {
   const navigate = useNavigate();
-  const { closeModal } = useModal();
+  const { closeModal, openModal } = useModal();
   const { showError, showSuccess } = useToast();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selected, setSelected] = useState<{
@@ -83,206 +83,202 @@ const AddWalletModal = ({
 
   const handleCreate = () => {
     if (!selected) return;
-    createWalletFn(
-      { currency: selected.code },
-      {
-        onSuccess: (_data, message) => {
-          onCreate?.(selected);
-          showSuccess(message!);
+    if (selected.code === "USD") {
+      openModal(<WalletUSD onCreated={() => onCreate?.(selected)} />);
+    } else {
+      createWalletFn(
+        { currency: selected.code },
+        {
+          onSuccess: (_data, message) => {
+            onCreate?.(selected);
+            showSuccess(message!);
 
-          setStep("success");
+            setStep("success");
+          },
+          onError: (_, __, rawError) => {
+            const actualMessage = getErrorMessage(rawError);
+            showError(actualMessage);
+          },
         },
-        onError: (_, __, rawError) => {
-          const actualMessage = getErrorMessage(rawError);
-          showError(actualMessage);
-        },
-      },
-    );
+      );
+    }
   };
 
   return (
     <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
-        <div className="flex items-start justify-between px-6 pt-6 pb-4">
-          <div>
-            <h2 className="h6 text-(--color-text-heading)">
-              {step === "success" ? "Wallet Created" : "Add New Wallet"}
-            </h2>
-            {step === "select" && (
-              <p className="body-sm text-(--color-text-caption) mt-1">
-                Set up a new currency wallet
-              </p>
-            )}
-          </div>
-          <button
-            onClick={handleClose}
-            className="p-1 hover:bg-[#FFE5E5] rounded transition-colors text-[#FF4B4B] -mr-1 mt-0.5"
-          >
-            <CloseIcon color="currentColor" />
-          </button>
+      <div className="flex items-start justify-between px-6 pt-6 pb-4">
+        <div>
+          <h2 className="h6 text-(--color-text-heading)">
+            {step === "success" ? "Wallet Created" : "Add New Wallet"}
+          </h2>
+          {step === "select" && (
+            <p className="body-sm text-(--color-text-caption) mt-1">
+              Set up a new currency wallet
+            </p>
+          )}
         </div>
+        <button
+          onClick={handleClose}
+          className="p-1 hover:bg-[#FFE5E5] rounded transition-colors text-[#FF4B4B] -mr-1 mt-0.5">
+          <CloseIcon color="currentColor" />
+        </button>
+      </div>
 
-        {existingCurrencies.length > 0 && (
-          <div className="px-6 my-6">
-            <p className="body-sm text-(--color-text-body)">
-              You already have {existingCurrencies.join(", ")} wallet
-              {existingCurrencies.length === 1 ? "" : "s"}.
-            </p>
-          </div>
-        )}
+      {existingCurrencies.length > 0 && (
+        <div className="px-6 my-6">
+          <p className="body-sm text-(--color-text-body)">
+            You already have {existingCurrencies.join(", ")} wallet
+            {existingCurrencies.length === 1 ? "" : "s"}.
+          </p>
+        </div>
+      )}
 
-        {/* ── Body ── */}
-        {step === "select" ? (
-          <div className="px-6 pb-6 flex flex-col gap-5">
-            <div className="flex flex-col gap-1.5">
-              <label className="body-sm-semibold text-(--color-text-body)">
-                Select Wallet Currency
-              </label>
-              <div className="relative" ref={dropdownRef}>
-                <button
-                  ref={triggerRef}
-                  onClick={() => {
-                    const rect =
-                      triggerRef.current?.getBoundingClientRect() ?? null;
-                    setDropdownRect(rect);
-                    setDropdownOpen((o) => !o);
-                  }}
-                  className="w-full flex items-center justify-between border border-[#EEEEF4] rounded px-3 py-2.5 text-left body-sm text-(--color-text-disabled) transition-colors"
-                >
-                  <span className={selected ? "text-(--color-text-body)" : ""}>
-                    {selected
-                      ? `${selected.currency} (${selected.code})`
-                      : "Currency"}
-                  </span>
-                  <span
-                    className={`transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`}
-                  >
-                    <ChevronDownIcon />
-                  </span>
-                </button>
+      {/* ── Body ── */}
+      {step === "select" ? (
+        <div className="px-6 pb-6 flex flex-col gap-5">
+          <div className="flex flex-col gap-1.5">
+            <label className="body-sm-semibold text-(--color-text-body)">
+              Select Wallet Currency
+            </label>
+            <div className="relative" ref={dropdownRef}>
+              <button
+                ref={triggerRef}
+                onClick={() => {
+                  const rect =
+                    triggerRef.current?.getBoundingClientRect() ?? null;
+                  setDropdownRect(rect);
+                  setDropdownOpen((o) => !o);
+                }}
+                className="w-full flex items-center justify-between border border-[#EEEEF4] rounded px-3 py-2.5 text-left body-sm text-(--color-text-disabled) transition-colors">
+                <span className={selected ? "text-(--color-text-body)" : ""}>
+                  {selected
+                    ? `${selected.currency} (${selected.code})`
+                    : "Currency"}
+                </span>
+                <span
+                  className={`transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`}>
+                  <ChevronDownIcon />
+                </span>
+              </button>
 
-                {dropdownOpen &&
-                  dropdownRect &&
-                  createPortal(
-                    <div
-                      style={{
-                        position: "fixed",
-                        top: dropdownRect.bottom + 4,
-                        left: dropdownRect.left,
-                        width: dropdownRect.width,
-                        zIndex: 9999,
-                      }}
-                      className="bg-white border border-[#EEEEF4] rounded shadow-lg"
-                      ref={listRef}
-                    >
-                      {availableCurrencies.map((c) => (
-                        <button
-                          key={c.code}
-                          type="button"
-                          onClick={() => {
-                            setSelected(c);
-                            setDropdownOpen(false);
-                          }}
-                          className={`w-full text-left px-4 py-2.5 body-sm transition-colors ${
-                            selected?.code === c.code
-                              ? "bg-(--color-surface-page) text-(--color-text-body) font-medium"
-                              : "text-(--color-text-caption) hover:bg-(--color-surface-page)"
-                          }`}
-                        >
-                          {c.currency} ({c.code})
-                        </button>
-                      ))}
-                    </div>,
-                    document.body,
-                  )}
-              </div>
-            </div>
-
-            {/* Footer buttons */}
-            <div className="flex justify-between items-center pt-1 gap-3">
-              <Button color="WHITE" onClick={handleClose} className="flex-1">
-                Cancel
-              </Button>
-              <Button
-                disabled={!selected || creating}
-                onClick={handleCreate}
-                className="flex-1.5"
-              >
-                {creating ? "Creating…" : "Create Wallet"}
-              </Button>
+              {dropdownOpen &&
+                dropdownRect &&
+                createPortal(
+                  <div
+                    style={{
+                      position: "fixed",
+                      top: dropdownRect.bottom + 4,
+                      left: dropdownRect.left,
+                      width: dropdownRect.width,
+                      zIndex: 9999,
+                    }}
+                    className="bg-white border border-[#EEEEF4] rounded shadow-lg"
+                    ref={listRef}>
+                    {availableCurrencies.map((c) => (
+                      <button
+                        key={c.code}
+                        type="button"
+                        onClick={() => {
+                          setSelected(c);
+                          setDropdownOpen(false);
+                        }}
+                        className={`w-full text-left px-4 py-2.5 body-sm transition-colors ${
+                          selected?.code === c.code
+                            ? "bg-(--color-surface-page) text-(--color-text-body) font-medium"
+                            : "text-(--color-text-caption) hover:bg-(--color-surface-page)"
+                        }`}>
+                        {c.currency} ({c.code})
+                      </button>
+                    ))}
+                  </div>,
+                  document.body,
+                )}
             </div>
           </div>
-        ) : (
-          /* ── Success State ── */
-          <div className="px-6 pb-6 flex flex-col gap-5">
-            {/* Checkmark */}
-            <div className="flex justify-center my-8">
-              <div className="relative flex items-center justify-center w-50 h-50">
-                <div className="absolute w-full h-full rounded-full shadow-lg opacity-60"></div>
-                <div className="absolute w-40 h-40 rounded-full shadow-lg opacity-80"></div>
-                <div className="absolute w-30 h-30 rounded-full shadow-lg"></div>
 
-                <div className="relative w-20 h-20 bg-[#69F0AE] rounded-full flex items-center justify-center shadow-sm z-10">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-10 w-10 text-white"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="3"
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                </div>
+          {/* Footer buttons */}
+          <div className="flex justify-between items-center pt-1 gap-3">
+            <Button color="WHITE" onClick={handleClose} className="flex-1">
+              Cancel
+            </Button>
+            <Button
+              disabled={!selected || creating}
+              onClick={handleCreate}
+              className="flex-1.5">
+              {creating ? "Creating…" : "Create Wallet"}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        /* ── Success State ── */
+        <div className="px-6 pb-6 flex flex-col gap-5">
+          {/* Checkmark */}
+          <div className="flex justify-center my-8">
+            <div className="relative flex items-center justify-center w-50 h-50">
+              <div className="absolute w-full h-full rounded-full shadow-lg opacity-60"></div>
+              <div className="absolute w-40 h-40 rounded-full shadow-lg opacity-80"></div>
+              <div className="absolute w-30 h-30 rounded-full shadow-lg"></div>
+
+              <div className="relative w-20 h-20 bg-[#69F0AE] rounded-full flex items-center justify-center shadow-sm z-10">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-10 w-10 text-white"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="3"
+                    d="M5 13l4 4L19 7"
+                  />
+                </svg>
               </div>
             </div>
+          </div>
 
-            <p className="body-sm text-(--color-text-body) text-start -mt-1">
-              Your wallet has been created successfully. Activation is in
-              progress and will be completed shortly
-            </p>
+          <p className="body-sm text-(--color-text-body) text-start -mt-1">
+            Your wallet has been created successfully. Activation is in progress
+            and will be completed shortly
+          </p>
 
-            {/* New wallet preview card */}
-            <div className="border border-[#EEEEF4] rounded-lg px-4 py-3 gap-3 my-4">
-              <div className="flex items-center gap-1">
-                <span className="body-md font-semibold text-(--color-text-caption)">
-                  {selected?.symbol}
-                </span>
-                <p className="body-md font-semibold text-(--color-text-body)">
-                  {selected?.currency} ({selected?.code})
-                </p>
-              </div>
-              <p className="body-sm text-(--color-text-caption) mt-1">
-                <span className=" text-(--color-text-caption)">
-                  Available Balance:{" "}
-                </span>
-
-                <FormatCurrency
-                  amount={0}
-                  code={selected?.code ?? "USD"}
-                  className="text-(--color-text-active) body-sm-semibold"
-                />
+          {/* New wallet preview card */}
+          <div className="border border-[#EEEEF4] rounded-lg px-4 py-3 gap-3 my-4">
+            <div className="flex items-center gap-1">
+              <span className="body-md font-semibold text-(--color-text-caption)">
+                {selected?.symbol}
+              </span>
+              <p className="body-md font-semibold text-(--color-text-body)">
+                {selected?.currency} ({selected?.code})
               </p>
             </div>
+            <p className="body-sm text-(--color-text-caption) mt-1">
+              <span className=" text-(--color-text-caption)">
+                Available Balance:{" "}
+              </span>
 
-            {/* Footer buttons */}
-            <div className="flex gap-3 pt-1">
-              <Button
-                color="WHITE"
-                className="flex-1 border border-[#EEEEF4] text-(--color-text-body)"
-                onClick={() => navigate(`/accounts`)}
-              >
-                View Details
-              </Button>
-              <Button className="flex-1" onClick={handleClose}>
-                Done
-              </Button>
-            </div>
+              <FormatCurrency
+                amount={0}
+                code={selected?.code ?? "USD"}
+                className="text-(--color-text-active) body-sm-semibold"
+              />
+            </p>
           </div>
-        )}
+
+          {/* Footer buttons */}
+          <div className="flex gap-3 pt-1">
+            <Button
+              color="WHITE"
+              className="flex-1 border border-[#EEEEF4] text-(--color-text-body)"
+              onClick={() => navigate(`/accounts`)}>
+              View Details
+            </Button>
+            <Button className="flex-1" onClick={handleClose}>
+              Done
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
