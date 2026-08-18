@@ -55,6 +55,14 @@ const AddWalletModal = ({
     walletService.createWallet,
     businessId as string,
   );
+  const { queryFn: fetchVerification, data: verification } = useRequest(
+    walletService.getWalletVerification,
+    businessId as string,
+  );
+
+  useEffect(() => {
+    fetchVerification(undefined, {});
+  }, []);
 
   // Currencies the user doesn't have a wallet for yet
   const availableCurrencies = ALL_CURRENCIES.filter(
@@ -80,28 +88,36 @@ const AddWalletModal = ({
     setDropdownOpen(false);
     closeModal();
   };
+  const GLOBAL_CURRENCIES = ["USD", "GBP", "EUR"];
 
   const handleCreate = () => {
     if (!selected) return;
-    if (selected.code === "USD") {
-      openModal(<WalletUSD onCreated={() => onCreate?.(selected)} />);
-    } else {
-      createWalletFn(
-        { currency: selected.code },
-        {
-          onSuccess: (_data, message) => {
-            onCreate?.(selected);
-            showSuccess(message!);
 
-            setStep("success");
-          },
-          onError: (_, __, rawError) => {
-            const actualMessage = getErrorMessage(rawError);
-            showError(actualMessage);
-          },
-        },
+    const needsHostedFlow =
+      GLOBAL_CURRENCIES.includes(selected.code) &&
+      !verification?.advanced_kyb_completed;
+
+    if (needsHostedFlow) {
+      openModal(
+        <WalletUSD
+          currency={selected.code as "USD" | "GBP" | "EUR"}
+          onCreated={() => onCreate?.(selected)}
+        />,
       );
+      return;
     }
+
+    createWalletFn(
+      { currency: selected.code },
+      {
+        onSuccess: (_data, message) => {
+          onCreate?.(selected);
+          showSuccess(message!);
+          setStep("success");
+        },
+        onError: (_, __, rawError) => showError(getErrorMessage(rawError)),
+      },
+    );
   };
 
   return (

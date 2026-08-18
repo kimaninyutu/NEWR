@@ -20,10 +20,10 @@ const WalletCard = ({
 }: WalletData) => {
   const { openModal } = useModal();
   const isActive = status === "active";
-  // USD wallets sit in "pending" while their business verification is
-  // reviewed by the verification partner — surface that distinctly rather
-  // than the generic pending badge other currencies use.
-  const isUnderReview = currency === "USD" && status === "pending";
+
+  const isGlobalCurrency =
+    currency === "USD" || currency === "GBP" || currency === "EUR";
+  const isUnderReview = isGlobalCurrency && status === "pending";
 
   const renderCurrency = (currency: string) => {
     switch (currency) {
@@ -95,8 +95,7 @@ const WalletCard = ({
               : isActive
                 ? "bg-(--color-surface-success) text-(--color-text-success)"
                 : "bg-(--color-surface-disabled) text-(--color-text-disabled)"
-          }`}
-        >
+          }`}>
           {isUnderReview ? "Under Review" : status}
         </span>
       </div>
@@ -124,8 +123,9 @@ const WalletCard = ({
       <button
         type="button"
         className={cardClassName}
-        onClick={() => openModal(<VerificationInProgressModal />)}
-      >
+        onClick={() =>
+          openModal(<VerificationInProgressModal currency={currency} />)
+        }>
         {cardContent}
       </button>
     );

@@ -2,18 +2,21 @@ import Button from "@/components/shared/form/button";
 import { CloseIcon } from "@/components/shared/icons";
 
 interface StartStepProps {
+  currency?: "USD" | "GBP" | "EUR";
   onCancel: () => void;
   onContinue: () => void;
 }
 
-const StartStep = ({ onCancel, onContinue }: StartStepProps) => {
+const StartStep = ({ currency, onCancel, onContinue }: StartStepProps) => {
   return (
     <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
       <div className="flex items-start justify-between px-6 pt-6 pb-4">
         <div>
-          <h2 className="h6 text-(--color-text-heading)">Enable USD Wallet</h2>
+          <h2 className="h6 text-(--color-text-heading)">
+            Enable {currency} Wallet
+          </h2>
           <p className="body-sm text-(--color-text-caption) mt-2">
-            Set up your USD wallet
+            Set up your {currency} wallet
           </p>
         </div>
         <button
@@ -25,22 +28,23 @@ const StartStep = ({ onCancel, onContinue }: StartStepProps) => {
 
       <div className="px-6 pb-6 flex flex-col gap-5">
         <p className="body-sm text-(--color-text-body)">
-          Your business is already verified with Rolla. To enable a USD wallet,
-          you'll need to complete a separate verification for USD services
+          Your business is already verified with Rolla. To enable a{" "}
+          {currency} wallet, you'll need to complete a separate verification
+          for global wallet services
         </p>
         <p className="body-sm text-(--color-text-body)">
           This additional verification helps us confirm that your business is
-          eligible to receive and hold USD.
+          eligible to receive and hold {currency}.
         </p>
         <p className="body-sm text-(--color-text-body)">
-          USD wallet availability depends on your business location and
+          {currency} wallet availability depends on your business location and
           activity.
         </p>
         <p className="body-sm text-(--color-text-body)">
-          Note: Incoming USD is converted to a supported USD stable coin and
-          held in a custodial wallet. Your USD wallet receiving details are
-          provided for receiving supported payments and are not a standalone
-          checking account.
+          Note: Incoming {currency} is converted to a supported {currency}{" "}
+          stable coin and held in a custodial wallet. Your {currency} wallet
+          receiving details are provided for receiving supported payments and
+          are not a standalone checking account.
         </p>
       </div>
 

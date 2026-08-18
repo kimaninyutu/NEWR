@@ -2,10 +2,11 @@ import Button from "@/components/shared/form/button";
 import { CloseIcon } from "@/components/shared/icons";
 
 interface SubmittedStepProps {
+  currency?: "USD" | "GBP" | "EUR";
   onDone: () => void;
 }
 
-const SubmittedStep = ({ onDone }: SubmittedStepProps) => {
+const SubmittedStep = ({ currency, onDone }: SubmittedStepProps) => {
   return (
     <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
       <div className="flex items-start justify-between px-6 pt-6 pb-4">
@@ -50,7 +51,7 @@ const SubmittedStep = ({ onDone }: SubmittedStepProps) => {
           at the moment.
         </p>
         <p className="body-sm text-(--color-text-body)">
-          We'll update you on your USD wallet status once the review is
+          We'll update you on your {currency} wallet status once the review is
           complete.
         </p>
       </div>
