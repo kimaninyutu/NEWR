@@ -3,6 +3,8 @@ import { CloseIcon } from "@/components/shared/icons";
 
 interface VerifyStepProps {
   submitting?: boolean;
+  /** Seconds remaining before retrying is allowed again (429 cooldown). */
+  retryAfter?: number | null;
   onBack: () => void;
   onVerify: () => void;
   onClose: () => void;
@@ -17,10 +19,12 @@ const REQUIREMENTS = [
 
 const VerifyStep = ({
   submitting = false,
+  retryAfter = null,
   onBack,
   onVerify,
   onClose,
 }: VerifyStepProps) => {
+  const disabled = submitting || retryAfter !== null;
   return (
     <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
       <div className="flex items-start justify-between px-6 pt-6 pb-4">
@@ -63,11 +67,15 @@ const VerifyStep = ({
           color="WHITE"
           className="flex-1 border border-[#EEEEF4] text-(--color-text-body)"
           onClick={onBack}
-          disabled={submitting}>
+          disabled={disabled}>
           Back
         </Button>
-        <Button className="flex-1" onClick={onVerify} disabled={submitting}>
-          {submitting ? "Verifying…" : "Verify"}
+        <Button className="flex-1" onClick={onVerify} disabled={disabled}>
+          {submitting
+            ? "Verifying…"
+            : retryAfter !== null
+              ? `Try again in ${retryAfter}s`
+              : "Verify"}
         </Button>
       </div>
     </div>

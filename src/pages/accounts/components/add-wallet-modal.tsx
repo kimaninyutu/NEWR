@@ -9,7 +9,7 @@ import useRequest from "@/api/hooks/useRequest";
 import { walletService } from "@/api/services/wallet.service";
 import { useToast } from "@/utils/hooks/useToast";
 import { useModal } from "@/utils/hooks/useModal";
-import { getErrorMessage } from "@/utils/lib/error-utils";
+import { classifyWalletActionError } from "@/utils/lib/error-utils";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import WalletUSD from "./wallet-usd/wallet-use";
 
@@ -44,6 +44,7 @@ const AddWalletModal = ({
     symbol: string;
   } | null>(null);
   const [step, setStep] = useState<"select" | "success">("select");
+  const [retryAfter, setRetryAfter] = useState<number | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -82,6 +83,15 @@ const AddWalletModal = ({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
+  // 429 cooldown countdown — ticks retryAfter down to 0 then clears it.
+  useEffect(() => {
+    if (retryAfter === null) return;
+    const timer = setTimeout(() => {
+      setRetryAfter((s) => (s !== null && s > 1 ? s - 1 : null));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [retryAfter]);
+
   const handleClose = () => {
     setStep("select");
     setSelected(null);
@@ -115,7 +125,16 @@ const AddWalletModal = ({
           showSuccess(message!);
           setStep("success");
         },
-        onError: (_, __, rawError) => showError(getErrorMessage(rawError)),
+        onError: (_, __, rawError) => {
+          const { message, alreadyExists, retryAfterSeconds } =
+            classifyWalletActionError(rawError);
+          showError(message);
+          // 409: the wallet already exists — refresh the wallet list instead
+          // of leaving the user stuck on a create error.
+          if (alreadyExists) onCreate?.(selected);
+          // 429: disable retrying until the window backend asked for elapses.
+          if (retryAfterSeconds) setRetryAfter(retryAfterSeconds);
+        },
       },
     );
   };
@@ -218,10 +237,14 @@ const AddWalletModal = ({
               Cancel
             </Button>
             <Button
-              disabled={!selected || creating}
+              disabled={!selected || creating || retryAfter !== null}
               onClick={handleCreate}
               className="flex-1.5">
-              {creating ? "Creating…" : "Create Wallet"}
+              {creating
+                ? "Creating…"
+                : retryAfter !== null
+                  ? `Try again in ${retryAfter}s`
+                  : "Create Wallet"}
             </Button>
           </div>
         </div>

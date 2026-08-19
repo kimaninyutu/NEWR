@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import useRequest from "@/api/hooks/useRequest";
 import { isWalletPending, walletService } from "@/api/services/wallet.service";
-import { PENDING_WALLET_CURRENCY_KEY } from "@/pages/accounts/wallet-setup";
+import { setPendingVerification } from "./pending-wallet-currency";
 import { useModal } from "@/utils/hooks/useModal";
 import { useToast } from "@/utils/hooks/useToast";
-import { getErrorMessage } from "@/utils/lib/error-utils";
+import { classifyWalletActionError } from "@/utils/lib/error-utils";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import StartStep from "./start-step";
 import TermsStep from "./terms-step";
@@ -24,11 +24,21 @@ const WalletUSD = ({ onCreated, currency }: WalletUSDProps) => {
   const { showError } = useToast();
   const businessId = useSelector(selectBusinessId) as string;
   const [step, setStep] = useState<Step>("start");
+  const [retryAfter, setRetryAfter] = useState<number | null>(null);
 
   const { queryFn: createWalletFn, loading: submitting } = useRequest(
     walletService.createWallet,
     businessId,
   );
+
+  // 429 cooldown countdown — ticks retryAfter down to 0 then clears it.
+  useEffect(() => {
+    if (retryAfter === null) return;
+    const timer = setTimeout(() => {
+      setRetryAfter((s) => (s !== null && s > 1 ? s - 1 : null));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [retryAfter]);
 
   const handleVerify = () => {
     createWalletFn(
@@ -39,7 +49,13 @@ const WalletUSD = ({ onCreated, currency }: WalletUSDProps) => {
             const { terms_url, verification_url } = data.verification.action;
             const nextUrl = terms_url ?? verification_url;
             if (nextUrl) {
-              sessionStorage.setItem(PENDING_WALLET_CURRENCY_KEY, currency);
+              // Cache verification_url when both come back together so it
+              // can be opened directly after terms_url completes, without
+              // relying on `continue` to hand it back a second time.
+              setPendingVerification(
+                currency,
+                terms_url ? verification_url : null,
+              );
               window.location.href = nextUrl;
             }
             return;
@@ -48,7 +64,13 @@ const WalletUSD = ({ onCreated, currency }: WalletUSDProps) => {
           setStep("submitted");
         },
         onError: (_, __, rawError) => {
-          showError(getErrorMessage(rawError));
+          const { message, alreadyExists, retryAfterSeconds } =
+            classifyWalletActionError(rawError);
+          showError(message);
+          // 409: the wallet already exists — nothing more to verify here,
+          // just report success upward so the wallet list refreshes.
+          if (alreadyExists) onCreated?.();
+          if (retryAfterSeconds) setRetryAfter(retryAfterSeconds);
         },
       },
     );
@@ -79,6 +101,7 @@ const WalletUSD = ({ onCreated, currency }: WalletUSDProps) => {
     return (
       <VerifyStep
         submitting={submitting}
+        retryAfter={retryAfter}
         onBack={() => setStep("terms")}
         onVerify={handleVerify}
         onClose={closeModal}

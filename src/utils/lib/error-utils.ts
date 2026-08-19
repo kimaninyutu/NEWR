@@ -29,6 +29,45 @@ export const getErrorMessage = (err: unknown): string => {
   return typeof err === "string" ? err : "An unexpected error occurred";
 };
 
+export interface WalletActionError {
+  message: string;
+  status?: number;
+  /** Present on 429s — how long to disable the retry action for. */
+  retryAfterSeconds?: number;
+  /** True on 409 — the wallet already exists, caller should refresh the list. */
+  alreadyExists?: boolean;
+}
+
+// Adds the status-specific *behavior* the wallet create/verify contract in
+// bridge-business-usd-wallet-frontend.md calls for (409 → refresh, 429 →
+// disable retrying) on top of whatever message the backend actually sent —
+// it never overrides that message with hardcoded copy.
+export const classifyWalletActionError = (err: unknown): WalletActionError => {
+  const message = getErrorMessage(err);
+
+  if (axios.isAxiosError(err)) {
+    const status = err.response?.status;
+
+    if (status === 409) {
+      return { message, status, alreadyExists: true };
+    }
+
+    if (status === 429) {
+      const header = err.response?.headers?.["retry-after"];
+      const parsed = header ? Number(header) : NaN;
+      return {
+        message,
+        status,
+        retryAfterSeconds: Number.isFinite(parsed) ? parsed : 30,
+      };
+    }
+
+    return { message, status };
+  }
+
+  return { message };
+};
+
 export const handleServerValidationError = <TFieldValues extends FieldValues>(
   error: unknown,
   setError: UseFormSetError<TFieldValues>,
