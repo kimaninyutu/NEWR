@@ -150,7 +150,7 @@ const SearchableSelect = ({
               />
             </div>
 
-            <ul className="max-h-56 overflow-y-auto py-1">
+            <ul className="max-h-80 overflow-y-auto py-1">
               {filteredOptions.length === 0 && (
                 <li className="px-3 py-2 text-sm text-[#A8A3BC]">No matches found</li>
               )}
@@ -169,8 +169,12 @@ const SearchableSelect = ({
                       onBlur?.();
                     }}
                   >
-                    <span className="truncate">{option.label}</span>
-                    {option.value === value && <CheckIcon />}
+                    <span>{option.label}</span>
+                    {option.value === value && (
+                      <span className="shrink-0">
+                        <CheckIcon />
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}
