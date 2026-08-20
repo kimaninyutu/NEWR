@@ -89,9 +89,20 @@ export interface WalletData {
   routing_details?: string | null;
   bank_address?: string | null;
   provider?: string | null;
-  capabilities?: WalletCapabilities;
+  capabilities?: WalletCapabilities | null;
   notes?: string[];
   limits?: TransactionLimits;
+}
+
+export interface WalletPendingData {
+  wallet: {
+    account_id: string;
+    currency: string;
+    status: string;
+    provider: string;
+    capabilities: null;
+  };
+  verification: WalletVerificationData; // reuse the type from directive 1
 }
 
 //  Stats & Transactions
@@ -117,4 +128,36 @@ export interface Transaction {
   status: TransactionStatus;
   description?: string;
   reference?: string;
+}
+
+export interface CurrencyVerification {
+  status: string;
+  can_open: boolean;
+  wallet_status: "not_created" | "pending" | "active" | "frozen" | "rejected";
+  requirements: string[];
+}
+
+export interface WalletVerificationAction {
+  type: "none" | "open_hosted_verification" | string;
+  verification_url: string | null;
+  terms_url: string | null;
+}
+
+export interface WalletVerificationData {
+  advanced_kyb_status: string;
+  advanced_kyb_completed: boolean;
+  tos_status: string;
+  customer_status: string;
+  can_manage: boolean;
+  currencies: {
+    USD?: CurrencyVerification;
+    EUR?: CurrencyVerification;
+    GBP?: CurrencyVerification;
+  };
+  action: {
+    type: string;
+    verification_url: string | null;
+    terms_url: string | null;
+  };
+  last_synced_at: string;
 }

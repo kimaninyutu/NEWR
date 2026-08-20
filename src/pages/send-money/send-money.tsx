@@ -57,8 +57,14 @@ const SendMoney = () => {
 
   useDocumentTitle(`Rolla Business - Send Money`);
 
+  // capabilities: null means the wallet can't move money out yet — never
+  // derive send actions from currency alone. See wallet-hero.tsx for the
+  // same contract on the wallet-details actions.
   const capabilities = useMemo(
-    () => (wallet ? getPayoutCapabilities(wallet.currency) : undefined),
+    () =>
+      wallet?.capabilities != null
+        ? getPayoutCapabilities(wallet.currency)
+        : undefined,
     [wallet],
   );
 
