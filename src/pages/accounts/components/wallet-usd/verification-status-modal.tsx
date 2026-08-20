@@ -395,7 +395,7 @@ const VerificationStatusModal = ({
           </p>
         </div>
         <div className="px-6 pb-6">
-          <Button className="w-full" onClick={closeModal}>
+          <Button className="w-full" aria-label="Close" onClick={closeModal}>
             Done
           </Button>
         </div>

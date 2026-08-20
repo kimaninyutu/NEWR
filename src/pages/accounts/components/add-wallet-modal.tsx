@@ -6,12 +6,13 @@ import FormatCurrency from "@/components/shared/format-currency";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import useRequest from "@/api/hooks/useRequest";
-import { walletService } from "@/api/services/wallet.service";
+import { isWalletPending, walletService } from "@/api/services/wallet.service";
 import { useToast } from "@/utils/hooks/useToast";
 import { useModal } from "@/utils/hooks/useModal";
 import { classifyWalletActionError } from "@/utils/lib/error-utils";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import WalletUSD from "./wallet-usd/wallet-use";
+import { setPendingVerification } from "./wallet-usd/pending-wallet-currency";
 
 const ALL_CURRENCIES = [
   { currency: "United States Dollars", code: "USD", symbol: "$" },
@@ -100,12 +101,23 @@ const AddWalletModal = ({
   };
   const GLOBAL_CURRENCIES = ["USD", "GBP", "EUR"];
 
+  // Global wallets: only a super_admin (can_manage) may request one or
+  // receive a hosted link — regular admins may only view status. Block
+  // by default until verification has loaded, since the safe default is
+  // to not let an unconfirmed caller submit a request.
+  const isGlobalSelection = !!selected && GLOBAL_CURRENCIES.includes(selected.code);
+  const blockedByPermission = isGlobalSelection && !verification?.can_manage;
+
   const handleCreate = () => {
     if (!selected) return;
+    if (blockedByPermission) return;
 
+    const currencyStatus = GLOBAL_CURRENCIES.includes(selected.code)
+      ? verification?.currencies[selected.code as "USD" | "GBP" | "EUR"]
+      : undefined;
     const needsHostedFlow =
       GLOBAL_CURRENCIES.includes(selected.code) &&
-      !verification?.advanced_kyb_completed;
+      currencyStatus?.status !== "approved";
 
     if (needsHostedFlow) {
       openModal(
@@ -120,7 +132,19 @@ const AddWalletModal = ({
     createWalletFn(
       { currency: selected.code },
       {
-        onSuccess: (_data, message) => {
+        onSuccess: (data, message) => {
+          if (isWalletPending(data)) {
+            const { terms_url, verification_url } = data.verification.action;
+            const nextUrl = terms_url ?? verification_url;
+            if (nextUrl) {
+              setPendingVerification(
+                selected.code as "USD" | "GBP" | "EUR",
+                terms_url ? verification_url : null,
+              );
+              window.location.href = nextUrl;
+            }
+            return;
+          }
           onCreate?.(selected);
           showSuccess(message!);
           setStep("success");
@@ -129,10 +153,7 @@ const AddWalletModal = ({
           const { message, alreadyExists, retryAfterSeconds } =
             classifyWalletActionError(rawError);
           showError(message);
-          // 409: the wallet already exists — refresh the wallet list instead
-          // of leaving the user stuck on a create error.
           if (alreadyExists) onCreate?.(selected);
-          // 429: disable retrying until the window backend asked for elapses.
           if (retryAfterSeconds) setRetryAfter(retryAfterSeconds);
         },
       },
@@ -154,6 +175,8 @@ const AddWalletModal = ({
         </div>
         <button
           onClick={handleClose}
+          type="button"
+          aria-label="Close"
           className="p-1 hover:bg-[#FFE5E5] rounded transition-colors text-[#FF4B4B] -mr-1 mt-0.5">
           <CloseIcon color="currentColor" />
         </button>
@@ -231,13 +254,25 @@ const AddWalletModal = ({
             </div>
           </div>
 
+          {blockedByPermission && (
+            <p className="body-xs text-(--color-text-warning)">
+              Only a super admin can request a {selected?.code} wallet. Ask a
+              super admin on your workspace to set this up.
+            </p>
+          )}
+
           {/* Footer buttons */}
           <div className="flex justify-between items-center pt-1 gap-3">
             <Button color="WHITE" onClick={handleClose} className="flex-1">
               Cancel
             </Button>
             <Button
-              disabled={!selected || creating || retryAfter !== null}
+              disabled={
+                !selected ||
+                creating ||
+                retryAfter !== null ||
+                blockedByPermission
+              }
               onClick={handleCreate}
               className="flex-1.5">
               {creating

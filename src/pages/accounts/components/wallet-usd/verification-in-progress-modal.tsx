@@ -20,6 +20,8 @@ const VerificationInProgressModal = ({ currency }: { currency: string }) => {
         </h2>
         <button
           onClick={closeModal}
+          type="button"
+          aria-label="Close"
           className="p-1 hover:bg-[#FFE5E5] rounded transition-colors text-[#FF4B4B] -mr-1 mt-0.5">
           <CloseIcon color="currentColor" />
         </button>

@@ -25,6 +25,8 @@ const TermsStep = ({ currency, onBack, onAccept, onClose }: TermsStepProps) => {
         </h2>
         <button
           onClick={onClose}
+          type="button"
+          aria-label="Close"
           className="p-1 hover:bg-[#FFE5E5] rounded transition-colors text-[#FF4B4B] -mr-1 mt-0.5">
           <CloseIcon color="currentColor" />
         </button>
@@ -38,9 +40,9 @@ const TermsStep = ({ currency, onBack, onAccept, onClose }: TermsStepProps) => {
             receive, hold, and manage funds in {currencyName} (“{currency}”)
           </p>{" "}
           <p className="body-sm text-(--color-text-body)">
-            By enabling your {currency} wallet, you agree to these Terms and
-            any applicable fees, limits, policies, and requirements associated
-            with the service.
+            By enabling your {currency} wallet, you agree to these Terms and any
+            applicable fees, limits, policies, and requirements associated with
+            the service.
           </p>
         </div>
 
@@ -51,27 +53,26 @@ const TermsStep = ({ currency, onBack, onAccept, onClose }: TermsStepProps) => {
           Your {currency} wallet allows you to receive and hold {currency},
           subject to applicable eligibility requirements, transaction limits,
           and regulatory requirements. The {currency} wallet is a digital
-          account feature and does not necessarily constitute a traditional
-          bank account.
+          account feature and does not necessarily constitute a traditional bank
+          account.
         </p>
         <p className="body-sm-semibold text-(--color-text-heading) mt-4">
           2. Receiving and Holding {currency}
         </p>
         <p className="body-sm text-(--color-text-body) mt-2">
           You may use your {currency} wallet to receive eligible {currency}{" "}
-          payments and hold an available {currency} balance. Transactions may
-          be subject to verification, processing times, limits, or
-          restrictions. We may delay, reject, or reverse a transaction where
-          required by law, regulation, our policies, or our service
-          providers.
+          payments and hold an available {currency} balance. Transactions may be
+          subject to verification, processing times, limits, or restrictions. We
+          may delay, reject, or reverse a transaction where required by law,
+          regulation, our policies, or our service providers.
         </p>
         <p className="body-sm-semibold text-(--color-text-heading) mt-4">
           3. Fees and Limits
         </p>
         <p className="body-sm text-(--color-text-body) mt-2">
           Certain transactions or {currency} wallet services may be subject to
-          fees and limits. Any applicable fees or limits will be communicated
-          to you before or when the relevant transaction is completed.
+          fees and limits. Any applicable fees or limits will be communicated to
+          you before or when the relevant transaction is completed.
         </p>
         <p className="body-sm-semibold text-(--color-text-heading) mt-4">
           4. Verification and Compliance
@@ -101,17 +102,17 @@ const TermsStep = ({ currency, onBack, onAccept, onClose }: TermsStepProps) => {
           You must not use your {currency} wallet for unlawful activities,
           fraud, money laundering, sanctions violations, or any activity
           prohibited by our policies or applicable law. We may suspend or
-          restrict your {currency} wallet where we reasonably believe that
-          these Terms or applicable laws have been violated.
+          restrict your {currency} wallet where we reasonably believe that these
+          Terms or applicable laws have been violated.
         </p>
         <p className="body-sm-semibold text-(--color-text-heading) mt-4">
           7. Changes to These Terms
         </p>
         <p className="body-sm text-(--color-text-body) mt-2">
           We may update these Terms from time to time. Where required, we will
-          notify you of material changes before they take effect. Your
-          continued use of the {currency} wallet after the updated Terms
-          become effective means you accept the changes.
+          notify you of material changes before they take effect. Your continued
+          use of the {currency} wallet after the updated Terms become effective
+          means you accept the changes.
         </p>
         <p className="body-sm-semibold text-(--color-text-heading) mt-4">
           8. Closing Your {currency} Wallet
@@ -127,9 +128,9 @@ const TermsStep = ({ currency, onBack, onAccept, onClose }: TermsStepProps) => {
         </p>
         <p className="body-sm text-(--color-text-body) mt-2">
           If you have questions about your {currency} wallet or these Terms,
-          please contact us through the support channels available in the
-          app. By selecting “Accept and continue,” you confirm that you have
-          reviewed and agree to these {currency} Wallet Terms of Service.
+          please contact us through the support channels available in the app.
+          By selecting “Accept and continue,” you confirm that you have reviewed
+          and agree to these {currency} Wallet Terms of Service.
         </p>
       </div>
 

@@ -54,7 +54,11 @@ export const classifyWalletActionError = (err: unknown): WalletActionError => {
 
     if (status === 429) {
       const header = err.response?.headers?.["retry-after"];
-      const parsed = header ? Number(header) : NaN;
+      const seconds = header ? Number(header) : NaN;
+      const date = header ? Date.parse(String(header)) : NaN;
+      const parsed = Number.isFinite(seconds)
+        ? seconds
+        : Math.max(0, Math.ceil((date - Date.now()) / 1000));
       return {
         message,
         status,

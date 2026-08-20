@@ -21,6 +21,8 @@ const StartStep = ({ currency, onCancel, onContinue }: StartStepProps) => {
         </div>
         <button
           onClick={onCancel}
+          type="button"
+          aria-label="Close"
           className="p-1 hover:bg-[#FFE5E5] rounded transition-colors text-[#FF4B4B] -mr-1 mt-0.5">
           <CloseIcon color="currentColor" />
         </button>
@@ -28,9 +30,9 @@ const StartStep = ({ currency, onCancel, onContinue }: StartStepProps) => {
 
       <div className="px-6 pb-6 flex flex-col gap-5">
         <p className="body-sm text-(--color-text-body)">
-          Your business is already verified with Rolla. To enable a{" "}
-          {currency} wallet, you'll need to complete a separate verification
-          for global wallet services
+          Your business is already verified with Rolla. To enable a {currency}{" "}
+          wallet, you'll need to complete a separate verification for global
+          wallet services
         </p>
         <p className="body-sm text-(--color-text-body)">
           This additional verification helps us confirm that your business is

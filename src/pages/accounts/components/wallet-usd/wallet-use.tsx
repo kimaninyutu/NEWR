@@ -57,8 +57,12 @@ const WalletUSD = ({ onCreated, currency }: WalletUSDProps) => {
                 terms_url ? verification_url : null,
               );
               window.location.href = nextUrl;
+              return;
             }
-            return;
+            // Pending with no hosted URL — provisioning/review is already
+            // underway server-side, nothing left for the user to do. Fall
+            // through to the same "submitted" state as a completed create so
+            // the Verify button doesn't sit enabled for a duplicate submit.
           }
           onCreated?.();
           setStep("submitted");
