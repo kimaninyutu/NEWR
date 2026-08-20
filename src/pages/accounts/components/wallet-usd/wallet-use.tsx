@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import useRequest from "@/api/hooks/useRequest";
 import { isWalletPending, walletService } from "@/api/services/wallet.service";
-import { setPendingVerification } from "./pending-wallet-currency";
+import {
+  markTermsVisited,
+  setPendingVerification,
+} from "./pending-wallet-currency";
 import { useModal } from "@/utils/hooks/useModal";
 import { useToast } from "@/utils/hooks/useToast";
 import { classifyWalletActionError } from "@/utils/lib/error-utils";
@@ -47,6 +50,10 @@ const WalletUSD = ({ onCreated, currency }: WalletUSDProps) => {
         onSuccess: (data) => {
           if (isWalletPending(data)) {
             const { terms_url, verification_url } = data.verification.action;
+            console.log("[wallet-verification] createWallet pending action =", {
+              terms_url,
+              verification_url,
+            });
             const nextUrl = terms_url ?? verification_url;
             if (nextUrl) {
               // Cache verification_url when both come back together so it
@@ -56,6 +63,7 @@ const WalletUSD = ({ onCreated, currency }: WalletUSDProps) => {
                 currency,
                 terms_url ? verification_url : null,
               );
+              if (terms_url) markTermsVisited(currency);
               window.location.href = nextUrl;
               return;
             }

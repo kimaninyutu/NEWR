@@ -9,6 +9,8 @@ import { CloseIcon } from "@/components/shared/icons";
 import type { CurrencyVerification } from "@/utils/lib/types/wallet.types";
 import {
   clearPendingVerification,
+  hasVisitedTerms,
+  markTermsVisited,
   setPendingVerification,
   takePendingVerificationUrl,
 } from "./pending-wallet-currency";
@@ -141,22 +143,48 @@ const VerificationStatusModal = ({
     }, POLL_INTERVAL_MS);
   };
 
+  // Automatic, on-landing resume: per contract, terms_url and
+  // verification_url arrive together up front — verification_url was
+  // cached before we redirected to terms_url, so open it directly now.
+  // This never calls `continue` on its own: `continue` is the explicit
+  // remediation action (see handleContinueVerification), and auto-firing
+  // it here was what looped the user back through terms_url whenever the
+  // backend's terms-acceptance webhook hadn't landed yet by the time we
+  // asked. If there's nothing cached, just start checking status.
   const resume = () => {
-    // If terms_url and verification_url were handed back together up front,
-    // the verification_url was cached before redirecting to terms_url —
-    // open it directly now instead of asking `continue` for the next step.
     const cachedVerificationUrl = takePendingVerificationUrl();
+    console.log(
+      "[wallet-verification] resume(): cached verification_url =",
+      cachedVerificationUrl,
+    );
     if (cachedVerificationUrl) {
       window.location.href = cachedVerificationUrl;
       return;
     }
+    clearPendingVerification();
+    startPolling();
+  };
 
+  // Explicit user action ("Open Wallet" / "Continue Verification" / "Try
+  // Again") — the one place we ask the backend for a fresh hosted URL.
+  const handleContinueVerification = () => {
+    setPhase("resuming");
     continueVerification(
       { currency },
       {
         onSuccess: (data) => {
-          const nextUrl = data.action.terms_url ?? data.action.verification_url;
+          console.log("[wallet-verification] continue() action =", data.action);
+          const { terms_url, verification_url } = data.action;
+          // The backend hands back BOTH URLs on every call regardless of
+          // whether terms were already accepted — it isn't tracking that
+          // for us. Once we've sent the user through terms_url ourselves,
+          // prefer verification_url so we don't loop them through terms
+          // again just because the backend keeps re-sending it.
+          const nextUrl = hasVisitedTerms(currency)
+            ? (verification_url ?? terms_url)
+            : (terms_url ?? verification_url);
           if (data.action.type === "open_hosted_verification" && nextUrl) {
+            if (nextUrl === terms_url) markTermsVisited(currency);
             setPendingVerification(currency);
             window.location.href = nextUrl;
             return;
@@ -173,12 +201,18 @@ const VerificationStatusModal = ({
   };
 
   const handleRetry = () => {
-    setPhase("resuming");
-    resume();
+    handleContinueVerification();
   };
 
-  
+  // takePendingVerificationUrl() is a destructive read (it clears the cached
+  // URL once consumed). StrictMode double-invokes mount effects in dev,
+  // which would otherwise consume the cache on the first pass and find it
+  // empty on the second. Guard so the initial resume only ever really runs
+  // once; handleRetry's explicit call is unaffected.
+  const hasAutoResumed = useRef(false);
   useEffect(() => {
+    if (hasAutoResumed.current) return;
+    hasAutoResumed.current = true;
     resume();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
