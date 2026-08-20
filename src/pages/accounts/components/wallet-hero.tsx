@@ -83,21 +83,29 @@ const WalletHero = ({
       </div>
 
       <div className="w-full flex mt-6 justify-between items-center gap-6">
-        <button
-          onClick={onSwap}
-          className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm cursor-pointer hover:opacity-90 transition-opacity"
-        >
-          Swap
-        </button>
-        <button
-          onClick={onSendMoney}
-          className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm hover:opacity-90 transition-opacity"
-        >
-          Send Money
-        </button>
+        {/* capabilities: null means this wallet can't move money out yet — never
+        render send/withdraw/swap/internal-transfer actions in that case. */}
+        {wallet.capabilities != null && (
+          <>
+            <button
+              onClick={onSwap}
+              className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm cursor-pointer hover:opacity-90 transition-opacity"
+            >
+              Swap
+            </button>
+            <button
+              onClick={onSendMoney}
+              className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm hover:opacity-90 transition-opacity"
+            >
+              Send Money
+            </button>
+          </>
+        )}
         <button
           onClick={onFundWallet}
-          className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-surface-button-default) text-white rounded-sm hover:opacity-90 transition-opacity"
+          className={`h-[36px] text-[14px] leading-5 font-semibold bg-(--color-surface-button-default) text-white rounded-sm hover:opacity-90 transition-opacity ${
+            wallet.capabilities != null ? "w-1/3" : "w-full"
+          }`}
         >
           Fund Wallet
         </button>

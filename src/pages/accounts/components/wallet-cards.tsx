@@ -23,10 +23,18 @@ const WalletCards = ({ refreshKey = 0, onWalletsLoaded }: WalletCardsProps) => {
     walletService.listWallets,
     businessId as string,
   );
+  // Per-currency verification status (action_required/under_review/approved/…)
+  // drives each global-currency card's badge and action — a wallet's own
+  // "pending" status alone doesn't tell us which of those states it's in.
+  const { queryFn: fetchVerification, data: verification } = useRequest(
+    walletService.getWalletVerification,
+    businessId as string,
+  );
 
   useEffect(() => {
     fetchWallets(undefined);
-  }, [fetchWallets, refreshKey]);
+    fetchVerification(undefined, {});
+  }, [fetchWallets, fetchVerification, refreshKey]);
 
   // Notify parent whenever the wallet list updates
   useEffect(() => {
@@ -82,7 +90,11 @@ const WalletCards = ({ refreshKey = 0, onWalletsLoaded }: WalletCardsProps) => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8 sm:gap-10 my-6">
       {walletList.map((wallet) => (
-        <WalletCard key={wallet.account_id} {...wallet} />
+        <WalletCard
+          key={wallet.account_id}
+          {...wallet}
+          verification={verification}
+        />
       ))}
     </div>
   );
