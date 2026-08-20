@@ -37,7 +37,7 @@ const STATUS_BADGE_CLASSES: Record<string, string> = {
 };
 
 interface WalletCardProps extends WalletData {
-  verification?: WalletVerificationData;
+  verification?: WalletVerificationData | null;
 }
 
 const WalletCard = ({
