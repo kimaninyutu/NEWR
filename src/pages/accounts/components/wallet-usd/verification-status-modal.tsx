@@ -143,30 +143,9 @@ const VerificationStatusModal = ({
     }, POLL_INTERVAL_MS);
   };
 
-  // Automatic, on-landing resume: per contract, terms_url and
-  // verification_url arrive together up front — verification_url was
-  // cached before we redirected to terms_url, so open it directly now.
-  // This never calls `continue` on its own: `continue` is the explicit
-  // remediation action (see handleContinueVerification), and auto-firing
-  // it here was what looped the user back through terms_url whenever the
-  // backend's terms-acceptance webhook hadn't landed yet by the time we
-  // asked. If there's nothing cached, just start checking status.
-  const resume = () => {
-    const cachedVerificationUrl = takePendingVerificationUrl();
-    console.log(
-      "[wallet-verification] resume(): cached verification_url =",
-      cachedVerificationUrl,
-    );
-    if (cachedVerificationUrl) {
-      window.location.href = cachedVerificationUrl;
-      return;
-    }
-    clearPendingVerification();
-    startPolling();
-  };
-
-  // Explicit user action ("Open Wallet" / "Continue Verification" / "Try
-  // Again") — the one place we ask the backend for a fresh hosted URL.
+  // Asks the backend for the next hosted URL and opens it. Used both by the
+  // explicit "Open Wallet" / "Continue Verification" / "Try Again" buttons
+  // and automatically by resume() below when there's nothing cached.
   const handleContinueVerification = () => {
     setPhase("resuming");
     continueVerification(
@@ -198,6 +177,29 @@ const VerificationStatusModal = ({
         },
       },
     );
+  };
+
+  // Automatic, on-landing resume: per contract, terms_url and
+  // verification_url arrive together up front — verification_url was
+  // cached before we redirected to terms_url, so open it directly now
+  // without any network round-trip. If nothing's cached (already
+  // consumed, or this wasn't a same-session redirect-back), ask the
+  // backend directly via the same continue logic instead of parking the
+  // user on an intermediate "needs additional information" card they'd
+  // have to click through — handleContinueVerification's own
+  // terms-vs-verification preference keeps this safe from looping back
+  // through terms_url.
+  const resume = () => {
+    const cachedVerificationUrl = takePendingVerificationUrl();
+    console.log(
+      "[wallet-verification] resume(): cached verification_url =",
+      cachedVerificationUrl,
+    );
+    if (cachedVerificationUrl) {
+      window.location.href = cachedVerificationUrl;
+      return;
+    }
+    handleContinueVerification();
   };
 
   const handleRetry = () => {
