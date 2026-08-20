@@ -2,8 +2,6 @@ import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { CloseIcon, ChevronDownIcon } from "@/components/shared/icons";
 import Button from "@/components/shared/form/button";
-import FormatCurrency from "@/components/shared/format-currency";
-import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import useRequest from "@/api/hooks/useRequest";
 import { isWalletPending, walletService } from "@/api/services/wallet.service";
@@ -13,6 +11,7 @@ import { classifyWalletActionError } from "@/utils/lib/error-utils";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import WalletUSD from "./wallet-usd/wallet-use";
 import { setPendingVerification } from "./wallet-usd/pending-wallet-currency";
+import WalletApproved from "@/components/common/wallet-status/wallet-approved";
 
 const ALL_CURRENCIES = [
   { currency: "United States Dollars", code: "USD", symbol: "$" },
@@ -35,7 +34,6 @@ const AddWalletModal = ({
   onCreate,
   existingCurrencies = [],
 }: AddWalletModalProps) => {
-  const navigate = useNavigate();
   const { closeModal, openModal } = useModal();
   const { showError, showSuccess } = useToast();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -105,7 +103,8 @@ const AddWalletModal = ({
   // receive a hosted link — regular admins may only view status. Block
   // by default until verification has loaded, since the safe default is
   // to not let an unconfirmed caller submit a request.
-  const isGlobalSelection = !!selected && GLOBAL_CURRENCIES.includes(selected.code);
+  const isGlobalSelection =
+    !!selected && GLOBAL_CURRENCIES.includes(selected.code);
   const blockedByPermission = isGlobalSelection && !verification?.can_manage;
 
   const handleCreate = () => {
@@ -191,7 +190,6 @@ const AddWalletModal = ({
         </div>
       )}
 
-      {/* ── Body ── */}
       {step === "select" ? (
         <div className="px-6 pb-6 flex flex-col gap-5">
           <div className="flex flex-col gap-1.5">
@@ -285,73 +283,7 @@ const AddWalletModal = ({
         </div>
       ) : (
         /* ── Success State ── */
-        <div className="px-6 pb-6 flex flex-col gap-5">
-          {/* Checkmark */}
-          <div className="flex justify-center my-8">
-            <div className="relative flex items-center justify-center w-50 h-50">
-              <div className="absolute w-full h-full rounded-full shadow-lg opacity-60"></div>
-              <div className="absolute w-40 h-40 rounded-full shadow-lg opacity-80"></div>
-              <div className="absolute w-30 h-30 rounded-full shadow-lg"></div>
-
-              <div className="relative w-20 h-20 bg-[#69F0AE] rounded-full flex items-center justify-center shadow-sm z-10">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-10 w-10 text-white"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="3"
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          <p className="body-sm text-(--color-text-body) text-start -mt-1">
-            Your wallet has been created successfully. Activation is in progress
-            and will be completed shortly
-          </p>
-
-          {/* New wallet preview card */}
-          <div className="border border-[#EEEEF4] rounded-lg px-4 py-3 gap-3 my-4">
-            <div className="flex items-center gap-1">
-              <span className="body-md font-semibold text-(--color-text-caption)">
-                {selected?.symbol}
-              </span>
-              <p className="body-md font-semibold text-(--color-text-body)">
-                {selected?.currency} ({selected?.code})
-              </p>
-            </div>
-            <p className="body-sm text-(--color-text-caption) mt-1">
-              <span className=" text-(--color-text-caption)">
-                Available Balance:{" "}
-              </span>
-
-              <FormatCurrency
-                amount={0}
-                code={selected?.code ?? "USD"}
-                className="text-(--color-text-active) body-sm-semibold"
-              />
-            </p>
-          </div>
-
-          {/* Footer buttons */}
-          <div className="flex gap-3 pt-1">
-            <Button
-              color="WHITE"
-              className="flex-1 border border-[#EEEEF4] text-(--color-text-body)"
-              onClick={() => navigate(`/accounts`)}>
-              View Details
-            </Button>
-            <Button className="flex-1" onClick={handleClose}>
-              Done
-            </Button>
-          </div>
-        </div>
+        <WalletApproved currency={selected?.code ?? "USD"} />
       )}
     </div>
   );

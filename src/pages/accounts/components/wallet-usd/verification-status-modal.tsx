@@ -15,6 +15,8 @@ import {
   takePendingVerificationUrl,
 } from "./pending-wallet-currency";
 import VerificationInProgressModal from "./verification-in-progress-modal";
+import WalletApproved from "@/components/common/wallet-status/wallet-approved";
+import WalletFailed from "@/components/common/wallet-status/wallet-failed";
 
 const POLL_INTERVAL_MS = 5000;
 const POLL_TIMEOUT_MS = 120000;
@@ -83,9 +85,6 @@ const ResultIcon = ({ tone }: { tone: "success" | "failure" }) => {
   );
 };
 
-// Popup shown after redirecting back from hosted verification (or when
-// resuming/checking status). Rendered via openModal over /accounts — see
-// wallet-setup.tsx, which owns the redirect route itself.
 const VerificationStatusModal = ({
   currency,
 }: VerificationStatusModalProps) => {
@@ -143,9 +142,6 @@ const VerificationStatusModal = ({
     }, POLL_INTERVAL_MS);
   };
 
-  // Asks the backend for the next hosted URL and opens it. Used both by the
-  // explicit "Open Wallet" / "Continue Verification" / "Try Again" buttons
-  // and automatically by resume() below when there's nothing cached.
   const handleContinueVerification = () => {
     setPhase("resuming");
     continueVerification(
@@ -154,11 +150,7 @@ const VerificationStatusModal = ({
         onSuccess: (data) => {
           console.log("[wallet-verification] continue() action =", data.action);
           const { terms_url, verification_url } = data.action;
-          // The backend hands back BOTH URLs on every call regardless of
-          // whether terms were already accepted — it isn't tracking that
-          // for us. Once we've sent the user through terms_url ourselves,
-          // prefer verification_url so we don't loop them through terms
-          // again just because the backend keeps re-sending it.
+
           const nextUrl = hasVisitedTerms(currency)
             ? (verification_url ?? terms_url)
             : (terms_url ?? verification_url);
@@ -179,16 +171,6 @@ const VerificationStatusModal = ({
     );
   };
 
-  // Automatic, on-landing resume: per contract, terms_url and
-  // verification_url arrive together up front — verification_url was
-  // cached before we redirected to terms_url, so open it directly now
-  // without any network round-trip. If nothing's cached (already
-  // consumed, or this wasn't a same-session redirect-back), ask the
-  // backend directly via the same continue logic instead of parking the
-  // user on an intermediate "needs additional information" card they'd
-  // have to click through — handleContinueVerification's own
-  // terms-vs-verification preference keeps this safe from looping back
-  // through terms_url.
   const resume = () => {
     const cachedVerificationUrl = takePendingVerificationUrl();
     console.log(
@@ -206,11 +188,6 @@ const VerificationStatusModal = ({
     handleContinueVerification();
   };
 
-  // takePendingVerificationUrl() is a destructive read (it clears the cached
-  // URL once consumed). StrictMode double-invokes mount effects in dev,
-  // which would otherwise consume the cache on the first pass and find it
-  // empty on the second. Guard so the initial resume only ever really runs
-  // once; handleRetry's explicit call is unaffected.
   const hasAutoResumed = useRef(false);
   useEffect(() => {
     if (hasAutoResumed.current) return;
@@ -220,26 +197,7 @@ const VerificationStatusModal = ({
   }, []);
 
   if (phase === "failed") {
-    return (
-      <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
-        <CardHeader title="Verification check failed" onClose={closeModal} />
-        <ResultIcon tone="failure" />
-        <div className="px-6 pb-6">
-          <p className="body-sm text-(--color-text-body) text-center">
-            We couldn't check your {currency} wallet verification status right
-            now. Please try again.
-          </p>
-        </div>
-        <div className="flex gap-3 px-6 pb-6">
-          <Button color="WHITE" className="flex-1" onClick={closeModal}>
-            Close
-          </Button>
-          <Button className="flex-1" onClick={handleRetry}>
-            Try Again
-          </Button>
-        </div>
-      </div>
-    );
+    return <WalletFailed currency={currency} handleRetry={handleRetry} type="failed"/>;
   }
 
   if (phase === "resuming" || (phase === "polling" && !currencyStatus)) {
@@ -317,21 +275,11 @@ const VerificationStatusModal = ({
   if (status === "approved") {
     if (currencyStatus?.can_open) {
       return (
-        <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
-          <CardHeader title="Verification approved" onClose={closeModal} />
-          <ResultIcon tone="success" />
-          <div className="px-6 pb-6">
-            <p className="body-sm text-(--color-text-body) text-center">
-              Your {currency} wallet verification is approved and ready to
-              use.
-            </p>
-          </div>
-          <div className="px-6 pb-6">
-            <Button className="w-full" onClick={closeModal}>
-              Open Wallet
-            </Button>
-          </div>
-        </div>
+        <WalletApproved
+          currency={currency}
+          message={`Your ${currency} wallet verification is approved and ready to use.`}
+          title="Verification approved"
+        />
       );
     }
 
@@ -345,8 +293,8 @@ const VerificationStatusModal = ({
           <ResultIcon tone="failure" />
           <div className="px-6 pb-6">
             <p className="body-sm text-(--color-text-body) text-center">
-              Your {currency} wallet is currently frozen. Please contact
-              support for help.
+              Your {currency} wallet is currently frozen. Please contact support
+              for help.
             </p>
           </div>
           <div className="px-6 pb-6">
@@ -360,62 +308,32 @@ const VerificationStatusModal = ({
 
     if (walletStatus === "rejected") {
       return (
-        <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
-          <CardHeader title="Wallet unavailable" onClose={closeModal} />
-          <ResultIcon tone="failure" />
-          <div className="px-6 pb-6">
-            <p className="body-sm text-(--color-text-body) text-center">
-              We're unable to set up your {currency} wallet at this time.
-              Please contact support for help.
-            </p>
-          </div>
-          <div className="px-6 pb-6">
-            <Button className="w-full" onClick={closeModal}>
-              Done
-            </Button>
-          </div>
-        </div>
+        <WalletFailed
+          currency={currency}
+          title="Verification unsuccessful"
+          type="rejected"
+        />
       );
     }
 
     // "pending" or "not_created" — verification's done, wallet is still
     // being provisioned.
     return (
-      <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
-        <CardHeader title="Verification approved" onClose={closeModal} />
-        <ResultIcon tone="success" />
-        <div className="px-6 pb-6">
-          <p className="body-sm text-(--color-text-body) text-center">
-            Your {currency} wallet verification is approved. Your wallet is
-            being set up and will be ready shortly.
-          </p>
-        </div>
-        <div className="px-6 pb-6">
-          <Button className="w-full" onClick={closeModal}>
-            Done
-          </Button>
-        </div>
-      </div>
+      <WalletApproved
+        currency={currency}
+        message={`Your ${currency} wallet verification is approved and ready to use.`}
+        title="Verification approved"
+      />
     );
   }
 
   if (status === "rejected") {
     return (
-      <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
-        <CardHeader title="Verification unsuccessful" onClose={closeModal} />
-        <ResultIcon tone="failure" />
-        <div className="px-6 pb-6">
-          <p className="body-sm text-(--color-text-body) text-center">
-            We're unable to verify your {currency} wallet at this time. Please
-            contact support for help.
-          </p>
-        </div>
-        <div className="px-6 pb-6">
-          <Button className="w-full" onClick={closeModal}>
-            Done
-          </Button>
-        </div>
-      </div>
+      <WalletFailed
+        currency={currency}
+        title="Verification unsuccessful"
+        type="rejected"
+      />
     );
   }
 
@@ -439,7 +357,6 @@ const VerificationStatusModal = ({
     );
   }
 
-
   return (
     <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
       <CardHeader title="Wallet unavailable" onClose={closeModal} />
@@ -455,6 +372,6 @@ const VerificationStatusModal = ({
       </div>
     </div>
   );
-};
+}
 
 export default VerificationStatusModal;
