@@ -71,6 +71,14 @@ export type BusinessInteracEmailStatus =
   | "approved"
   | "rejected";
 
+export interface WalletRoutingDetails {
+  payment_rails?: string[] | string | null;
+  destination_chain?: string | null;
+  bank_routing_number?: string | null;
+  destination_currency?: string | null;
+  bank_beneficiary_address?: string | null;
+}
+
 export interface WalletData {
   account_id: string;
   currency: string;
@@ -86,7 +94,7 @@ export interface WalletData {
   bank_name?: string | null;
   bank_code?: string | null;
   sort_code?: string | null;
-  routing_details?: string | null;
+  routing_details?: string | WalletRoutingDetails | null;
   bank_address?: string | null;
   provider?: string | null;
   capabilities?: WalletCapabilities | null;

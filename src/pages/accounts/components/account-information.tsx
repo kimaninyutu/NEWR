@@ -1,5 +1,8 @@
 import { useState } from "react";
-import type { WalletData } from "@/utils/lib/types/wallet.types";
+import type {
+  WalletData,
+  WalletRoutingDetails,
+} from "@/utils/lib/types/wallet.types";
 import { CopyIcon, InfoIcon } from "@/components/shared/icons";
 import { useToast } from "@/utils/hooks/useToast";
 import { useModal } from "@/utils/hooks/useModal";
@@ -44,6 +47,75 @@ const InfoField = ({
   </div>
 );
 
+type AccountField = {
+  label: string;
+  value: string;
+};
+
+const toDisplayValue = (value: string | string[] | null | undefined) => {
+  if (Array.isArray(value)) {
+    const values = value.map((item) => item.trim()).filter(Boolean);
+    return values.length > 0 ? values.join(", ") : null;
+  }
+
+  const trimmedValue = value?.trim();
+  return trimmedValue || null;
+};
+
+const toTitleCase = (value: string) =>
+  value
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+
+const getRoutingFields = (
+  routingDetails: WalletData["routing_details"],
+): AccountField[] => {
+  if (typeof routingDetails === "string") {
+    const value = toDisplayValue(routingDetails);
+    return value ? [{ label: "Routing Details", value }] : [];
+  }
+
+  if (!routingDetails) return [];
+
+  const details: Array<{
+    label: string;
+    value: WalletRoutingDetails[keyof WalletRoutingDetails];
+    format?: (value: string) => string;
+  }> = [
+    { label: "Routing Number", value: routingDetails.bank_routing_number },
+    {
+      label: "Payment Rails",
+      value: routingDetails.payment_rails,
+      format: toTitleCase,
+    },
+    {
+      label: "Destination Currency",
+      value: routingDetails.destination_currency,
+      format: (value) => value.toUpperCase(),
+    },
+    {
+      label: "Destination Chain",
+      value: routingDetails.destination_chain,
+      format: toTitleCase,
+    },
+    {
+      label: "Beneficiary Address",
+      value: routingDetails.bank_beneficiary_address,
+    },
+  ];
+
+  return details.flatMap(({ label, value, format }) => {
+    const displayValue = toDisplayValue(value);
+    if (!displayValue) return [];
+
+    const formattedValue = format
+      ? displayValue.split(", ").map(format).join(", ")
+      : displayValue;
+
+    return [{ label, value: formattedValue }];
+  });
+};
+
 const AccountInformation = ({
   data,
   isLoading,
@@ -56,7 +128,7 @@ const AccountInformation = ({
   if (isLoading) return <LoadingSkeleton />;
   if (!data) return null;
 
-  const fields = [
+  const fields: AccountField[] = [
     { label: "Account Name", value: data.account_name },
     { label: "Account Number", value: data.account_number },
     { label: "Interac Email Address", value: data.interac_email },
@@ -64,8 +136,12 @@ const AccountInformation = ({
     { label: "IBAN", value: data.iban },
     { label: "Bank Code", value: data.bank_code },
     { label: "Sort Code", value: data.sort_code },
-    { label: "Routing Details", value: data.routing_details },
-  ].filter((f): f is { label: string; value: string } => Boolean(f.value));
+  ].flatMap(({ label, value }) => {
+    const displayValue = toDisplayValue(value);
+    return displayValue ? [{ label, value: displayValue }] : [];
+  });
+
+  fields.push(...getRoutingFields(data.routing_details));
 
   // Behavior by status — see BUSINESS_INTERAC_EMAIL_FRONTEND_HANDOFF.md.
   // `interac_email` is only ever populated once status is "approved", so the
