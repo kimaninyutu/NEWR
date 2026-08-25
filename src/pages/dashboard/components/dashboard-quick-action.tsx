@@ -5,14 +5,16 @@ type QuickActionIcon = "staff" | "invoice" | "swap" | "transfer";
 interface QuickAction {
   label: string;
   icon: QuickActionIcon;
-  to?: string;
+  to: string;
 }
 
 const QUICK_ACTIONS: QuickAction[] = [
-  { label: "Add Staff", icon: "staff" },
+  // TODO: Uncomment when the /staff route is implemented.
+  // { label: "Add Staff", icon: "staff", to: "/staff" },
   { label: "Create Invoice", icon: "invoice", to: "/invoices" },
   { label: "Swap", icon: "swap", to: "/swap" },
-  { label: "Transfer Funds", icon: "transfer" },
+  // TODO: Uncomment when the /transfer route is implemented.
+  // { label: "Transfer Funds", icon: "transfer", to: "/transfer" },
 ];
 
 const ActionIcon = ({ icon }: { icon: QuickActionIcon }) => {
@@ -44,11 +46,11 @@ const ActionIcon = ({ icon }: { icon: QuickActionIcon }) => {
     );
   }
 
-  if (icon === "swap") {
+  if (icon === "transfer") {
     return (
       <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
         <path
-          d="M8.00008 2.66406L10.6667 5.33073L8.00008 7.9974M10.6667 5.33073H8.00008C5.05456 5.33073 2.66675 7.71854 2.66675 10.6641M24.0001 29.3307L21.3334 26.6641L24.0001 23.9974M21.3334 26.6641H24.0001C26.9456 26.6641 29.3334 24.2762 29.3334 21.3307M17.8896 17.887C18.9326 18.3851 20.1005 18.6641 21.3334 18.6641C25.7517 18.6641 29.3334 15.0823 29.3334 10.6641C29.3334 6.24578 25.7517 2.66406 21.3334 2.66406C16.9151 2.66406 13.3334 6.24578 13.3334 10.6641C13.3334 11.897 13.6123 13.0648 14.1105 14.1078M18.6667 21.3307C18.6667 25.749 15.085 29.3307 10.6667 29.3307C6.24847 29.3307 2.66675 25.749 2.66675 21.3307C2.66675 16.9125 6.24847 13.3307 10.6667 13.3307C15.085 13.3307 18.6667 16.9125 18.6667 21.3307Z"
+          d="M13.9993 18.0002L27.9993 4.00023M14.1694 18.4377L17.6735 27.4483C17.9822 28.2421 18.1366 28.639 18.359 28.7549C18.5518 28.8553 18.7815 28.8555 18.9744 28.7552C19.1969 28.6396 19.3517 28.2429 19.6614 27.4495L28.4485 4.93249C28.728 4.21625 28.8677 3.85813 28.7913 3.6293C28.7249 3.43056 28.5689 3.27461 28.3702 3.20822C28.1414 3.13177 27.7833 3.27152 27.067 3.55103L4.55002 12.3382C3.75659 12.6478 3.35987 12.8026 3.24426 13.0251C3.14404 13.2181 3.14417 13.4477 3.24462 13.6405C3.3605 13.8629 3.75739 14.0173 4.55119 14.326L13.5619 17.8301C13.723 17.8928 13.8036 17.9241 13.8714 17.9725C13.9315 18.0154 13.9841 18.068 14.027 18.1281C14.0754 18.196 14.1067 18.2765 14.1694 18.4377Z"
           stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
@@ -61,7 +63,7 @@ const ActionIcon = ({ icon }: { icon: QuickActionIcon }) => {
   return (
     <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
       <path
-        d="M13.9993 18.0002L27.9993 4.00023M14.1694 18.4377L17.6735 27.4483C17.9822 28.2421 18.1366 28.639 18.359 28.7549C18.5518 28.8553 18.7815 28.8555 18.9744 28.7552C19.1969 28.6396 19.3517 28.2429 19.6614 27.4495L28.4485 4.93249C28.728 4.21625 28.8677 3.85813 28.7913 3.6293C28.7249 3.43056 28.5689 3.27461 28.3702 3.20822C28.1414 3.13177 27.7833 3.27152 27.067 3.55103L4.55002 12.3382C3.75659 12.6478 3.35987 12.8026 3.24426 13.0251C3.14404 13.2181 3.14417 13.4477 3.24462 13.6405C3.3605 13.8629 3.75739 14.0173 4.55119 14.326L13.5619 17.8301C13.723 17.8928 13.8036 17.9241 13.8714 17.9725C13.9315 18.0154 13.9841 18.068 14.027 18.1281C14.0754 18.196 14.1067 18.2765 14.1694 18.4377Z"
+        d="M8.00008 2.66406L10.6667 5.33073L8.00008 7.9974M10.6667 5.33073H8.00008C5.05456 5.33073 2.66675 7.71854 2.66675 10.6641M24.0001 29.3307L21.3334 26.6641L24.0001 23.9974M21.3334 26.6641H24.0001C26.9456 26.6641 29.3334 24.2762 29.3334 21.3307M17.8896 17.887C18.9326 18.3851 20.1005 18.6641 21.3334 18.6641C25.7517 18.6641 29.3334 15.0823 29.3334 10.6641C29.3334 6.24578 25.7517 2.66406 21.3334 2.66406C16.9151 2.66406 13.3334 6.24578 13.3334 10.6641C13.3334 11.897 13.6123 13.0648 14.1105 14.1078M18.6667 21.3307C18.6667 25.749 15.085 29.3307 10.6667 29.3307C6.24847 29.3307 2.66675 25.749 2.66675 21.3307C2.66675 16.9125 6.24847 13.3307 10.6667 13.3307C15.085 13.3307 18.6667 16.9125 18.6667 21.3307Z"
         stroke="currentColor"
         strokeWidth="2"
         strokeLinecap="round"
@@ -83,43 +85,18 @@ const DashboardQuickAction = () => {
 
       <div className="grid grid-cols-2 gap-4">
         {QUICK_ACTIONS.map((action) => {
-          const content = (
-            <>
-              <span className={action.to ? "text-[#3C329D]" : "text-[#A8A3BC]"}>
+          return (
+            <Link
+              key={action.label}
+              to={action.to}
+              className={`${actionClassName} bg-(--color-bg-secondary)`}>
+              <span className="text-[#3C329D]">
                 <ActionIcon icon={action.icon} />
               </span>
-              <span
-                className={`body-sm font-medium ${
-                  action.to
-                    ? "text-(--color-text-body)"
-                    : "text-(--color-text-disabled)"
-                }`}>
+              <span className="body-sm font-medium text-(--color-text-body)">
                 {action.label}
               </span>
-            </>
-          );
-
-          if (action.to) {
-            return (
-              <Link
-                key={action.label}
-                to={action.to}
-                className={`${actionClassName} bg-(--color-bg-secondary)`}>
-                {content}
-              </Link>
-            );
-          }
-
-          return (
-            <button
-              key={action.label}
-              type="button"
-              disabled
-              aria-disabled="true"
-              title="Coming soon"
-              className={`${actionClassName} bg-[#F7F7F9] cursor-not-allowed`}>
-              {content}
-            </button>
+            </Link>
           );
         })}
       </div>
