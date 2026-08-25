@@ -9,6 +9,7 @@ import { CloseIcon } from "@/components/shared/icons";
 import type { CurrencyVerification } from "@/utils/lib/types/wallet.types";
 import {
   clearPendingVerification,
+  getPendingCurrency,
   hasVisitedTerms,
   markTermsVisited,
   setPendingVerification,
@@ -90,7 +91,12 @@ const VerificationStatusModal = ({
 }: VerificationStatusModalProps) => {
   const { closeModal } = useModal();
   const businessId = useSelector(selectBusinessId) as string;
-  const [phase, setPhase] = useState<Phase>("resuming");
+  // Lazy-initialized so the mount effect below only has to kick off async
+  // work (a fetch, a `continue` call) rather than synchronously setState
+  // itself into the right starting phase.
+  const [phase, setPhase] = useState<Phase>(() =>
+    getPendingCurrency() === currency ? "resuming" : "polling",
+  );
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollElapsed = useRef(0);
 
@@ -127,8 +133,12 @@ const VerificationStatusModal = ({
     });
   };
 
-  const startPolling = () => {
-    setPhase("polling");
+  // Kicks off the poll loop's async work (an immediate check, plus an
+  // interval) without touching `phase` itself — callers that need the
+  // "polling" transition wrap this in `startPolling` below; the mount
+  // effect calls this directly since its lazy initializer already put
+  // `phase` in the right starting state.
+  const poll = () => {
     pollElapsed.current = 0;
     checkStatus();
     pollTimer.current = setInterval(() => {
@@ -142,8 +152,16 @@ const VerificationStatusModal = ({
     }, POLL_INTERVAL_MS);
   };
 
-  const handleContinueVerification = () => {
-    setPhase("resuming");
+  const startPolling = () => {
+    setPhase("polling");
+    poll();
+  };
+
+  // Fires the `continue` request itself, without touching `phase` — see
+  // `poll` above for why. `handleContinueVerification` wraps this with the
+  // "resuming" transition for user-triggered calls (retry buttons); the
+  // mount effect's resume path calls this directly.
+  const requestContinueVerification = () => {
     continueVerification(
       { currency },
       {
@@ -171,6 +189,15 @@ const VerificationStatusModal = ({
     );
   };
 
+  const handleContinueVerification = () => {
+    setPhase("resuming");
+    requestContinueVerification();
+  };
+
+  // Only ever called from the mount effect, where `phase` is already
+  // "resuming" via the lazy initializer — so this kicks off the async work
+  // directly instead of going through `handleContinueVerification`'s
+  // (redundant, effect-synchronous) setState.
   const resume = () => {
     const cachedVerificationUrl = takePendingVerificationUrl();
     console.log(
@@ -181,7 +208,7 @@ const VerificationStatusModal = ({
       window.location.href = cachedVerificationUrl;
       return;
     }
-    handleContinueVerification();
+    requestContinueVerification();
   };
 
   const handleRetry = () => {
@@ -192,7 +219,12 @@ const VerificationStatusModal = ({
   useEffect(() => {
     if (hasAutoResumed.current) return;
     hasAutoResumed.current = true;
-    resume();
+
+    if (getPendingCurrency() === currency) {
+      resume();
+    } else {
+      poll();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
