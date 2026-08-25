@@ -2,7 +2,6 @@ import { type KybFullType } from "@/utils/lib/form-validation/kyb-validation";
 import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
 import Select from "@/components/shared/form/select";
-import SearchableSelect from "@/components/shared/form/searchable-select";
 import { useLocation } from "@/hooks/use-location";
 import { useEffect } from "react";
 import { useFormContext, Controller } from "react-hook-form";
@@ -104,11 +103,6 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
     }));
   };
 
-  const industryOptions = (metadata?.bridge_industries || []).map((item) => ({
-    value: item.code,
-    label: item.label,
-  }));
-
   return (
     <div className="mb-8 space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -194,22 +188,11 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Controller
-          name="industry_type"
-          control={control}
-          render={({ field }) => (
-            <SearchableSelect
-              name="industry_type"
-              label="Industry Type"
-              options={industryOptions}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              placeholder="Select Industry"
-              searchPlaceholder="Search industries..."
-              errorMessage={errors.industry_type?.message}
-            />
-          )}
+        <Input
+          label="Industry Type"
+          placeholder="e.g. Software & SaaS"
+          {...register("industry_type")}
+          errorMessage={errors.industry_type?.message}
         />
         <Controller
           name="source_of_funds"

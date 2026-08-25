@@ -14,10 +14,6 @@ export interface BusinessDetails {
   country: string;
   incorporation_date: string;
   industry_type: string;
-  // Six-digit Bridge NAICS code derived server-side from industry_type, used to pre-select the
-  // industry dropdown when resuming onboarding. Null if industry_type has no matching Bridge entry
-  // (e.g. a business onboarded before industry selection was constrained to Bridge's taxonomy).
-  industry_code: string | null;
   business_description: string;
   source_of_funds: string;
   estimated_annual_revenue: string;
@@ -129,14 +125,6 @@ export interface OnboardingMetadataItem {
   label: string;
 }
 
-// Bridge's NAICS 2022 business-industry taxonomy. Selecting one of these drives the industry_type
-// field: its six-digit `code` is what gets submitted, and the backend derives the human-readable
-// label server-side (also used for the Blaaiz-facing industry string).
-export interface BridgeBusinessIndustry {
-  code: string;
-  label: string;
-}
-
 export interface OnboardingMetadataData {
   source_of_funds: OnboardingMetadataItem[];
   business_type: OnboardingMetadataItem[];
@@ -144,7 +132,6 @@ export interface OnboardingMetadataData {
   account_purpose: OnboardingMetadataItem[];
   id_document_type: OnboardingMetadataItem[];
   kyb_document_type: OnboardingMetadataItem[];
-  bridge_industries: BridgeBusinessIndustry[];
 }
 
 export type OnboardingMetadataResponse = BaseResponse<OnboardingMetadataData>;

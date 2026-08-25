@@ -130,9 +130,7 @@ const SubmitForm = () => {
               incorporation_country: business.incorporation_country || "",
               incorporation_date:
                 formatDateToYyyyMmDd(business.incorporation_date) || "",
-              // The form field holds the Bridge NAICS code, not the label — prefill from
-              // industry_code (falls back to empty when the business predates code-based selection).
-              industry_type: business.industry_code || "",
+              industry_type: business.industry_type || "",
               business_description: business.business_description || "",
               source_of_funds: business.source_of_funds || "",
               estimated_annual_revenue: business.estimated_annual_revenue || "",
