@@ -9,7 +9,6 @@ import { CloseIcon } from "@/components/shared/icons";
 import type { CurrencyVerification } from "@/utils/lib/types/wallet.types";
 import {
   clearPendingVerification,
-  getPendingCurrency,
   hasVisitedTerms,
   markTermsVisited,
   setPendingVerification,
@@ -26,7 +25,12 @@ type Phase = "resuming" | "polling" | "resolved" | "failed";
 
 interface VerificationStatusModalProps {
   currency: "USD" | "GBP" | "EUR";
+
+  autoResume?: boolean;
 }
+
+const isActionableStatus = (status: string | undefined) =>
+  !status || status === "not_started" || status === "action_required";
 
 const CardHeader = ({
   title,
@@ -88,6 +92,7 @@ const ResultIcon = ({ tone }: { tone: "success" | "failure" }) => {
 
 const VerificationStatusModal = ({
   currency,
+  autoResume = false,
 }: VerificationStatusModalProps) => {
   const { closeModal } = useModal();
   const businessId = useSelector(selectBusinessId) as string;
@@ -95,7 +100,7 @@ const VerificationStatusModal = ({
   // work (a fetch, a `continue` call) rather than synchronously setState
   // itself into the right starting phase.
   const [phase, setPhase] = useState<Phase>(() =>
-    getPendingCurrency() === currency ? "resuming" : "polling",
+    autoResume ? "resuming" : "polling",
   );
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollElapsed = useRef(0);
@@ -167,16 +172,19 @@ const VerificationStatusModal = ({
       {
         onSuccess: (data) => {
           console.log("[wallet-verification] continue() action =", data.action);
-          const { terms_url, verification_url } = data.action;
+          const status = data.currencies[currency]?.status;
 
-          const nextUrl = hasVisitedTerms(currency)
-            ? (verification_url ?? terms_url)
-            : (terms_url ?? verification_url);
-          if (data.action.type === "open_hosted_verification" && nextUrl) {
-            if (nextUrl === terms_url) markTermsVisited(currency);
-            setPendingVerification(currency);
-            window.location.href = nextUrl;
-            return;
+          if (isActionableStatus(status)) {
+            const { terms_url, verification_url } = data.action;
+            const nextUrl = hasVisitedTerms(currency)
+              ? (verification_url ?? terms_url)
+              : (terms_url ?? verification_url);
+            if (data.action.type === "open_hosted_verification" && nextUrl) {
+              if (nextUrl === terms_url) markTermsVisited(currency);
+              setPendingVerification(currency);
+              window.location.href = nextUrl;
+              return;
+            }
           }
           clearPendingVerification();
           startPolling();
@@ -220,7 +228,7 @@ const VerificationStatusModal = ({
     if (hasAutoResumed.current) return;
     hasAutoResumed.current = true;
 
-    if (getPendingCurrency() === currency) {
+    if (autoResume) {
       resume();
     } else {
       poll();

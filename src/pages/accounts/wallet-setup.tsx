@@ -21,9 +21,10 @@ const WalletSetup = () => {
     const pending = getPendingCurrency();
     navigate("/accounts", { replace: true });
     if (pending) {
-      openModal(<VerificationStatusModal currency={pending} />, {
-        closeOnBackdropClick: false,
-      });
+      openModal(
+        <VerificationStatusModal currency={pending} autoResume />,
+        { closeOnBackdropClick: false },
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
