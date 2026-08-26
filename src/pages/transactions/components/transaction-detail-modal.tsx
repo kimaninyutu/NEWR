@@ -1,7 +1,3 @@
-import { useState } from "react";
-import { useSelector } from "react-redux";
-import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
-import { transactionService } from "@/api/services/transaction.service";
 import type { Transaction } from "@/utils/lib/types/transaction.types";
 import {
   formatDetailDate,
@@ -22,31 +18,7 @@ export default function TransactionDetailModal({
   transaction,
   onClose,
 }: TransactionDetailModalProps) {
-  const businessId = useSelector(selectBusinessId) as string;
-  const [isDownloading, setIsDownloading] = useState(false);
-
   if (!transaction) return null;
-
-  const downloadReceipt = async () => {
-    if (isDownloading) return;
-    setIsDownloading(true);
-    try {
-      const res = await transactionService.generateReceipt(
-        businessId,
-        transaction.transaction_id,
-      );
-      const a = document.createElement("a");
-      a.href = res.data.data.url;
-      a.download = `receipt-${transaction.transaction_id}.pdf`;
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.click();
-    } catch (err) {
-      console.error("Failed to generate receipt:", err);
-    } finally {
-      setIsDownloading(false);
-    }
-  };
 
   return (
     <div
@@ -61,18 +33,14 @@ export default function TransactionDetailModal({
 
         <div className="border border-gray-200 rounded-lg my-8">
           <div className="flex justify-between items-center px-4 py-3">
-            <span className="body-sm text-(--color-text-caption)">
-              Amount
-            </span>
+            <span className="body-sm text-(--color-text-caption)">Amount</span>
             <span className="body-sm font-medium text-(--color-text-heading)">
               {getTransactionAmount(transaction)}
             </span>
           </div>
 
           <div className="flex justify-between items-center px-4 py-3">
-            <span className="body-sm text-(--color-text-caption)">
-              Status
-            </span>
+            <span className="body-sm text-(--color-text-caption)">Status</span>
             <span
               className={`body-sm font-medium ${getStatusClass(transaction.status)}`}>
               {transaction.status.charAt(0).toUpperCase() +
@@ -143,12 +111,6 @@ export default function TransactionDetailModal({
             onClick={onClose}
             className="flex-1 rounded-lg bg-gray-100 px-4 py-2.5 body-sm font-semibold text-(--color-text-body) hover:bg-gray-200 transition-colors">
             Done
-          </button>
-          <button
-            onClick={downloadReceipt}
-            disabled={isDownloading}
-            className="flex-1 rounded-lg bg-[#3C329D] px-4 py-2.5 body-sm font-semibold text-white hover:bg-[#282170] transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
-            {isDownloading ? "Generating..." : "Download Receipt"}
           </button>
         </div>
       </div>

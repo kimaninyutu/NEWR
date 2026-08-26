@@ -2,7 +2,6 @@ import { apiService } from "@/utils/lib/api";
 import type {
   TransactionListResponse,
   TransactionMetadataResponse,
-  GenerateReceiptResponse,
 } from "@/utils/lib/types/transaction.types";
 
 export interface TransactionListParams {
@@ -27,9 +26,5 @@ export const transactionService = {
     ),
 
   
-  generateReceipt: (businessId: string, transactionId: string) =>
-    apiService.post<GenerateReceiptResponse>(
-      `/${businessId}/receipts/${transactionId}/generate`,
-      {},
-    ),
+
 };
