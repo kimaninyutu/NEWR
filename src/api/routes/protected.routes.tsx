@@ -10,12 +10,13 @@ import WalletSetup from "@/pages/accounts/wallet-setup";
 import SendMoney from "@/pages/send-money/send-money";
 import Swap from "@/pages/swap/swap";
 import ProtectBusinessRoute from "./protect-business-route";
+import Transactions from "@/pages/transactions/transactions";
 
 export const protectedRoutes = [
   {
     element: (
       <ProtectBusinessRoute>
-      <DashboardLayout />
+        <DashboardLayout />
       </ProtectBusinessRoute>
     ),
     children: [
@@ -59,6 +60,10 @@ export const protectedRoutes = [
       {
         path: "/swap",
         element: <Swap />,
+      },
+      {
+        path: "/transactions",
+        element: <Transactions />,
       },
     ],
   },
