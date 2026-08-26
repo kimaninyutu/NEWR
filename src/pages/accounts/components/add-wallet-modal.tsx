@@ -12,6 +12,7 @@ import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice
 import WalletUSD from "./wallet-usd/wallet-use";
 import { setPendingVerification } from "./wallet-usd/pending-wallet-currency";
 import WalletApproved from "@/components/common/wallet-status/wallet-approved";
+import type { WalletData } from "@/utils/lib/types/wallet.types";
 
 const ALL_CURRENCIES = [
   { currency: "United States Dollars", code: "USD", symbol: "$" },
@@ -43,6 +44,7 @@ const AddWalletModal = ({
     symbol: string;
   } | null>(null);
   const [step, setStep] = useState<"select" | "success">("select");
+  const [createdWallet, setCreatedWallet] = useState<WalletData | null>(null);
   const [retryAfter, setRetryAfter] = useState<number | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -146,6 +148,7 @@ const AddWalletModal = ({
           }
           onCreate?.(selected);
           showSuccess(message!);
+          setCreatedWallet(data);
           setStep("success");
         },
         onError: (_, __, rawError) => {
@@ -159,18 +162,24 @@ const AddWalletModal = ({
     );
   };
 
+  if (step === "success") {
+    return (
+      <WalletApproved
+        currency={selected?.code ?? "USD"}
+        walletId={createdWallet?.account_id}
+        balance={Number(createdWallet?.balance ?? 0)}
+      />
+    );
+  }
+
   return (
     <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
       <div className="flex items-start justify-between px-6 pt-6 pb-4">
         <div>
-          <h2 className="h6 text-(--color-text-heading)">
-            {step === "success" ? "Wallet Created" : "Add New Wallet"}
-          </h2>
-          {step === "select" && (
-            <p className="body-sm text-(--color-text-caption) mt-1">
-              Set up a new currency wallet
-            </p>
-          )}
+          <h2 className="h6 text-(--color-text-heading)">Add New Wallet</h2>
+          <p className="body-sm text-(--color-text-caption) mt-1">
+            Set up a new currency wallet
+          </p>
         </div>
         <button
           onClick={handleClose}
@@ -190,101 +199,96 @@ const AddWalletModal = ({
         </div>
       )}
 
-      {step === "select" ? (
-        <div className="px-6 pb-6 flex flex-col gap-5">
-          <div className="flex flex-col gap-1.5">
-            <label className="body-sm-semibold text-(--color-text-body)">
-              Select Wallet Currency
-            </label>
-            <div className="relative" ref={dropdownRef}>
-              <button
-                ref={triggerRef}
-                onClick={() => {
-                  const rect =
-                    triggerRef.current?.getBoundingClientRect() ?? null;
-                  setDropdownRect(rect);
-                  setDropdownOpen((o) => !o);
-                }}
-                className="w-full flex items-center justify-between border border-[#EEEEF4] rounded px-3 py-2.5 text-left body-sm text-(--color-text-disabled) transition-colors">
-                <span className={selected ? "text-(--color-text-body)" : ""}>
-                  {selected
-                    ? `${selected.currency} (${selected.code})`
-                    : "Currency"}
-                </span>
-                <span
-                  className={`transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`}>
-                  <ChevronDownIcon />
-                </span>
-              </button>
+      <div className="px-6 pb-6 flex flex-col gap-5">
+        <div className="flex flex-col gap-1.5">
+          <label className="body-sm-semibold text-(--color-text-body)">
+            Select Wallet Currency
+          </label>
+          <div className="relative" ref={dropdownRef}>
+            <button
+              ref={triggerRef}
+              onClick={() => {
+                const rect =
+                  triggerRef.current?.getBoundingClientRect() ?? null;
+                setDropdownRect(rect);
+                setDropdownOpen((o) => !o);
+              }}
+              className="w-full flex items-center justify-between border border-[#EEEEF4] rounded px-3 py-2.5 text-left body-sm text-(--color-text-disabled) transition-colors">
+              <span className={selected ? "text-(--color-text-body)" : ""}>
+                {selected
+                  ? `${selected.currency} (${selected.code})`
+                  : "Currency"}
+              </span>
+              <span
+                className={`transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`}>
+                <ChevronDownIcon />
+              </span>
+            </button>
 
-              {dropdownOpen &&
-                dropdownRect &&
-                createPortal(
-                  <div
-                    style={{
-                      position: "fixed",
-                      top: dropdownRect.bottom + 4,
-                      left: dropdownRect.left,
-                      width: dropdownRect.width,
-                      zIndex: 9999,
-                    }}
-                    className="bg-white border border-[#EEEEF4] rounded shadow-lg"
-                    ref={listRef}>
-                    {availableCurrencies.map((c) => (
-                      <button
-                        key={c.code}
-                        type="button"
-                        onClick={() => {
-                          setSelected(c);
-                          setDropdownOpen(false);
-                        }}
-                        className={`w-full text-left px-4 py-2.5 body-sm transition-colors ${
-                          selected?.code === c.code
-                            ? "bg-(--color-surface-page) text-(--color-text-body) font-medium"
-                            : "text-(--color-text-caption) hover:bg-(--color-surface-page)"
-                        }`}>
-                        {c.currency} ({c.code})
-                      </button>
-                    ))}
-                  </div>,
-                  document.body,
-                )}
-            </div>
-          </div>
-
-          {blockedByPermission && (
-            <p className="body-xs text-(--color-text-warning)">
-              Only a super admin can request a {selected?.code} wallet. Ask a
-              super admin on your workspace to set this up.
-            </p>
-          )}
-
-          {/* Footer buttons */}
-          <div className="flex justify-between items-center pt-1 gap-3">
-            <Button color="WHITE" onClick={handleClose} className="flex-1">
-              Cancel
-            </Button>
-            <Button
-              disabled={
-                !selected ||
-                creating ||
-                retryAfter !== null ||
-                blockedByPermission
-              }
-              onClick={handleCreate}
-              className="flex-1.5">
-              {creating
-                ? "Creating…"
-                : retryAfter !== null
-                  ? `Try again in ${retryAfter}s`
-                  : "Create Wallet"}
-            </Button>
+            {dropdownOpen &&
+              dropdownRect &&
+              createPortal(
+                <div
+                  style={{
+                    position: "fixed",
+                    top: dropdownRect.bottom + 4,
+                    left: dropdownRect.left,
+                    width: dropdownRect.width,
+                    zIndex: 9999,
+                  }}
+                  className="bg-white border border-[#EEEEF4] rounded shadow-lg"
+                  ref={listRef}>
+                  {availableCurrencies.map((c) => (
+                    <button
+                      key={c.code}
+                      type="button"
+                      onClick={() => {
+                        setSelected(c);
+                        setDropdownOpen(false);
+                      }}
+                      className={`w-full text-left px-4 py-2.5 body-sm transition-colors ${
+                        selected?.code === c.code
+                          ? "bg-(--color-surface-page) text-(--color-text-body) font-medium"
+                          : "text-(--color-text-caption) hover:bg-(--color-surface-page)"
+                      }`}>
+                      {c.currency} ({c.code})
+                    </button>
+                  ))}
+                </div>,
+                document.body,
+              )}
           </div>
         </div>
-      ) : (
-        /* ── Success State ── */
-        <WalletApproved currency={selected?.code ?? "USD"} />
-      )}
+
+        {blockedByPermission && (
+          <p className="body-xs text-(--color-text-warning)">
+            Only a super admin can request a {selected?.code} wallet. Ask a
+            super admin on your workspace to set this up.
+          </p>
+        )}
+
+        {/* Footer buttons */}
+        <div className="flex justify-between items-center pt-1 gap-3">
+          <Button color="WHITE" onClick={handleClose} className="flex-1">
+            Cancel
+          </Button>
+          <Button
+            disabled={
+              !selected ||
+              creating ||
+              retryAfter !== null ||
+              blockedByPermission
+            }
+            onClick={handleCreate}
+            className="flex-1.5">
+            {creating
+              ? "Creating…"
+              : retryAfter !== null
+                ? `Try again in ${retryAfter}s`
+                : "Create Wallet"}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 };
