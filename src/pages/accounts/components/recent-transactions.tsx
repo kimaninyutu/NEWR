@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import FormatCurrency from "@/components/shared/format-currency";
 import type { Transaction } from "@/utils/lib/types/wallet.types";
 import { format } from "date-fns";
@@ -7,7 +8,6 @@ interface RecentTransactionsProps {
   transactions: Transaction[];
   isLoading?: boolean;
   currency: string;
-  onViewAll?: () => void;
   onRowClick?: (tx: Transaction) => void;
 }
 
@@ -66,7 +66,6 @@ const RecentTransactions = ({
   transactions,
   isLoading,
   currency,
-  onViewAll,
   onRowClick,
 }: RecentTransactionsProps) => {
   const [, setSelected] = useState<Transaction | null>(null);
@@ -83,11 +82,9 @@ const RecentTransactions = ({
         <p className="body-md font-semibold text-(--color-text-heading)">
           Recent Transactions
         </p>
-        <button
-          onClick={onViewAll}
-          className="body-xs text-(--color-text-active) font-semibold cursor-pointer hover:underline">
+        <Link to="/transactions" className="text-(--color-text-active)">
           View all
-        </button>
+        </Link>
       </div>
 
       <div className="mt-4 overflow-x-auto">
