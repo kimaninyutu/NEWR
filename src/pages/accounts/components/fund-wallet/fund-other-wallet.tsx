@@ -3,7 +3,6 @@ import Button from "@/components/shared/form/button";
 import Input from "@/components/shared/form/input";
 import {
   Bank,
-  CardIcon,
   CloseIcon,
   CopyIcon,
   SpinnerIcon,
@@ -232,8 +231,7 @@ const FundOtherWallet = ({ data }: { data: WalletData }) => {
 
         <p className="body-xs text-(--color-text-body) mb-6">
           Already sent the payment? Please allow some time for it to appear in
-          your account. If it&rsquo;s not reflected after 2 hours, contact
-          support.
+          your account.
         </p>
 
         <Button className="w-full" onClick={closeModal}>
@@ -383,12 +381,12 @@ const FundOtherWallet = ({ data }: { data: WalletData }) => {
             onSelect={() => setMethod("bank_transfer")}
           />
         )}
-        <FundingOption
+        {/* <FundingOption
           icon={<CardIcon />}
           label="Bank Card"
           selected={method === "card"}
           onSelect={() => setMethod("card")}
-        />
+        /> */}
       </div>
 
       <div className="flex gap-3 pt-6">

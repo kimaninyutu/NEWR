@@ -3,7 +3,6 @@ import FormatCurrency from "@/components/shared/format-currency";
 import { CurrencyIcon } from "@/components/shared/currency-info";
 import { CURRENCY_NAMES } from "@/utils/constants/currency-names";
 import { useModal } from "@/utils/hooks/useModal";
-import { useNavigate } from "react-router";
 import { CloseIcon } from "@/components/shared/icons";
 
 interface WalletApprovedProps {
@@ -19,9 +18,7 @@ const WalletApproved = ({
   balance = 0,
   title = "Wallet Created",
   message = "Your wallet has been created successfully. Activation is in progress and will be completed shortly.",
-  walletId,
 }: WalletApprovedProps) => {
-  const navigate = useNavigate();
   const { closeModal } = useModal();
   return (
     <div className="bg-white rounded w-[420px] flex flex-col max-h-[90vh] overflow-y-auto">
@@ -88,7 +85,7 @@ const WalletApproved = ({
 
         {/* Footer buttons */}
         <div className="flex gap-3 pt-1">
-          <Button
+          {/* <Button
             color="WHITE"
             className="flex-1 border border-[#EEEEF4] text-(--color-text-body)"
             onClick={() => {
@@ -96,7 +93,7 @@ const WalletApproved = ({
               navigate(walletId ? `/wallet/${walletId}` : "/accounts");
             }}>
             View Details
-          </Button>
+          </Button> */}
           <Button className="flex-1" onClick={closeModal}>
             Done
           </Button>
