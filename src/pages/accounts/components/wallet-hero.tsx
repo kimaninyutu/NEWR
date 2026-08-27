@@ -2,6 +2,7 @@ import { useState } from "react";
 import FormatCurrency from "@/components/shared/format-currency";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
 import { EyeIcon, EyeOffIcon } from "@/components/shared/icons";
+import { supportsBridgePayout } from "@/utils/lib/payout-capabilities";
 
 interface WalletHeroProps {
   wallet: WalletData | null;
@@ -44,6 +45,12 @@ const WalletHero = ({
 
   if (isLoading || !wallet) return <WalletCardSkeleton />;
 
+  const canSend =
+    wallet.capabilities != null ||
+    (wallet.status === "active" &&
+      supportsBridgePayout(wallet.currency, wallet.provider));
+  const canSwap = wallet.capabilities != null && wallet.provider !== "bridge";
+
   return (
     <>
       <div className="w-full h-[190px] rounded-lg walletbg bg-cover bg-center flex flex-col items-start justify-start p-6">
@@ -83,29 +90,27 @@ const WalletHero = ({
       </div>
 
       <div className="w-full flex mt-6 justify-between items-center gap-6">
-        {/* capabilities: null means this wallet can't move money out yet — never
-        render send/withdraw/swap/internal-transfer actions in that case. */}
-        {wallet.capabilities != null && (
-          <>
-            <button
-              onClick={onSwap}
-              className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm cursor-pointer hover:opacity-90 transition-opacity"
-            >
-              Swap
-            </button>
-            <button
-              onClick={onSendMoney}
-              className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm hover:opacity-90 transition-opacity"
-            >
-              Send Money
-            </button>
-          </>
+        {/* Bridge payout forms are provider-aware even though older wallet
+        responses still return null capabilities. Swaps remain restricted. */}
+        {canSwap && (
+          <button
+            onClick={onSwap}
+            className="flex-1 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm cursor-pointer hover:opacity-90 transition-opacity"
+          >
+            Swap
+          </button>
+        )}
+        {canSend && (
+          <button
+            onClick={onSendMoney}
+            className="flex-1 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm hover:opacity-90 transition-opacity"
+          >
+            Send Money
+          </button>
         )}
         <button
           onClick={onFundWallet}
-          className={`h-[36px] text-[14px] leading-5 font-semibold bg-(--color-surface-button-default) text-white rounded-sm hover:opacity-90 transition-opacity ${
-            wallet.capabilities != null ? "w-1/3" : "w-full"
-          }`}
+          className="flex-1 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-surface-button-default) text-white rounded-sm hover:opacity-90 transition-opacity"
         >
           Fund Wallet
         </button>

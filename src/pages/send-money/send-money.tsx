@@ -8,7 +8,10 @@ import { getErrorMessage } from "@/utils/lib/error-utils";
 import useRequest from "@/api/hooks/useRequest";
 import { walletService } from "@/api/services/wallet.service";
 import { payoutService } from "@/api/services/payout.service";
-import { getPayoutCapabilities } from "@/utils/lib/payout-capabilities";
+import {
+  getPayoutCapabilities,
+  supportsBridgePayout,
+} from "@/utils/lib/payout-capabilities";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
 import type {
@@ -57,12 +60,14 @@ const SendMoney = () => {
 
   useDocumentTitle(`Rolla Business - Send Money`);
 
-  // capabilities: null means the wallet can't move money out yet — never
-  // derive send actions from currency alone. See wallet-hero.tsx for the
-  // same contract on the wallet-details actions.
+  // Bridge payout forms are provider-aware even though older wallet responses
+  // still return null capabilities. Unsupported Bridge currencies stay blocked.
   const capabilities = useMemo(
     () =>
-      wallet?.capabilities != null
+      wallet &&
+      (wallet.capabilities != null ||
+        (wallet.status === "active" &&
+          supportsBridgePayout(wallet.currency, wallet.provider)))
         ? getPayoutCapabilities(wallet.currency, wallet.provider)
         : undefined,
     [wallet],

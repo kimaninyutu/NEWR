@@ -40,10 +40,11 @@ const Swap = () => {
     fetchWallets(undefined);
   }, [fetchWallets]);
 
-  // capabilities: null means the wallet can't move money out (or in) yet —
-  // never offer it as a swap source or destination. See wallet-hero.tsx for
-  // the same contract on the wallet-details actions.
-  const swappableWallets = wallets?.filter((w) => w.capabilities != null);
+  // Bridge swaps are not supported yet. Exclude Bridge wallets even if the
+  // backend later starts returning payout capabilities for them.
+  const swappableWallets = wallets?.filter(
+    (w) => w.capabilities != null && w.provider !== "bridge",
+  );
 
   const [fromCurrency, setFromCurrency] = useState("");
   const [toCurrency, setToCurrency] = useState("");
