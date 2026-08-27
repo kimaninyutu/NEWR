@@ -11,6 +11,7 @@ import SendMoney from "@/pages/send-money/send-money";
 import Swap from "@/pages/swap/swap";
 import ProtectBusinessRoute from "./protect-business-route";
 import Transactions from "@/pages/transactions/transactions";
+import PayRoll from "@/pages/payroll/payroll";
 
 export const protectedRoutes = [
   {
@@ -64,6 +65,10 @@ export const protectedRoutes = [
       {
         path: "/transactions",
         element: <Transactions />,
+      },
+      {
+        path: "/payroll",
+        element: <PayRoll />,
       },
     ],
   },

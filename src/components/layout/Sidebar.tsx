@@ -180,7 +180,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           />
         </NavSection>
 
-        {/* <NavSection title="Operations">
+        <NavSection title="Operations">
           <NavItem
             to="/payroll"
             label="Payroll"
@@ -202,7 +202,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               </svg>
             }
           />
-          <NavItem
+          {/* <NavItem
             to="/people"
             label="People"
             icon={
@@ -222,8 +222,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 />
               </svg>
             }
-          />
-        </NavSection> */}
+          /> */}
+        </NavSection>
 
         {/* <NavSection title="Preference">
           <NavItem
