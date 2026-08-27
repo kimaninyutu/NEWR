@@ -2,7 +2,10 @@ import { useState } from "react";
 import FormatCurrency from "@/components/shared/format-currency";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
 import { EyeIcon, EyeOffIcon } from "@/components/shared/icons";
-import { supportsBridgePayout } from "@/utils/lib/payout-capabilities";
+import {
+  isBridgeWalletProvider,
+  supportsBridgePayout,
+} from "@/utils/lib/payout-capabilities";
 
 interface WalletHeroProps {
   wallet: WalletData | null;
@@ -49,7 +52,8 @@ const WalletHero = ({
     wallet.capabilities != null ||
     (wallet.status === "active" &&
       supportsBridgePayout(wallet.currency, wallet.provider));
-  const canSwap = wallet.capabilities != null && wallet.provider !== "bridge";
+  const canSwap =
+    wallet.capabilities != null && !isBridgeWalletProvider(wallet.provider);
 
   return (
     <>

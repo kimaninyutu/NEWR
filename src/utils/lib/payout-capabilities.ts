@@ -10,10 +10,13 @@ const EXTERNAL_RAIL: Record<string, { label: string; transfer_method: string }> 
 
 const BRIDGE_PAYOUT_CURRENCIES = new Set(["USD", "EUR", "GBP"]);
 
+export const isBridgeWalletProvider = (provider?: string | null) =>
+  provider === "bridge" || provider === "global";
+
 export const supportsBridgePayout = (
   currency: string,
   provider?: string | null,
-) => provider === "bridge" && BRIDGE_PAYOUT_CURRENCIES.has(currency);
+) => isBridgeWalletProvider(provider) && BRIDGE_PAYOUT_CURRENCIES.has(currency);
 
 const internalCapability = (label: string): WalletCapabilities["wallet_transfer"] => ({
   enabled: true,
@@ -35,7 +38,7 @@ const internalCapability = (label: string): WalletCapabilities["wallet_transfer"
 });
 
 export const getPayoutCapabilities = (currency: string, provider?: string | null): WalletCapabilities => {
-  const isBridge = provider === "bridge";
+  const isBridge = isBridgeWalletProvider(provider);
   const rail = isBridge
     ? supportsBridgePayout(currency, provider)
       ? EXTERNAL_RAIL[currency]
