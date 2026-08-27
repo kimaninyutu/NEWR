@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
-import { FAKE_TRANSACTIONS } from "@/data/wallet-fake-data";
 import WalletHero from "./components/wallet-hero";
 import MonthlySummary from "./components/monthly-summary";
 import AccountInformation from "./components/account-information";
@@ -17,6 +16,8 @@ import { useModal } from "@/utils/hooks/useModal";
 import FundCadWallet from "./components/fund-wallet/fund-card-wallet";
 import FundOtherWallet from "./components/fund-wallet/fund-other-wallet";
 import AddInteracEmailModal from "./components/interac-email/add-interac-email-modal";
+import { transactionService } from "@/api/services/transaction.service";
+import type { Transaction } from "@/utils/lib/types/transaction.types";
 
 interface WalletDetailProps {
   onInteracEmailLinked?: () => void;
@@ -55,16 +56,25 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
     if (id && businessId) fetchWalletStats({ walletId: id });
   }, [fetchWalletStats, id, businessId]);
 
+  const {
+    queryFn: fetchWalletTransactions,
+    data: transactions,
+    loading: transactionsLoading,
+    error: transactionsError,
+  } = useRequest<string, string, Transaction[]>(
+    transactionService.getWalletTransactions,
+    businessId ?? "",
+  );
+
+  useEffect(() => {
+    if (id && businessId) fetchWalletTransactions(id);
+  }, [fetchWalletTransactions, id, businessId]);
+
   const handlePeriodChange = (period: string) => {
     if (id && businessId) fetchWalletStats({ walletId: id, period });
   };
 
   useDocumentTitle(`Rolla Business - ${wallet?.currency ?? ""} Wallet`);
-
-  const transactions = FAKE_TRANSACTIONS.map((tx) => ({
-    ...tx,
-    currency: wallet?.currency ?? tx.currency,
-  }));
 
   const handlerFundWallet = () => {
     if (!wallet) return;
@@ -123,10 +133,9 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
 
       <div className="w-full flex flex-col-reverse sm:flex-row mt-[30px] sm:mt-10 gap-8">
         <RecentTransactions
-          transactions={transactions}
-          currency={wallet?.currency ?? "USD"}
-          onViewAll={() => console.log("View all transactions")}
-          onRowClick={(tx) => console.log("Transaction clicked:", tx)}
+          transactions={transactions ?? []}
+          isLoading={transactionsLoading}
+          error={transactionsError}
         />
         <TransactionLimits
           limits={wallet?.limits}

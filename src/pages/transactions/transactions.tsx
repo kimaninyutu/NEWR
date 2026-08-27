@@ -5,8 +5,11 @@ import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice
 import { transactionService } from "@/api/services/transaction.service";
 import type {
   Transaction,
+  TransactionCurrency,
+  TransactionFilterType,
   TransactionMetadata,
   TransactionPagination,
+  TransactionStatus,
 } from "@/utils/lib/types/transaction.types";
 import { Pagination } from "@/components/shared/pagination";
 import FilterBar, { type TransactionFilters } from "./components/filter-bar";
@@ -41,7 +44,7 @@ const Transactions = () => {
   useEffect(() => {
     if (!businessId) return;
     transactionService
-      .getMetadata(businessId)
+      .getTransactionMetadata(undefined, businessId)
       .then((res) => setMetadata(res.data.data))
       .catch((err) => console.error("Failed to load transaction metadata:", err));
   }, [businessId]);
@@ -54,15 +57,27 @@ const Transactions = () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await transactionService.listTransactions(businessId, {
-          page: currentPage,
-          limit: 20,
-          type: filters.type !== "all" ? filters.type : undefined,
-          status: filters.status !== "all" ? filters.status : undefined,
-          currency: filters.currency !== "all" ? filters.currency : undefined,
-          start_date: filters.dateFrom || undefined,
-          end_date: filters.dateTo || undefined,
-        });
+        const res = await transactionService.getTransactions(
+          {
+            page: currentPage,
+            limit: 20,
+            type:
+              filters.type !== "all"
+                ? (filters.type as TransactionFilterType)
+                : undefined,
+            status:
+              filters.status !== "all"
+                ? (filters.status as TransactionStatus)
+                : undefined,
+            currency:
+              filters.currency !== "all"
+                ? (filters.currency as TransactionCurrency)
+                : undefined,
+            start_date: filters.dateFrom || undefined,
+            end_date: filters.dateTo || undefined,
+          },
+          businessId,
+        );
         if (!ignore) {
           const { results, pagination: page } = res.data.data;
           setTransactions(results);

@@ -113,7 +113,7 @@ export interface WalletPendingData {
   verification: WalletVerificationData; // reuse the type from directive 1
 }
 
-//  Stats & Transactions
+//  Stats
 
 export interface WalletStats {
   total_transactions: number;
@@ -123,19 +123,6 @@ export interface WalletStats {
   period: string;
   period_label?: string;
   period_options: { label: string; value: string }[];
-}
-
-export type TransactionStatus = "completed" | "pending" | "failed";
-
-export interface Transaction {
-  transaction_id: string;
-  created_at: string;
-  type: "credit" | "debit" | "swap" | "transfer";
-  amount: number;
-  currency: string;
-  status: TransactionStatus;
-  description?: string;
-  reference?: string;
 }
 
 export interface CurrencyVerification {
