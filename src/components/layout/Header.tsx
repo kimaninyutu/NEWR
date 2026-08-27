@@ -58,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
 
       <div className="flex items-center justify-between gap-4">
         {/* Exchange Rates Button */}
-        <button className="flex items-center gap-2 px-3 py-2 text-sm font-medium bg-[var(--color-surface-button-sec-default)] hover:bg-[var(--color-surface-button-sec-hover)] text-[var(--color-text-body)] rounded-md transition-colors">
+        {/* <button className="flex items-center gap-2 px-3 py-2 text-sm font-medium bg-[var(--color-surface-button-sec-default)] hover:bg-[var(--color-surface-button-sec-hover)] text-[var(--color-text-body)] rounded-md transition-colors">
           <svg
             width="15"
             height="17"
@@ -74,11 +74,11 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
             />
           </svg>
           Exchange Rates
-        </button>
+        </button> */}
 
         {/* Action Icons */}
         <div className="flex items-center gap-1 ml-2">
-          <button className="p-2 text-[var(--color-icon-default)] hover:bg-gray-50 rounded-full transition-colors flex items-center justify-center">
+          {/* <button className="p-2 text-[var(--color-icon-default)] hover:bg-gray-50 rounded-full transition-colors flex items-center justify-center">
             <svg
               width="22"
               height="22"
@@ -93,9 +93,9 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
                 stroke-linejoin="round"
               />
             </svg>
-          </button>
+          </button> */}
 
-          <button className="p-2 text-[var(--color-icon-default)] hover:bg-gray-50 rounded-full transition-colors relative flex items-center justify-center">
+          {/* <button className="p-2 text-[var(--color-icon-default)] hover:bg-gray-50 rounded-full transition-colors relative flex items-center justify-center">
             <svg
               width="20"
               height="22"
@@ -112,7 +112,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
             </svg>
 
             <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-green-500 rounded-full border border-white"></span>
-          </button>
+          </button> */}
         </div>
 
         {/* User Profile */}

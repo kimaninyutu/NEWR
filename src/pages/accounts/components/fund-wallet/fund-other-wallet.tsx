@@ -229,10 +229,10 @@ const FundOtherWallet = ({ data }: { data: WalletData }) => {
           </p>
         </div>
 
-        <p className="body-xs text-(--color-text-body) mb-6">
+        {/* <p className="body-xs text-(--color-text-body) mb-6">
           Already sent the payment? Please allow some time for it to appear in
           your account.
-        </p>
+        </p> */}
 
         <Button className="w-full" onClick={closeModal}>
           Okay
