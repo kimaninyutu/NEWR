@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { format, isValid } from "date-fns";
 import type { DashboardTransaction as DashboardTransactionData } from "@/utils/lib/types/dashboard.types";
 import {
@@ -49,7 +50,7 @@ const TableSkeleton = () => (
   <table className="min-w-full text-center border-collapse">
     <thead>
       <tr className="bg-[#F8FAFC]">
-        {['Date', 'Transaction', 'Amount', 'Status'].map((heading) => (
+        {["Date", "Transaction", "Amount", "Status"].map((heading) => (
           <th
             key={heading}
             className="px-4 py-3 body-sm font-medium text-(--color-text-body)">
@@ -82,7 +83,10 @@ const DashboardTransaction = ({
         <p className="body-md font-semibold text-(--color-text-heading)">
           Recent Transactions
         </p>
-        {/* TODO: restore View all when a transactions route exists. */}
+
+        <Link to="/transactions" className="text-(--color-text-active)">
+          View all
+        </Link>
       </div>
 
       <div className="overflow-x-auto">
