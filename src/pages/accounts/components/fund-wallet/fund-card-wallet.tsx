@@ -58,17 +58,12 @@ const FundCadWallet = ({ data }: { data: WalletData }) => {
           You have not added an Interac email to fund your wallet.
         </p>
       )}
-      {/* <div className="my-6 border  border-(--color-text-error) p-1">
-        <p className="text-(--color-text-error) body-md">
-          Please note that transfers from any other email addresses will NOT be
-          reflected in your account
+      {interac_email && (
+        <p className="my-[32px] text-(--color-text-body) body-sm">
+          Already sent the payment? Please allow some time for it to appear in
+          your account.
         </p>
-      </div> */}
-
-      <p className="my-[32px] text-(--color-text-body) body-sm">
-        Already sent the payment? Please allow some time for it to appear in
-        your account. 
-      </p>
+      )}
 
       <Button onClick={closeModal} className="w-full">
         Okay

@@ -8,6 +8,7 @@ interface RecentTransactionsProps {
   transactions: Transaction[];
   isLoading?: boolean;
   currency: string;
+  onViewAll?: () => void;
   onRowClick?: (tx: Transaction) => void;
 }
 

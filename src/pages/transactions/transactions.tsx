@@ -31,6 +31,8 @@ const Transactions = () => {
   );
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryIndex, setRetryIndex] = useState(0);
   const [metadata, setMetadata] = useState<TransactionMetadata | null>(null);
   const [filters, setFilters] = useState<TransactionFilters>(DEFAULT_FILTERS);
   const [selectedTransaction, setSelectedTransaction] =
@@ -50,6 +52,7 @@ const Transactions = () => {
 
     const fetchTransactions = async () => {
       setLoading(true);
+      setError(null);
       try {
         const res = await transactionService.listTransactions(businessId, {
           page: currentPage,
@@ -66,7 +69,12 @@ const Transactions = () => {
           setPagination(page);
         }
       } catch (err) {
-        if (!ignore) console.error("Failed to fetch transactions:", err);
+        if (!ignore) {
+          console.error("Failed to fetch transactions:", err);
+          setTransactions([]);
+          setPagination(null);
+          setError("Failed to load transactions. Please try again.");
+        }
       } finally {
         if (!ignore) setLoading(false);
       }
@@ -77,12 +85,14 @@ const Transactions = () => {
     return () => {
       ignore = true;
     };
-  }, [businessId, currentPage, filters]);
+  }, [businessId, currentPage, filters, retryIndex]);
 
   const handleFilterChange = (next: TransactionFilters) => {
     setCurrentPage(1);
     setFilters(next);
   };
+
+  const handleRetry = () => setRetryIndex((i) => i + 1);
 
   return (
     <div className="w-full">
@@ -106,11 +116,22 @@ const Transactions = () => {
           />
 
           <div className="mt-4">
-            <TransactionTable
-              transactions={transactions}
-              loading={loading}
-              onSelect={setSelectedTransaction}
-            />
+            {error && !loading ? (
+              <div className="text-center py-10">
+                <p className="body-sm text-(--color-text-body)">{error}</p>
+                <button
+                  onClick={handleRetry}
+                  className="mt-3 px-4 py-2 border border-gray-200 rounded-lg body-sm text-(--color-text-body) hover:bg-gray-50 transition-colors">
+                  Retry
+                </button>
+              </div>
+            ) : (
+              <TransactionTable
+                transactions={transactions}
+                loading={loading}
+                onSelect={setSelectedTransaction}
+              />
+            )}
           </div>
         </div>
       </div>

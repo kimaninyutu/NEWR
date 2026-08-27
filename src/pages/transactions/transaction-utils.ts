@@ -30,8 +30,8 @@ export const getTransactionTotalFees = (transaction: Transaction) =>
   formatMoney(transaction.total_fees, transaction.currency);
 
 export const getTransactionTypeLabel = (transaction: Transaction) => {
-  if (transaction.type.startsWith("swap") && transaction.wallet) {
-    return `${transaction.currency} → ${transaction.wallet.currency}`;
+  if (transaction.type.startsWith("swap")) {
+    return "Currency Swap";
   }
   return transaction.type
     .split("_")
@@ -41,7 +41,8 @@ export const getTransactionTypeLabel = (transaction: Transaction) => {
 
 export const getPaymentMethod = (transaction: Transaction) => {
   if (transaction.payout_method) return transaction.payout_method;
-  if (transaction.wallet?.currency) return `${transaction.wallet.currency} Wallet`;
+  if (transaction.wallet?.currency)
+    return `${transaction.wallet.currency} Wallet`;
   return "—";
 };
 

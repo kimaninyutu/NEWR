@@ -93,7 +93,16 @@ export default function TransactionTable({
               <tr
                 key={transaction.transaction_id}
                 onClick={() => onSelect(transaction)}
-                className={`text-(--color-text-body) body-sm cursor-pointer ${
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onSelect(transaction);
+                  }
+                }}
+                tabIndex={0}
+                role="button"
+                aria-label={`View transaction ${getTransactionTypeLabel(transaction)}`}
+                className={`text-(--color-text-body) body-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-(--color-text-body) focus-visible:ring-inset ${
                   i % 2 === 1 ? "bg-[#F7F7F9]" : ""
                 }`}>
                 <td className="px-3 py-[10px]">

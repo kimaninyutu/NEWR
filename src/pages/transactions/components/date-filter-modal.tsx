@@ -17,7 +17,16 @@ const MONTHS = [
 ];
 
 const currentYear = new Date().getFullYear();
-const YEARS = Array.from({ length: 6 }, (_, i) => currentYear - i);
+const MIN_YEARS_BACK = 15;
+
+const buildYearOptions = (...initialYears: string[]) => {
+  const oldestInitial = initialYears
+    .filter(Boolean)
+    .map((y) => parseInt(y, 10));
+  const minYear = Math.min(currentYear - MIN_YEARS_BACK, ...oldestInitial);
+  const length = currentYear - minYear + 1;
+  return Array.from({ length }, (_, i) => currentYear - i);
+};
 
 interface DateFilterModalProps {
   onConfirm: (dateFrom: string, dateTo: string) => void;
@@ -33,20 +42,27 @@ const toMonthYear = (dateStr?: string) => {
 };
 
 const Select = ({
+  id,
   label,
   value,
   options,
   onChange,
 }: {
+  id: string;
   label: string;
   value: string;
   options: { label: string; value: string }[];
   onChange: (v: string) => void;
 }) => (
   <div className="flex-1">
-    <p className="body-xs text-(--color-text-caption) mb-2">{label}</p>
+    <label
+      htmlFor={id}
+      className="block body-xs text-(--color-text-caption) mb-2">
+      {label}
+    </label>
     <div className="relative">
       <select
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="w-full appearance-none border border-gray-300 rounded-lg px-3 py-2.5 body-sm text-(--color-text-body) bg-white focus:outline-none focus:border-[#3C329D] cursor-pointer">
@@ -91,25 +107,50 @@ export default function DateFilterModal({
   );
   const [endMonth, setEndMonth] = useState(toInit.month);
   const [endYear, setEndYear] = useState(toInit.year || String(currentYear));
+  const [error, setError] = useState<string | null>(null);
+
+  const withErrorClear =
+    (setter: (v: string) => void) => (v: string) => {
+      setError(null);
+      setter(v);
+    };
 
   const monthOptions = MONTHS.map((m, i) => ({ label: m, value: String(i) }));
-  const yearOptions = YEARS.map((y) => ({
-    label: String(y),
-    value: String(y),
-  }));
+  const yearOptions = buildYearOptions(fromInit.year, toInit.year).map(
+    (y) => ({
+      label: String(y),
+      value: String(y),
+    }),
+  );
 
   const handleConfirm = () => {
-    const dateFrom =
-      startMonth !== "" && startYear
-        ? `${startYear}-${String(parseInt(startMonth) + 1).padStart(2, "0")}-01`
-        : "";
+    const hasStart = startMonth !== "" && startYear !== "";
+    const hasEnd = endMonth !== "" && endYear !== "";
 
-    const endMonthNum = endMonth !== "" ? parseInt(endMonth) + 1 : null;
-    const dateTo =
-      endMonthNum && endYear
-        ? `${endYear}-${String(endMonthNum).padStart(2, "0")}-${new Date(parseInt(endYear), endMonthNum, 0).getDate()}`
-        : "";
+    if (hasStart !== hasEnd) {
+      setError(
+        "Select both a start and end month, or clear both to remove the date filter.",
+      );
+      return;
+    }
 
+    if (!hasStart && !hasEnd) {
+      setError(null);
+      onConfirm("", "");
+      return;
+    }
+
+    const dateFrom = `${startYear}-${String(parseInt(startMonth) + 1).padStart(2, "0")}-01`;
+
+    const endMonthNum = parseInt(endMonth) + 1;
+    const dateTo = `${endYear}-${String(endMonthNum).padStart(2, "0")}-${new Date(parseInt(endYear), endMonthNum, 0).getDate()}`;
+
+    if (dateFrom > dateTo) {
+      setError("End date must be on or after the start date.");
+      return;
+    }
+
+    setError(null);
     onConfirm(dateFrom, dateTo);
   };
 
@@ -149,16 +190,18 @@ export default function DateFilterModal({
           </p>
           <div className="grid grid-cols-2 gap-4">
             <Select
+              id="start-month"
               label="Month"
               value={startMonth}
               options={monthOptions}
-              onChange={setStartMonth}
+              onChange={withErrorClear(setStartMonth)}
             />
             <Select
+              id="start-year"
               label="Year"
               value={startYear}
               options={yearOptions}
-              onChange={setStartYear}
+              onChange={withErrorClear(setStartYear)}
             />
           </div>
         </div>
@@ -169,19 +212,27 @@ export default function DateFilterModal({
           </p>
           <div className="grid grid-cols-2 gap-4">
             <Select
+              id="end-month"
               label="Month"
               value={endMonth}
               options={monthOptions}
-              onChange={setEndMonth}
+              onChange={withErrorClear(setEndMonth)}
             />
             <Select
+              id="end-year"
               label="Year"
               value={endYear}
               options={yearOptions}
-              onChange={setEndYear}
+              onChange={withErrorClear(setEndYear)}
             />
           </div>
         </div>
+
+        {error && (
+          <p className="body-xs text-[#F04C4C] mb-4" role="alert">
+            {error}
+          </p>
+        )}
 
         <Button className="w-full" onClick={handleConfirm}>
           Confirm
