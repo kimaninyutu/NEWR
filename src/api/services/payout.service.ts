@@ -19,6 +19,7 @@ export interface BreakdownQuery {
   amount?: string;
   amount_to?: string;
   to_currency?: string;
+  payment_rail?: string;
   [key: string]: unknown;
 }
 

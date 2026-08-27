@@ -13,6 +13,8 @@ export interface CapabilityField {
   label: string;
   readonly?: boolean;
   max_length?: number;
+  pattern?: string;
+  validation_message?: string;
   options?: string[];
   pair?: {
     name: string;

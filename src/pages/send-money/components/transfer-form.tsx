@@ -112,6 +112,7 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
         {
           currency: wallet.currency,
           payout_type: capability.payout_type,
+          payment_rail: values.payment_rail || undefined,
           to_currency: activeTab === "other_wallet_transfer" ? values.to_currency : undefined,
           ...(lastEditedSide === "to" ? { amount_to: clean } : { amount: clean }),
         },
@@ -139,7 +140,7 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
     return () => {
       ignore = true;
     };
-  }, [debouncedDriving, lastEditedSide, wallet.currency, capability.payout_type, amountField, activeTab, values.to_currency, businessId]);
+  }, [debouncedDriving, lastEditedSide, wallet.currency, capability.payout_type, amountField, activeTab, values.to_currency, values.payment_rail, businessId]);
 
   const lookup = capability.lookup;
   const requiredJoined = (lookup?.requires ?? []).map((r) => values[r] ?? "").join("|");
@@ -210,7 +211,12 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
   }, [debouncedRequired, lookup, businessId, wallet.currency, values.to_currency]);
 
   const selectBeneficiary = (b: Beneficiary) => {
-    setValues((prev) => ({ ...prev, ...getBeneficiaryFieldValues(b) }));
+    const beneficiaryValues = getBeneficiaryFieldValues(b);
+    setValues((prev) => ({
+      ...(prev.amount ? { amount: prev.amount } : {}),
+      ...(prev.amount_to ? { amount_to: prev.amount_to } : {}),
+      ...beneficiaryValues,
+    }));
 
     const populates = lookup?.populates ?? [];
     const nameAlreadyKnown = getBeneficiaryDisplayName(b);
@@ -227,6 +233,15 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
   };
 
   const shouldRenderField = (field: CapabilityField) => {
+    if (values.beneficiary_id) {
+      return field.type === "decimal" || field.type === "dual_decimal";
+    }
+    if ((field.name === "first_name" || field.name === "last_name") && values.account_owner_type !== "individual") {
+      return false;
+    }
+    if (field.name === "business_name" && values.account_owner_type !== "business") {
+      return false;
+    }
     if (activeTab !== "other_wallet_transfer") return true;
     if (field.name === "to_currency") return true;
     return Boolean(values.to_currency);
@@ -274,6 +289,10 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
       }
       if (val && field.type === "decimal" && !AMOUNT_PATTERN.test(val)) {
         newErrors[field.name] = "Enter a valid amount";
+        return;
+      }
+      if (val && field.pattern && !new RegExp(field.pattern).test(val)) {
+        newErrors[field.name] = field.validation_message || `Enter a valid ${field.label.toLowerCase()}`;
       }
     });
     setErrors(newErrors);
@@ -291,6 +310,20 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
   return (
     <>
       <BeneficiaryStrip beneficiaries={beneficiaries} onSelect={selectBeneficiary} />
+
+      {values.beneficiary_id && (
+        <div className="mx-5 mt-4 flex items-center justify-between rounded-[4px] border border-(--color-primary) bg-(--color-surface-page) px-4 py-3">
+          <div>
+            <p className="body-xs font-semibold text-(--color-text-body)">{values.name || "Saved beneficiary"}</p>
+            <p className="mt-1 text-[11px] text-(--color-text-caption)">
+              {values.payment_rail?.toUpperCase()} {values.account_number_display ? `· ${values.account_number_display}` : ""}
+            </p>
+          </div>
+          <button type="button" className="body-xs font-semibold text-(--color-focus) cursor-pointer" onClick={() => setValues((prev) => ({ ...(prev.amount ? { amount: prev.amount } : {}), ...(prev.amount_to ? { amount_to: prev.amount_to } : {}) }))}>
+            Use new account
+          </button>
+        </div>
+      )}
 
       <hr className="border-gray-100 my-8" />
 
@@ -325,6 +358,17 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
           </p>
         )}
       </div>
+
+      {capability.payout_type === "external" && ["USD", "EUR", "GBP"].includes(wallet.currency) && !values.beneficiary_id && (
+        <label className="mt-5 flex cursor-pointer items-center gap-2 body-xs text-(--color-text-body)">
+          <input
+            type="checkbox"
+            checked={values.save_as_beneficiary === "true"}
+            onChange={(event) => handleFieldChange("save_as_beneficiary", event.target.checked ? "true" : "")}
+          />
+          Save this bank account as a beneficiary
+        </label>
+      )}
 
       {isBreakingDown && (
         <div className="flex items-center gap-1.5 text-xs text-(--color-text-caption) mt-4">

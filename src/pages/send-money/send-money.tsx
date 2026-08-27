@@ -63,7 +63,7 @@ const SendMoney = () => {
   const capabilities = useMemo(
     () =>
       wallet?.capabilities != null
-        ? getPayoutCapabilities(wallet.currency)
+        ? getPayoutCapabilities(wallet.currency, wallet.provider)
         : undefined,
     [wallet],
   );
@@ -118,6 +118,9 @@ const SendMoney = () => {
       if (val !== undefined && val !== "") payload[field.name] = val;
     });
 
+    if (reviewValues.beneficiary_id) payload.beneficiary_id = reviewValues.beneficiary_id;
+    if (reviewValues.save_as_beneficiary === "true") payload.save_as_beneficiary = true;
+
     if (description.trim()) payload.description = description.trim();
 
     return payload;
@@ -151,6 +154,7 @@ const SendMoney = () => {
   };
 
   const getRecipientSub = () =>
+    reviewValues.account_number_display ||
     reviewValues.account_number ||
     reviewValues.email ||
     reviewValues.recipient ||
@@ -269,6 +273,7 @@ const SendMoney = () => {
             recipientCurrency={reviewValues.to_currency || wallet.currency}
             recipientLabel={getRecipientLabel()}
             recipientSub={getRecipientSub()}
+            paymentRail={breakdown.payment_rail || reviewValues.payment_rail}
             description={description}
             onDescriptionChange={setDescription}
             onBack={() => setStep(1)}
@@ -282,8 +287,8 @@ const SendMoney = () => {
         isOpen={otpOpen}
         confirmToken={payoutData?.confirm_token}
         twoFaMethod={payoutData?.two_fa_method}
-        successTitle="Transaction Successful"
-        successMessage="Your transfer has been completed successfully."
+        successTitle={capability?.payout_type === "external" && ["USD", "EUR", "GBP"].includes(wallet?.currency ?? "") ? "Payout submitted" : "Transaction Successful"}
+        successMessage={capability?.payout_type === "external" && ["USD", "EUR", "GBP"].includes(wallet?.currency ?? "") ? "Your payout is processing. Its status will update when Bridge confirms the transfer." : "Your transfer has been completed successfully."}
         onConfirm={async (code) => {
           if (!payoutData) return { success: false };
           try {
