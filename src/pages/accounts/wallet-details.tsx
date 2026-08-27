@@ -16,8 +16,13 @@ import type { WalletData, WalletStats } from "@/utils/lib/types/wallet.types";
 import { useModal } from "@/utils/hooks/useModal";
 import FundCadWallet from "./components/fund-wallet/fund-card-wallet";
 import FundOtherWallet from "./components/fund-wallet/fund-other-wallet";
+import AddInteracEmailModal from "./components/interac-email/add-interac-email-modal";
 
-const WalletDetails = () => {
+interface WalletDetailProps {
+  onInteracEmailLinked?: () => void;
+}
+
+const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
   const { openModal } = useModal();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -44,6 +49,7 @@ const WalletDetails = () => {
     walletService.walletStats,
     businessId as string,
   );
+  const interacEmailStatus = wallet?.interac_email_status ?? null;
 
   useEffect(() => {
     if (id && businessId) fetchWalletStats({ walletId: id });
@@ -63,7 +69,17 @@ const WalletDetails = () => {
   const handlerFundWallet = () => {
     if (!wallet) return;
     if (wallet.currency === "CAD") {
-      openModal(<FundCadWallet data={wallet} />);
+      if (wallet.interac_email) {
+        openModal(<FundCadWallet data={wallet} />);
+      } else {
+        openModal(
+          <AddInteracEmailModal
+            currency={wallet.currency}
+            interacEmailStatus={interacEmailStatus}
+            onLinked={onInteracEmailLinked}
+          />,
+        );
+      }
     } else {
       openModal(<FundOtherWallet data={wallet} />);
     }
