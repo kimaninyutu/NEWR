@@ -60,7 +60,7 @@ const WalletHero = ({
         </div>
 
         <div className="w-full flex items-center gap-3 justify-start mt-1">
-          <span className="h3 text-white tracking-wide">
+          <span className="md:text-[40px] text-[24px] font-semibold text-white">
             {balanceHidden ? (
               <span className="text-white text-3xl tracking-widest">
                 ••••••
@@ -75,8 +75,7 @@ const WalletHero = ({
           <button
             onClick={() => setBalanceHidden((h) => !h)}
             className="cursor-pointer opacity-80 hover:opacity-100 transition-opacity"
-            aria-label={balanceHidden ? "Show balance" : "Hide balance"}
-          >
+            aria-label={balanceHidden ? "Show balance" : "Hide balance"}>
             {balanceHidden ? <EyeIcon /> : <EyeOffIcon />}
           </button>
         </div>
@@ -89,14 +88,12 @@ const WalletHero = ({
           <>
             <button
               onClick={onSwap}
-              className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm cursor-pointer hover:opacity-90 transition-opacity"
-            >
+              className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm cursor-pointer hover:opacity-90 transition-opacity">
               Swap
             </button>
             <button
               onClick={onSendMoney}
-              className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm hover:opacity-90 transition-opacity"
-            >
+              className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm hover:opacity-90 transition-opacity">
               Send Money
             </button>
           </>
@@ -105,8 +102,7 @@ const WalletHero = ({
           onClick={onFundWallet}
           className={`h-[36px] text-[14px] leading-5 font-semibold bg-(--color-surface-button-default) text-white rounded-sm hover:opacity-90 transition-opacity ${
             wallet.capabilities != null ? "w-1/3" : "w-full"
-          }`}
-        >
+          }`}>
           Fund Wallet
         </button>
       </div>

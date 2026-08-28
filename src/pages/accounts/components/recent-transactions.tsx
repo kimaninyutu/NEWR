@@ -1,14 +1,14 @@
-import { useState } from "react";
 import { Link } from "react-router";
-import FormatCurrency from "@/components/shared/format-currency";
-import type { Transaction } from "@/utils/lib/types/wallet.types";
-import { format } from "date-fns";
+import type { Transaction } from "@/utils/lib/types/transaction.types";
+import {
+  formatTableDate,
+  getTransactionAmount,
+  getTransactionTypeLabel,
+} from "@/pages/transactions/transaction-utils";
 
 interface RecentTransactionsProps {
   transactions: Transaction[];
   isLoading?: boolean;
-  currency: string;
-  onViewAll?: () => void;
   onRowClick?: (tx: Transaction) => void;
 }
 
@@ -16,16 +16,6 @@ const STATUS_CLASSES: Record<string, string> = {
   completed: "text-(--color-text-success) font-medium",
   pending: "text-(--color-text-warning) font-medium",
   failed: "text-(--color-text-error) font-medium",
-};
-
-const getTransactionType = (tx: Transaction) => {
-  const map: Record<string, string> = {
-    credit: "Wallet Fund",
-    debit: "Send Money",
-    swap: "Currency Swap",
-    transfer: "Transfer",
-  };
-  return map[tx.type] ?? tx.description ?? tx.type;
 };
 
 const TableSkeleton = () => (
@@ -66,16 +56,8 @@ const TableSkeleton = () => (
 const RecentTransactions = ({
   transactions,
   isLoading,
-  currency,
   onRowClick,
 }: RecentTransactionsProps) => {
-  const [, setSelected] = useState<Transaction | null>(null);
-
-  const handleRowClick = (tx: Transaction) => {
-    setSelected(tx);
-    onRowClick?.(tx);
-  };
-
   return (
     <div className="rounded-[4px] border border-(--color-surface-page) bg-white p-[24px] flex-1">
       {/* Header */}
@@ -116,17 +98,17 @@ const RecentTransactions = ({
               {transactions.map((tx, i) => (
                 <tr
                   key={tx.transaction_id}
-                  onClick={() => handleRowClick(tx)}
-                  className={`text-(--color-text-body) body-sm font-normal text-center cursor-pointer hover:bg-[#F7F7F9] transition-colors ${
+                  onClick={() => onRowClick?.(tx)}
+                  className={`text-(--color-text-body) body-xs font-normal text-center cursor-pointer hover:bg-[#F7F7F9] transition-colors ${
                     i % 2 === 1 ? "bg-[#F7F7F9]" : ""
                   } `}>
                   <td className="px-3 py-[10px] hidden sm:table-cell">
-                    {format(new Date(tx.created_at), "dd/MM/yyyy")}
+                    {formatTableDate(tx.created_at)}
                   </td>
-                  <td className="px-3 py-[10px]">{getTransactionType(tx)}</td>
                   <td className="px-3 py-[10px]">
-                    <FormatCurrency amount={tx.amount} code={currency} />
+                    {getTransactionTypeLabel(tx)}
                   </td>
+                  <td className="px-3 py-[10px]">{getTransactionAmount(tx)}</td>
                   <td
                     className={`px-3 py-[10px] capitalize ${STATUS_CLASSES[tx.status] ?? ""}`}>
                     {tx.status}

@@ -88,7 +88,7 @@ const WalletCards = ({ refreshKey = 0, onWalletsLoaded }: WalletCardsProps) => {
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8 sm:gap-10 my-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8 my-6">
       {walletList.map((wallet) => (
         <WalletCard
           key={wallet.account_id}
