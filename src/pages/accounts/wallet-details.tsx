@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
-import { transactionService } from "@/api/services/transaction.service";
-import type { Transaction } from "@/utils/lib/types/transaction.types";
 import WalletHero from "./components/wallet-hero";
 import MonthlySummary from "./components/monthly-summary";
 import AccountInformation from "./components/account-information";
@@ -19,6 +17,8 @@ import { useModal } from "@/utils/hooks/useModal";
 import FundCadWallet from "./components/fund-wallet/fund-card-wallet";
 import FundOtherWallet from "./components/fund-wallet/fund-other-wallet";
 import AddInteracEmailModal from "./components/interac-email/add-interac-email-modal";
+import { transactionService } from "@/api/services/transaction.service";
+import type { Transaction } from "@/utils/lib/types/transaction.types";
 
 interface WalletDetailProps {
   onInteracEmailLinked?: () => void;
@@ -62,41 +62,25 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
     if (id && businessId) fetchWalletStats({ walletId: id });
   }, [fetchWalletStats, id, businessId]);
 
+  const {
+    queryFn: fetchWalletTransactions,
+    data: transactions,
+    loading: transactionsLoading,
+    error: transactionsError,
+  } = useRequest<string, string, Transaction[]>(
+    transactionService.getWalletTransactions,
+    businessId ?? "",
+  );
+
+  useEffect(() => {
+    if (id && businessId) fetchWalletTransactions(id);
+  }, [fetchWalletTransactions, id, businessId]);
+
   const handlePeriodChange = (period: string) => {
     if (id && businessId) fetchWalletStats({ walletId: id, period });
   };
 
   useDocumentTitle(`Rolla Business - ${wallet?.currency ?? ""} Wallet`);
-
-  useEffect(() => {
-    if (!businessId || !wallet?.currency) return;
-    let ignore = false;
-
-    const fetchWalletTransactions = async () => {
-      setTransactionsLoading(true);
-      try {
-        const res = await transactionService.listTransactions(businessId, {
-          page: 1,
-          limit: 5,
-          currency: wallet.currency,
-        });
-        if (!ignore) setTransactions(res.data.data.results);
-      } catch (err) {
-        if (!ignore) {
-          console.error("Failed to load wallet transactions:", err);
-          setTransactions([]);
-        }
-      } finally {
-        if (!ignore) setTransactionsLoading(false);
-      }
-    };
-
-    void fetchWalletTransactions();
-
-    return () => {
-      ignore = true;
-    };
-  }, [businessId, wallet?.currency]);
 
   const handlerFundWallet = () => {
     if (!wallet) return;
@@ -155,9 +139,9 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
 
       <div className="w-full flex flex-col-reverse sm:flex-row mt-[30px] sm:mt-10 gap-8">
         <RecentTransactions
-          transactions={transactions}
+          transactions={transactions ?? []}
           isLoading={transactionsLoading}
-          onRowClick={(tx) => setSelectedTransaction(tx)}
+          error={transactionsError}
         />
         <TransactionLimits
           limits={wallet?.limits}

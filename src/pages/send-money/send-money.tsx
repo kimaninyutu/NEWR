@@ -8,7 +8,10 @@ import { getErrorMessage } from "@/utils/lib/error-utils";
 import useRequest from "@/api/hooks/useRequest";
 import { walletService } from "@/api/services/wallet.service";
 import { payoutService } from "@/api/services/payout.service";
-import { getPayoutCapabilities } from "@/utils/lib/payout-capabilities";
+import {
+  getPayoutCapabilities,
+  supportsBridgePayout,
+} from "@/utils/lib/payout-capabilities";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
 import type {
@@ -57,13 +60,15 @@ const SendMoney = () => {
 
   useDocumentTitle(`Rolla Business - Send Money`);
 
-  // capabilities: null means the wallet can't move money out yet — never
-  // derive send actions from currency alone. See wallet-hero.tsx for the
-  // same contract on the wallet-details actions.
+  // Bridge payout forms are provider-aware even though older wallet responses
+  // still return null capabilities. Unsupported Bridge currencies stay blocked.
   const capabilities = useMemo(
     () =>
-      wallet?.capabilities != null
-        ? getPayoutCapabilities(wallet.currency)
+      wallet &&
+      (wallet.capabilities != null ||
+        (wallet.status === "active" &&
+          supportsBridgePayout(wallet.currency, wallet.provider)))
+        ? getPayoutCapabilities(wallet.currency, wallet.provider)
         : undefined,
     [wallet],
   );
@@ -118,6 +123,9 @@ const SendMoney = () => {
       if (val !== undefined && val !== "") payload[field.name] = val;
     });
 
+    if (reviewValues.beneficiary_id) payload.beneficiary_id = reviewValues.beneficiary_id;
+    if (reviewValues.save_as_beneficiary === "true") payload.save_as_beneficiary = true;
+
     if (description.trim()) payload.description = description.trim();
 
     return payload;
@@ -151,6 +159,7 @@ const SendMoney = () => {
   };
 
   const getRecipientSub = () =>
+    reviewValues.account_number_display ||
     reviewValues.account_number ||
     reviewValues.email ||
     reviewValues.recipient ||
@@ -269,6 +278,7 @@ const SendMoney = () => {
             recipientCurrency={reviewValues.to_currency || wallet.currency}
             recipientLabel={getRecipientLabel()}
             recipientSub={getRecipientSub()}
+            paymentRail={breakdown.payment_rail || reviewValues.payment_rail}
             description={description}
             onDescriptionChange={setDescription}
             onBack={() => setStep(1)}
@@ -282,8 +292,8 @@ const SendMoney = () => {
         isOpen={otpOpen}
         confirmToken={payoutData?.confirm_token}
         twoFaMethod={payoutData?.two_fa_method}
-        successTitle="Transaction Successful"
-        successMessage="Your transfer has been completed successfully."
+        successTitle={capability?.payout_type === "external" && ["USD", "EUR", "GBP"].includes(wallet?.currency ?? "") ? "Payout submitted" : "Transaction Successful"}
+        successMessage={capability?.payout_type === "external" && ["USD", "EUR", "GBP"].includes(wallet?.currency ?? "") ? "Your payout is processing. Its status will update when Bridge confirms the transfer." : "Your transfer has been completed successfully."}
         onConfirm={async (code) => {
           if (!payoutData) return { success: false };
           try {

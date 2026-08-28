@@ -20,6 +20,7 @@ import ConfirmOtpModal from "@/components/shared/confirm-otp-modal";
 import ProcessingModal from "@/components/shared/processing-modal";
 import WalletPicker from "./components/wallet-picker";
 import SwapReview from "./components/swap-review";
+import { isBridgeWalletProvider } from "@/utils/lib/payout-capabilities";
 
 const AMOUNT_PATTERN = /^\d{1,3}(,\d{3})*(\.\d{1,2})?$|^\d+(\.\d{1,2})?$/;
 
@@ -40,10 +41,11 @@ const Swap = () => {
     fetchWallets(undefined);
   }, [fetchWallets]);
 
-  // capabilities: null means the wallet can't move money out (or in) yet —
-  // never offer it as a swap source or destination. See wallet-hero.tsx for
-  // the same contract on the wallet-details actions.
-  const swappableWallets = wallets?.filter((w) => w.capabilities != null);
+  // Bridge swaps are not supported yet. Exclude Bridge wallets even if the
+  // backend later starts returning payout capabilities for them.
+  const swappableWallets = wallets?.filter(
+    (w) => w.capabilities != null && !isBridgeWalletProvider(w.provider),
+  );
 
   const [fromCurrency, setFromCurrency] = useState("");
   const [toCurrency, setToCurrency] = useState("");

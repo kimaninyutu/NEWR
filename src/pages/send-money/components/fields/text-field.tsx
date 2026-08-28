@@ -19,7 +19,7 @@ const TextField = ({ field, value, onChange, error, isLookingUp }: TextFieldProp
     optional={!field.required}
     disabled={field.readonly}
     maxLength={field.max_length}
-    placeholder={field.type === "email" ? "example@email.com" : field.label}
+    placeholder={field.placeholder ?? (field.type === "email" ? "example@email.com" : field.label)}
     value={value}
     onChange={(e) => onChange(field.name, e.target.value)}
     errorMessage={error}

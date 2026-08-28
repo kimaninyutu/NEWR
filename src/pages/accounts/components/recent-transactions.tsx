@@ -1,14 +1,12 @@
 import { Link } from "react-router";
+import FormatCurrency from "@/components/shared/format-currency";
 import type { Transaction } from "@/utils/lib/types/transaction.types";
-import {
-  formatTableDate,
-  getTransactionAmount,
-  getTransactionTypeLabel,
-} from "@/pages/transactions/transaction-utils";
+import { format } from "date-fns";
 
 interface RecentTransactionsProps {
   transactions: Transaction[];
   isLoading?: boolean;
+  error?: string;
   onRowClick?: (tx: Transaction) => void;
 }
 
@@ -16,6 +14,17 @@ const STATUS_CLASSES: Record<string, string> = {
   completed: "text-(--color-text-success) font-medium",
   pending: "text-(--color-text-warning) font-medium",
   failed: "text-(--color-text-error) font-medium",
+};
+
+const getTransactionType = (tx: Transaction) => {
+  const map: Record<string, string> = {
+    deposit: "Wallet Fund",
+    withdrawal: "Send Money",
+    swap: "Currency Swap",
+    swap_debit: "Currency Swap",
+    swap_credit: "Currency Swap",
+  };
+  return map[tx.type] ?? tx.description ?? tx.type;
 };
 
 const TableSkeleton = () => (
@@ -56,6 +65,7 @@ const TableSkeleton = () => (
 const RecentTransactions = ({
   transactions,
   isLoading,
+  error,
   onRowClick,
 }: RecentTransactionsProps) => {
   return (
@@ -73,6 +83,15 @@ const RecentTransactions = ({
       <div className="mt-4 overflow-x-auto">
         {isLoading ? (
           <TableSkeleton />
+        ) : error ? (
+          <div className="text-center py-10">
+            <p className="body-sm text-(--color-text-error)">
+              Failed to load transactions
+            </p>
+            <p className="body-xs text-(--color-text-disabled) mt-1">
+              Please refresh the page and try again
+            </p>
+          </div>
         ) : transactions.length === 0 ? (
           <div className="text-center py-10">
             <p className="body-sm text-(--color-text-caption)">
@@ -98,15 +117,20 @@ const RecentTransactions = ({
               {transactions.map((tx, i) => (
                 <tr
                   key={tx.transaction_id}
-                  onClick={() => onRowClick?.(tx)}
-                  className={`text-(--color-text-body) body-xs font-normal text-center cursor-pointer hover:bg-[#F7F7F9] transition-colors ${
+                  onClick={onRowClick ? () => onRowClick(tx) : undefined}
+                  className={`text-(--color-text-body) body-sm font-normal text-center transition-colors ${
+                    onRowClick ? "cursor-pointer hover:bg-[#F7F7F9]" : ""
+                  } ${
                     i % 2 === 1 ? "bg-[#F7F7F9]" : ""
                   } `}>
                   <td className="px-3 py-[10px] hidden sm:table-cell">
                     {formatTableDate(tx.created_at)}
                   </td>
                   <td className="px-3 py-[10px]">
-                    {getTransactionTypeLabel(tx)}
+                    <FormatCurrency
+                      amount={Number(tx.amount)}
+                      code={tx.currency}
+                    />
                   </td>
                   <td className="px-3 py-[10px]">{getTransactionAmount(tx)}</td>
                   <td
