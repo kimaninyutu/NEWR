@@ -163,6 +163,14 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
       return;
     }
 
+    const lookupField = fields.find((field) => field.name === lookup.by);
+    const lookupValue = currentValues[lookup.by] ?? "";
+    if (lookupField?.pattern && !new RegExp(lookupField.pattern).test(lookupValue)) {
+      setLookupErrorMessage(lookupField.validation_message || `Enter a valid ${lookupField.label.toLowerCase()}`);
+      setLookupStatus("error");
+      return;
+    }
+
     let ignore = false;
     setLookupStatus("loading");
     setLookupErrorMessage("");
@@ -208,7 +216,7 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
     // Only re-run when the debounced required-field values actually change —
     // `values` itself isn't a dep because this effect's own setValues() calls
     // (populating the resolved name) would otherwise re-trigger it in a loop.
-  }, [debouncedRequired, lookup, businessId, wallet.currency, values.to_currency]);
+  }, [debouncedRequired, lookup, businessId, wallet.currency, values.to_currency, fields]);
 
   const selectBeneficiary = (b: Beneficiary) => {
     const beneficiaryValues = getBeneficiaryFieldValues(b);

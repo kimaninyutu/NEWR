@@ -15,6 +15,7 @@ export interface CapabilityField {
   max_length?: number;
   pattern?: string;
   validation_message?: string;
+  placeholder?: string;
   options?: string[];
   pair?: {
     name: string;

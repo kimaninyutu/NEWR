@@ -7,7 +7,14 @@ export const getBeneficiaryDisplayName = (b: Beneficiary) => {
 };
 
 export const getBeneficiaryFieldValues = (b: Beneficiary): Record<string, string> => {
-  if (b.type === "internal") return { recipient: b.recipient.email || b.recipient.rolla_tag || "", name: b.recipient.name };
+  if (b.type === "internal") {
+    return {
+      recipient: b.recipient.rolla_tag
+        ? `@${b.recipient.rolla_tag.replace(/^@/, "")}`
+        : "",
+      name: b.recipient.name,
+    };
+  }
   if (b.type === "bank_transfer" && b.bridge_external_account_id) {
     return {
       beneficiary_id: b.beneficiary_id,
