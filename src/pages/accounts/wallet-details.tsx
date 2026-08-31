@@ -30,8 +30,6 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
   const navigate = useNavigate();
   const businessId = useSelector(selectBusinessId);
 
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [transactionsLoading, setTransactionsLoading] = useState(true);
   const [selectedTransaction, setSelectedTransaction] =
     useState<Transaction | null>(null);
 

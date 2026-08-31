@@ -52,7 +52,7 @@ const LinkEmailStep = ({ email, onContinue, onClose }: LinkEmailStepProps) => {
 
       <p className="text-sm text-(--color-text-caption) mt-6">
         To activate your CAD wallet for deposits and withdrawals, you need to
-        add an email you want to use for interac e-transfe
+        add an email you want to use for Interac e-Transfer
       </p>
       <p className="text-sm text-(--color-text-caption) my-3">
         This allows us to securely receive transfer deposits you send.
