@@ -142,6 +142,7 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
           transactions={transactions ?? []}
           isLoading={transactionsLoading}
           error={transactionsError}
+          onRowClick={setSelectedTransaction}
         />
         <TransactionLimits
           limits={wallet?.limits}

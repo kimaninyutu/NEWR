@@ -126,13 +126,13 @@ const RecentTransactions = ({
                   <td className="px-3 py-[10px] hidden sm:table-cell">
                     {formatTableDate(tx.created_at)}
                   </td>
+                  <td className="px-3 py-[10px]">{getTransactionType(tx)}</td>
                   <td className="px-3 py-[10px]">
                     <FormatCurrency
                       amount={Number(tx.amount)}
                       code={tx.currency}
                     />
                   </td>
-                  <td className="px-3 py-[10px]">{getTransactionAmount(tx)}</td>
                   <td
                     className={`px-3 py-[10px] capitalize ${STATUS_CLASSES[tx.status] ?? ""}`}>
                     {tx.status}
