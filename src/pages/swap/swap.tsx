@@ -20,6 +20,7 @@ import ConfirmOtpModal from "@/components/shared/confirm-otp-modal";
 import ProcessingModal from "@/components/shared/processing-modal";
 import WalletPicker from "./components/wallet-picker";
 import SwapReview from "./components/swap-review";
+import { isBridgeWalletProvider } from "@/utils/lib/payout-capabilities";
 
 const AMOUNT_PATTERN = /^\d{1,3}(,\d{3})*(\.\d{1,2})?$|^\d+(\.\d{1,2})?$/;
 
@@ -40,23 +41,34 @@ const Swap = () => {
     fetchWallets(undefined);
   }, [fetchWallets]);
 
+  // Bridge swaps are not supported yet. Exclude Bridge wallets even if the
+  // backend later starts returning payout capabilities for them.
+  const swappableWallets = wallets?.filter(
+    (w) => w.capabilities != null && !isBridgeWalletProvider(w.provider),
+  );
+
   const [fromCurrency, setFromCurrency] = useState("");
   const [toCurrency, setToCurrency] = useState("");
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
-    if (initialized || !wallets || wallets.length === 0) return;
+    if (initialized || !swappableWallets || swappableWallets.length === 0)
+      return;
     const queryCurrency = searchParams.get("currency");
-    const matched = queryCurrency ? wallets.find((w) => w.currency === queryCurrency) : undefined;
-    const from = matched ?? wallets[0];
-    const to = wallets.find((w) => w.currency !== from.currency) ?? wallets[1];
+    const matched = queryCurrency
+      ? swappableWallets.find((w) => w.currency === queryCurrency)
+      : undefined;
+    const from = matched ?? swappableWallets[0];
+    const to =
+      swappableWallets.find((w) => w.currency !== from.currency) ??
+      swappableWallets[1];
     setFromCurrency(from?.currency ?? "");
     setToCurrency(to?.currency ?? "");
     setInitialized(true);
-  }, [initialized, wallets, searchParams]);
+  }, [initialized, swappableWallets, searchParams]);
 
-  const fromWallet = wallets?.find((w) => w.currency === fromCurrency);
-  const toWallet = wallets?.find((w) => w.currency === toCurrency);
+  const fromWallet = swappableWallets?.find((w) => w.currency === fromCurrency);
+  const toWallet = swappableWallets?.find((w) => w.currency === toCurrency);
 
   const [fromAmount, setFromAmount] = useState("");
   const [toAmount, setToAmount] = useState("");
@@ -225,7 +237,7 @@ const Swap = () => {
                 <div className="w-40 h-4 bg-gray-200 rounded" />
               </div>
             </div>
-          ) : wallets.length < 2 ? (
+          ) : !swappableWallets || swappableWallets.length < 2 ? (
             <div className="w-full p-6 rounded-[4px] border border-(--color-secondary) bg-gray-50">
               <div className="flex flex-col items-center justify-center py-8">
                 <svg
@@ -261,7 +273,7 @@ const Swap = () => {
           ) : (
             <>
               <WalletPicker
-                wallets={wallets}
+                wallets={swappableWallets}
                 selected={fromWallet}
                 excludeCurrency={toCurrency}
                 description="Choose a wallet you want to send from"
@@ -279,7 +291,7 @@ const Swap = () => {
               </div>
 
               <WalletPicker
-                wallets={wallets}
+                wallets={swappableWallets}
                 selected={toWallet}
                 excludeCurrency={fromCurrency}
                 description="Choose a wallet you want to send to"

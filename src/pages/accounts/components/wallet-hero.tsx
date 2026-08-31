@@ -2,6 +2,10 @@ import { useState } from "react";
 import FormatCurrency from "@/components/shared/format-currency";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
 import { EyeIcon, EyeOffIcon } from "@/components/shared/icons";
+import {
+  isBridgeWalletProvider,
+  supportsBridgePayout,
+} from "@/utils/lib/payout-capabilities";
 
 interface WalletHeroProps {
   wallet: WalletData | null;
@@ -44,6 +48,13 @@ const WalletHero = ({
 
   if (isLoading || !wallet) return <WalletCardSkeleton />;
 
+  const canSend =
+    wallet.capabilities != null ||
+    (wallet.status === "active" &&
+      supportsBridgePayout(wallet.currency, wallet.provider));
+  const canSwap =
+    wallet.capabilities != null && !isBridgeWalletProvider(wallet.provider);
+
   return (
     <>
       <div className="w-full h-[190px] rounded-lg walletbg bg-cover bg-center flex flex-col items-start justify-start p-6">
@@ -60,7 +71,7 @@ const WalletHero = ({
         </div>
 
         <div className="w-full flex items-center gap-3 justify-start mt-1">
-          <span className="h3 text-white tracking-wide">
+          <span className="md:text-[40px] text-[24px] font-semibold text-white">
             {balanceHidden ? (
               <span className="text-white text-3xl tracking-widest">
                 ••••••
@@ -75,29 +86,34 @@ const WalletHero = ({
           <button
             onClick={() => setBalanceHidden((h) => !h)}
             className="cursor-pointer opacity-80 hover:opacity-100 transition-opacity"
-            aria-label={balanceHidden ? "Show balance" : "Hide balance"}
-          >
+            aria-label={balanceHidden ? "Show balance" : "Hide balance"}>
             {balanceHidden ? <EyeIcon /> : <EyeOffIcon />}
           </button>
         </div>
       </div>
 
       <div className="w-full flex mt-6 justify-between items-center gap-6">
-        <button
-          onClick={onSwap}
-          className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm cursor-pointer hover:opacity-90 transition-opacity"
-        >
-          Swap
-        </button>
-        <button
-          onClick={onSendMoney}
-          className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm hover:opacity-90 transition-opacity"
-        >
-          Send Money
-        </button>
+        {/* Bridge payout forms are provider-aware even though older wallet
+        responses still return null capabilities. Swaps remain restricted. */}
+        {canSwap && (
+          <button
+            onClick={onSwap}
+            className="flex-1 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm cursor-pointer hover:opacity-90 transition-opacity"
+          >
+            Swap
+          </button>
+        )}
+        {canSend && (
+          <button
+            onClick={onSendMoney}
+            className="flex-1 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-primary) text-(--color-text-body) rounded-sm hover:opacity-90 transition-opacity"
+          >
+            Send Money
+          </button>
+        )}
         <button
           onClick={onFundWallet}
-          className="w-1/3 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-surface-button-default) text-white rounded-sm hover:opacity-90 transition-opacity"
+          className="flex-1 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-surface-button-default) text-white rounded-sm hover:opacity-90 transition-opacity"
         >
           Fund Wallet
         </button>

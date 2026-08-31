@@ -6,15 +6,17 @@ import NewInvoice from "@/pages/invoices/invoice/components/new-invioce/new-invi
 import { NotFound } from "@/pages/404-page/notfound";
 import Accounts from "@/pages/accounts/accounts";
 import WalletDetails from "@/pages/accounts/wallet-details";
+import WalletSetup from "@/pages/accounts/wallet-setup";
 import SendMoney from "@/pages/send-money/send-money";
 import Swap from "@/pages/swap/swap";
 import ProtectBusinessRoute from "./protect-business-route";
+import Transactions from "@/pages/transactions/transactions";
 
 export const protectedRoutes = [
   {
     element: (
       <ProtectBusinessRoute>
-      <DashboardLayout />
+        <DashboardLayout />
       </ProtectBusinessRoute>
     ),
     children: [
@@ -44,6 +46,10 @@ export const protectedRoutes = [
         element: <Accounts />,
       },
       {
+        path: "/wallets/setup",
+        element: <WalletSetup />,
+      },
+      {
         path: "/wallet/:id",
         element: <WalletDetails />,
       },
@@ -55,9 +61,12 @@ export const protectedRoutes = [
         path: "/swap",
         element: <Swap />,
       },
+      {
+        path: "/transactions",
+        element: <Transactions />,
+      },
     ],
   },
-
   {
     path: "*",
     element: <NotFound />,

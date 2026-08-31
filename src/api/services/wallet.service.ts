@@ -1,5 +1,10 @@
 import { apiService } from "@/utils/lib/api";
-import type { WalletData, WalletStats } from "@/utils/lib/types/wallet.types";
+import type {
+  WalletData,
+  WalletPendingData,
+  WalletStats,
+  WalletVerificationData,
+} from "@/utils/lib/types/wallet.types";
 
 export interface CreateWalletRequest {
   currency: string;
@@ -8,8 +13,12 @@ export interface CreateWalletRequest {
 export interface CreateWalletResponse {
   status: "success" | "error";
   message: string;
-  data: WalletData;
+  data: WalletData | WalletPendingData;
 }
+
+export const isWalletPending = (
+  data: WalletData | WalletPendingData,
+): data is WalletPendingData => "wallet" in data;
 
 export interface ListWalletsResponse {
   status: "success" | "error";
@@ -32,6 +41,13 @@ export interface GetWalletStatsResponse {
   status: "success" | "error";
   message: string;
   data: WalletStats;
+}
+// GET /wallet-verification and POST /wallet-verification/continue share this
+// shape — the doc says continue "uses the same verification shape" as the read.
+export interface WalletVerificationResponse {
+  status: "success" | "error";
+  message: string;
+  data: WalletVerificationData;
 }
 
 // See BUSINESS_INTERAC_EMAIL_FRONTEND_HANDOFF.md for the full contract.
@@ -66,9 +82,7 @@ export const walletService = {
     apiService.get<ListWalletsResponse>(`/${businessId}/wallets`),
 
   walletById: (walletId: string, businessId: string) =>
-    apiService.get<GetWalletResponse>(
-      `/${businessId}/wallets/${walletId}`,
-    ),
+    apiService.get<GetWalletResponse>(`/${businessId}/wallets/${walletId}`),
 
   walletStats: (query: WalletStatsQuery, businessId: string) =>
     apiService.get<GetWalletStatsResponse>(
@@ -76,10 +90,27 @@ export const walletService = {
       query.period ? { params: { period: query.period } } : undefined,
     ),
 
+  getWalletVerification: (_: undefined, businessId: string) =>
+    apiService.get<WalletVerificationResponse>(
+      `/${businessId}/wallet-verification`,
+    ),
+
+  continueWalletVerification: (
+    data: { currency: string },
+    businessId: string,
+  ) =>
+    apiService.post<WalletVerificationResponse>(
+      `/${businessId}/wallet-verification/continue`,
+      data,
+    ),
+
   // Link an Interac email to the business's CAD wallet: start → OTP confirm.
   // Per the handoff doc there's no per-wallet id in the path — a business has
   // one CAD wallet — and no resend endpoint (see interac-otp-step.tsx).
-  startInteracEmailVerification: (data: { email: string }, businessId: string) =>
+  startInteracEmailVerification: (
+    data: { email: string },
+    businessId: string,
+  ) =>
     apiService.post<StartInteracEmailVerificationResponse>(
       `/${businessId}/wallets/interac-email`,
       { email: data.email },
