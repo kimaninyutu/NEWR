@@ -1,10 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
 import WalletHero from "./components/wallet-hero";
 import MonthlySummary from "./components/monthly-summary";
 import AccountInformation from "./components/account-information";
 import RecentTransactions from "./components/recent-transactions";
+import TransactionDetailModal from "@/pages/transactions/components/transaction-detail-modal";
 import TransactionLimits from "./components/transaction-limits";
 import useRequest from "@/api/hooks/useRequest";
 import { walletService } from "@/api/services/wallet.service";
@@ -28,6 +29,9 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const businessId = useSelector(selectBusinessId);
+
+  const [selectedTransaction, setSelectedTransaction] =
+    useState<Transaction | null>(null);
 
   const {
     queryFn: fetchWalletById,
@@ -136,12 +140,18 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
           transactions={transactions ?? []}
           isLoading={transactionsLoading}
           error={transactionsError}
+          onRowClick={setSelectedTransaction}
         />
         <TransactionLimits
           limits={wallet?.limits}
           currency={wallet?.currency ?? "USD"}
         />
       </div>
+
+      <TransactionDetailModal
+        transaction={selectedTransaction}
+        onClose={() => setSelectedTransaction(null)}
+      />
     </div>
   );
 };

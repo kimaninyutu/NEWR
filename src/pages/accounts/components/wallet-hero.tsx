@@ -71,7 +71,7 @@ const WalletHero = ({
         </div>
 
         <div className="w-full flex items-center gap-3 justify-start mt-1">
-          <span className="h3 text-white tracking-wide">
+          <span className="md:text-[40px] text-[24px] font-semibold text-white">
             {balanceHidden ? (
               <span className="text-white text-3xl tracking-widest">
                 ••••••
@@ -86,8 +86,7 @@ const WalletHero = ({
           <button
             onClick={() => setBalanceHidden((h) => !h)}
             className="cursor-pointer opacity-80 hover:opacity-100 transition-opacity"
-            aria-label={balanceHidden ? "Show balance" : "Hide balance"}
-          >
+            aria-label={balanceHidden ? "Show balance" : "Hide balance"}>
             {balanceHidden ? <EyeIcon /> : <EyeOffIcon />}
           </button>
         </div>

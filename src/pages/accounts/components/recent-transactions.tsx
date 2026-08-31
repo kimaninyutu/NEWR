@@ -120,11 +120,9 @@ const RecentTransactions = ({
                   onClick={onRowClick ? () => onRowClick(tx) : undefined}
                   className={`text-(--color-text-body) body-sm font-normal text-center transition-colors ${
                     onRowClick ? "cursor-pointer hover:bg-[#F7F7F9]" : ""
-                  } ${
-                    i % 2 === 1 ? "bg-[#F7F7F9]" : ""
-                  } `}>
+                  } ${i % 2 === 1 ? "bg-[#F7F7F9]" : ""} `}>
                   <td className="px-3 py-[10px] hidden sm:table-cell">
-                    {format(new Date(tx.created_at), "dd/MM/yyyy")}
+                    {format(new Date(tx.created_at), "dd/MM/yy")}
                   </td>
                   <td className="px-3 py-[10px]">{getTransactionType(tx)}</td>
                   <td className="px-3 py-[10px]">
