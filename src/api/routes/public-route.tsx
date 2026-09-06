@@ -3,7 +3,7 @@ import { Navigate } from "react-router";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/utils/lib/store/store";
 
-const PublicRoute = ({ children }: { children: ReactNode }) => {
+const   PublicRoute = ({ children }: { children: ReactNode }) => {
   const { token } = useSelector((state: RootState) => state.auth);
 
   if (token) {
