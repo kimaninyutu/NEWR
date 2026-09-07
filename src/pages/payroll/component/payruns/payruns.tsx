@@ -1,21 +1,25 @@
-import Button from "@/components/shared/form/button";
+import { useState } from "react";
+import { useModal } from "@/utils/hooks/useModal";
+import { PayRunEditor } from "./payrun-editor";
+import { PayRunEmptyState } from "./payrun-empty-state";
+import { ScheduleFormModal } from "./modals/schedule-form-modal";
 
 const PayRuns = () => {
-  return (
-    <div className="flex flex-col justify-center items-center h-[calc(100vh-64px)] gap-6">
-      <img src="/public/assets/wallet.svg" alt="Wallet" />
+  const { openModal } = useModal();
+  const [hasSchedule, setHasSchedule] = useState(false);
 
-      <div className="flex flex-col justify-center items-center gap-4">
-        <h5 className="h5 text-(--color-text-heading)">
-          No Pay Run Schedule Created
-        </h5>
-        <p className="text-(--color-text-body) text-start w-[346px]">
-          For each pay group, you have to first create a pay run schedule. you
-          can then process the next pay run.
-        </p>
-      </div>
-      <Button>Create Pay run Schedule</Button>
-    </div>
+  if (hasSchedule) {
+    return <PayRunEditor onBack={() => setHasSchedule(false)} />;
+  }
+
+  return (
+    <PayRunEmptyState
+      onCreateSchedule={() =>
+        openModal(
+          <ScheduleFormModal onCreated={() => setHasSchedule(true)} />,
+        )
+      }
+    />
   );
 };
 
