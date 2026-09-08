@@ -45,7 +45,7 @@ export default function Button({
   children,
   color = "BLUE",
   variant = "PRIMARY",
-  size = "NORMAL",
+  size = "SMALL",
   disabled = false,
   href,
   to,

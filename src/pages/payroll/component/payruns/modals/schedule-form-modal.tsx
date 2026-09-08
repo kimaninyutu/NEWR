@@ -14,7 +14,10 @@ import {
 import { ModalShell } from "./modal-shell";
 
 interface ScheduleFormModalProps {
-  onCreated: () => void;
+  /** "create" (default) shows "Create Schedule"; "edit" shows "Save". */
+  mode?: "create" | "edit";
+  /** Called after the form is submitted (create or save). */
+  onCreated?: () => void;
 }
 
 interface ScheduleFormValues {
@@ -38,14 +41,22 @@ const selectFields: {
     label: "Payrun Frequency",
     options: scheduleFrequencyOptions,
   },
-  { name: "paymentGroup", label: "Payment Group", options: paymentGroupOptions },
+  {
+    name: "paymentGroup",
+    label: "Payment Group",
+    options: paymentGroupOptions,
+  },
   {
     name: "startDay",
     label: "Pay Period Start Day",
     options: payPeriodStartDayOptions,
   },
   { name: "taxYear", label: "Tax Year", options: taxYearOptions },
-  { name: "taxYearRange", label: "Tax Year Range", options: taxYearRangeOptions },
+  {
+    name: "taxYearRange",
+    label: "Tax Year Range",
+    options: taxYearRangeOptions,
+  },
   {
     name: "firstPayRunPeriod",
     label: "First Pay Run Period",
@@ -64,9 +75,14 @@ const initialValues: ScheduleFormValues = {
   paymentDate: "2026-03-15",
 };
 
-export const ScheduleFormModal = ({ onCreated }: ScheduleFormModalProps) => {
+export const ScheduleFormModal = ({
+  mode = "create",
+  onCreated,
+}: ScheduleFormModalProps) => {
   const { closeModal } = useModal();
   const [values, setValues] = useState<ScheduleFormValues>(initialValues);
+
+  const isEdit = mode === "edit";
 
   const setField = (name: keyof ScheduleFormValues, value: string) =>
     setValues((current) => ({ ...current, [name]: value }));
@@ -75,14 +91,15 @@ export const ScheduleFormModal = ({ onCreated }: ScheduleFormModalProps) => {
     event.preventDefault();
     if (!values.scheduleName.trim()) return;
     closeModal();
-    onCreated();
+    onCreated?.();
   };
 
   return (
-    <ModalShell title="Create Payrun Schedule">
+    <ModalShell
+      title={isEdit ? "Edit Payrun Schedule" : "Create Payrun Schedule"}>
       <form
         onSubmit={submit}
-        className="max-h-[70vh] space-y-3 overflow-y-auto pr-1">
+        className="max-h-[70vh] space-y-8 overflow-y-auto my-5">
         <Input
           name="scheduleName"
           label="Schedule Name"
@@ -110,20 +127,11 @@ export const ScheduleFormModal = ({ onCreated }: ScheduleFormModalProps) => {
           onChange={(event) => setField("paymentDate", event.target.value)}
         />
       </form>
-      <div className="mt-4 flex gap-3">
-        <Button
-          type="button"
-          color="WHITE"
-          className="h-8 flex-1 px-2 py-1 body-xs"
-          onClick={closeModal}>
+      <div className="mt-12 flex justify-between items-center gap-3 w-full">
+        <Button color="WHITE" className="flex-1" onClick={closeModal}>
           Cancel
         </Button>
-        <Button
-          type="button"
-          className="h-8 flex-1 px-2 py-1 body-xs"
-          onClick={submit}>
-          Create Schedule
-        </Button>
+        <Button onClick={submit}>{isEdit ? "Save" : "Create Schedule"}</Button>
       </div>
     </ModalShell>
   );

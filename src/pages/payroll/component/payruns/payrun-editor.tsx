@@ -1,71 +1,69 @@
 import { useState } from "react";
-import Button from "@/components/shared/form/button";
-import { useModal } from "@/utils/hooks/useModal";
-import {
-  emptyEmployee,
-  payRunEmployees,
-  payRunSchedule,
-  payRunSteps,
-} from "./data";
-import { EmployeeTable } from "./employee-table";
-import { EmployeeToolbar } from "./employee-toolbar";
-import { PayRunStepper } from "./payrun-stepper";
-import { ScheduleSummaryCard } from "./schedule-summary-card";
-import { SaveScheduleModal } from "./modals/save-schedule-modal";
+import { payRunSteps, payrunWallets } from "./data";
+import { EarningsStep } from "./steps/earnings/earnings-step";
+import { PaymentWalletStep } from "./steps/payment-wallet/payment-wallet-step";
+import { PayRunStepper } from "./components/payrun-stepper";
+import { PayrunSuccess } from "./success/payrun-success";
+import { ReviewStep } from "./steps/review/review-step";
 
 interface PayRunEditorProps {
   onBack: () => void;
+  onProcessed?: () => void;
+  onPayslipSent?: () => void;
 }
 
-export const PayRunEditor = ({ onBack }: PayRunEditorProps) => {
-  const { openModal } = useModal();
+export const PayRunEditor = ({
+  onBack,
+  onProcessed,
+  onPayslipSent,
+}: PayRunEditorProps) => {
   const [activeStep, setActiveStep] = useState(1);
-  const [search, setSearch] = useState("");
-  const [employees, setEmployees] = useState(payRunEmployees);
+  const [selectedWalletId, setSelectedWalletId] = useState(payrunWallets[0].id);
+  const [processed, setProcessed] = useState(false);
 
-  const shownEmployees = employees.filter((employee) =>
-    employee.name.toLowerCase().includes(search.toLowerCase()),
-  );
+  const selectedWallet =
+    payrunWallets.find((wallet) => wallet.id === selectedWalletId) ??
+    payrunWallets[0];
 
-  const addEmployee = () =>
-    setEmployees((current) => [...current, emptyEmployee()]);
+  const goBack = () => {
+    if (activeStep === 1) return onBack();
+    setActiveStep((step) => step - 1);
+  };
 
-  const continueToNextStep = () =>
-    setActiveStep((step) => Math.min(step + 1, payRunSteps.length));
+  if (processed)
+    return <PayrunSuccess onClose={onBack} onPayslipSent={onPayslipSent} />;
 
   return (
     <section className="py-7">
       <PayRunStepper
         steps={payRunSteps}
         activeStep={activeStep}
-        onBack={onBack}
+        onBack={goBack}
       />
-      <article className="mt-7 border border-[#EEEEF4] bg-white p-3 sm:p-5">
-        <ScheduleSummaryCard schedule={payRunSchedule} />
-        <div className="mt-4">
-          <EmployeeToolbar
-            search={search}
-            onSearchChange={setSearch}
-            onAddEmployee={addEmployee}
-          />
-        </div>
-        <div className="mt-3">
-          <EmployeeTable employees={shownEmployees} />
-        </div>
-      </article>
-      <div className="mx-auto mt-5 flex max-w-[400px] gap-4">
-        <Button
-          color="WHITE"
-          className="h-9 flex-1 px-3 py-1 body-xs"
-          onClick={() => openModal(<SaveScheduleModal />)}>
-          Save Schedule
-        </Button>
-        <Button
-          className="h-9 flex-1 px-3 py-1 body-xs"
-          onClick={continueToNextStep}>
-          Continue
-        </Button>
-      </div>
+
+      {activeStep === 1 && (
+        <EarningsStep
+          onContinue={() => setActiveStep(2)}
+          onSaved={onBack}
+        />
+      )}
+      {activeStep === 2 && (
+        <PaymentWalletStep
+          selectedWalletId={selectedWalletId}
+          onSelectWallet={setSelectedWalletId}
+          onContinue={() => setActiveStep(3)}
+        />
+      )}
+      {activeStep === 3 && (
+        <ReviewStep
+          wallet={selectedWallet}
+          onSaved={onBack}
+          onProcessed={() => {
+            setProcessed(true);
+            onProcessed?.();
+          }}
+        />
+      )}
     </section>
   );
 };

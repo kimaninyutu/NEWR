@@ -1,5 +1,6 @@
 import useDocumentTitle from "@/utils/hooks/useDocuments";
 import { useState } from "react";
+import { useLocation } from "react-router";
 import PayRuns from "./component/payruns/payruns";
 import { PayrollOverview } from "./component/overview/payroll-overview";
 import { PayrollTabs, type PayrollTab } from "./component/payroll-tabs";
@@ -7,7 +8,9 @@ import { PayrollTabs, type PayrollTab } from "./component/payroll-tabs";
 
 const PayRoll = () => {
   useDocumentTitle("Rolla Business - Payroll");
-  const [tab, setTab] = useState<PayrollTab>("overview");
+  const location = useLocation();
+  const requestedTab = (location.state as { tab?: PayrollTab } | null)?.tab;
+  const [tab, setTab] = useState<PayrollTab>(requestedTab ?? "overview");
 
 
   return (

@@ -33,8 +33,6 @@ export const EmployeeToolbar = ({
         Filter
       </Button>
     </div>
-    <Button className="h-8 px-4 py-1 body-xs" onClick={onAddEmployee}>
-      Add Employee
-    </Button>
+    <Button size="SMALL" onClick={onAddEmployee}>Add Employee</Button>
   </div>
 );

@@ -1,0 +1,85 @@
+import { DotsIcon } from "@/components/shared/icons";
+import FormatCurrency from "@/components/shared/format-currency";
+import type { Employee } from "../data";
+
+interface EmployeeTableProps {
+  employees: Employee[];
+  onRowAction?: (employee: Employee) => void;
+}
+
+const columns = [
+  { key: "name", label: "Name" },
+  { key: "gross", label: "Gross" },
+  { key: "benefits", label: "Benefits" },
+  { key: "tax", label: "Tax" },
+  { key: "deductions", label: "Deductions" },
+  { key: "netPay", label: "Net Pay" },
+] as const;
+
+export const EmployeeTable = ({
+  employees,
+  onRowAction,
+}: EmployeeTableProps) => (
+  <div className="overflow-x-auto">
+    <table className="w-full min-w-[680px] border-collapse text-left body-xs">
+      <thead className="bg-[#F8FAFC] text-base font-medium text-[#363146]">
+        <tr>
+          {columns.map((column) => (
+            <th
+              key={column.key}
+              className={`py-3 font-medium ${
+                column.key === "name" ? "px-5" : "px-3"
+              }`}>
+              {column.label}
+            </th>
+          ))}
+          {onRowAction && <th />}
+        </tr>
+      </thead>
+      <tbody>
+        {employees.map((employee) => (
+          <tr
+            key={employee.id}
+            className={`${
+              onRowAction ? "cursor-pointer hover:bg-[#FAFAFD]" : ""
+            } border-b border-[#EEEEF4] text-[#363146] text-base transition-colors`}>
+            {columns.map((column) => (
+              <td
+                key={column.key}
+                className={`py-3.5 ${column.key === "name" ? "px-5" : "px-3"}`}>
+                {column.key === "name" ? (
+                  employee.name
+                ) : (
+                  <FormatCurrency
+                    amount={Number(employee[column.key])}
+                    code={employee.currency}
+                  />
+                )}
+              </td>
+            ))}
+            {onRowAction && (
+              <td className="px-3 py-3.5 text-right">
+                <button
+                  type="button"
+                  aria-label={`Actions for ${employee.name}`}
+                  onClick={() => onRowAction(employee)}
+                  className="ml-auto flex">
+                  <DotsIcon />
+                </button>
+              </td>
+            )}
+          </tr>
+        ))}
+        {employees.length === 0 && (
+          <tr>
+            <td
+              colSpan={columns.length + (onRowAction ? 1 : 0)}
+              className="px-5 py-6 text-center text-[#8B83A4]">
+              No employees found
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  </div>
+);

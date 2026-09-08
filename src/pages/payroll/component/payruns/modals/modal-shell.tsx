@@ -15,11 +15,11 @@ export const ModalShell = ({ title, children, className }: ModalShellProps) => {
   return (
     <section
       className={cn(
-        "w-[calc(100vw-32px)] max-w-[344px] rounded-sm bg-white px-4 py-3 shadow-xl",
+        "w-[calc(100vw-32px)] max-w-[451px] rounded-sm bg-white px-4 py-3 shadow-xl",
         className,
       )}>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="body-xs-semibold text-[#1D1A27]">{title}</h2>
+        <h2 className="body-lg-semibold text-[#1D1A27]">{title}</h2>
         <button type="button" aria-label="Close" onClick={closeModal}>
           <CloseIcon />
         </button>

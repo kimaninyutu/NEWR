@@ -1,4 +1,4 @@
-import type { PayRunSchedule } from "./data";
+import type { PayRunSchedule } from "../data";
 
 interface ScheduleSummaryCardProps {
   schedule: PayRunSchedule;
@@ -17,7 +17,7 @@ export const ScheduleSummaryCard = ({ schedule }: ScheduleSummaryCardProps) => (
       label={schedule.name}
       value={`${schedule.employeeCount} Employees`}
     />
-    <SummaryItem label="Frequency" value={`Available Balance: `} />
+    <SummaryItem label="Frequency" value={schedule.frequency} />
     <SummaryItem label="Payment Period" value={schedule.paymentPeriod} />
     <SummaryItem label="Pay Date" value={schedule.payDate} />
     <p className="h-fit rounded bg-[#D6F5D3] px-1 py-0.5 text-[10px] text-[#078900]">

@@ -12,6 +12,10 @@ import Swap from "@/pages/swap/swap";
 import ProtectBusinessRoute from "./protect-business-route";
 import Transactions from "@/pages/transactions/transactions";
 import PayRoll from "@/pages/payroll/payroll";
+import { Outlet } from "react-router";
+import { PayrunProvider } from "@/pages/payroll/component/payruns/context/payrun-context";
+import { EditPayRun } from "@/pages/payroll/component/payruns/edit/edit-pay-run";
+import { PayRunCalendar } from "@/pages/payroll/component/payruns/calendar/pay-run-calendar";
 
 export const protectedRoutes = [
   {
@@ -67,8 +71,25 @@ export const protectedRoutes = [
         element: <Transactions />,
       },
       {
-        path: "/payroll",
-        element: <PayRoll />,
+        element: (
+          <PayrunProvider>
+            <Outlet />
+          </PayrunProvider>
+        ),
+        children: [
+          {
+            path: "/payroll",
+            element: <PayRoll />,
+          },
+          {
+            path: "/payroll/pay-runs/edit",
+            element: <EditPayRun />,
+          },
+          {
+            path: "/payroll/pay-runs/calendar",
+            element: <PayRunCalendar />,
+          },
+        ],
       },
     ],
   },
