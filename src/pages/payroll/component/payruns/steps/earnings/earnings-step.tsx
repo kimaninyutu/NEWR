@@ -1,10 +1,17 @@
 import { useState } from "react";
 import Button from "@/components/shared/form/button";
 import { useModal } from "@/utils/hooks/useModal";
-import { emptyEmployee, payRunEmployees, payRunSchedule } from "../../data";
+import {
+  emptyEmployee,
+  payRunEmployees,
+  payRunSchedule,
+  type Employee,
+} from "../../data";
 import { EmployeeTable } from "../../components/employee-table";
 import { EmployeeToolbar } from "./employee-toolbar";
 import { ScheduleSummaryCard } from "../../components/schedule-summary-card";
+import { ConfirmActionModal } from "../../components/confirm-action-modal";
+import { EmployeeRowMenu } from "../../edit/employee-row-menu";
 import { EmployeePayDetailModal } from "../../modals/employee-pay-detail-modal";
 import { PayrunStatusModal } from "../../modals/payrun-status-modal";
 import { SaveScheduleModal } from "../../modals/save-schedule-modal";
@@ -19,6 +26,10 @@ export const EarningsStep = ({ onContinue, onSaved }: EarningsStepProps) => {
   const { openModal } = useModal();
   const [search, setSearch] = useState("");
   const [employees, setEmployees] = useState(payRunEmployees);
+  const [rowMenu, setRowMenu] = useState<{
+    employee: Employee;
+    rect: DOMRect;
+  } | null>(null);
 
   const shownEmployees = employees.filter((employee) =>
     employee.name.toLowerCase().includes(search.toLowerCase()),
@@ -26,6 +37,45 @@ export const EarningsStep = ({ onContinue, onSaved }: EarningsStepProps) => {
 
   const addEmployee = () =>
     setEmployees((current) => [...current, emptyEmployee()]);
+
+  const skipEmployee = (employee: Employee) =>
+    openModal(
+      <ConfirmActionModal
+        title="Skip Employee"
+        message={`Are you sure you want to skip ${employee.name} in this pay run?`}
+        confirmLabel="Skip Employee"
+        onConfirm={() =>
+          openModal(
+            <PayrunStatusModal
+              title="Employee Skipped"
+              message={`${employee.name} has been skipped for this pay run.`}
+            />,
+          )
+        }
+      />,
+    );
+
+  const removeEmployee = (employee: Employee) =>
+    openModal(
+      <ConfirmActionModal
+        title="Remove Employee"
+        message={`Are you sure you want to remove ${employee.name} from this pay run?`}
+        confirmLabel="Remove Employee"
+        onConfirm={() =>
+          openModal(
+            <PayrunStatusModal
+              title="Employee Removed"
+              message={`${employee.name} has been removed from this pay run.`}
+              onDone={() =>
+                setEmployees((current) =>
+                  current.filter((item) => item.id !== employee.id),
+                )
+              }
+            />,
+          )
+        }
+      />,
+    );
 
   const openSaveSchedule = () =>
     openModal(
@@ -56,12 +106,30 @@ export const EarningsStep = ({ onContinue, onSaved }: EarningsStepProps) => {
         <div className="mt-3">
           <EmployeeTable
             employees={shownEmployees}
-            onRowAction={(employee) =>
-              openModal(<EmployeePayDetailModal employee={employee} />)
+            onRowAction={(employee, rect) =>
+              setRowMenu((current) =>
+                current?.employee.id === employee.id
+                  ? null
+                  : { employee, rect },
+              )
             }
           />
         </div>
       </article>
+
+      {rowMenu && (
+        <EmployeeRowMenu
+          employee={rowMenu.employee}
+          anchorRect={rowMenu.rect}
+          onClose={() => setRowMenu(null)}
+          onAddAdjustment={() =>
+            openModal(<EmployeePayDetailModal employee={rowMenu.employee} />)
+          }
+          onSkipEmployee={() => skipEmployee(rowMenu.employee)}
+          onRemoveEmployee={() => removeEmployee(rowMenu.employee)}
+        />
+      )}
+
       <div className="mx-auto mt-5 flex max-w-[400px] gap-4">
         <Button color="WHITE" onClick={openSaveSchedule}>
           Save Schedule

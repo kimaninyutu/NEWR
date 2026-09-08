@@ -1,6 +1,21 @@
 import { useState } from "react";
-import { FilterIcon, SearchIcon } from "@/components/shared/icons";
-import { payRunHistory, type PayRunHistoryStatus } from "../data";
+import {
+  FilterIcon,
+  PlusIcon,
+  SearchIcon,
+  SkipIcon,
+  TrashIcon,
+} from "@/components/shared/icons";
+import { useModal } from "@/utils/hooks/useModal";
+import {
+  payRunHistory,
+  type PayRunHistoryRow,
+  type PayRunHistoryStatus,
+} from "../data";
+import { AddAdjustmentModal } from "../modals/add-adjustment-modal";
+import { PayrunStatusModal } from "../modals/payrun-status-modal";
+import { ConfirmActionModal } from "./confirm-action-modal";
+import { RowActionMenu } from "./row-action-menu";
 
 const columns = [
   { key: "name", label: "Name" },
@@ -17,11 +32,56 @@ const statusColor: Record<PayRunHistoryStatus, string> = {
 };
 
 export const PayRunHistoryTable = () => {
+  const { openModal } = useModal();
   const [search, setSearch] = useState("");
+  const [history, setHistory] = useState(payRunHistory);
+  const [menu, setMenu] = useState<{
+    row: PayRunHistoryRow;
+    rect: DOMRect;
+  } | null>(null);
 
-  const rows = payRunHistory.filter((row) =>
+  const rows = history.filter((row) =>
     row.name.toLowerCase().includes(search.toLowerCase()),
   );
+
+  const removeRow = (row: PayRunHistoryRow) =>
+    openModal(
+      <ConfirmActionModal
+        title="Remove Pay Run"
+        message={`Are you sure you want to remove the ${row.name} pay run?`}
+        confirmLabel="Remove"
+        onConfirm={() =>
+          openModal(
+            <PayrunStatusModal
+              title="Pay Run Removed"
+              message={`The ${row.name} pay run has been removed.`}
+              onDone={() =>
+                setHistory((current) =>
+                  current.filter((item) => item.id !== row.id),
+                )
+              }
+            />,
+          )
+        }
+      />,
+    );
+
+  const skipRow = (row: PayRunHistoryRow) =>
+    openModal(
+      <ConfirmActionModal
+        title="Skip Pay Run"
+        message={`Are you sure you want to skip the ${row.name} pay run?`}
+        confirmLabel="Skip Schedule"
+        onConfirm={() =>
+          openModal(
+            <PayrunStatusModal
+              title="Pay Run Skipped"
+              message={`You have successfully skipped the ${row.name} pay run for the ${row.cycle} pay cycle.`}
+            />,
+          )
+        }
+      />,
+    );
 
   return (
     <div className="border border-[#EEEEF4] bg-white p-4">
@@ -71,8 +131,21 @@ export const PayRunHistoryTable = () => {
                 <td className={`px-3 py-3.5 ${statusColor[row.status]}`}>
                   {row.status}
                 </td>
-                <td className="px-3 py-3.5 text-right text-lg leading-none text-[#514A68]">
-                  &#8943;
+                <td className="px-3 py-3.5 text-right">
+                  <button
+                    type="button"
+                    aria-label={`Actions for ${row.name}`}
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      const rect =
+                        event.currentTarget.getBoundingClientRect();
+                      setMenu((current) =>
+                        current?.row.id === row.id ? null : { row, rect },
+                      );
+                    }}
+                    className="inline-flex text-lg leading-none text-[#514A68]">
+                    &#8943;
+                  </button>
                 </td>
               </tr>
             ))}
@@ -88,6 +161,34 @@ export const PayRunHistoryTable = () => {
           </tbody>
         </table>
       </div>
+
+      {menu && (
+        <RowActionMenu
+          anchorRect={menu.rect}
+          onClose={() => setMenu(null)}
+          items={[
+            {
+              key: "adjust",
+              label: "Add Adjustments",
+              icon: <PlusIcon color="#514A68" />,
+              onClick: () => openModal(<AddAdjustmentModal />),
+            },
+            {
+              key: "skip",
+              label: "Skip Employee",
+              icon: <SkipIcon color="#514A68" />,
+              onClick: () => skipRow(menu.row),
+            },
+            {
+              key: "remove",
+              label: "Remove Employee",
+              icon: <TrashIcon />,
+              danger: true,
+              onClick: () => removeRow(menu.row),
+            },
+          ]}
+        />
+      )}
     </div>
   );
 };

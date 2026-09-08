@@ -15,8 +15,8 @@ import { usePayrun } from "../context/use-payrun";
 import { ConfirmActionModal } from "../components/confirm-action-modal";
 import { EmployeeTable } from "../components/employee-table";
 import { ScheduleSummaryCard } from "../components/schedule-summary-card";
-import { AddAdjustmentModal } from "../modals/add-adjustment-modal";
 import { ChangeWalletModal } from "../modals/change-wallet-modal";
+import { EmployeePayDetailModal } from "../modals/employee-pay-detail-modal";
 import { PayrunStatusModal } from "../modals/payrun-status-modal";
 import { ScheduleFormModal } from "../modals/schedule-form-modal";
 import { EmployeeToolbar } from "../steps/earnings/employee-toolbar";
@@ -30,6 +30,10 @@ export const EditPayRun = () => {
     usePayrun();
   const [search, setSearch] = useState("");
   const [employees, setEmployees] = useState(payRunEmployees);
+  const [rowMenu, setRowMenu] = useState<{
+    employee: Employee;
+    rect: DOMRect;
+  } | null>(null);
 
   const wallet =
     payrunWallets.find((option) => option.id === selectedWalletId) ??
@@ -74,45 +78,37 @@ export const EditPayRun = () => {
       />,
     );
 
-  const openRowMenu = (employee: Employee) =>
+  const skipEmployee = (employee: Employee) =>
     openModal(
-      <EmployeeRowMenu
-        employee={employee}
-        onAddAdjustment={() => openModal(<AddAdjustmentModal />)}
-        onSkipEmployee={() =>
+      <ConfirmActionModal
+        title="Skip Employee"
+        message={`Are you sure you want to skip ${employee.name} in this pay run?`}
+        confirmLabel="Skip Employee"
+        onConfirm={() =>
           openModal(
-            <ConfirmActionModal
-              title="Skip Employee"
-              message={`Are you sure you want to skip ${employee.name} in this pay run?`}
-              confirmLabel="Skip Employee"
-              onConfirm={() =>
-                openModal(
-                  <PayrunStatusModal
-                    title="Employee Skipped"
-                    message={`${employee.name} has been skipped for this pay run.`}
-                  />,
-                )
-              }
+            <PayrunStatusModal
+              title="Employee Skipped"
+              message={`${employee.name} has been skipped for this pay run.`}
             />,
           )
         }
-        onRemoveEmployee={() =>
+      />,
+    );
+
+  const removeEmployee = (employee: Employee) =>
+    openModal(
+      <ConfirmActionModal
+        title="Remove Employee"
+        message={`Are you sure you want to remove ${employee.name} from this pay run?`}
+        confirmLabel="Remove Employee"
+        onConfirm={() =>
           openModal(
-            <ConfirmActionModal
-              title="Remove Employee"
-              message={`Are you sure you want to remove ${employee.name} from this pay run?`}
-              confirmLabel="Remove Employee"
-              onConfirm={() =>
-                openModal(
-                  <PayrunStatusModal
-                    title="Employee Removed"
-                    message={`${employee.name} has been removed from this pay run.`}
-                    onDone={() =>
-                      setEmployees((current) =>
-                        current.filter((item) => item.id !== employee.id),
-                      )
-                    }
-                  />,
+            <PayrunStatusModal
+              title="Employee Removed"
+              message={`${employee.name} has been removed from this pay run.`}
+              onDone={() =>
+                setEmployees((current) =>
+                  current.filter((item) => item.id !== employee.id),
                 )
               }
             />,
@@ -177,9 +173,31 @@ export const EditPayRun = () => {
           }
         />
         <div className="mt-3">
-          <EmployeeTable employees={shownEmployees} onRowAction={openRowMenu} />
+          <EmployeeTable
+            employees={shownEmployees}
+            onRowAction={(employee, rect) =>
+              setRowMenu((current) =>
+                current?.employee.id === employee.id
+                  ? null
+                  : { employee, rect },
+              )
+            }
+          />
         </div>
       </article>
+
+      {rowMenu && (
+        <EmployeeRowMenu
+          employee={rowMenu.employee}
+          anchorRect={rowMenu.rect}
+          onClose={() => setRowMenu(null)}
+          onAddAdjustment={() =>
+            openModal(<EmployeePayDetailModal employee={rowMenu.employee} />)
+          }
+          onSkipEmployee={() => skipEmployee(rowMenu.employee)}
+          onRemoveEmployee={() => removeEmployee(rowMenu.employee)}
+        />
+      )}
     </section>
   );
 };

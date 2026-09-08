@@ -4,7 +4,8 @@ import type { Employee } from "../data";
 
 interface EmployeeTableProps {
   employees: Employee[];
-  onRowAction?: (employee: Employee) => void;
+  /** `anchor` is the trigger button's rect, for anchoring a popover menu. */
+  onRowAction?: (employee: Employee, anchor: DOMRect) => void;
 }
 
 const columns = [
@@ -62,8 +63,14 @@ export const EmployeeTable = ({
                 <button
                   type="button"
                   aria-label={`Actions for ${employee.name}`}
-                  onClick={() => onRowAction(employee)}
-                  className="ml-auto flex">
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onClick={(event) =>
+                    onRowAction(
+                      employee,
+                      event.currentTarget.getBoundingClientRect(),
+                    )
+                  }
+                  className="inline-flex">
                   <DotsIcon />
                 </button>
               </td>
