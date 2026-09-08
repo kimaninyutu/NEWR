@@ -1,17 +1,14 @@
 import { useState } from "react";
 import Button from "@/components/shared/form/button";
 import { useModal } from "@/utils/hooks/useModal";
-import {
-  emptyEmployee,
-  payRunEmployees,
-  payRunSchedule,
-  type Employee,
-} from "../../data";
+import { payRunSchedule, type Employee } from "../../data";
 import { EmployeeTable } from "../../components/employee-table";
 import { EmployeeToolbar } from "./employee-toolbar";
 import { ScheduleSummaryCard } from "../../components/schedule-summary-card";
 import { ConfirmActionModal } from "../../components/confirm-action-modal";
+import { EmployeePayrunEmptyState } from "../../components/employee-payrun-empty-state";
 import { EmployeeRowMenu } from "../../edit/employee-row-menu";
+import { AddEmployeeModal } from "../../modals/add-employee-modal";
 import { EmployeePayDetailModal } from "../../modals/employee-pay-detail-modal";
 import { PayrunStatusModal } from "../../modals/payrun-status-modal";
 import { SaveScheduleModal } from "../../modals/save-schedule-modal";
@@ -25,7 +22,7 @@ interface EarningsStepProps {
 export const EarningsStep = ({ onContinue, onSaved }: EarningsStepProps) => {
   const { openModal } = useModal();
   const [search, setSearch] = useState("");
-  const [employees, setEmployees] = useState(payRunEmployees);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [rowMenu, setRowMenu] = useState<{
     employee: Employee;
     rect: DOMRect;
@@ -35,8 +32,15 @@ export const EarningsStep = ({ onContinue, onSaved }: EarningsStepProps) => {
     employee.name.toLowerCase().includes(search.toLowerCase()),
   );
 
-  const addEmployee = () =>
-    setEmployees((current) => [...current, emptyEmployee()]);
+  const openAddEmployee = () =>
+    openModal(
+      <AddEmployeeModal
+        existingIds={employees.map((employee) => employee.id)}
+        onAdd={(added) =>
+          setEmployees((current) => [...current, ...added])
+        }
+      />,
+    );
 
   const skipEmployee = (employee: Employee) =>
     openModal(
@@ -100,20 +104,24 @@ export const EarningsStep = ({ onContinue, onSaved }: EarningsStepProps) => {
           <EmployeeToolbar
             search={search}
             onSearchChange={setSearch}
-            onAddEmployee={addEmployee}
+            onAddEmployee={openAddEmployee}
           />
         </div>
         <div className="mt-3">
-          <EmployeeTable
-            employees={shownEmployees}
-            onRowAction={(employee, rect) =>
-              setRowMenu((current) =>
-                current?.employee.id === employee.id
-                  ? null
-                  : { employee, rect },
-              )
-            }
-          />
+          {employees.length === 0 ? (
+            <EmployeePayrunEmptyState onAddEmployee={openAddEmployee} />
+          ) : (
+            <EmployeeTable
+              employees={shownEmployees}
+              onRowAction={(employee, rect) =>
+                setRowMenu((current) =>
+                  current?.employee.id === employee.id
+                    ? null
+                    : { employee, rect },
+                )
+              }
+            />
+          )}
         </div>
       </article>
 

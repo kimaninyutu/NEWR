@@ -213,6 +213,87 @@ export const emptyEmployee = (): Employee => ({
   currency: "USD",
 });
 
+/** Directory of people that can be added to a pay run (stands in for the backend). */
+export interface AvailableEmployee {
+  id: string;
+  name: string;
+  employmentType: string;
+  country: string;
+  startDate: string;
+}
+
+export const availableEmployees: AvailableEmployee[] = [
+  {
+    id: "john-smith",
+    name: "John Smith",
+    employmentType: "Direct Employee",
+    country: "United States",
+    startDate: "20/04/2026",
+  },
+  {
+    id: "jane-doe",
+    name: "Jane Doe",
+    employmentType: "Contractor",
+    country: "Canada",
+    startDate: "25/04/2026",
+  },
+  {
+    id: "robert-jones",
+    name: "Robert Jones",
+    employmentType: "Global Employee",
+    country: "Mexico",
+    startDate: "01/05/2026",
+  },
+  {
+    id: "mary-brown",
+    name: "Mary Brown",
+    employmentType: "Contractor",
+    country: "France",
+    startDate: "15/05/2026",
+  },
+  {
+    id: "michael-davis",
+    name: "Michael Davis",
+    employmentType: "Direct Employee",
+    country: "Germany",
+    startDate: "31/05/2026",
+  },
+  {
+    id: "amara-okafor",
+    name: "Amara Okafor",
+    employmentType: "Global Employee",
+    country: "Nigeria",
+    startDate: "05/05/2026",
+  },
+  {
+    id: "liam-chen",
+    name: "Liam Chen",
+    employmentType: "Contractor",
+    country: "Singapore",
+    startDate: "10/05/2026",
+  },
+  {
+    id: "sofia-rossi",
+    name: "Sofia Rossi",
+    employmentType: "Direct Employee",
+    country: "Italy",
+    startDate: "12/05/2026",
+  },
+];
+
+export const employeeFromAvailable = (
+  candidate: AvailableEmployee,
+): Employee => ({
+  id: candidate.id,
+  name: candidate.name,
+  gross: "0",
+  benefits: "0",
+  tax: "0",
+  deductions: "0",
+  netPay: "0",
+  currency: "USD",
+});
+
 export interface WalletOption {
   id: string;
   name: string;

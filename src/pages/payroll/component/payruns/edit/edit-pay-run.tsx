@@ -5,7 +5,6 @@ import FormatCurrency from "@/components/shared/format-currency";
 import { BackArrowIcon } from "@/components/shared/icons";
 import { useModal } from "@/utils/hooks/useModal";
 import {
-  emptyEmployee,
   payRunEmployees,
   payRunSchedule,
   payrunWallets,
@@ -15,6 +14,7 @@ import { usePayrun } from "../context/use-payrun";
 import { ConfirmActionModal } from "../components/confirm-action-modal";
 import { EmployeeTable } from "../components/employee-table";
 import { ScheduleSummaryCard } from "../components/schedule-summary-card";
+import { AddEmployeeModal } from "../modals/add-employee-modal";
 import { ChangeWalletModal } from "../modals/change-wallet-modal";
 import { EmployeePayDetailModal } from "../modals/employee-pay-detail-modal";
 import { PayrunStatusModal } from "../modals/payrun-status-modal";
@@ -48,6 +48,16 @@ export const EditPayRun = () => {
 
   const openEditSchedule = () =>
     openModal(<ScheduleFormModal mode="edit" />);
+
+  const openAddEmployee = () =>
+    openModal(
+      <AddEmployeeModal
+        existingIds={employees.map((employee) => employee.id)}
+        onAdd={(added) =>
+          setEmployees((current) => [...current, ...added])
+        }
+      />,
+    );
 
   const openChangeWallet = () =>
     openModal(
@@ -168,9 +178,7 @@ export const EditPayRun = () => {
         <EmployeeToolbar
           search={search}
           onSearchChange={setSearch}
-          onAddEmployee={() =>
-            setEmployees((current) => [...current, emptyEmployee()])
-          }
+          onAddEmployee={openAddEmployee}
         />
         <div className="mt-3">
           <EmployeeTable
