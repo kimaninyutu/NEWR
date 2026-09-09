@@ -16,21 +16,15 @@ export interface RowActionItem {
 }
 
 interface RowActionMenuProps {
-  /** Optional heading (e.g. the row's name). */
-  /** Bounding rect of the "⋯" trigger the menu anchors to. */
   anchorRect: DOMRect;
   items: RowActionItem[];
   onClose: () => void;
 }
 
-const MENU_WIDTH = 220;
+const MENU_WIDTH = 174;
 const GAP = 6;
 const MARGIN = 8;
 
-/**
- * Fixed popover anchored to a table row's "⋯" button. Closes on outside
- * click, Escape, or scroll. Used by the employee and pay-run history tables.
- */
 export const RowActionMenu = ({
   anchorRect,
   items,
@@ -39,7 +33,6 @@ export const RowActionMenu = ({
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
-  // Anchor below the trigger, but flip above when there isn't room (last rows).
   useLayoutEffect(() => {
     const height = ref.current?.offsetHeight ?? 0;
     const spaceBelow = window.innerHeight - anchorRect.bottom - GAP - MARGIN;
@@ -79,7 +72,6 @@ export const RowActionMenu = ({
     width: MENU_WIDTH,
     top: pos?.top ?? anchorRect.bottom + GAP,
     left: pos?.left ?? Math.max(MARGIN, anchorRect.right - MENU_WIDTH),
-    // Hidden for the first layout pass so height can be measured without a flash.
     visibility: pos ? "visible" : "hidden",
   };
 
@@ -87,7 +79,7 @@ export const RowActionMenu = ({
     <div
       ref={ref}
       style={style}
-      className="z-50 rounded-lg border border-[#EEEEF4] bg-white p-1.5 shadow-xl">
+      className="z-50 rounded-lg border border-[#EEEEF4] bg-white p-1.5">
       {items.map((item) => (
         <button
           key={item.key}
@@ -96,7 +88,7 @@ export const RowActionMenu = ({
             onClose();
             item.onClick();
           }}
-          className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-3 body-xs-semibold ${
+          className={`flex w-full items-center text-center  gap-2.5 rounded px-2.5 py-3 body-xs-semibold ${
             item.danger
               ? "text-[#F04C4C] hover:bg-[#FDECEC]"
               : "text-[#363146] hover:bg-[#EEEEF4]"

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useLocation } from "react-router";
 import PayRuns from "./component/payruns/payruns";
 import { PayrollOverview } from "./component/overview/payroll-overview";
+import { Payments } from "./component/payments/payments";
 import { PayrollTabs, type PayrollTab } from "./component/payroll-tabs";
 
 
@@ -18,7 +19,7 @@ const PayRoll = () => {
       <PayrollTabs activeTab={tab} onChange={setTab} />
       {tab === "overview" && <PayrollOverview onOpenPayRuns={() => setTab("payrun")} />}
       {tab === "payrun" && <PayRuns />}
-      {tab === "payments" && <div>Payments</div>}
+      {tab === "payments" && <Payments />}
       {tab === "reports" && <div>Reports</div>}
     </div>
 

@@ -11,7 +11,7 @@ import {
   taxYearOptions,
   taxYearRangeOptions,
 } from "../data";
-import { ModalShell } from "./modal-shell";
+import { ModalShell } from "../../../common/modal-shell";
 
 interface ScheduleFormModalProps {
   /** "create" (default) shows "Create Schedule"; "edit" shows "Save". */

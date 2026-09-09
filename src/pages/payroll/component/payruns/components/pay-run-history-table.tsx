@@ -15,7 +15,7 @@ import {
 import { AddAdjustmentModal } from "../modals/add-adjustment-modal";
 import { PayrunStatusModal } from "../modals/payrun-status-modal";
 import { ConfirmActionModal } from "./confirm-action-modal";
-import { RowActionMenu } from "./row-action-menu";
+import { RowActionMenu } from "../../../common/row-action-menu";
 
 const columns = [
   { key: "name", label: "Name" },

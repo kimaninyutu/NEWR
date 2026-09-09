@@ -1,6 +1,6 @@
 import Button from "@/components/shared/form/button";
 import { useModal } from "@/utils/hooks/useModal";
-import { ModalShell } from "../modals/modal-shell";
+import { ModalShell } from "../../../common/modal-shell";
 
 interface ConfirmActionModalProps {
   title: string;

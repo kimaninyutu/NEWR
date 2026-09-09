@@ -1,6 +1,6 @@
 import { PlusIcon, SkipIcon, TrashIcon } from "@/components/shared/icons";
 import type { Employee } from "../data";
-import { RowActionMenu } from "../components/row-action-menu";
+import { RowActionMenu } from "../../../common/row-action-menu";
 
 interface EmployeeRowMenuProps {
   employee: Employee;

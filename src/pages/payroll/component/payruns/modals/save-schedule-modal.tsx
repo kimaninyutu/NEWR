@@ -1,6 +1,6 @@
 import Button from "@/components/shared/form/button";
 import { useModal } from "@/utils/hooks/useModal";
-import { ModalShell } from "./modal-shell";
+import { ModalShell } from "../../../common/modal-shell";
 
 interface SaveScheduleModalProps {
   onConfirm?: () => void;

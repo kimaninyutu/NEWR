@@ -3,7 +3,7 @@ import Button from "@/components/shared/form/button";
 import { useModal } from "@/utils/hooks/useModal";
 import { payrunWallets } from "../data";
 import { WalletOptionList } from "../steps/payment-wallet/wallet-option-list";
-import { ModalShell } from "./modal-shell";
+import { ModalShell } from "../../../common/modal-shell";
 
 interface ChangeWalletModalProps {
   selectedWalletId: string;
