@@ -16,7 +16,7 @@ export const SectionHeaderBtn = ({
                 <button
                     type="button"
                     onClick={onAdd}
-                    className="text-xs font-semibold text-[#363146] bg-[#EEEEF4] hover:bg-[#E2E2EA] px-3 py-1.5 rounded transition-colors cursor-pointer"
+                    className="text-xs font-medium text-[#363146] bg-[#EEEEF4] hover:bg-[#E2E2EA] px-3 py-1.5 rounded transition-colors cursor-pointer"
                 >
                     {addLabel ?? "Add"}
                 </button>

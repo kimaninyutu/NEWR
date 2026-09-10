@@ -1,11 +1,16 @@
-import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { useForm, FormProvider, type DefaultValues } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import Button from "@/components/shared/form/button";
 import { ArrowLeft } from "@/components/shared/icons";
 import CreateTeamCard from "./common/createTeam-card";
+import {
+  teamRegistrationSchema,
+  type TeamRegistrationType,
+  type HireType,
+  type EntityType,
+} from "@/utils/lib/form-validation/team-registration-validation";
 
-type HireType = "employee" | "contractor";
-type EntityType = "rolla" | "company";
 type Step = "hire" | "entity";
 
 const hires: {
@@ -59,21 +64,34 @@ const stepCopy = {
   },
 };
 
+const initialValues: DefaultValues<TeamRegistrationType> = {
+  hire_type: undefined,
+  entity: undefined,
+};
+
 const CreateTeams = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
   const step: Step = location.pathname.endsWith("/entity") ? "entity" : "hire";
-  const [hireType, setHireType] = useState<HireType | null>(null);
-  const [entity, setEntity] = useState<EntityType | null>(null);
+
+  const methods = useForm<TeamRegistrationType>({
+    resolver: zodResolver(teamRegistrationSchema),
+    defaultValues: initialValues,
+    mode: "onTouched",
+  });
+
+  const { watch, setValue } = methods;
+  const hireType = watch("hire_type");
+  const entity = watch("entity");
 
   const handleHireSelect = (id: HireType) => {
-    setHireType(id);
-    setEntity(null);
+    setValue("hire_type", id, { shouldValidate: true });
+    setValue("entity", undefined);
   };
 
   const handleEntitySelect = (id: EntityType) => {
-    setEntity(id);
+    setValue("entity", id, { shouldValidate: true });
   };
 
   const handleContinue = () => {
@@ -100,7 +118,7 @@ const CreateTeams = () => {
   const handleBack = () => {
     if (step === "entity") {
       navigate("/teams/create");
-      setEntity(null);
+      setValue("entity", undefined);
       return;
     }
 
@@ -109,62 +127,64 @@ const CreateTeams = () => {
 
   const { heading, sub } = stepCopy[step];
 
-  const canContinue = step === "hire" ? hireType !== null : entity !== null;
+  const canContinue = step === "hire" ? Boolean(hireType) : Boolean(entity);
 
   return (
-    <div className="w-full">
-      <button
-        type="button"
-        onClick={handleBack}
-        aria-label="Go back"
-        className="mb-8">
-        <ArrowLeft />
-      </button>
+    <FormProvider {...methods}>
+      <div className="w-full">
+        <button
+          type="button"
+          onClick={handleBack}
+          aria-label="Go back"
+          className="mb-8">
+          <ArrowLeft />
+        </button>
 
-      <div className="flex flex-col items-center justify-center">
-        <div className="my-16 flex flex-col items-center justify-center m-auto space-y-4 w-[317px]">
-          <h5 className="h5 font-semibold text-(--color-text-heading) text-center">
-            {heading}
-          </h5>
+        <div className="flex flex-col items-center justify-center">
+          <div className="my-16 flex flex-col items-center justify-center m-auto space-y-4 w-[317px]">
+            <h5 className="h5 font-semibold text-(--color-text-heading) text-center">
+              {heading}
+            </h5>
 
-          <p className="body-md text-(--color-text-body)">{sub}</p>
-        </div>
-
-        <div className="flex gap-5">
-          {step === "hire"
-            ? hires.map((hire) => (
-                <CreateTeamCard
-                  key={hire.id}
-                  id={hire.id}
-                  title={hire.title}
-                  info={hire.info}
-                  imgUrl={hire.imgUrl}
-                  selected={hireType === hire.id}
-                  onSelect={() => handleHireSelect(hire.id)}
-                />
-              ))
-            : entities.map((item) => (
-                <CreateTeamCard
-                  key={item.id}
-                  id={item.id}
-                  title={item.title}
-                  info={item.info}
-                  imgUrl={item.imgUrl}
-                  selected={entity === item.id}
-                  onSelect={() => handleEntitySelect(item.id)}
-                />
-              ))}
-        </div>
-
-        {canContinue && (
-          <div className="mt-12">
-            <Button onClick={handleContinue} disabled={!canContinue}>
-              Continue
-            </Button>
+            <p className="body-md text-(--color-text-body)">{sub}</p>
           </div>
-        )}
+
+          <div className="flex gap-5">
+            {step === "hire"
+              ? hires.map((hire) => (
+                  <CreateTeamCard
+                    key={hire.id}
+                    id={hire.id}
+                    title={hire.title}
+                    info={hire.info}
+                    imgUrl={hire.imgUrl}
+                    selected={hireType === hire.id}
+                    onSelect={() => handleHireSelect(hire.id)}
+                  />
+                ))
+              : entities.map((item) => (
+                  <CreateTeamCard
+                    key={item.id}
+                    id={item.id}
+                    title={item.title}
+                    info={item.info}
+                    imgUrl={item.imgUrl}
+                    selected={entity === item.id}
+                    onSelect={() => handleEntitySelect(item.id)}
+                  />
+                ))}
+          </div>
+
+          {canContinue && (
+            <div className="mt-12">
+              <Button onClick={handleContinue} disabled={!canContinue}>
+                Continue
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </FormProvider>
   );
 };
 

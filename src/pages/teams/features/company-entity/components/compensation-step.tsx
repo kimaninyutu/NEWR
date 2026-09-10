@@ -1,10 +1,11 @@
+import { useEffect } from "react";
 import { Controller, useFormContext, useFieldArray } from "react-hook-form";
+import { Country } from "country-state-city";
 import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import {
   PAY_FREQUENCIES,
-  LEAVE_DAY_OPTIONS,
-  PROBATION_OPTIONS,
-  CURRENCIES,
+  // LEAVE_DAY_OPTIONS,
+  // PROBATION_OPTIONS,
 } from "@/utils/lib/form-validation/employee-company-validation";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
@@ -12,22 +13,30 @@ import Toggle from "@/components/shared/toggle";
 import { SectionHeaderBtn } from "@/pages/teams/common/section-header-btn";
 import { EmptyPlaceholder } from "@/pages/teams/common/emptyPlaceholder";
 import { ItemRow } from "@/pages/teams/common/itemRow";
-import { ClockIcon } from "@/components/shared/icons";
-
 
 const CompensationStep = () => {
   const {
     register,
     control,
     watch,
+    setValue,
     formState: { errors },
   } = useFormContext<EmployeeCompanyFullType>();
 
   const signUpBonusEnabled = watch("sign_up_bonus_enabled");
   const timeOffPolicy = watch("time_off_policy");
-  const maternityEnabled = watch("maternity_leave_enabled");
-  const paternityEnabled = watch("paternity_leave_enabled");
-  const parentalEnabled = watch("parental_leave_enabled");
+  // const maternityEnabled = watch("maternity_leave_enabled");
+  // const paternityEnabled = watch("paternity_leave_enabled");
+  // const parentalEnabled = watch("parental_leave_enabled");
+
+  // Salary currency is derived from the country picked in Employee Details.
+  const country = watch("country");
+  const salaryCurrency =
+    Country.getCountryByCode(country || "")?.currency || "USD";
+
+  useEffect(() => {
+    setValue("salary_currency", salaryCurrency, { shouldDirty: true });
+  }, [salaryCurrency, setValue]);
 
   const {
     fields: fixedAllowances,
@@ -41,23 +50,23 @@ const CompensationStep = () => {
     remove: removeAdditional,
   } = useFieldArray({ control, name: "additional_allowances" });
 
-  const {
-    fields: toolsDevices,
-    append: appendTool,
-    remove: removeTool,
-  } = useFieldArray({ control, name: "tools_and_devices" });
+  // const {
+  //   fields: toolsDevices,
+  //   append: appendTool,
+  //   remove: removeTool,
+  // } = useFieldArray({ control, name: "tools_and_devices" });
 
-  const {
-    fields: healthcare,
-    append: appendHealthcare,
-    remove: removeHealthcare,
-  } = useFieldArray({ control, name: "healthcare" });
+  // const {
+  //   fields: healthcare,
+  //   append: appendHealthcare,
+  //   remove: removeHealthcare,
+  // } = useFieldArray({ control, name: "healthcare" });
 
-  const {
-    fields: pension,
-    append: appendPension,
-    remove: removePension,
-  } = useFieldArray({ control, name: "pension" });
+  // const {
+  //   fields: pension,
+  //   append: appendPension,
+  //   remove: removePension,
+  // } = useFieldArray({ control, name: "pension" });
 
   return (
     <div className="space-y-6">
@@ -66,25 +75,11 @@ const CompensationStep = () => {
           Annual Salary<span className="text-[#f04c4c]">*</span>
         </label>
         <div className="flex items-center border border-[#DFDFEA] rounded overflow-hidden">
-          <div className="w-18 shrink-0 relative px-2">
+          <div className="shrink-0 relative px-3">
             <div className="w-[1px] h-[60%] bg-[#eadfe1] absolute right-0 top-1/2 transform -translate-y-1/2"></div>
-            <Controller
-              name="salary_currency"
-              control={control}
-              render={({ field }) => (
-                <select
-                  value={field.value}
-                  onChange={field.onChange}
-                  className="w-full py-2.5 text-xs font-semibold text-[#363146] bg-transparent outline-none cursor-pointer"
-                >
-                  {CURRENCIES.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.value}
-                    </option>
-                  ))}
-                </select>
-              )}
-            />
+            <span className="block py-2.5 text-xs font-semibold text-[#363146]">
+              {salaryCurrency}
+            </span>
           </div>
           <input
             type="text"
@@ -119,7 +114,9 @@ const CompensationStep = () => {
       <div>
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-semibold text-[#363146]">Add Sign up Bonus</p>
+            <p className="text-sm font-semibold text-[#363146]">
+              Add Sign up Bonus
+            </p>
             <p className="text-xs text-[#8B83A4] mt-0.5">
               One time payment to the employee as part of their first payroll
             </p>
@@ -194,9 +191,11 @@ const CompensationStep = () => {
 
       <div>
         <p className="text-sm font-semibold text-[#363146]">Time Off</p>
-        <p className="text-xs text-[#8B83A4] mt-0.5 mb-3">Select Time Off Policy</p>
+        <p className="text-xs text-[#8B83A4] mt-0.5 mb-3">
+          Select Time Off Policy
+        </p>
 
-        <div className="space-y-3">
+        {/* <div className="space-y-3">
           {(["minimum_legal", "specific"] as const).map((policy) => (
             <Controller
               key={policy}
@@ -229,178 +228,63 @@ const CompensationStep = () => {
               )}
             />
           ))}
-        </div>
+        </div> */}
       </div>
 
       {timeOffPolicy === "specific" && (
         <div className="space-y-4 pt-2">
           <div className="grid grid-cols-2 gap-4">
-            <Controller
-              name="sick_leave"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  label="Sick Leave"
-                  name="sick_leave"
-                  options={LEAVE_DAY_OPTIONS}
-                  placeholder="5 Days"
-                  value={field.value}
-                  onChange={field.onChange}
-                  optional
-                />
-              )}
+            <Input
+              label="Sick Leave"
+              placeholder="5 Days"
+              {...register("sick_leave")}
+              optional
             />
-            <Controller
-              name="annual_leave"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  label="Annual Leave"
-                  name="annual_leave"
-                  options={LEAVE_DAY_OPTIONS}
-                  placeholder="20 Days"
-                  value={field.value}
-                  onChange={field.onChange}
-                  optional
-                />
-              )}
+
+            <Input
+              label="Annual Leave"
+              {...register("annual_leave")}
+              placeholder="20 Days"
+              optional
+            />
+
+            <Input
+              label="Personal Leave"
+              {...register("personal_leave")}
+              placeholder="10 Days"
+              optional
+            />
+
+            <Input
+              label="Termination Notice"
+              {...register("termination_notice")}
+              placeholder="5 Days"
+              optional
+            />
+
+            <Input
+              label="Maternity/Paternity Leave"
+              {...register("paternity_maternity_leave")}
+              placeholder="10 Days"
+              optional
+            />
+            <Input
+              label="Parental Leave"
+              {...register("parental_leave")}
+              placeholder="5 Days"
+              optional
             />
           </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Controller
-              name="personal_leave"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  label="Personal Leave"
-                  name="personal_leave"
-                  options={LEAVE_DAY_OPTIONS}
-                  placeholder="10 Days"
-                  value={field.value}
-                  onChange={field.onChange}
-                  optional
-                />
-              )}
-            />
-            <Controller
-              name="termination_notice"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  label="Termination Notice"
-                  name="termination_notice"
-                  options={LEAVE_DAY_OPTIONS}
-                  placeholder="5 Days"
-                  value={field.value}
-                  onChange={field.onChange}
-                  optional
-                />
-              )}
-            />
-          </div>
-
-          {[
-            {
-              key: "maternity_leave_enabled" as const,
-              leaveKey: "maternity_leave" as const,
-              label: "Maternity Leave",
-              enabled: maternityEnabled,
-            },
-            {
-              key: "paternity_leave_enabled" as const,
-              leaveKey: "paternity_leave" as const,
-              label: "Paternity Leave",
-              enabled: paternityEnabled,
-            },
-            {
-              key: "parental_leave_enabled" as const,
-              leaveKey: "parental_leave" as const,
-              label: "Parental Leave",
-              enabled: parentalEnabled,
-            },
-          ].map(({ key, leaveKey, label, enabled }) => (
-            <div key={key} className="flex items-center gap-4">
-              <Controller
-                name={key}
-                control={control}
-                render={({ field }) => (
-                  <label className="flex items-center gap-2.5 cursor-pointer min-w-[140px]">
-                    <div
-                      className={`w-4 h-4 rounded flex items-center justify-center transition-colors ${field.value
-                        ? "bg-[#3C329D] border border-[#3C329D]"
-                        : "border border-[#DFDFEA]"
-                        }`}
-                    >
-                      {field.value && (
-                        <svg
-                          width="10"
-                          height="8"
-                          viewBox="0 0 10 8"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            d="M1 4L3.5 6.5L9 1"
-                            stroke="white"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      )}
-                    </div>
-                    <input
-                      type="checkbox"
-                      className="hidden"
-                      checked={!!field.value}
-                      onChange={(e) => field.onChange(e.target.checked)}
-                    />
-                    <span className="text-xs font-semibold text-[#363146]">
-                      {label}
-                    </span>
-                  </label>
-                )}
-              />
-              <div className="flex-1">
-                <Controller
-                  name={leaveKey}
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      name={leaveKey}
-                      options={LEAVE_DAY_OPTIONS}
-                      placeholder="Select days"
-                      value={field.value}
-                      onChange={field.onChange}
-                      disabled={!enabled}
-                      optional
-                    />
-                  )}
-                />
-              </div>
-            </div>
-          ))}
-
-          <Controller
-            name="probation_period"
-            control={control}
-            render={({ field }) => (
-              <Select
-                label="Probation Period"
-                name="probation_period"
-                options={PROBATION_OPTIONS}
-                placeholder="30 Days"
-                value={field.value}
-                onChange={field.onChange}
-                optional
-              />
-            )}
+          <Input
+            label="Probation Period"
+            {...register("probation_period")}
+            placeholder="30 Days"
+            optional
           />
         </div>
       )}
 
-      <div>
+      {/* <div>
         <SectionHeaderBtn
           title="Tools and Devices"
           subtitle="Assign devices"
@@ -423,9 +307,9 @@ const CompensationStep = () => {
             ))
           )}
         </div>
-      </div>
+      </div> */}
 
-      <div>
+      {/* <div>
         <SectionHeaderBtn
           title="Healthcare"
           subtitle="Ensure employee is covered by a healthcare option"
@@ -448,9 +332,9 @@ const CompensationStep = () => {
             ))
           )}
         </div>
-      </div>
+      </div> */}
 
-      <div>
+      {/* <div>
         <SectionHeaderBtn
           title="Pension"
           subtitle="Choose a pension provider and plan for employee"
@@ -473,7 +357,7 @@ const CompensationStep = () => {
             ))
           )}
         </div>
-      </div>
+      </div> */}
     </div>
   );
 };

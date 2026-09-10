@@ -5,7 +5,7 @@ import {
   WORK_TYPES,
   PAY_FREQUENCIES,
   LEAVE_DAY_OPTIONS,
-  PROBATION_OPTIONS,
+  // PROBATION_OPTIONS,
   CURRENCIES,
 } from "@/utils/lib/form-validation/employee-company-validation";
 import { Country, State } from "country-state-city";
@@ -26,9 +26,7 @@ const ReviewField = ({
 );
 
 const SectionTitle = ({ title }: { title: string }) => (
-  <h3 className="text-sm font-semibold text-[#1D1A27] mb-4">
-    {title}
-  </h3>
+  <h3 className="text-sm font-semibold text-[#1D1A27] mb-4">{title}</h3>
 );
 
 const resolveLabel = (
@@ -43,10 +41,8 @@ const ReviewStep = () => {
   const countryName =
     Country.getCountryByCode(data.country ?? "")?.name ?? data.country;
   const stateName =
-    State.getStateByCodeAndCountry(
-      data.state ?? "",
-      data.country ?? "",
-    )?.name ?? data.state;
+    State.getStateByCodeAndCountry(data.state ?? "", data.country ?? "")
+      ?.name ?? data.state;
 
   const empType = resolveLabel(EMPLOYMENT_TYPES, data.employment_type);
   const workType = resolveLabel(WORK_TYPES, data.work_type);
@@ -55,17 +51,20 @@ const ReviewStep = () => {
   const sickLeave = resolveLabel(LEAVE_DAY_OPTIONS, data.sick_leave);
   const annualLeave = resolveLabel(LEAVE_DAY_OPTIONS, data.annual_leave);
   const personalLeave = resolveLabel(LEAVE_DAY_OPTIONS, data.personal_leave);
-  const terminationNotice = resolveLabel(
+  const paternityMaternityLeave = resolveLabel(
     LEAVE_DAY_OPTIONS,
-    data.termination_notice,
+    data.paternity_maternity_leave,
   );
-  const paternityLeave = resolveLabel(LEAVE_DAY_OPTIONS, data.paternity_leave);
   const parentalLeave = resolveLabel(LEAVE_DAY_OPTIONS, data.parental_leave);
-  const probation = resolveLabel(PROBATION_OPTIONS, data.probation_period);
+  // const terminationNotice = resolveLabel(
+  //   LEAVE_DAY_OPTIONS,
+  //   data.termination_notice,
+  // );
+  // const probation = resolveLabel(PROBATION_OPTIONS, data.probation_period);
 
-  const tools = data.tools_and_devices?.map((t) => t.name).filter(Boolean).join(", ");
-  const healthcarePlan = data.healthcare?.map((h) => h.name).filter(Boolean).join(", ");
-  const pensionPlan = data.pension?.map((p) => p.name).filter(Boolean).join(", ");
+  // const tools = data.tools_and_devices?.map((t) => t.name).filter(Boolean).join(", ");
+  // const healthcarePlan = data.healthcare?.map((h) => h.name).filter(Boolean).join(", ");
+  // const pensionPlan = data.pension?.map((p) => p.name).filter(Boolean).join(", ");
   const fixedAllowances = data.fixed_allowances
     ?.map((a) => a.name)
     .filter(Boolean)
@@ -131,23 +130,27 @@ const ReviewStep = () => {
           <ReviewField
             label="Sign Up Bonus"
             value={
-              data.sign_up_bonus_enabled
-                ? data.sign_up_bonus_amount
-                : "Nil"
+              data.sign_up_bonus_enabled ? data.sign_up_bonus_amount : "Nil"
             }
           />
           <ReviewField label="Fixed Allowance" value={fixedAllowances} />
-          <ReviewField label="Additional Allowance" value={additionalAllowances} />
+          <ReviewField
+            label="Additional Allowance"
+            value={additionalAllowances}
+          />
           <ReviewField label="Annual Leave" value={annualLeave} />
           <ReviewField label="Sick Leave" value={sickLeave} />
           <ReviewField label="Personal Leave" value={personalLeave} />
-          <ReviewField label="Paternity Leave" value={paternityLeave} />
+          <ReviewField
+            label="Paternity/Maternity Leave"
+            value={paternityMaternityLeave}
+          />
           <ReviewField label="Parental Leave" value={parentalLeave} />
-          <ReviewField label="Termination Notice" value={terminationNotice} />
+          {/* <ReviewField label="Termination Notice" value={terminationNotice} />
           <ReviewField label="Tools and Devices" value={tools} />
           <ReviewField label="Healthcare Plan" value={healthcarePlan} />
           <ReviewField label="Pension Pool" value={pensionPlan} />
-          <ReviewField label="Probation Period" value={probation} />
+          <ReviewField label="Probation Period" value={probation} /> */}
         </div>
       </div>
     </div>

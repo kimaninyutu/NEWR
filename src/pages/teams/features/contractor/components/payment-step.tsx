@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
+import { Country } from "country-state-city";
 import {
   addDays,
   eachDayOfInterval,
@@ -13,7 +14,6 @@ import {
 import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
 import {
   CONTRACT_TYPES,
-  CURRENCIES,
   PAYMENT_DUE_OPTIONS,
   PAY_FREQUENCIES,
 } from "@/utils/lib/form-validation/contractor-validation";
@@ -47,7 +47,7 @@ const InfoRow = ({
       <RowInfoIcon />
       {label}
     </span>
-    <span className="text-[#1D1A27]">{value}</span>
+    <span className="text-[#1D1A27] text-sm">{value}</span>
   </div>
 );
 
@@ -94,14 +94,23 @@ const PaymentStep = () => {
     register,
     control,
     watch,
+    setValue,
     formState: { errors },
   } = useFormContext<ContractorFullType>();
 
   const startDate = watch("start_date");
   const firstPaymentDate = watch("first_payment_date");
   const payRate = watch("pay_rate");
-  const payRateCurrency = watch("pay_rate_currency");
   const paymentDue = watch("payment_due");
+
+  // Pay rate currency is derived from the country picked in Personal Details.
+  const country = watch("country");
+  const payRateCurrency =
+    Country.getCountryByCode(country || "")?.currency || "USD";
+
+  useEffect(() => {
+    setValue("pay_rate_currency", payRateCurrency, { shouldDirty: true });
+  }, [payRateCurrency, setValue]);
   const payFrequency = watch("pay_frequency");
   const amountType = watch("first_payment_amount_type") || "calculated";
 
@@ -192,25 +201,11 @@ const PaymentStep = () => {
           Determine how much will be paid
         </p>
         <div className="flex items-center border border-[#DFDFEA] rounded overflow-hidden">
-          <div className="w-18 shrink-0 relative px-2">
+          <div className="shrink-0 relative px-3">
             <div className="w-[1px] h-[60%] bg-[#eadfe1] absolute right-0 top-1/2 transform -translate-y-1/2"></div>
-            <Controller
-              name="pay_rate_currency"
-              control={control}
-              render={({ field }) => (
-                <select
-                  value={field.value}
-                  onChange={field.onChange}
-                  className="w-full py-2.5 text-xs font-semibold text-[#363146] bg-transparent outline-none cursor-pointer"
-                >
-                  {CURRENCIES.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.value}
-                    </option>
-                  ))}
-                </select>
-              )}
-            />
+            <span className="block py-2.5 text-xs font-semibold text-[#363146]">
+              {payRateCurrency}
+            </span>
           </div>
           <input
             type="text"
@@ -254,7 +249,9 @@ const PaymentStep = () => {
             value={field.value}
             onChange={field.onChange}
             errorMessage={errors.payment_due?.message}
-            helperText={CYCLE_HELPER_TEXT[payFrequency] ?? CYCLE_HELPER_TEXT.monthly}
+            helperText={
+              CYCLE_HELPER_TEXT[payFrequency] ?? CYCLE_HELPER_TEXT.monthly
+            }
           />
         )}
       />
@@ -305,12 +302,11 @@ const PaymentStep = () => {
                   key={tab.value}
                   type="button"
                   onClick={() => field.onChange(tab.value)}
-                  className={`pb-2 text-xs font-semibold border-b-2 -mb-px transition-colors cursor-pointer ${
+                  className={`pb-2 text-sm text-[#363146] font-semibold border-b-3 -mb-px transition-colors cursor-pointer ${
                     amountType === tab.value
-                      ? "text-[#3C329D] border-[#3C329D]"
-                      : "text-[#8B83A4] border-transparent"
-                  }`}
-                >
+                      ? " border-[#3C329D]"
+                      : " border-transparent"
+                  }`}>
                   {tab.label}
                 </button>
               ))}
