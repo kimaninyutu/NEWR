@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import FormatCurrency from "@/components/shared/format-currency";
 import type { Transaction } from "@/utils/lib/types/transaction.types";
-import { format } from "date-fns";
+import { formatTableDate } from "@/pages/transactions/transaction-utils";
 
 interface RecentTransactionsProps {
   transactions: Transaction[];
@@ -122,7 +122,7 @@ const RecentTransactions = ({
                     onRowClick ? "cursor-pointer hover:bg-[#F7F7F9]" : ""
                   } ${i % 2 === 1 ? "bg-[#F7F7F9]" : ""} `}>
                   <td className="px-3 py-[10px] hidden sm:table-cell">
-                    {format(new Date(tx.created_at), "dd/MM/yy")}
+                    {formatTableDate(tx.created_at)}
                   </td>
                   <td className="px-3 py-[10px]">{getTransactionType(tx)}</td>
                   <td className="px-3 py-[10px]">

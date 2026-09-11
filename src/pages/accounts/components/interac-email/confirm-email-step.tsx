@@ -18,7 +18,9 @@ const ConfirmEmailStep = ({
       <h2 className="h6 text-(--color-text-heading) mb-4">Confirm Email</h2>
 
       <p className="body-md my-4 text-(--color-text-caption)">
-        You're adding the following email to your account to make deposits:
+        We&rsquo;ll send a six-digit confirmation code to the email below. Make
+        sure it is correct and is not tied to an existing Interac e-Transfer
+        account.
       </p>
       <p className="body-sm font-semibold text-(--color-text-body) mt-2">
         {email}

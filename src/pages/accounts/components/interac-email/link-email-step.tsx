@@ -34,7 +34,7 @@ const LinkEmailStep = ({ email, onContinue, onClose }: LinkEmailStepProps) => {
         </button>
       </div>
       <p className="body-xs text-(--color-text-caption) mb-6">
-        Add the email used for your Interac e-Transfers.
+        Add a business email that is not registered for Interac e-Transfer.
       </p>
 
       <Input
@@ -51,17 +51,18 @@ const LinkEmailStep = ({ email, onContinue, onClose }: LinkEmailStepProps) => {
       />
 
       <p className="text-sm text-(--color-text-caption) mt-6">
-        To activate your CAD wallet for deposits and withdrawals, you need to
-        add an email you want to use for Interac e-Transfer
+        We&rsquo;ll send a six-digit confirmation code to this email. Enter the
+        code to confirm that you have access to it.
       </p>
       <p className="text-sm text-(--color-text-caption) my-3">
-        This allows us to securely receive transfer deposits you send.
+        Once approved, you can use this email to receive Interac e-Transfer
+        deposits in your CAD wallet.
       </p>
 
       <p className="text-sm  text-[#F04C4C] border border-[#F04C4C] p-1">
-        Please note that the email address must belong to the business and must
-        never have been previously registered for Interac e-Transfer, either
-        directly or through RollaPay.
+        Before continuing, make sure this email belongs to your business and is
+        not tied to an existing Interac e-Transfer account. It must also not
+        have been used on another RollaPay account.
       </p>
 
       <div className="flex gap-3 pt-6">
