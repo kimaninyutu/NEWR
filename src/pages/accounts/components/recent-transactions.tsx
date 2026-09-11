@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import FormatCurrency from "@/components/shared/format-currency";
 import type { Transaction } from "@/utils/lib/types/transaction.types";
-import { format } from "date-fns";
+import { formatTableDate } from "@/pages/transactions/transaction-utils";
 
 interface RecentTransactionsProps {
   transactions: Transaction[];

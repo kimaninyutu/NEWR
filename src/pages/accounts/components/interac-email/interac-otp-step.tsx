@@ -63,8 +63,8 @@ const InteracOtpStep = ({ email, onClose, onSubmit }: InteracOtpStepProps) => {
         </button>
       </div>
       <p className="body-xs text-(--color-text-caption) mb-6">
-        Please enter the OTP code sent to your email to link your Interac email. The
-        code is valid for a short time.
+        Enter the six-digit confirmation code sent to {email}. The code is
+        valid for 15 minutes.
       </p>
 
       <label className="block body-xs font-semibold text-(--color-text-heading) mb-2">
