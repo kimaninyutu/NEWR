@@ -1,0 +1,98 @@
+import { apiService } from "@/utils/lib/api";
+import type {
+  HireMetadataResponse,
+  HireDocumentPresignedUrlRequest,
+  HireDocumentPresignedUrlResponse,
+  HireDocumentInput,
+  HireDraftInput,
+  CreateHireRequest,
+  CreateHireResponse,
+  ListHiresQuery,
+  ListHiresResponse,
+  GetHireResponse,
+  SendHireInvitationResponse,
+} from "@/utils/lib/types/hiring.types";
+
+// Presigned uploads go straight to the storage provider (not our API), so a
+// plain fetch is used instead of apiService — no auth header, no baseURL.
+const putFileToPresignedUrl = async (
+  url: string,
+  method: string,
+  headers: Record<string, string>,
+  file: File,
+) => {
+  const res = await fetch(url, { method, headers, body: file });
+  if (!res.ok) {
+    throw new Error(`Document upload failed with status ${res.status}`);
+  }
+};
+
+export const hiringService = {
+  getMetadata: (_: undefined, businessId: string) =>
+    apiService.get<HireMetadataResponse>(`/${businessId}/hires/metadata`),
+
+  getDocumentPresignedUrl: (
+    data: HireDocumentPresignedUrlRequest,
+    businessId: string,
+  ) =>
+    apiService.post<HireDocumentPresignedUrlResponse>(
+      `/${businessId}/hires/documents/presigned-url`,
+      data,
+    ),
+
+  createHire: (data: CreateHireRequest, businessId: string) =>
+    apiService.post<CreateHireResponse>(`/${businessId}/hires`, data),
+
+  // A draft may omit any form field, so it is typed and sent separately from
+  // a full (submitted) create-hire request.
+  saveDraft: (data: HireDraftInput, businessId: string) =>
+    apiService.post<CreateHireResponse>(`/${businessId}/hires`, {
+      ...data,
+      status: "draft",
+    }),
+
+  listHires: (query: ListHiresQuery, businessId: string) =>
+    apiService.get<ListHiresResponse>(`/${businessId}/hires`, {
+      params: { ...query },
+    }),
+
+  getHire: (hireId: string, businessId: string) =>
+    apiService.get<GetHireResponse>(`/${businessId}/hires/${hireId}`),
+
+  // Queues the onboarding invitation for a complete submitted hire. Creating
+  // a hire never sends an invitation on its own — this must be called
+  // explicitly once the hire is ready.
+  sendInvitation: (hireId: string, businessId: string) =>
+    apiService.post<SendHireInvitationResponse>(
+      `/${businessId}/hires/${hireId}/invitation`,
+      {},
+    ),
+
+  // Requests a presigned upload slot, PUTs the file to it, and returns the
+  // document reference to embed in the create-hire payload.
+  uploadDocument: async (
+    file: File,
+    category: string,
+    businessId: string,
+  ): Promise<HireDocumentInput> => {
+    const presigned = await hiringService.getDocumentPresignedUrl(
+      {
+        file_name: file.name,
+        content_type: file.type,
+        category,
+        size_bytes: file.size,
+      },
+      businessId,
+    );
+    const { upload_url, file_key, method, headers } = presigned.data.data;
+    await putFileToPresignedUrl(upload_url, method, headers, file);
+
+    return {
+      category,
+      file_key,
+      file_name: file.name,
+      content_type: file.type,
+      size_bytes: file.size,
+    };
+  },
+};

@@ -1,74 +1,179 @@
 import { z } from "zod";
 
+// --- Shared validation helpers (mirror business-hires-api.md's
+// "Allowed values / validation" column) ---
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+export const isValidDateStr = (v: string) =>
+  DATE_RE.test(v) && !isNaN(new Date(v).getTime());
+
+// Decimal strings: positive, at most 15 integer and 4 fractional digits.
+// Inputs are comma-tolerant since the amount fields don't all auto-strip
+// thousands separators as the user types.
+const decimalPattern = (v: string) =>
+  /^\d{1,15}(\.\d{1,4})?$/.test(v.replace(/,/g, "").trim());
+
+export const isPositiveDecimal = (v: string) =>
+  decimalPattern(v) && Number(v.replace(/,/g, "")) > 0;
+
+export const isNonNegativeDecimal = (v: string) =>
+  decimalPattern(v) && Number(v.replace(/,/g, "")) >= 0;
+
+const optionalNumberRange = (
+  min: number,
+  max: number,
+  label: string,
+  opts?: { exclusiveMin?: boolean; integer?: boolean },
+) =>
+  z.string().optional().refine((v) => {
+    if (!v) return true;
+    const n = Number(v);
+    if (isNaN(n)) return false;
+    if (opts?.integer && !Number.isInteger(n)) return false;
+    return (opts?.exclusiveMin ? n > min : n >= min) && n <= max;
+  }, `${label} must be ${opts?.exclusiveMin ? "greater than" : "at least"} ${min} and at most ${max}`);
+
 // --- Step 1: Employee Details ---
+// state_province and city are optional/nullable per the API — only
+// full_name, email, phone and country are required.
 export const employeeDetailsSchema = z.object({
-  full_name: z.string().min(1, "Full name is required"),
+  full_name: z
+    .string()
+    .min(1, "Full name is required")
+    .max(150, "Full name must be at most 150 characters"),
   email: z.string().email("Please enter a valid email address"),
   phone: z.string().min(7, "Phone number is required"),
   country: z.string().min(1, "Country is required"),
-  state: z.string().min(1, "State/Province is required"),
+  state: z
+    .string()
+    .max(100, "State/Province must be at most 100 characters")
+    .optional(),
+  city: z.string().max(100, "City must be at most 100 characters").optional(),
 });
 
 // --- Step 2: Employment Details ---
+// department is optional/nullable per the API.
 export const employmentDetailsSchema = z.object({
-  job_title: z.string().min(1, "Job title is required"),
-  department: z.string().min(1, "Department is required"),
-  manager: z.string().optional(),
-  job_description_file: z.any().optional(),
+  job_title: z
+    .string()
+    .min(1, "Job title is required")
+    .max(150, "Job title must be at most 150 characters"),
+  department: z
+    .string()
+    .max(100, "Department must be at most 100 characters")
+    .optional(),
+  manager: z
+    .string()
+    .max(150, "Manager must be at most 150 characters")
+    .optional(),
+  job_description: z
+    .string()
+    .max(5000, "Job description must be at most 5,000 characters")
+    .optional(),
   employment_type: z.string().min(1, "Employment type is required"),
-  start_date: z.string().min(1, "Start date is required"),
+  start_date: z
+    .string()
+    .min(1, "Start date is required")
+    .refine(isValidDateStr, "Enter a valid date"),
   work_type: z.string().min(1, "Work type is required"),
-  employee_id: z.string().optional(),
-  working_hours_per_week: z.string().optional(),
-  working_days: z.string().optional(),
+  employee_id: z
+    .string()
+    .max(100, "Employee ID must be at most 100 characters")
+    .optional(),
+  working_hours_per_week: optionalNumberRange(
+    0,
+    168,
+    "Working hours per week",
+    { exclusiveMin: true },
+  ),
+  working_days: z.array(z.string()).optional(),
   daily_start_time: z.string().optional(),
   daily_end_time: z.string().optional(),
 });
 
 // --- Step 3: Compensation ---
+const allowanceSchema = z.object({
+  name: z.string().max(100, "Allowance name must be at most 100 characters"),
+  amount: z
+    .string()
+    .refine((v) => !v || isPositiveDecimal(v), "Enter a valid positive amount"),
+  frequency: z
+    .string()
+    .max(30, "Frequency must be at most 30 characters")
+    .optional(),
+});
+
 export const compensationSchema = z.object({
-  annual_salary: z.string().min(1, "Annual salary is required"),
+  annual_salary: z
+    .string()
+    .min(1, "Annual salary is required")
+    .refine(isPositiveDecimal, "Enter a valid positive amount"),
   salary_currency: z.string().min(1, "Currency is required"),
   pay_frequency: z.string().min(1, "Pay frequency is required"),
   sign_up_bonus_enabled: z.boolean().optional(),
-  sign_up_bonus_amount: z.string().optional(),
-  fixed_allowances: z
-    .array(z.object({ name: z.string(), amount: z.string() }))
-    .optional(),
-  additional_allowances: z
-    .array(z.object({ name: z.string(), amount: z.string() }))
-    .optional(),
+  sign_up_bonus_amount: z
+    .string()
+    .optional()
+    .refine((v) => !v || isNonNegativeDecimal(v), "Enter a valid amount"),
+  fixed_allowances: z.array(allowanceSchema).optional(),
+  additional_allowances: z.array(allowanceSchema).optional(),
   time_off_policy: z.enum(["minimum_legal", "specific"]).optional(),
-  sick_leave: z.string().optional(),
-  annual_leave: z.string().optional(),
-  personal_leave: z.string().optional(),
-  termination_notice: z.string().optional(),
-  paternity_maternity_leave: z.string().optional(),
-  parental_leave: z.string().optional(),
-  probation_period: z.string().optional(),
-  tools_and_devices: z.array(z.object({ name: z.string() })).optional(),
-  healthcare: z.array(z.object({ name: z.string() })).optional(),
-  pension: z.array(z.object({ name: z.string() })).optional(),
+  sick_leave: optionalNumberRange(0, 365, "Sick leave days", {
+    integer: true,
+  }),
+  annual_leave: optionalNumberRange(0, 365, "Annual leave days", {
+    integer: true,
+  }),
+  termination_notice: optionalNumberRange(0, 3650, "Termination notice days", {
+    integer: true,
+  }),
+  probation_period: optionalNumberRange(0, 3650, "Probation period days", {
+    integer: true,
+  }),
 });
 
 // --- Full Schema (union of all steps) ---
+// Cross-field checks (allowances combine into a single API array capped at
+// 20, and daily_end_time must be later than daily_start_time) can only be
+// expressed after every step schema is merged into one object.
 export const employeeCompanyFullSchema = employeeDetailsSchema
   .merge(employmentDetailsSchema)
-  .merge(compensationSchema);
+  .merge(compensationSchema)
+  .refine(
+    (data) =>
+      (data.fixed_allowances?.length ?? 0) +
+        (data.additional_allowances?.length ?? 0) <=
+      20,
+    {
+      message: "You can add up to 20 allowances in total",
+      path: ["fixed_allowances"],
+    },
+  )
+  .refine(
+    (data) =>
+      !data.daily_start_time ||
+      !data.daily_end_time ||
+      data.daily_end_time > data.daily_start_time,
+    {
+      message: "Daily end time must be later than daily start time",
+      path: ["daily_end_time"],
+    },
+  );
 
 export type EmployeeCompanyFullType = z.infer<typeof employeeCompanyFullSchema>;
 
 export const EMPLOYEE_STEP_FIELDS: (keyof EmployeeCompanyFullType)[][] = [
-  ["full_name", "email", "phone", "country", "state"],
+  ["full_name", "email", "phone", "country", "state", "city"],
   ["job_title", "department", "employment_type", "start_date", "work_type"],
   ["annual_salary", "salary_currency", "pay_frequency"],
   [],
 ];
 
+// The option lists below mirror the keys returned by GET /hires/metadata —
+// keep them in sync with that endpoint's worker_types/employment_types/etc.
 export const EMPLOYMENT_TYPES = [
   { label: "Full Time", value: "full_time" },
   { label: "Part Time", value: "part_time" },
-  { label: "Contract", value: "contract" },
+  { label: "Temporary", value: "temporary" },
   { label: "Intern", value: "intern" },
 ];
 
@@ -79,35 +184,37 @@ export const WORK_TYPES = [
 ];
 
 export const PAY_FREQUENCIES = [
-  { label: "Monthly", value: "monthly" },
-  { label: "Bi-Weekly", value: "bi_weekly" },
   { label: "Weekly", value: "weekly" },
+  { label: "Biweekly", value: "biweekly" },
+  { label: "Semimonthly", value: "semimonthly" },
+  { label: "Monthly", value: "monthly" },
 ];
 
-export const LEAVE_DAY_OPTIONS = [
-  { label: "0 Days", value: "0" },
-  { label: "5 Days", value: "5" },
-  { label: "10 Days", value: "10" },
-  { label: "14 Days", value: "14" },
-  { label: "20 Days", value: "20" },
-  { label: "25 Days", value: "25" },
-  { label: "30 Days", value: "30" },
-  { label: "60 Days", value: "60" },
-  { label: "90 Days", value: "90" },
+export const WEEKDAYS = [
+  { label: "Monday", value: "monday" },
+  { label: "Tuesday", value: "tuesday" },
+  { label: "Wednesday", value: "wednesday" },
+  { label: "Thursday", value: "thursday" },
+  { label: "Friday", value: "friday" },
+  { label: "Saturday", value: "saturday" },
+  { label: "Sunday", value: "sunday" },
 ];
 
-export const PROBATION_OPTIONS = [
-  { label: "None", value: "none" },
-  { label: "30 Days", value: "30" },
-  { label: "60 Days", value: "60" },
-  { label: "90 Days", value: "90" },
-  { label: "180 Days", value: "180" },
+export const ALLOWANCE_FREQUENCIES = [
+  { label: "One-time", value: "one_time" },
+  { label: "Weekly", value: "weekly" },
+  { label: "Biweekly", value: "biweekly" },
+  { label: "Monthly", value: "monthly" },
+];
+
+export const TIME_OFF_POLICY_TYPES = [
+  { label: "Minimum Legal Requirement", value: "minimum_legal" },
+  { label: "Specific Time Off", value: "specific" },
 ];
 
 export const CURRENCIES = [
   { label: "CAD - Canadian Dollar", value: "CAD" },
-  { label: "USD - US Dollar", value: "USD" },
-  { label: "EUR - Euro", value: "EUR" },
   { label: "GBP - British Pound", value: "GBP" },
   { label: "NGN - Nigerian Naira", value: "NGN" },
+  { label: "USD - US Dollar", value: "USD" },
 ];

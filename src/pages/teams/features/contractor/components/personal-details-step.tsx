@@ -100,8 +100,17 @@ const PersonalDetailsStep = () => {
             onChange={field.onChange}
             disabled={!selectedCountry || stateOptions.length === 0}
             errorMessage={errors.state?.message}
+            optional
           />
         )}
+      />
+
+      <Input
+        label="City"
+        placeholder="Enter City"
+        errorMessage={errors.city?.message}
+        optional
+        {...register("city")}
       />
     </div>
   );

@@ -1,15 +1,27 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { useSelector } from "react-redux";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { State } from "country-state-city";
 import { ArrowLeft, CheckIcon } from "@/components/shared/icons";
 import { scrollToTop } from "@/utils/utils";
 import SuccessModal from "@/components/shared/success-modal";
+import { useToast } from "@/utils/hooks/useToast";
+import { getErrorMessage } from "@/utils/lib/error-utils";
+import { hiringService } from "@/api/services/hiring.service";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import type {
+  CreateContractorHireRequest,
+  HireDocumentInput,
+  HireDraftInput,
+} from "@/utils/lib/types/hiring.types";
 
 import {
   contractorFullSchema,
   type ContractorFullType,
   CONTRACTOR_STEP_FIELDS,
+  DOCUMENT_CATEGORIES,
 } from "@/utils/lib/form-validation/contractor-validation";
 
 import PersonalDetailsStep from "./components/personal-details-step";
@@ -64,40 +76,75 @@ const initialValues: ContractorFullType = {
   phone: "",
   country: "",
   state: "",
+  city: "",
 
   job_title: "",
-  department: "",
-  manager: "",
-  job_description_file: null,
-  employment_type: "full_time",
+  job_description: "",
   start_date: "",
   end_date: "",
-  work_type: "physical",
-  employee_id: "",
-  working_hours_per_week: "40",
-  working_days: "Monday-Friday",
-  daily_start_time: "09:00",
-  daily_end_time: "17:00",
 
-  contract_type: "hourly",
+  rate_type: "hourly",
   pay_rate: "",
   pay_rate_currency: "CAD",
   pay_frequency: "monthly",
-  payment_due: "same_day",
+  payment_due: "Same Day",
   first_payment_date: "",
   first_payment_amount_type: "calculated",
   custom_payment_amount: "",
-  tools_and_devices: [],
 
   contract_agreement_file: null,
   require_compliance_document: false,
+  compliance_document_file: null,
   additional_documents_file: null,
+};
+
+const buildDraftPayload = (data: ContractorFullType): HireDraftInput => {
+  const hasCompensation = !!data.pay_rate || !!data.pay_rate_currency;
+  const stateName = data.state
+    ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
+      data.state)
+    : undefined;
+
+  return {
+    worker_type: "contractor",
+    full_name: data.full_name || undefined,
+    email: data.email || undefined,
+    phone: data.phone || undefined,
+    country: data.country || undefined,
+    state_province: stateName,
+    city: data.city || undefined,
+    job_title: data.job_title || undefined,
+    job_description: data.job_description || undefined,
+    start_date: data.start_date || undefined,
+    end_date: data.end_date || undefined,
+    compensation: hasCompensation
+      ? {
+          amount: data.pay_rate || undefined,
+          currency: data.pay_rate_currency || undefined,
+          pay_frequency: data.pay_frequency || undefined,
+          rate_type: data.rate_type || undefined,
+          payment_terms: {
+            payment_due: data.payment_due || undefined,
+            first_payment_date: data.first_payment_date || undefined,
+            first_payment_type: data.first_payment_amount_type ?? undefined,
+            first_payment_amount:
+              data.first_payment_amount_type === "custom"
+                ? data.custom_payment_amount || undefined
+                : undefined,
+          },
+        }
+      : undefined,
+  };
 };
 
 const ContractorPage = () => {
   const navigate = useNavigate();
+  const { showError } = useToast();
+  const businessId = useSelector(selectBusinessId) as string;
+
   const [activeStep, setActiveStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
 
   const methods = useForm<ContractorFullType>({
@@ -133,19 +180,103 @@ const ContractorPage = () => {
     scrollToTop("dashboard-scroll-container");
   };
 
-  const handleSaveDraft = () => {
-    const data = methods.getValues();
-    console.log("Draft saved:", data);
-    navigate("/teams");
+  const handleSaveDraft = async () => {
+    if (!businessId) return;
+    setIsSavingDraft(true);
+    try {
+      const data = methods.getValues();
+      const payload = buildDraftPayload(data);
+      await hiringService.saveDraft(payload, businessId);
+      navigate("/onboarding");
+    } catch (err) {
+      console.error(err);
+      showError(getErrorMessage(err));
+    } finally {
+      setIsSavingDraft(false);
+    }
   };
 
   const onSubmit = async (data: ContractorFullType) => {
+    if (!businessId) return;
     setIsSubmitting(true);
     try {
-      console.log("Contractor onboarding payload:", data);
+      const documents: HireDocumentInput[] = [];
+
+      if (data.contract_agreement_file instanceof File) {
+        documents.push(
+          await hiringService.uploadDocument(
+            data.contract_agreement_file,
+            DOCUMENT_CATEGORIES.CONTRACT_AGREEMENT,
+            businessId,
+          ),
+        );
+      }
+      if (
+        data.require_compliance_document &&
+        data.compliance_document_file instanceof File
+      ) {
+        documents.push(
+          await hiringService.uploadDocument(
+            data.compliance_document_file,
+            DOCUMENT_CATEGORIES.COMPLIANCE,
+            businessId,
+          ),
+        );
+      }
+      if (data.additional_documents_file instanceof File) {
+        documents.push(
+          await hiringService.uploadDocument(
+            data.additional_documents_file,
+            DOCUMENT_CATEGORIES.ADDITIONAL,
+            businessId,
+          ),
+        );
+      }
+
+      const stateName = data.state
+        ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
+          data.state)
+        : undefined;
+
+      const payload: CreateContractorHireRequest = {
+        worker_type: "contractor",
+        full_name: data.full_name,
+        email: data.email,
+        phone: data.phone,
+        country: data.country,
+        state_province: stateName,
+        city: data.city || undefined,
+        job_title: data.job_title,
+        job_description: data.job_description || undefined,
+        start_date: data.start_date,
+        end_date: data.end_date || undefined,
+        compensation: {
+          amount: data.pay_rate,
+          currency: data.pay_rate_currency,
+          pay_frequency: data.pay_frequency,
+          rate_type: data.rate_type,
+          payment_terms: {
+            payment_due: data.payment_due || undefined,
+            first_payment_date: data.first_payment_date || undefined,
+            first_payment_type: data.first_payment_amount_type ?? "calculated",
+            first_payment_amount:
+              data.first_payment_amount_type === "custom"
+                ? data.custom_payment_amount || undefined
+                : undefined,
+          },
+        },
+        documents: documents.length > 0 ? documents : undefined,
+      };
+
+      const res = await hiringService.createHire(payload, businessId);
+      await hiringService.sendInvitation(
+        res.data.data.hire.hire_id,
+        businessId,
+      );
       setShowSuccess(true);
     } catch (err) {
       console.error(err);
+      showError(getErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -239,9 +370,10 @@ const ContractorPage = () => {
             <>
               <Button
                 onClick={handleSaveDraft}
+                disabled={isSavingDraft}
                 className="flex-1"
                 color="WHITE">
-                Save as Draft
+                {isSavingDraft ? "Saving..." : "Save as Draft"}
               </Button>
               <Button
                 onClick={handleNext}
@@ -272,7 +404,7 @@ const ContractorPage = () => {
                 buttonText="Done"
                 onClose={() => {
                   setShowSuccess(false);
-                  navigate("/teams");
+                  navigate("/onboarding");
                 }}
               />
             </div>

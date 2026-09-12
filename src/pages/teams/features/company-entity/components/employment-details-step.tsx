@@ -6,14 +6,19 @@ import {
 } from "@/utils/lib/form-validation/employee-company-validation";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
-import FileInput from "@/components/shared/form/file-input";
+import Textarea from "@/components/shared/form/textarea";
+import { WeekdaysSelect } from "@/pages/teams/common/weekdays-select";
 
 const EmploymentDetailsStep = () => {
   const {
     register,
     control,
+    watch,
+    setValue,
     formState: { errors },
   } = useFormContext<EmployeeCompanyFullType>();
+
+  const workingDays = watch("working_days") ?? [];
 
   return (
     <div className="space-y-5">
@@ -28,7 +33,7 @@ const EmploymentDetailsStep = () => {
         label="Department"
         placeholder="Enter Department"
         errorMessage={errors.department?.message}
-
+        optional
         {...register("department")}
       />
 
@@ -39,19 +44,11 @@ const EmploymentDetailsStep = () => {
         {...register("manager")}
       />
 
-      <Controller
-        name="job_description_file"
-        control={control}
-        render={({ field }) => (
-          <FileInput
-            label="Job Description"
-            name="job_description_file"
-            placeholder="Upload Document"
-            formatHint="JPG, PNG or PDF (max 5MB)"
-            accept=".jpg,.jpeg,.png,.pdf"
-            onChange={(files) => field.onChange(files?.[0] ?? null)}
-          />
-        )}
+      <Textarea
+        label="Job Description"
+        placeholder="Describe the role and responsibilities"
+        optional
+        {...register("job_description")}
       />
 
       <Controller
@@ -109,11 +106,9 @@ const EmploymentDetailsStep = () => {
         {...register("working_hours_per_week")}
       />
 
-      <Input
-        label="Working Days"
-        placeholder="Monday-Friday"
-        optional
-        {...register("working_days")}
+      <WeekdaysSelect
+        value={workingDays}
+        onChange={(days) => setValue("working_days", days, { shouldDirty: true })}
       />
 
       <div className="grid grid-cols-2 gap-4">

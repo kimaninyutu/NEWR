@@ -1,10 +1,20 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
+import { useSelector } from "react-redux";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { State } from "country-state-city";
 import { ArrowLeft, CheckIcon } from "@/components/shared/icons";
 import { scrollToTop } from "@/utils/utils";
 import SuccessModal from "@/components/shared/success-modal";
+import { useToast } from "@/utils/hooks/useToast";
+import { getErrorMessage } from "@/utils/lib/error-utils";
+import { hiringService } from "@/api/services/hiring.service";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import type {
+  CreateEmployeeHireRequest,
+  HireDraftInput,
+} from "@/utils/lib/types/hiring.types";
 
 import {
   employeeCompanyFullSchema,
@@ -50,19 +60,20 @@ const initialValues: EmployeeCompanyFullType = {
   phone: "",
   country: "",
   state: "",
+  city: "",
 
   job_title: "",
   department: "",
   manager: "",
-  job_description_file: null,
+  job_description: "",
   employment_type: "full_time",
   start_date: "",
   work_type: "physical",
   employee_id: "",
-  working_hours_per_week: "40",
-  working_days: "Monday-Friday",
-  daily_start_time: "09:00",
-  daily_end_time: "17:00",
+  working_hours_per_week: "",
+  working_days: [],
+  daily_start_time: "",
+  daily_end_time: "",
 
   annual_salary: "",
   salary_currency: "CAD",
@@ -72,26 +83,172 @@ const initialValues: EmployeeCompanyFullType = {
   fixed_allowances: [],
   additional_allowances: [],
   time_off_policy: "specific",
-  sick_leave: "5",
-  annual_leave: "20",
-  personal_leave: "10",
-  termination_notice: "5",
-  maternity_leave_enabled: false,
-  maternity_leave: "90",
-  paternity_leave_enabled: false,
-  paternity_leave: "60",
-  parental_leave_enabled: false,
-  parental_leave: "20",
-  probation_period: "30",
-  tools_and_devices: [],
-  healthcare: [],
-  pension: [],
+  sick_leave: "",
+  annual_leave: "",
+  termination_notice: "",
+  probation_period: "",
+};
+
+const toNumber = (value?: string) => {
+  if (!value) return undefined;
+  const num = Number(value);
+  return isNaN(num) ? undefined : num;
+};
+
+const buildPayload = (
+  data: EmployeeCompanyFullType,
+  employmentEntity: "business" | "rolla",
+): CreateEmployeeHireRequest => {
+  const stateName = data.state
+    ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
+      data.state)
+    : undefined;
+
+  const allowances = [
+    ...(data.fixed_allowances ?? []).map((a) => ({
+      type: "fixed",
+      name: a.name,
+      amount: a.amount,
+      frequency: a.frequency || "monthly",
+    })),
+    ...(data.additional_allowances ?? []).map((a) => ({
+      type: "additional",
+      name: a.name,
+      amount: a.amount,
+      frequency: a.frequency || "monthly",
+    })),
+  ].filter((a) => a.name && a.amount);
+
+  return {
+    worker_type: "employee",
+    employment_entity: employmentEntity,
+    full_name: data.full_name,
+    email: data.email,
+    phone: data.phone,
+    country: data.country,
+    state_province: stateName,
+    city: data.city || undefined,
+    job_title: data.job_title,
+    department: data.department || undefined,
+    manager_name: data.manager || undefined,
+    employee_id: data.employee_id || undefined,
+    job_description: data.job_description || undefined,
+    employment_type: data.employment_type,
+    work_type: data.work_type,
+    start_date: data.start_date,
+    working_hours_per_week: toNumber(data.working_hours_per_week),
+    working_days: data.working_days,
+    daily_start_time: data.daily_start_time || undefined,
+    daily_end_time: data.daily_end_time || undefined,
+    compensation: {
+      amount: data.annual_salary,
+      currency: data.salary_currency,
+      pay_frequency: data.pay_frequency,
+      signup_bonus: data.sign_up_bonus_enabled
+        ? data.sign_up_bonus_amount || undefined
+        : undefined,
+      allowances: allowances.length > 0 ? allowances : undefined,
+      time_off:
+        data.time_off_policy === "specific"
+          ? {
+              policy_type: "specific",
+              annual_leave_days: toNumber(data.annual_leave),
+              sick_leave_days: toNumber(data.sick_leave),
+            }
+          : data.time_off_policy === "minimum_legal"
+            ? { policy_type: "minimum_legal" }
+            : undefined,
+      termination_notice_days: toNumber(data.termination_notice),
+      probation_period_days: toNumber(data.probation_period),
+    },
+  };
+};
+
+const buildDraftPayload = (
+  data: EmployeeCompanyFullType,
+  employmentEntity: "business" | "rolla",
+): HireDraftInput => {
+  const stateName = data.state
+    ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
+      data.state)
+    : undefined;
+
+  const allowances = [
+    ...(data.fixed_allowances ?? []).map((a) => ({
+      type: "fixed",
+      name: a.name,
+      amount: a.amount,
+      frequency: a.frequency || "monthly",
+    })),
+    ...(data.additional_allowances ?? []).map((a) => ({
+      type: "additional",
+      name: a.name,
+      amount: a.amount,
+      frequency: a.frequency || "monthly",
+    })),
+  ].filter((a) => a.name && a.amount);
+
+  const hasCompensation = !!data.annual_salary || !!data.salary_currency;
+
+  return {
+    worker_type: "employee",
+    employment_entity: employmentEntity,
+    full_name: data.full_name || undefined,
+    email: data.email || undefined,
+    phone: data.phone || undefined,
+    country: data.country || undefined,
+    state_province: stateName,
+    city: data.city || undefined,
+    job_title: data.job_title || undefined,
+    department: data.department || undefined,
+    manager_name: data.manager || undefined,
+    employee_id: data.employee_id || undefined,
+    job_description: data.job_description || undefined,
+    employment_type: data.employment_type || undefined,
+    work_type: data.work_type || undefined,
+    start_date: data.start_date || undefined,
+    working_hours_per_week: toNumber(data.working_hours_per_week),
+    working_days: data.working_days,
+    daily_start_time: data.daily_start_time || undefined,
+    daily_end_time: data.daily_end_time || undefined,
+    compensation: hasCompensation
+      ? {
+          amount: data.annual_salary || undefined,
+          currency: data.salary_currency || undefined,
+          pay_frequency: data.pay_frequency || undefined,
+          signup_bonus: data.sign_up_bonus_enabled
+            ? data.sign_up_bonus_amount || undefined
+            : undefined,
+          allowances: allowances.length > 0 ? allowances : undefined,
+          time_off:
+            data.time_off_policy === "specific"
+              ? {
+                  policy_type: "specific",
+                  annual_leave_days: toNumber(data.annual_leave),
+                  sick_leave_days: toNumber(data.sick_leave),
+                }
+              : data.time_off_policy === "minimum_legal"
+                ? { policy_type: "minimum_legal" }
+                : undefined,
+          termination_notice_days: toNumber(data.termination_notice),
+          probation_period_days: toNumber(data.probation_period),
+        }
+      : undefined,
+  };
 };
 
 const CompanyEntityPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { showError } = useToast();
+  const businessId = useSelector(selectBusinessId) as string;
+  const employmentEntity: "business" | "rolla" =
+    (location.state as { employmentEntity?: "business" | "rolla" })
+      ?.employmentEntity ?? "business";
+
   const [activeStep, setActiveStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
 
   const methods = useForm<EmployeeCompanyFullType>({
@@ -127,19 +284,36 @@ const CompanyEntityPage = () => {
     scrollToTop("dashboard-scroll-container");
   };
 
-  const handleSaveDraft = () => {
-    const data = methods.getValues();
-    console.log("Draft saved:", data);
-    navigate("/teams");
+  const handleSaveDraft = async () => {
+    if (!businessId) return;
+    setIsSavingDraft(true);
+    try {
+      const data = methods.getValues();
+      const payload = buildDraftPayload(data, employmentEntity);
+      await hiringService.saveDraft(payload, businessId);
+      navigate("/onboarding");
+    } catch (err) {
+      console.error(err);
+      showError(getErrorMessage(err));
+    } finally {
+      setIsSavingDraft(false);
+    }
   };
 
   const onSubmit = async (data: EmployeeCompanyFullType) => {
+    if (!businessId) return;
     setIsSubmitting(true);
     try {
-      console.log("Employee onboarding payload:", data);
+      const payload = buildPayload(data, employmentEntity);
+      const res = await hiringService.createHire(payload, businessId);
+      await hiringService.sendInvitation(
+        res.data.data.hire.hire_id,
+        businessId,
+      );
       setShowSuccess(true);
     } catch (err) {
       console.error(err);
+      showError(getErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -231,10 +405,11 @@ const CompanyEntityPage = () => {
             <>
               <Button
                 onClick={handleSaveDraft}
+                disabled={isSavingDraft}
                 className="flex-1"
                 color="WHITE"
               >
-                Save as Draft
+                {isSavingDraft ? "Saving..." : "Save as Draft"}
               </Button>
               <Button
                 onClick={handleNext}
@@ -274,7 +449,7 @@ const CompanyEntityPage = () => {
                 buttonText="Done"
                 onClose={() => {
                   setShowSuccess(false);
-                  navigate("/teams");
+                  navigate("/onboarding");
                 }}
               />
             </div>

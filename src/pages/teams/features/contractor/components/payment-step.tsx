@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { Controller, useFieldArray, useFormContext } from "react-hook-form";
+import { Controller, useFormContext } from "react-hook-form";
 import { Country } from "country-state-city";
 import {
   addDays,
@@ -13,15 +13,12 @@ import {
 } from "date-fns";
 import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
 import {
-  CONTRACT_TYPES,
+  RATE_TYPES,
   PAYMENT_DUE_OPTIONS,
   PAY_FREQUENCIES,
 } from "@/utils/lib/form-validation/contractor-validation";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
-import { SectionHeaderBtn } from "@/pages/teams/common/section-header-btn";
-import { EmptyPlaceholder } from "@/pages/teams/common/emptyPlaceholder";
-import { ItemRow } from "@/pages/teams/common/itemRow";
 
 const RowInfoIcon = () => (
   <svg width="19" height="19" viewBox="0 0 19 19" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -75,7 +72,8 @@ const AmountCard = ({
 const CYCLE_HELPER_TEXT: Record<string, string> = {
   monthly: "Cycle runs from 1st - last day of the month",
   weekly: "Cycle runs Monday - Sunday each week",
-  bi_weekly: "Cycle runs every 2 weeks, Monday - Sunday",
+  biweekly: "Cycle runs every 2 weeks, Monday - Sunday",
+  semimonthly: "Cycle runs twice a month",
 };
 
 const AMOUNT_TABS: { label: string; value: "calculated" | "full" | "custom" }[] = [
@@ -114,12 +112,6 @@ const PaymentStep = () => {
   const payFrequency = watch("pay_frequency");
   const amountType = watch("first_payment_amount_type") || "calculated";
 
-  const {
-    fields: toolsDevices,
-    append: appendTool,
-    remove: removeTool,
-  } = useFieldArray({ control, name: "tools_and_devices" });
-
   const cycle = useMemo(() => {
     const ref = new Date(firstPaymentDate || startDate || "");
     if (isNaN(ref.getTime())) return null;
@@ -131,7 +123,7 @@ const PaymentStep = () => {
       };
     }
 
-    if (payFrequency === "bi_weekly") {
+    if (payFrequency === "biweekly") {
       const start = startOfWeek(ref, { weekStartsOn: 1 });
       return { start, end: addDays(start, 13) };
     }
@@ -178,17 +170,17 @@ const PaymentStep = () => {
   return (
     <div className="space-y-6">
       <Controller
-        name="contract_type"
+        name="rate_type"
         control={control}
         render={({ field }) => (
           <Select
-            label="Contract Type"
-            name="contract_type"
-            options={CONTRACT_TYPES}
+            label="Rate Type"
+            name="rate_type"
+            options={RATE_TYPES}
             placeholder="Hourly"
             value={field.value}
             onChange={field.onChange}
-            errorMessage={errors.contract_type?.message}
+            errorMessage={errors.rate_type?.message}
           />
         )}
       />
@@ -249,6 +241,7 @@ const PaymentStep = () => {
             value={field.value}
             onChange={field.onChange}
             errorMessage={errors.payment_due?.message}
+            optional
             helperText={
               CYCLE_HELPER_TEXT[payFrequency] ?? CYCLE_HELPER_TEXT.monthly
             }
@@ -256,20 +249,15 @@ const PaymentStep = () => {
         )}
       />
 
-      <div className="w-full">
-        <label className="block text-xs md:text-sm font-semibold text-[#363146] mb-1">
-          First Payment Date<span className="text-[#f04c4c]">*</span>
-        </label>
-        <p className="text-xs text-[#8B83A4] mb-2">
-          Determine when contractor get first payment
-        </p>
-        <Input
-          type="date"
-          placeholder="DD/MM/YYYY"
-          errorMessage={errors.first_payment_date?.message}
-          {...register("first_payment_date")}
-        />
-      </div>
+      <Input
+        label="First Payment Date"
+        type="date"
+        placeholder="DD/MM/YYYY"
+        helperText="Determine when contractor get first payment"
+        errorMessage={errors.first_payment_date?.message}
+        optional
+        {...register("first_payment_date")}
+      />
 
       {cycle && (
         <div className="space-y-2">
@@ -316,11 +304,22 @@ const PaymentStep = () => {
 
         {amountType === "custom" ? (
           <div className="mt-3">
-            <Input
-              placeholder="0.00"
-              amount
-              optional
-              {...register("custom_payment_amount")}
+            <Controller
+              name="custom_payment_amount"
+              control={control}
+              render={({ field }) => (
+                <Input
+                  placeholder="0.00"
+                  amount
+                  required
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  errorMessage={errors.custom_payment_amount?.message}
+                />
+              )}
             />
           </div>
         ) : (
@@ -346,31 +345,6 @@ const PaymentStep = () => {
             )}
           </>
         )}
-      </div>
-
-      <div>
-        <SectionHeaderBtn
-          title="Tools and Devices"
-          subtitle="Assign devices"
-          onAdd={() => appendTool({ name: "" })}
-          addLabel="Add Device"
-        />
-        <div className="mt-3 space-y-2">
-          {toolsDevices.length === 0 ? (
-            <EmptyPlaceholder message="No Device assigned yet" />
-          ) : (
-            toolsDevices.map((field, index) => (
-              <ItemRow
-                key={field.id}
-                index={index}
-                namePrefix="tools_and_devices"
-                onRemove={() => removeTool(index)}
-                placeholder="MacBook M1 Pro 2021"
-                hasAmount={false}
-              />
-            ))
-          )}
-        </div>
       </div>
     </div>
   );

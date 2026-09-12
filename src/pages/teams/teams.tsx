@@ -1,174 +1,112 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
+import { hiringService } from "@/api/services/hiring.service";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import { useDebouncedValue } from "@/utils/hooks/useDebouncedValue";
+import { useToast } from "@/utils/hooks/useToast";
+import { getErrorMessage } from "@/utils/lib/error-utils";
 import Button from "@/components/shared/form/button";
-import { Table, type Column } from "@/components/shared/table";
-import { DotsIcon, SearchIcon } from "@/components/shared/icons";
-import {
-  FAKE_TEAM_MEMBERS,
-  type MemberCategory,
-  type TeamMember,
-} from "@/data/team-fake-data";
-
-const FilterIcon = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 16 16"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M2 4h12M4.5 8h7M7 12h2"
-      stroke="#363146"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const TABS: { label: string; value: MemberCategory | "all" }[] = [
-  { label: "All Workers", value: "all" },
-  { label: "Direct Employees", value: "direct_employee" },
-  { label: "Global Employees", value: "global_employee" },
-  { label: "Contractors", value: "contractor" },
-];
+import { Pagination } from "@/components/shared/pagination";
+import { SearchIcon } from "@/components/shared/icons";
+import { TeamsTable } from "./components/teams-table";
+import type { Hire } from "@/utils/lib/types/hiring.types";
 
 const TeamsPage = () => {
   useDocumentTitle("Rolla Business - Teams");
   const navigate = useNavigate();
+  const { showError } = useToast();
+  const businessId = useSelector(selectBusinessId) as string;
 
-  const [tab, setTab] = useState<MemberCategory | "all">("all");
   const [search, setSearch] = useState("");
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [hires, setHires] = useState<Hire[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const debouncedSearch = useDebouncedValue(search, 400);
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpenMenuId(null);
+    let ignore = false;
+
+    const fetchHires = async () => {
+      if (!businessId) return;
+      setLoading(true);
+      try {
+        const res = await hiringService.listHires(
+          {
+            onboarding_completed: true,
+            search: debouncedSearch || undefined,
+            page: currentPage,
+            limit: 20,
+          },
+          businessId,
+        );
+        if (!ignore) {
+          const { hires: list, pagination } = res.data.data;
+          setHires(list);
+          setTotalPages(Math.ceil(pagination.total / pagination.limit) || 1);
+        }
+      } catch (err) {
+        if (!ignore) {
+          console.error("Failed to fetch hires:", err);
+          showError(getErrorMessage(err));
+        }
+      } finally {
+        if (!ignore) setLoading(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
-  const members = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return FAKE_TEAM_MEMBERS.filter((m) => {
-      const matchesTab = tab === "all" || m.category === tab;
-      const matchesSearch =
-        !query ||
-        m.name.toLowerCase().includes(query) ||
-        m.role.toLowerCase().includes(query);
-      return matchesTab && matchesSearch;
-    });
-  }, [tab, search]);
+    void fetchHires();
 
-  const columns: Column<TeamMember>[] = [
-    { header: "Name", accessor: "name" },
-    { header: "Employment Type", accessor: "employmentType" },
-    {
-      header: "Country",
-      render: (m) => (
-        <span className="flex items-center justify-center gap-1.5">
-          {m.country}
-        </span>
-      ),
-    },
-    { header: "Currency", accessor: "currency" },
-    { header: "Pay Type", accessor: "payType" },
-    { header: "Role", accessor: "role" },
-    {
-      header: "",
-      render: (m) => (
-        <div className="relative" ref={openMenuId === m.id ? menuRef : null}>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setOpenMenuId((prev) => (prev === m.id ? null : m.id));
-            }}
-            className="text-gray-400 hover:text-[#3C329D] transition-colors p-2">
-            <DotsIcon />
-          </button>
-          {openMenuId === m.id && (
-            <div className="absolute right-0 top-[calc(100%+2px)] z-50 bg-white border border-gray-200 rounded-lg shadow-lg w-36">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpenMenuId(null);
-                  navigate(`/teams/${m.id}`);
-                }}
-                className="w-full text-left px-4 py-2 text-sm text-[#363146] hover:bg-gray-50 transition-colors">
-                View Profile
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpenMenuId(null);
-                  console.log("Deactivate", m.id);
-                }}
-                className="w-full text-left px-4 py-2 text-sm text-[#F04C4C] hover:bg-[#FFF5F5] transition-colors">
-                Deactivate
-              </button>
-            </div>
-          )}
-        </div>
-      ),
-    },
-  ];
+    return () => {
+      ignore = true;
+    };
+  }, [businessId, debouncedSearch, currentPage, showError]);
+
+  const handleSearchChange = (value: string) => {
+    setCurrentPage(1);
+    setSearch(value);
+  };
+
+  // On a genuinely empty, unfiltered roster, TeamsTable renders its own
+  // centered empty state with an "Add New Hire" CTA — showing the header
+  // search bar/button and pagination on top of that just duplicates the
+  // button and offers controls with nothing to act on.
+  const hasNothingToShow = !loading && hires.length === 0 && !search.trim();
 
   return (
     <div className="w-full">
-      <div className=" flex items-center justify-between gap-6 border-b border-[#EEEEF4] mb-6">
-        {TABS.map((t) => (
-          <button
-            key={t.value}
-            onClick={() => setTab(t.value)}
-            className={`w-[281px] pb-3 body-md text-center font-semibold border-b-2 -mb-px transition-colors cursor-pointer ${
-              tab === t.value
-                ? "text-[#3C329D] border-[#3C329D]"
-                : "text-[#8B83A4] border-transparent"
-            }`}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
-        <div className="flex items-center gap-3">
+      {!hasNothingToShow && (
+        <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
           <div className="w-full sm:w-[273px] h-10 rounded bg-white border border-[#EEEEF4] flex items-center gap-2 px-3">
             <SearchIcon />
             <input
               type="text"
-              placeholder="Search employees"
+              placeholder="Search team members"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="w-full h-full text-sm text-[#514A68] focus:outline-none"
             />
           </div>
-          <button className="flex items-center gap-2 px-3 py-[9px] rounded text-[#363146] bg-[#EEEEF4] transition-colors">
-            <FilterIcon />
-            Filter
-          </button>
+          <Button onClick={() => navigate("/teams/create")}>
+            Add New Hire
+          </Button>
         </div>
-        <Button onClick={() => navigate("/teams/create")}>Add New Hire</Button>
-      </div>
+      )}
 
-      {members.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <p className="text-[#514A68] font-medium text-base mb-1">
-            No employees found
-          </p>
-          <p className="text-[#8B83A4] text-sm">
-            Try adjusting your search or filters
-          </p>
-        </div>
-      ) : (
-        <Table
-          data={members}
-          columns={columns}
-          keyExtractor={(m) => m.id}
-          onClick={(m) => navigate(`/teams/${m.id}`)}
+      <TeamsTable
+        hires={hires}
+        loading={loading}
+        isFiltered={!!search.trim()}
+      />
+
+      {totalPages > 1 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
         />
       )}
     </div>

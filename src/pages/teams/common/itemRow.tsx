@@ -1,6 +1,8 @@
 import Input from "@/components/shared/form/input";
+import Select from "@/components/shared/form/select";
+import { ALLOWANCE_FREQUENCIES } from "@/utils/lib/form-validation/employee-company-validation";
 import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
-import { useFormContext } from "react-hook-form";
+import { Controller, useFormContext } from "react-hook-form";
 
 export const ItemRow = ({
     index,
@@ -8,14 +10,16 @@ export const ItemRow = ({
     onRemove,
     placeholder = "Name",
     hasAmount = true,
+    hasFrequency = false,
 }: {
     index: number;
     namePrefix: string;
     onRemove: () => void;
     placeholder?: string;
     hasAmount?: boolean;
+    hasFrequency?: boolean;
 }) => {
-    const { register } = useFormContext<EmployeeCompanyFullType>();
+    const { register, control } = useFormContext<EmployeeCompanyFullType>();
     return (
         <div className="flex items-center gap-3 mt-2">
             <Input
@@ -28,6 +32,21 @@ export const ItemRow = ({
                     placeholder="Amount"
                     optional
                     {...register(`${namePrefix}.${index}.amount` as never)}
+                />
+            )}
+            {hasFrequency && (
+                <Controller
+                    name={`${namePrefix}.${index}.frequency` as never}
+                    control={control}
+                    render={({ field }) => (
+                        <Select
+                            name={`${namePrefix}.${index}.frequency`}
+                            options={ALLOWANCE_FREQUENCIES}
+                            placeholder="Frequency"
+                            value={field.value as string}
+                            onChange={field.onChange}
+                        />
+                    )}
                 />
             )}
             <button

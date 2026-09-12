@@ -2,7 +2,7 @@ import { useFormContext, Controller } from "react-hook-form";
 import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
-import { Country, State } from "country-state-city";
+import { Country, State, City } from "country-state-city";
 import Select from "@/components/shared/form/select";
 import { useMemo } from "react";
 
@@ -33,6 +33,29 @@ const EmployeeDetailsStep = () => {
     }));
   }, [selectedCountry]);
 
+  const selectedState = watch("state");
+
+  // Cities have no code of their own, so the option value is just the city
+  // name — the same free-text string the API stores. Scope to the selected
+  // state when one is available (a country-wide list can run into the
+  // thousands); fall back to the full country list otherwise.
+  const cityOptions = useMemo(() => {
+    if (!selectedCountry) return [];
+    const cities = selectedState
+      ? City.getCitiesOfState(selectedCountry, selectedState)
+      : (City.getCitiesOfCountry(selectedCountry) ?? []);
+
+    const seen = new Set<string>();
+    const options: { label: string; value: string }[] = [];
+    for (const c of cities) {
+      if (!seen.has(c.name)) {
+        seen.add(c.name);
+        options.push({ label: c.name, value: c.name });
+      }
+    }
+    return options;
+  }, [selectedCountry, selectedState]);
+
   return (
     <div className="space-y-5">
       <Input
@@ -41,7 +64,6 @@ const EmployeeDetailsStep = () => {
         errorMessage={errors.full_name?.message}
         {...register("full_name")}
       />
-
       <Input
         label="Email Address"
         type="email"
@@ -49,7 +71,6 @@ const EmployeeDetailsStep = () => {
         errorMessage={errors.email?.message}
         {...register("email")}
       />
-
       <Controller
         name="phone"
         control={control}
@@ -64,7 +85,6 @@ const EmployeeDetailsStep = () => {
           />
         )}
       />
-
       <Controller
         name="country"
         control={control}
@@ -80,7 +100,6 @@ const EmployeeDetailsStep = () => {
           />
         )}
       />
-
       <Controller
         name="state"
         control={control}
@@ -100,6 +119,31 @@ const EmployeeDetailsStep = () => {
             onChange={field.onChange}
             disabled={!selectedCountry || stateOptions.length === 0}
             errorMessage={errors.state?.message}
+            optional
+          />
+        )}
+      />
+
+      <Controller
+        name="city"
+        control={control}
+        render={({ field }) => (
+          <Select
+            label="City"
+            name="city"
+            options={cityOptions}
+            placeholder={
+              selectedCountry
+                ? cityOptions.length > 0
+                  ? "Enter City"
+                  : "No cities available"
+                : "Select a country first"
+            }
+            value={field.value}
+            onChange={field.onChange}
+            disabled={!selectedCountry || cityOptions.length === 0}
+            errorMessage={errors.city?.message}
+            optional
           />
         )}
       />

@@ -35,11 +35,14 @@ const OnboardingDetails = () => {
 
   if (!hire) {
     return (
-      <div className="flex flex-col items-center justify-center py-24 text-center">
-        <p className="text-[#514A68] font-medium">Hire not found</p>
+      <div className="flex flex-col items-center justify-center py-24 text-center space-y-3.5">
+        <img src="/assets/teams-icon.svg"/>
+        <h5 className="h5">Hire details not found</h5>
+
         <button
           onClick={() => navigate("/onboarding")}
-          className="text-[#3C329D] text-sm mt-2 cursor-pointer">
+          className="button cursor-pointer flex items-center gap-2">
+            <ArrowLeft color="#FFFF"/>
           Back to Onboarding
         </button>
       </div>

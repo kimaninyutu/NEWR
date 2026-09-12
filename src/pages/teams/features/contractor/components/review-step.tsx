@@ -1,12 +1,10 @@
 import { useFormContext } from "react-hook-form";
 import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
 import {
-  CONTRACT_TYPES,
+  RATE_TYPES,
   CURRENCIES,
-  EMPLOYMENT_TYPES,
   PAYMENT_DUE_OPTIONS,
   PAY_FREQUENCIES,
-  WORK_TYPES,
 } from "@/utils/lib/form-validation/contractor-validation";
 import { Country, State } from "country-state-city";
 
@@ -46,19 +44,12 @@ const ReviewStep = () => {
       data.country ?? "",
     )?.name ?? data.state;
 
-  const empType = resolveLabel(EMPLOYMENT_TYPES, data.employment_type);
-  const workType = resolveLabel(WORK_TYPES, data.work_type);
-  const contractType = resolveLabel(CONTRACT_TYPES, data.contract_type);
+  const rateType = resolveLabel(RATE_TYPES, data.rate_type);
   const payFreq = resolveLabel(PAY_FREQUENCIES, data.pay_frequency);
   const paymentDue = resolveLabel(PAYMENT_DUE_OPTIONS, data.payment_due);
   const currency = resolveLabel(CURRENCIES, data.pay_rate_currency).split(
     " ",
   )[0];
-
-  const tools = data.tools_and_devices
-    ?.map((t) => t.name)
-    .filter(Boolean)
-    .join(", ");
 
   const firstPaymentAmount =
     data.first_payment_amount_type === "custom"
@@ -74,7 +65,8 @@ const ReviewStep = () => {
           <ReviewField label="Email Address" value={data.email} />
           <ReviewField label="Phone" value={data.phone} />
           <ReviewField label="Country" value={countryName} />
-          <ReviewField label="City" value={stateName} />
+          <ReviewField label="State/Province" value={stateName} />
+          <ReviewField label="City" value={data.city} />
         </div>
       </div>
 
@@ -84,24 +76,9 @@ const ReviewStep = () => {
         <SectionTitle title="Contract Details" />
         <div className="grid grid-cols-3 gap-x-6 gap-y-5">
           <ReviewField label="Job Title" value={data.job_title} />
-          <ReviewField label="Department" value={data.department} />
-          <ReviewField label="Manager" value={data.manager} />
-          <ReviewField label="Employment Type" value={empType} />
-          <ReviewField label="Employee ID" value={data.employee_id} />
-          <ReviewField label="Work Type" value={workType} />
+          <ReviewField label="Job Description" value={data.job_description} />
           <ReviewField label="Start Date" value={data.start_date} />
           <ReviewField label="End Date" value={data.end_date} />
-          <ReviewField
-            label="Working Hours"
-            value={
-              data.working_hours_per_week
-                ? `${data.working_hours_per_week} hours per week`
-                : undefined
-            }
-          />
-          <ReviewField label="Work Days" value={data.working_days} />
-          <ReviewField label="Daily Start Time" value={data.daily_start_time} />
-          <ReviewField label="Daily End Time" value={data.daily_end_time} />
         </div>
       </div>
 
@@ -110,7 +87,7 @@ const ReviewStep = () => {
       <div>
         <SectionTitle title="Payment Details" />
         <div className="grid grid-cols-3 gap-x-6 gap-y-5">
-          <ReviewField label="Contract Type" value={contractType} />
+          <ReviewField label="Rate Type" value={rateType} />
           <ReviewField
             label="Pay Rate"
             value={data.pay_rate ? `${currency} ${data.pay_rate}` : undefined}
@@ -126,7 +103,6 @@ const ReviewStep = () => {
                 : undefined
             }
           />
-          <ReviewField label="Tools and Devices" value={tools} />
         </div>
       </div>
     </div>

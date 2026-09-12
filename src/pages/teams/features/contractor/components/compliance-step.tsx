@@ -4,7 +4,8 @@ import FileInput from "@/components/shared/form/file-input";
 import Toggle from "@/components/shared/toggle";
 
 const ComplianceStep = () => {
-  const { control } = useFormContext<ContractorFullType>();
+  const { control, watch } = useFormContext<ContractorFullType>();
+  const requireComplianceDocument = watch("require_compliance_document");
 
   return (
     <div className="space-y-6">
@@ -30,23 +31,42 @@ const ComplianceStep = () => {
         />
       </div>
 
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-semibold text-[#363146]">
-            Compliance Document
-          </p>
-          <p className="text-xs text-[#8B83A4] mt-0.5">
-            Require the contractor to upload the necessary compliance
-            documents
-          </p>
+      <div>
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-semibold text-[#363146]">
+              Compliance Document
+            </p>
+            <p className="text-xs text-[#8B83A4] mt-0.5">
+              Require the contractor to upload the necessary compliance
+              documents
+            </p>
+          </div>
+          <Controller
+            name="require_compliance_document"
+            control={control}
+            render={({ field }) => (
+              <Toggle checked={!!field.value} onChange={field.onChange} />
+            )}
+          />
         </div>
-        <Controller
-          name="require_compliance_document"
-          control={control}
-          render={({ field }) => (
-            <Toggle checked={!!field.value} onChange={field.onChange} />
-          )}
-        />
+        {requireComplianceDocument && (
+          <div className="mt-3">
+            <Controller
+              name="compliance_document_file"
+              control={control}
+              render={({ field }) => (
+                <FileInput
+                  name="compliance_document_file"
+                  placeholder="Upload Document"
+                  formatHint="JPG, PNG or PDF (max 5MB)"
+                  accept=".jpg,.jpeg,.png,.pdf"
+                  onChange={(files) => field.onChange(files?.[0] ?? null)}
+                />
+              )}
+            />
+          </div>
+        )}
       </div>
 
       <div>

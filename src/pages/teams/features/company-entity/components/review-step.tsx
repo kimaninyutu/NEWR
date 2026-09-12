@@ -4,8 +4,6 @@ import {
   EMPLOYMENT_TYPES,
   WORK_TYPES,
   PAY_FREQUENCIES,
-  LEAVE_DAY_OPTIONS,
-  // PROBATION_OPTIONS,
   CURRENCIES,
 } from "@/utils/lib/form-validation/employee-company-validation";
 import { Country, State } from "country-state-city";
@@ -48,23 +46,9 @@ const ReviewStep = () => {
   const workType = resolveLabel(WORK_TYPES, data.work_type);
   const payFreq = resolveLabel(PAY_FREQUENCIES, data.pay_frequency);
   const currency = resolveLabel(CURRENCIES, data.salary_currency);
-  const sickLeave = resolveLabel(LEAVE_DAY_OPTIONS, data.sick_leave);
-  const annualLeave = resolveLabel(LEAVE_DAY_OPTIONS, data.annual_leave);
-  const personalLeave = resolveLabel(LEAVE_DAY_OPTIONS, data.personal_leave);
-  const paternityMaternityLeave = resolveLabel(
-    LEAVE_DAY_OPTIONS,
-    data.paternity_maternity_leave,
-  );
-  const parentalLeave = resolveLabel(LEAVE_DAY_OPTIONS, data.parental_leave);
-  // const terminationNotice = resolveLabel(
-  //   LEAVE_DAY_OPTIONS,
-  //   data.termination_notice,
-  // );
-  // const probation = resolveLabel(PROBATION_OPTIONS, data.probation_period);
 
-  // const tools = data.tools_and_devices?.map((t) => t.name).filter(Boolean).join(", ");
-  // const healthcarePlan = data.healthcare?.map((h) => h.name).filter(Boolean).join(", ");
-  // const pensionPlan = data.pension?.map((p) => p.name).filter(Boolean).join(", ");
+  const workingDays = data.working_days?.join(", ");
+
   const fixedAllowances = data.fixed_allowances
     ?.map((a) => a.name)
     .filter(Boolean)
@@ -83,7 +67,8 @@ const ReviewStep = () => {
           <ReviewField label="Email Address" value={data.email} />
           <ReviewField label="Phone" value={data.phone} />
           <ReviewField label="Country" value={countryName} />
-          <ReviewField label="City" value={stateName} />
+          <ReviewField label="State/Province" value={stateName} />
+          <ReviewField label="City" value={data.city} />
         </div>
       </div>
 
@@ -107,9 +92,10 @@ const ReviewStep = () => {
                 : undefined
             }
           />
-          <ReviewField label="Work Days" value={data.working_days} />
+          <ReviewField label="Working Days" value={workingDays} />
           <ReviewField label="Daily Start Time" value={data.daily_start_time} />
           <ReviewField label="Daily End Time" value={data.daily_end_time} />
+          <ReviewField label="Job Description" value={data.job_description} />
         </div>
       </div>
 
@@ -138,19 +124,23 @@ const ReviewStep = () => {
             label="Additional Allowance"
             value={additionalAllowances}
           />
-          <ReviewField label="Annual Leave" value={annualLeave} />
-          <ReviewField label="Sick Leave" value={sickLeave} />
-          <ReviewField label="Personal Leave" value={personalLeave} />
           <ReviewField
-            label="Paternity/Maternity Leave"
-            value={paternityMaternityLeave}
+            label="Time Off Policy"
+            value={
+              data.time_off_policy === "minimum_legal"
+                ? "Minimum Legal Requirement"
+                : data.time_off_policy === "specific"
+                  ? "Specific Time Off"
+                  : undefined
+            }
           />
-          <ReviewField label="Parental Leave" value={parentalLeave} />
-          {/* <ReviewField label="Termination Notice" value={terminationNotice} />
-          <ReviewField label="Tools and Devices" value={tools} />
-          <ReviewField label="Healthcare Plan" value={healthcarePlan} />
-          <ReviewField label="Pension Pool" value={pensionPlan} />
-          <ReviewField label="Probation Period" value={probation} /> */}
+          <ReviewField label="Sick Leave" value={data.sick_leave} />
+          <ReviewField label="Annual Leave" value={data.annual_leave} />
+          <ReviewField
+            label="Termination Notice"
+            value={data.termination_notice}
+          />
+          <ReviewField label="Probation Period" value={data.probation_period} />
         </div>
       </div>
     </div>

@@ -109,9 +109,11 @@ const CreateTeams = () => {
     }
 
     if (entity === "rolla") {
-      navigate("/teams/create/rolla");
+      navigate("/teams/create/rolla", { state: { employmentEntity: "rolla" } });
     } else if (entity === "company") {
-      navigate("/teams/create/company");
+      navigate("/teams/create/company", {
+        state: { employmentEntity: "business" },
+      });
     }
   };
 

@@ -4,8 +4,7 @@ import { Country } from "country-state-city";
 import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import {
   PAY_FREQUENCIES,
-  // LEAVE_DAY_OPTIONS,
-  // PROBATION_OPTIONS,
+  TIME_OFF_POLICY_TYPES,
 } from "@/utils/lib/form-validation/employee-company-validation";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
@@ -25,9 +24,6 @@ const CompensationStep = () => {
 
   const signUpBonusEnabled = watch("sign_up_bonus_enabled");
   const timeOffPolicy = watch("time_off_policy");
-  // const maternityEnabled = watch("maternity_leave_enabled");
-  // const paternityEnabled = watch("paternity_leave_enabled");
-  // const parentalEnabled = watch("parental_leave_enabled");
 
   // Salary currency is derived from the country picked in Employee Details.
   const country = watch("country");
@@ -49,24 +45,6 @@ const CompensationStep = () => {
     append: appendAdditional,
     remove: removeAdditional,
   } = useFieldArray({ control, name: "additional_allowances" });
-
-  // const {
-  //   fields: toolsDevices,
-  //   append: appendTool,
-  //   remove: removeTool,
-  // } = useFieldArray({ control, name: "tools_and_devices" });
-
-  // const {
-  //   fields: healthcare,
-  //   append: appendHealthcare,
-  //   remove: removeHealthcare,
-  // } = useFieldArray({ control, name: "healthcare" });
-
-  // const {
-  //   fields: pension,
-  //   append: appendPension,
-  //   remove: removePension,
-  // } = useFieldArray({ control, name: "pension" });
 
   return (
     <div className="space-y-6">
@@ -131,11 +109,22 @@ const CompensationStep = () => {
         </div>
         {signUpBonusEnabled && (
           <div className="mt-3">
-            <Input
-              placeholder="$20,000"
-              amount
-              optional
-              {...register("sign_up_bonus_amount")}
+            <Controller
+              name="sign_up_bonus_amount"
+              control={control}
+              render={({ field }) => (
+                <Input
+                  placeholder="$20,000"
+                  amount
+                  optional
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  errorMessage={errors.sign_up_bonus_amount?.message}
+                />
+              )}
             />
           </div>
         )}
@@ -145,7 +134,7 @@ const CompensationStep = () => {
         <SectionHeaderBtn
           title="Fixed Allowance"
           subtitle="A one-time or reoccurring bonus or applied to the employee's paycheck."
-          onAdd={() => appendFixed({ name: "", amount: "" })}
+          onAdd={() => appendFixed({ name: "", amount: "", frequency: "" })}
           addLabel="Add Allowance"
         />
         <div className="mt-3 space-y-2">
@@ -159,6 +148,7 @@ const CompensationStep = () => {
                 namePrefix="fixed_allowances"
                 onRemove={() => removeFixed(index)}
                 placeholder="Feeding Allowance"
+                hasFrequency
               />
             ))
           )}
@@ -169,7 +159,9 @@ const CompensationStep = () => {
         <SectionHeaderBtn
           title="Additional Allowance"
           subtitle="An additional allowance is a payment given to an employee"
-          onAdd={() => appendAdditional({ name: "", amount: "" })}
+          onAdd={() =>
+            appendAdditional({ name: "", amount: "", frequency: "" })
+          }
           addLabel="Add Allowance"
         />
         <div className="mt-3 space-y-2">
@@ -183,6 +175,7 @@ const CompensationStep = () => {
                 namePrefix="additional_allowances"
                 onRemove={() => removeAdditional(index)}
                 placeholder="Transport Allowance"
+                hasFrequency
               />
             ))
           )}
@@ -195,32 +188,26 @@ const CompensationStep = () => {
           Select Time Off Policy
         </p>
 
-        {/* <div className="space-y-3">
-          {(["minimum_legal", "specific"] as const).map((policy) => (
+        <div className="space-y-3">
+          {TIME_OFF_POLICY_TYPES.map((policy) => (
             <Controller
-              key={policy}
+              key={policy.value}
               name="time_off_policy"
               control={control}
               render={({ field }) => (
                 <div
-                  onClick={() => field.onChange(policy)}
-                  className={`flex items-center justify-between py-3 px-4 rounded border border-[#DFDFEA] transition-all cursor-pointer `}
-                >
-                  <div className="flex items-center gap-3">
-                    <ClockIcon />
-                    <span className="text-sm font-medium text-[#363146]">
-                      {policy === "minimum_legal"
-                        ? "Minimum Legal Requirement"
-                        : "Specific Time Off"}
-                    </span>
-                  </div>
+                  onClick={() => field.onChange(policy.value)}
+                  className="flex items-center justify-between py-3 px-4 rounded border border-[#DFDFEA] transition-all cursor-pointer">
+                  <span className="text-sm font-medium text-[#363146]">
+                    {policy.label}
+                  </span>
                   <div
-                    className={`w-4 h-4 rounded-full border flex items-center justify-center ${field.value === policy
-                      ? "border-[#3C329D] bg-[#3C329D]"
-                      : "border-[#DFDFEA]"
-                      }`}
-                  >
-                    {field.value === policy && (
+                    className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                      field.value === policy.value
+                        ? "border-[#3C329D] bg-[#3C329D]"
+                        : "border-[#DFDFEA]"
+                    }`}>
+                    {field.value === policy.value && (
                       <div className="w-1.5 h-1.5 rounded-full bg-white" />
                     )}
                   </div>
@@ -228,7 +215,7 @@ const CompensationStep = () => {
               )}
             />
           ))}
-        </div> */}
+        </div>
       </div>
 
       {timeOffPolicy === "specific" && (
@@ -236,128 +223,36 @@ const CompensationStep = () => {
           <div className="grid grid-cols-2 gap-4">
             <Input
               label="Sick Leave"
-              placeholder="5 Days"
+              placeholder="5 days"
               {...register("sick_leave")}
               optional
             />
 
             <Input
               label="Annual Leave"
+              placeholder="20 days"
               {...register("annual_leave")}
-              placeholder="20 Days"
-              optional
-            />
-
-            <Input
-              label="Personal Leave"
-              {...register("personal_leave")}
-              placeholder="10 Days"
-              optional
-            />
-
-            <Input
-              label="Termination Notice"
-              {...register("termination_notice")}
-              placeholder="5 Days"
-              optional
-            />
-
-            <Input
-              label="Maternity/Paternity Leave"
-              {...register("paternity_maternity_leave")}
-              placeholder="10 Days"
-              optional
-            />
-            <Input
-              label="Parental Leave"
-              {...register("parental_leave")}
-              placeholder="5 Days"
               optional
             />
           </div>
-          <Input
-            label="Probation Period"
-            {...register("probation_period")}
-            placeholder="30 Days"
-            optional
-          />
+
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              label="Termination Notice"
+              placeholder="10 days"
+              {...register("termination_notice")}
+              optional
+            />
+
+            <Input
+              label="Probation Period"
+              placeholder="5 days"
+              {...register("probation_period")}
+              optional
+            />
+          </div>
         </div>
       )}
-
-      {/* <div>
-        <SectionHeaderBtn
-          title="Tools and Devices"
-          subtitle="Assign devices"
-          onAdd={() => appendTool({ name: "" })}
-          addLabel="Add Device"
-        />
-        <div className="mt-3 space-y-2">
-          {toolsDevices.length === 0 ? (
-            <EmptyPlaceholder message="No Device assigned yet" />
-          ) : (
-            toolsDevices.map((field, index) => (
-              <ItemRow
-                key={field.id}
-                index={index}
-                namePrefix="tools_and_devices"
-                onRemove={() => removeTool(index)}
-                placeholder="MacBook M1 Pro 2021"
-                hasAmount={false}
-              />
-            ))
-          )}
-        </div>
-      </div> */}
-
-      {/* <div>
-        <SectionHeaderBtn
-          title="Healthcare"
-          subtitle="Ensure employee is covered by a healthcare option"
-          onAdd={() => appendHealthcare({ name: "" })}
-          addLabel="Add Healthcare"
-        />
-        <div className="mt-3 space-y-2">
-          {healthcare.length === 0 ? (
-            <EmptyPlaceholder message="No Healthcare plan added yet" />
-          ) : (
-            healthcare.map((field, index) => (
-              <ItemRow
-                key={field.id}
-                index={index}
-                namePrefix="healthcare"
-                onRemove={() => removeHealthcare(index)}
-                placeholder="Alliance HMO"
-                hasAmount={false}
-              />
-            ))
-          )}
-        </div>
-      </div> */}
-
-      {/* <div>
-        <SectionHeaderBtn
-          title="Pension"
-          subtitle="Choose a pension provider and plan for employee"
-          onAdd={() => appendPension({ name: "" })}
-          addLabel="Add Pension"
-        />
-        <div className="mt-3 space-y-2">
-          {pension.length === 0 ? (
-            <EmptyPlaceholder message="No Pension plan added yet" />
-          ) : (
-            pension.map((field, index) => (
-              <ItemRow
-                key={field.id}
-                index={index}
-                namePrefix="pension"
-                onRemove={() => removePension(index)}
-                placeholder="Leadway Premium"
-                hasAmount={false}
-              />
-            ))
-          )}
-        </div>
-      </div> */}
     </div>
   );
 };
