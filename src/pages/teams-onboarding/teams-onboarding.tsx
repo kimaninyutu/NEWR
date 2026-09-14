@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
@@ -11,11 +11,18 @@ import Button from "@/components/shared/form/button";
 import { Pagination } from "@/components/shared/pagination";
 import { FilterIcon, SearchIcon } from "@/components/shared/icons";
 import { OnboardingTable } from "./components/onboarding-table";
+import { HireFilterModal } from "./components/hire-filter-modal";
+import {
+  EMPTY_HIRE_FILTERS,
+  STATUS_OPTIONS,
+  ONBOARDING_OPTIONS,
+  type HireFilterValues,
+} from "./components/hire-filter.constants";
 import type {
   Hire,
   HireCategory,
+  HireMetadata,
   HiresCounts,
-  HireStatus,
 } from "@/utils/lib/types/hiring.types";
 
 const TABS: { label: string; value: HireCategory | "all" }[] = [
@@ -25,19 +32,22 @@ const TABS: { label: string; value: HireCategory | "all" }[] = [
   { label: "Contractors", value: "contractor" },
 ];
 
-type OnboardingFilter = "all" | "true" | "false";
-
-const STATUS_OPTIONS: { label: string; value: HireStatus | "all" }[] = [
-  { label: "All statuses", value: "all" },
-  { label: "Draft", value: "draft" },
-  { label: "Submitted", value: "submitted" },
-];
-
-const ONBOARDING_OPTIONS: { label: string; value: OnboardingFilter }[] = [
-  { label: "All", value: "all" },
-  { label: "Onboarding completed", value: "true" },
-  { label: "Onboarding incomplete", value: "false" },
-];
+const FilterChip = ({
+  label,
+  onRemove,
+}: {
+  label: string;
+  onRemove: () => void;
+}) => (
+  <span className="flex items-center justify-center gap-2 h-10 p-2 rounded bg-[#EEEEF4] text-sm font-medium text-[#363146]">
+    {label}
+    <button
+      onClick={onRemove}
+      className="flex items-center justify-center hover:opacity-70 transition-opacity">
+     
+    </button>
+  </span>
+);
 
 const TeamsOnboarding = () => {
   useDocumentTitle("Rolla Business - Onboarding");
@@ -47,30 +57,31 @@ const TeamsOnboarding = () => {
 
   const [tab, setTab] = useState<HireCategory | "all">("all");
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<HireStatus | "all">("all");
-  const [onboardingFilter, setOnboardingFilter] =
-    useState<OnboardingFilter>("all");
+  const [filters, setFilters] = useState<HireFilterValues>(EMPTY_HIRE_FILTERS);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [metadata, setMetadata] = useState<HireMetadata | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [hires, setHires] = useState<Hire[]>([]);
   const [counts, setCounts] = useState<HiresCounts | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const filterRef = useRef<HTMLDivElement>(null);
-  const hasActiveFilters = statusFilter !== "all" || onboardingFilter !== "all";
+  const { status: statusFilter, onboarding: onboardingFilter, employmentType: employmentTypeFilter, workType: workTypeFilter } = filters;
+  const hasActiveFilters =
+    statusFilter !== "all" ||
+    onboardingFilter !== "all" ||
+    employmentTypeFilter !== "all" ||
+    workTypeFilter !== "all";
 
   const debouncedSearch = useDebouncedValue(search, 400);
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
-        setIsFilterOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    if (!businessId) return;
+    hiringService
+      .getMetadata(undefined, businessId)
+      .then((res) => setMetadata(res.data.data))
+      .catch(() => {});
+  }, [businessId]);
 
   const fetchHires = useCallback(
     async (signal?: { ignore: boolean }) => {
@@ -85,6 +96,9 @@ const TeamsOnboarding = () => {
               onboardingFilter === "all"
                 ? undefined
                 : onboardingFilter === "true",
+            employment_type:
+              employmentTypeFilter === "all" ? undefined : employmentTypeFilter,
+            work_type: workTypeFilter === "all" ? undefined : workTypeFilter,
             search: debouncedSearch || undefined,
             page: currentPage,
             limit: 20,
@@ -111,6 +125,8 @@ const TeamsOnboarding = () => {
       tab,
       statusFilter,
       onboardingFilter,
+      employmentTypeFilter,
+      workTypeFilter,
       debouncedSearch,
       currentPage,
       showError,
@@ -135,20 +151,14 @@ const TeamsOnboarding = () => {
     setSearch(value);
   };
 
-  const handleStatusFilterChange = (value: HireStatus | "all") => {
+  const handleApplyFilters = (next: HireFilterValues) => {
     setCurrentPage(1);
-    setStatusFilter(value);
+    setFilters(next);
   };
 
-  const handleOnboardingFilterChange = (value: OnboardingFilter) => {
+  const handleRemoveFilter = (key: keyof HireFilterValues) => {
     setCurrentPage(1);
-    setOnboardingFilter(value);
-  };
-
-  const handleClearFilters = () => {
-    setCurrentPage(1);
-    setStatusFilter("all");
-    setOnboardingFilter("all");
+    setFilters((prev) => ({ ...prev, [key]: EMPTY_HIRE_FILTERS[key] }));
   };
 
   return (
@@ -171,7 +181,7 @@ const TeamsOnboarding = () => {
       </div>
 
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <div className="w-full sm:w-[273px] h-10 rounded bg-white border border-[#EEEEF4] flex items-center gap-2 px-3">
             <SearchIcon />
             <input
@@ -182,82 +192,59 @@ const TeamsOnboarding = () => {
               className="w-full h-full text-sm text-[#514A68] focus:outline-none"
             />
           </div>
-          <div className="relative" ref={filterRef}>
-            <button
-              onClick={() => setIsFilterOpen((prev) => !prev)}
-              className={`flex items-center gap-2 h-10 px-4 rounded text-sm font-medium transition-colors ${
-                hasActiveFilters
-                  ? "text-[#3C329D] bg-[#EDEBFB]"
-                  : "text-[#514A68] bg-[#EEEEF4] hover:bg-[#E4E4EE]"
-              }`}>
-              <FilterIcon />
-              Filter
-              {hasActiveFilters && (
-                <span className="w-4 h-4 rounded-full bg-[#3C329D] text-white text-[10px] leading-4 font-semibold">
-                  {[statusFilter !== "all", onboardingFilter !== "all"].filter(
-                    Boolean,
-                  ).length}
-                </span>
-              )}
-            </button>
-            {isFilterOpen && (
-              <div className="absolute left-0 top-[calc(100%+8px)] z-50 bg-white border border-[#EEEEF4] rounded-xl shadow-[0_8px_24px_rgba(54,49,70,0.12)] w-72 overflow-hidden">
-                <div className="p-4 space-y-4">
-                  <div>
-                    <p className="text-xs font-semibold text-[#8B83A4] uppercase tracking-wide mb-2.5">
-                      Status
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {STATUS_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.value}
-                          onClick={() => handleStatusFilterChange(opt.value)}
-                          className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                            statusFilter === opt.value
-                              ? "bg-[#3C329D] text-white"
-                              : "bg-[#F8FAFC] text-[#514A68] hover:bg-[#EEEEF4]"
-                          }`}>
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-[#8B83A4] uppercase tracking-wide mb-2.5">
-                      Onboarding
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {ONBOARDING_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.value}
-                          onClick={() =>
-                            handleOnboardingFilterChange(opt.value)
-                          }
-                          className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                            onboardingFilter === opt.value
-                              ? "bg-[#3C329D] text-white"
-                              : "bg-[#F8FAFC] text-[#514A68] hover:bg-[#EEEEF4]"
-                          }`}>
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between px-4 py-3 border-t border-[#EEEEF4] bg-[#FAFAFC]">
-                  <button
-                    onClick={handleClearFilters}
-                    disabled={!hasActiveFilters}
-                    className="text-sm font-medium text-[#8B83A4] hover:text-[#3C329D] transition-colors disabled:opacity-40 disabled:hover:text-[#8B83A4] disabled:cursor-not-allowed">
-                    Clear filters
-                  </button>
-                  <Button size="SMALL" onClick={() => setIsFilterOpen(false)}>
-                    Done
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
+
+          {statusFilter !== "all" && (
+            <FilterChip
+              label={
+                STATUS_OPTIONS.find((o) => o.value === statusFilter)!.label
+              }
+              onRemove={() => handleRemoveFilter("status")}
+            />
+          )}
+          {onboardingFilter !== "all" && (
+            <FilterChip
+              label={
+                ONBOARDING_OPTIONS.find((o) => o.value === onboardingFilter)!
+                  .label
+              }
+              onRemove={() => handleRemoveFilter("onboarding")}
+            />
+          )}
+          {employmentTypeFilter !== "all" && (
+            <FilterChip
+              label={
+                metadata?.employment_types.find(
+                  (o) => o.key === employmentTypeFilter,
+                )?.label ?? employmentTypeFilter
+              }
+              onRemove={() => handleRemoveFilter("employmentType")}
+            />
+          )}
+          {workTypeFilter !== "all" && (
+            <FilterChip
+              label={
+                metadata?.work_types.find((o) => o.key === workTypeFilter)
+                  ?.label ?? workTypeFilter
+              }
+              onRemove={() => handleRemoveFilter("workType")}
+            />
+          )}
+
+          <button
+            onClick={() => setIsFilterOpen(true)}
+            className="flex items-center gap-2 h-10 px-4 rounded text-sm font-medium text-[#514A68] bg-[#EEEEF4] hover:bg-[#E4E4EE] transition-colors">
+            <FilterIcon />
+            Filter
+          </button>
+
+          <HireFilterModal
+            isOpen={isFilterOpen}
+            onClose={() => setIsFilterOpen(false)}
+            values={filters}
+            onApply={handleApplyFilters}
+            employmentTypeOptions={metadata?.employment_types ?? []}
+            workTypeOptions={metadata?.work_types ?? []}
+          />
         </div>
         <Button onClick={() => navigate("/teams/create")}>Add New Hire</Button>
       </div>
