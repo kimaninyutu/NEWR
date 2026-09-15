@@ -13,6 +13,7 @@ export interface HireMetadata {
   worker_types: MetadataOption[];
   employment_entities: MetadataOption[];
   categories: MetadataOption[];
+  statuses: MetadataOption[];
   onboarding_completion: MetadataOption[];
   employment_types: MetadataOption[];
   work_types: MetadataOption[];
@@ -96,9 +97,9 @@ export interface PaymentTermsInput {
 }
 
 export interface HireCompensation {
-  amount: string;
-  currency: string;
-  pay_frequency: string;
+  amount: string | null;
+  currency: string | null;
+  pay_frequency: string | null;
   rate_type: string | null;
   signup_bonus: string | null;
   allowances: AllowanceInput[];
@@ -216,33 +217,37 @@ export type CreateHireDraftRequest = HireDraftInput & { status: "draft" };
 export type HireWorkerType = "employee" | "contractor";
 export type HireCategory = "direct_employee" | "global_employee" | "contractor";
 
+// Only `worker_type` is guaranteed present on every hire (see HireDraftInput).
+// A draft may omit every other field, including all of `compensation`, and
+// `category` is derived server-side to `null` for an incomplete draft — see
+// business-hires-api.md's "Derived category" section and request field table.
 export interface Hire {
   hire_id: string;
   business_id: string;
   status: HireStatus;
   worker_type: HireWorkerType;
   employment_entity: "business" | "rolla" | null;
-  category: HireCategory;
-  full_name: string;
-  email: string;
-  phone: string;
-  country: string;
+  category: HireCategory | null;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  country: string | null;
   state_province: string | null;
   city: string | null;
-  job_title: string;
+  job_title: string | null;
   department: string | null;
   manager_name: string | null;
   employee_id: string | null;
   job_description: string | null;
   employment_type: string | null;
   work_type: string | null;
-  start_date: string;
+  start_date: string | null;
   end_date: string | null;
   working_hours_per_week: number | null;
   working_days: string[];
   daily_start_time: string | null;
   daily_end_time: string | null;
-  compensation: HireCompensation;
+  compensation: HireCompensation | null;
   onboarding_completed: boolean;
   onboarding_completed_at: string | null;
   invited_at: string | null;

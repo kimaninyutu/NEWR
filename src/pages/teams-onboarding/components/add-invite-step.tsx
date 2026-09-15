@@ -25,11 +25,11 @@ const getWorkDays = (hire: Hire) =>
   hire.working_days.length ? hire.working_days.map(humanizeKey).join(", ") : undefined;
 
 const getFirstPayment = (hire: Hire) => {
-  const terms = hire.compensation.payment_terms;
+  const terms = hire.compensation?.payment_terms;
   if (!terms?.first_payment_type) return undefined;
   if (terms.first_payment_type === "custom") {
     return terms.first_payment_amount
-      ? `${hire.compensation.currency} ${terms.first_payment_amount}`
+      ? `${hire.compensation?.currency} ${terms.first_payment_amount}`
       : undefined;
   }
   return humanizeKey(terms.first_payment_type);
@@ -39,10 +39,12 @@ export const AddInviteStep = ({
   hire,
   onComplete,
   isSubmitting,
+  disabledReason,
 }: {
   hire: Hire;
   onComplete: () => void;
   isSubmitting?: boolean;
+  disabledReason?: string | null;
 }) => (
   <div className="space-y-6">
     <div className="bg-white border border-[#EBEBEF] rounded p-6 space-y-8">
@@ -82,24 +84,34 @@ export const AddInviteStep = ({
       <div>
         <SectionTitle title="Payment Details" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
-          <ReviewField label="Contract Type" value={humanizeKey(hire.compensation.rate_type)} />
+          <ReviewField label="Contract Type" value={humanizeKey(hire.compensation?.rate_type)} />
           <ReviewField
             label="Pay Rate"
-            value={`${hire.compensation.currency} ${hire.compensation.amount}`}
+            value={
+              hire.compensation
+                ? `${hire.compensation.currency} ${hire.compensation.amount}`
+                : undefined
+            }
           />
-          <ReviewField label="Pay Frequency" value={humanizeKey(hire.compensation.pay_frequency)} />
-          <ReviewField label="Payment Due" value={hire.compensation.payment_terms?.payment_due} />
+          <ReviewField label="Pay Frequency" value={humanizeKey(hire.compensation?.pay_frequency)} />
+          <ReviewField label="Payment Due" value={hire.compensation?.payment_terms?.payment_due} />
           <ReviewField
             label="First Payment Date"
-            value={formatDate(hire.compensation.payment_terms?.first_payment_date)}
+            value={formatDate(hire.compensation?.payment_terms?.first_payment_date)}
           />
           <ReviewField label="First Payment" value={getFirstPayment(hire)} />
         </div>
       </div>
     </div>
 
-    <Button onClick={onComplete} disabled={isSubmitting} className="w-full">
-      {isSubmitting ? "Sending Invitation..." : "Complete and Invite"}
-    </Button>
+    {disabledReason ? (
+      <p className="text-sm text-[#8B83A4] text-center bg-white border border-[#EEEEF4] rounded p-4">
+        {disabledReason}
+      </p>
+    ) : (
+      <Button onClick={onComplete} disabled={isSubmitting} className="w-full">
+        {isSubmitting ? "Sending Invitation..." : "Complete and Invite"}
+      </Button>
+    )}
   </div>
 );

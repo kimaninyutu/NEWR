@@ -8,7 +8,7 @@ import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import type { Hire } from "@/utils/lib/types/hiring.types";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { AddInviteStep } from "./components/add-invite-step";
 
 // Only "Add & Invite" is wired to real data today. Phase 1 of the hires API
@@ -23,13 +23,32 @@ const STEPS = [
   "Activate",
 ];
 
-const getInitials = (name: string) =>
-  name
+const getInitials = (name?: string | null) =>
+  (name ?? "")
     .split(" ")
     .map((n) => n[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
+// The invitation endpoint 409s for a draft, a completed hire, or one whose
+// invitation was already queued (phase 1 has no resend/finalize endpoint —
+// see business-hires-api.md), so the "Complete and Invite" action must only
+// be offered when none of those hold.
+const getInviteBlockedReason = (hire: Hire): string | null => {
+  if (hire.status === "draft") {
+    return "This hire is still a draft. Finishing and submitting a draft isn't supported yet.";
+  }
+  if (hire.onboarding_completed) {
+    return "This hire has already completed onboarding.";
+  }
+  if (hire.invitation_queued_at) {
+    return hire.invited_at
+      ? `Invitation already sent on ${format(new Date(hire.invited_at), "dd/MM/yyyy")}.`
+      : "Invitation already sent.";
+  }
+  return null;
+};
 
 const OnboardingDetails = () => {
   const { id } = useParams<{ id: string }>();
@@ -67,7 +86,7 @@ const OnboardingDetails = () => {
   }, [id, businessId, showError]);
 
   const handleSendInvitation = async () => {
-    if (!hire) return;
+    if (!hire || getInviteBlockedReason(hire)) return;
     setIsSubmitting(true);
     try {
       await hiringService.sendInvitation(hire.hire_id, businessId);
@@ -142,7 +161,10 @@ const OnboardingDetails = () => {
             {badge}
           </span>
           <p className="text-sm text-[#514A68] mt-0.5">
-            Start Date: {format(new Date(hire.start_date), "dd/MM/yyyy")}
+            Start Date:{" "}
+            {hire.start_date
+              ? format(parseISO(hire.start_date), "dd/MM/yyyy")
+              : "—"}
           </p>
         </div>
       </div>
@@ -181,6 +203,7 @@ const OnboardingDetails = () => {
           hire={hire}
           onComplete={() => void handleSendInvitation()}
           isSubmitting={isSubmitting}
+          disabledReason={getInviteBlockedReason(hire)}
         />
       </div>
     </div>

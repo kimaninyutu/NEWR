@@ -8,7 +8,7 @@ import { hiringService } from "@/api/services/hiring.service";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import type { Hire } from "@/utils/lib/types/hiring.types";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 
 // Phase 1 of the hires API tracks no per-step onboarding progress, so this is
 // the most granular status we can honestly derive from the raw fields
@@ -48,18 +48,20 @@ const getRequiredAction = (hire: Hire): RequiredAction => {
   if (!hire.invited_at) {
     return { label: "Send Invite", actionable: true };
   }
+  // Phase 1 exposes no resend endpoint — once invited_at/invitation_queued_at
+  // is set, sendInvitation always 409s, expired or not (business-hires-api.md).
   if (isInvitationExpired(hire)) {
-    return { label: "Send reminder", actionable: true };
+    return { label: "Invitation expired", actionable: false };
   }
   return { label: "No action required", actionable: false };
 };
 
-const getCategoryLabel = (item: Hire) =>
-  item.category === "contractor"
-    ? "Contractor"
-    : item.category === "global_employee"
-      ? "Global Employee"
-      : "Direct Employee";
+const getCategoryLabel = (item: Hire) => {
+  if (item.category === "contractor") return "Contractor";
+  if (item.category === "global_employee") return "Global Employee";
+  if (item.category === "direct_employee") return "Direct Employee";
+  return "Incomplete";
+};
 
 interface OnboardingTableProps {
   hires: Hire[];
@@ -110,7 +112,7 @@ export const OnboardingTable = ({
     Country.getCountryByCode(item.country)?.name ?? item.country;
 
   const getStartDate = (item: Hire) =>
-    item.start_date ? format(new Date(item.start_date), "dd/MM/yyyy") : "—";
+    item.start_date ? format(parseISO(item.start_date), "dd/MM/yyyy") : "—";
 
   const columns: Column<Hire>[] = [
     { header: "Name", accessor: "full_name" },
@@ -151,7 +153,7 @@ export const OnboardingTable = ({
             disabled={isSending}
             onClick={(e) => {
               e.stopPropagation();
-              if (action.label === "Send Invite" || action.label === "Send reminder") {
+              if (action.label === "Send Invite") {
                 void handleSendInvitation(item);
               } else {
                 navigate(`/onboarding/${item.hire_id}`);
@@ -197,10 +199,7 @@ export const OnboardingTable = ({
                     disabled={sendingInviteId === item.hire_id}
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (
-                        action.label === "Send Invite" ||
-                        action.label === "Send reminder"
-                      ) {
+                      if (action.label === "Send Invite") {
                         void handleSendInvitation(item);
                       } else {
                         setOpenMenuId(null);

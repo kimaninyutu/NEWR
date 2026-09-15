@@ -3,6 +3,7 @@ import { Controller, useFormContext, useFieldArray } from "react-hook-form";
 import { Country } from "country-state-city";
 import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import {
+  CURRENCIES,
   PAY_FREQUENCIES,
   TIME_OFF_POLICY_TYPES,
 } from "@/utils/lib/form-validation/employee-company-validation";
@@ -25,14 +26,21 @@ const CompensationStep = () => {
   const signUpBonusEnabled = watch("sign_up_bonus_enabled");
   const timeOffPolicy = watch("time_off_policy");
 
-  // Salary currency is derived from the country picked in Employee Details.
+  // Salary currency defaults from the country picked in Employee Details,
+  // but only when that country's currency is one GET /hires/metadata
+  // actually accepts (currently CAD/GBP/NGN/USD) — any other country
+  // currency (e.g. EUR) would pass client validation but 422 on submit,
+  // so we fall back to USD and let the user override via the dropdown.
   const country = watch("country");
-  const salaryCurrency =
-    Country.getCountryByCode(country || "")?.currency || "USD";
 
   useEffect(() => {
-    setValue("salary_currency", salaryCurrency, { shouldDirty: true });
-  }, [salaryCurrency, setValue]);
+    const countryCurrency = Country.getCountryByCode(country || "")?.currency;
+    const supported = CURRENCIES.some((c) => c.value === countryCurrency);
+    setValue("salary_currency", supported ? countryCurrency! : "USD", {
+      shouldDirty: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [country, setValue]);
 
   const {
     fields: fixedAllowances,
@@ -53,11 +61,24 @@ const CompensationStep = () => {
           Annual Salary<span className="text-[#f04c4c]">*</span>
         </label>
         <div className="flex items-center border border-[#DFDFEA] rounded overflow-hidden">
-          <div className="shrink-0 relative px-3">
+          <div className="shrink-0 relative">
             <div className="w-[1px] h-[60%] bg-[#eadfe1] absolute right-0 top-1/2 transform -translate-y-1/2"></div>
-            <span className="block py-2.5 text-xs font-semibold text-[#363146]">
-              {salaryCurrency}
-            </span>
+            <Controller
+              name="salary_currency"
+              control={control}
+              render={({ field }) => (
+                <select
+                  className="py-2.5 pl-3 pr-1.5 text-xs font-semibold text-[#363146] outline-none bg-transparent"
+                  value={field.value}
+                  onChange={field.onChange}>
+                  {CURRENCIES.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.value}
+                    </option>
+                  ))}
+                </select>
+              )}
+            />
           </div>
           <input
             type="text"

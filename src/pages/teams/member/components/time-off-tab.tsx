@@ -1,5 +1,5 @@
-import { Table, type Column } from "@/components/shared/table";
-import type { LeaveEntry, TeamMember } from "@/data/team-fake-data";
+import type { Hire } from "@/utils/lib/types/hiring.types";
+import { humanizeKey } from "@/utils/utils";
 
 const StatIcon = ({ color }: { color: string }) => (
   <svg
@@ -18,77 +18,41 @@ const StatIcon = ({ color }: { color: string }) => (
   </svg>
 );
 
-const STATUS_COLOR: Record<string, string> = {
-  Approved: "text-[#078900]",
-  Pending: "text-[#DA6D1F]",
-};
-
-export const TimeOffTab = ({ member }: { member: TeamMember }) => {
-  const { timeOff } = member;
+export const TimeOffTab = ({ hire }: { hire: Hire }) => {
+  const timeOff = hire.compensation?.time_off;
 
   const cards = [
     {
-      title: "Days per year",
-      value: timeOff.daysPerYear,
+      title: "Annual Leave",
+      value:
+        timeOff?.annual_leave_days !== undefined &&
+        timeOff.annual_leave_days !== null
+          ? `${timeOff.annual_leave_days} Days`
+          : "Nil",
       subtitle: "In the contract",
       color: "#363146",
     },
     {
-      title: "Pending Requests",
-      value: timeOff.pendingRequests,
-      subtitle: "Awaiting Approval",
-      color: "#DA6D1F",
-    },
-    {
-      title: "Holidays",
-      value: timeOff.holidays,
-      subtitle: timeOff.holidaysNote,
+      title: "Sick Leave",
+      value:
+        timeOff?.sick_leave_days !== undefined &&
+        timeOff.sick_leave_days !== null
+          ? `${timeOff.sick_leave_days} Days`
+          : "Nil",
+      subtitle: "In the contract",
       color: "#3C329D",
     },
     {
-      title: "Days Upcoming",
-      value: timeOff.daysUpcoming,
-      subtitle: timeOff.daysUpcomingNote,
-      color: "#3C329D",
-    },
-    {
-      title: "Days Available",
-      value: timeOff.daysAvailable,
-      subtitle: "To book time off",
+      title: "Policy Type",
+      value: timeOff?.policy_type ? humanizeKey(timeOff.policy_type) : "Nil",
+      subtitle: "Leave policy",
       color: "#0DB200",
     },
   ];
 
-  const columns: Column<LeaveEntry>[] = [
-    { header: "Leave Type", accessor: "type" },
-    { header: "Duration", accessor: "duration" },
-    { header: "Start Date", accessor: "startDate" },
-    { header: "End Date", accessor: "endDate" },
-    { header: "Notes", accessor: "notes" },
-    {
-      header: "Status",
-      render: (l) => (
-        <span
-          className={`font-medium ${STATUS_COLOR[l.status] ?? "text-[#363146]"}`}>
-          {l.status}
-        </span>
-      ),
-    },
-    {
-      header: "",
-      render: () => (
-        <button
-          onClick={() => console.log("View leave request")}
-          className="text-gray-600 hover:text-[#3C329D] font-medium transition-colors">
-          View
-        </button>
-      ),
-    },
-  ];
-
   return (
-    <div className="space-y-6 ">
-      <div className="h-[128px] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 ">
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {cards.map((card) => (
           <div
             key={card.title}
@@ -115,11 +79,9 @@ export const TimeOffTab = ({ member }: { member: TeamMember }) => {
         <h3 className="text-sm font-semibold text-[#1D1A27] mb-4">
           Leave Summary
         </h3>
-        <Table
-          data={timeOff.leaveSummary}
-          columns={columns}
-          keyExtractor={(l) => `${l.type}-${l.startDate}`}
-        />
+        <p className="text-sm text-[#8B83A4] text-center py-10">
+          No leave requests available yet.
+        </p>
       </div>
     </div>
   );

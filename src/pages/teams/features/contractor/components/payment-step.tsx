@@ -8,6 +8,8 @@ import {
   endOfWeek,
   format,
   isWeekend,
+  parseISO,
+  setDate,
   startOfMonth,
   startOfWeek,
 } from "date-fns";
@@ -16,6 +18,7 @@ import {
   RATE_TYPES,
   PAYMENT_DUE_OPTIONS,
   PAY_FREQUENCIES,
+  CURRENCIES,
 } from "@/utils/lib/form-validation/contractor-validation";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
@@ -101,19 +104,28 @@ const PaymentStep = () => {
   const payRate = watch("pay_rate");
   const paymentDue = watch("payment_due");
 
-  // Pay rate currency is derived from the country picked in Personal Details.
+  // Pay rate currency defaults from the country picked in Personal Details,
+  // but only when that country's currency is one GET /hires/metadata
+  // actually accepts (currently CAD/GBP/NGN/USD) — any other country
+  // currency (e.g. EUR) would pass client validation but 422 on submit,
+  // so we fall back to USD and let the user override via the dropdown.
   const country = watch("country");
-  const payRateCurrency =
-    Country.getCountryByCode(country || "")?.currency || "USD";
+  const payRateCurrency = watch("pay_rate_currency");
 
   useEffect(() => {
-    setValue("pay_rate_currency", payRateCurrency, { shouldDirty: true });
-  }, [payRateCurrency, setValue]);
+    const countryCurrency = Country.getCountryByCode(country || "")?.currency;
+    const supported = CURRENCIES.some((c) => c.value === countryCurrency);
+    setValue("pay_rate_currency", supported ? countryCurrency! : "USD", {
+      shouldDirty: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [country, setValue]);
   const payFrequency = watch("pay_frequency");
+  const rateType = watch("rate_type");
   const amountType = watch("first_payment_amount_type") || "calculated";
 
   const cycle = useMemo(() => {
-    const ref = new Date(firstPaymentDate || startDate || "");
+    const ref = parseISO(firstPaymentDate || startDate || "");
     if (isNaN(ref.getTime())) return null;
 
     if (payFrequency === "weekly") {
@@ -128,12 +140,18 @@ const PaymentStep = () => {
       return { start, end: addDays(start, 13) };
     }
 
+    if (payFrequency === "semimonthly") {
+      return ref.getDate() <= 15
+        ? { start: startOfMonth(ref), end: setDate(ref, 15) }
+        : { start: setDate(ref, 16), end: endOfMonth(ref) };
+    }
+
     return { start: startOfMonth(ref), end: endOfMonth(ref) };
   }, [firstPaymentDate, startDate, payFrequency]);
 
   const workingDaysFromStart = useMemo(() => {
     if (!cycle) return 0;
-    const contractStart = new Date(startDate || "");
+    const contractStart = parseISO(startDate || "");
     const rangeStart =
       !isNaN(contractStart.getTime()) && contractStart > cycle.start
         ? contractStart
@@ -153,16 +171,31 @@ const PaymentStep = () => {
 
   const rateAmount = Number(String(payRate || "").replace(/,/g, "")) || 0;
 
+  // pay_rate's unit depends on rate_type, so it can only be prorated across
+  // elapsed workdays for types where a day count is well-defined: daily
+  // rates convert 1:1, weekly assumes a standard 5-day week, and monthly
+  // divides evenly across the cycle's workdays. Hourly needs hours-worked
+  // data we don't collect here, and fixed is a lump sum for the whole
+  // engagement rather than a per-cycle amount, so both fall back to the
+  // raw rate unprorated.
   const calculatedAmount =
     totalWorkDaysInCycle > 0
-      ? Math.round((rateAmount / totalWorkDaysInCycle) * workingDaysFromStart)
+      ? Math.round(
+          rateType === "daily"
+            ? rateAmount * workingDaysFromStart
+            : rateType === "weekly"
+              ? (rateAmount / 5) * workingDaysFromStart
+              : rateType === "monthly"
+                ? (rateAmount / totalWorkDaysInCycle) * workingDaysFromStart
+                : rateAmount,
+        )
       : 0;
 
   const dateRangeLabel = cycle
     ? `${format(
         workingDaysFromStart === totalWorkDaysInCycle
           ? cycle.start
-          : new Date(startDate),
+          : parseISO(startDate),
         "do MMM",
       )} - ${format(cycle.end, "do MMM yyyy")}`
     : "";
@@ -193,11 +226,24 @@ const PaymentStep = () => {
           Determine how much will be paid
         </p>
         <div className="flex items-center border border-[#DFDFEA] rounded overflow-hidden">
-          <div className="shrink-0 relative px-3">
+          <div className="shrink-0 relative">
             <div className="w-[1px] h-[60%] bg-[#eadfe1] absolute right-0 top-1/2 transform -translate-y-1/2"></div>
-            <span className="block py-2.5 text-xs font-semibold text-[#363146]">
-              {payRateCurrency}
-            </span>
+            <Controller
+              name="pay_rate_currency"
+              control={control}
+              render={({ field }) => (
+                <select
+                  className="py-2.5 pl-3 pr-1.5 text-xs font-semibold text-[#363146] outline-none bg-transparent"
+                  value={field.value}
+                  onChange={field.onChange}>
+                  {CURRENCIES.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.value}
+                    </option>
+                  ))}
+                </select>
+              )}
+            />
           </div>
           <input
             type="text"

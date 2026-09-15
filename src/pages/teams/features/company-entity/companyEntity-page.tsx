@@ -95,6 +95,10 @@ const toNumber = (value?: string) => {
   return isNaN(num) ? undefined : num;
 };
 
+// Monetary fields are comma-tolerant in the UI/validation but the API
+// expects a plain decimal string, so thousands separators must be stripped.
+const stripCommas = (value: string) => value.replace(/,/g, "");
+
 const buildPayload = (
   data: EmployeeCompanyFullType,
   employmentEntity: "business" | "rolla",
@@ -108,13 +112,13 @@ const buildPayload = (
     ...(data.fixed_allowances ?? []).map((a) => ({
       type: "fixed",
       name: a.name,
-      amount: a.amount,
+      amount: stripCommas(a.amount),
       frequency: a.frequency || "monthly",
     })),
     ...(data.additional_allowances ?? []).map((a) => ({
       type: "additional",
       name: a.name,
-      amount: a.amount,
+      amount: stripCommas(a.amount),
       frequency: a.frequency || "monthly",
     })),
   ].filter((a) => a.name && a.amount);
@@ -141,11 +145,13 @@ const buildPayload = (
     daily_start_time: data.daily_start_time || undefined,
     daily_end_time: data.daily_end_time || undefined,
     compensation: {
-      amount: data.annual_salary,
+      amount: stripCommas(data.annual_salary),
       currency: data.salary_currency,
       pay_frequency: data.pay_frequency,
       signup_bonus: data.sign_up_bonus_enabled
-        ? data.sign_up_bonus_amount || undefined
+        ? data.sign_up_bonus_amount
+          ? stripCommas(data.sign_up_bonus_amount)
+          : undefined
         : undefined,
       allowances: allowances.length > 0 ? allowances : undefined,
       time_off:
@@ -177,13 +183,13 @@ const buildDraftPayload = (
     ...(data.fixed_allowances ?? []).map((a) => ({
       type: "fixed",
       name: a.name,
-      amount: a.amount,
+      amount: stripCommas(a.amount),
       frequency: a.frequency || "monthly",
     })),
     ...(data.additional_allowances ?? []).map((a) => ({
       type: "additional",
       name: a.name,
-      amount: a.amount,
+      amount: stripCommas(a.amount),
       frequency: a.frequency || "monthly",
     })),
   ].filter((a) => a.name && a.amount);
@@ -213,11 +219,15 @@ const buildDraftPayload = (
     daily_end_time: data.daily_end_time || undefined,
     compensation: hasCompensation
       ? {
-          amount: data.annual_salary || undefined,
+          amount: data.annual_salary
+            ? stripCommas(data.annual_salary)
+            : undefined,
           currency: data.salary_currency || undefined,
           pay_frequency: data.pay_frequency || undefined,
           signup_bonus: data.sign_up_bonus_enabled
-            ? data.sign_up_bonus_amount || undefined
+            ? data.sign_up_bonus_amount
+              ? stripCommas(data.sign_up_bonus_amount)
+              : undefined
             : undefined,
           allowances: allowances.length > 0 ? allowances : undefined,
           time_off:
@@ -250,6 +260,10 @@ const CompanyEntityPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  // Set once createHire succeeds so a retry after a failed sendInvitation
+  // (e.g. a network blip) only retries the invitation instead of creating a
+  // second hire / hitting the duplicate-email 409.
+  const [createdHireId, setCreatedHireId] = useState<string | null>(null);
 
   const methods = useForm<EmployeeCompanyFullType>({
     resolver: zodResolver(employeeCompanyFullSchema),
@@ -304,12 +318,14 @@ const CompanyEntityPage = () => {
     if (!businessId) return;
     setIsSubmitting(true);
     try {
-      const payload = buildPayload(data, employmentEntity);
-      const res = await hiringService.createHire(payload, businessId);
-      await hiringService.sendInvitation(
-        res.data.data.hire.hire_id,
-        businessId,
-      );
+      let hireId = createdHireId;
+      if (!hireId) {
+        const payload = buildPayload(data, employmentEntity);
+        const res = await hiringService.createHire(payload, businessId);
+        hireId = res.data.data.hire.hire_id;
+        setCreatedHireId(hireId);
+      }
+      await hiringService.sendInvitation(hireId, businessId);
       setShowSuccess(true);
     } catch (err) {
       console.error(err);

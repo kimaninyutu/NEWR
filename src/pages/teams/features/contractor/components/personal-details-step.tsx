@@ -11,6 +11,7 @@ const PersonalDetailsStep = () => {
     register,
     control,
     watch,
+    setValue,
     formState: { errors },
   } = useFormContext<ContractorFullType>();
 
@@ -75,7 +76,10 @@ const PersonalDetailsStep = () => {
             options={countryOptions}
             placeholder="Enter Country"
             value={field.value}
-            onChange={field.onChange}
+            onChange={(e) => {
+              field.onChange(e);
+              setValue("state", "", { shouldValidate: true });
+            }}
             errorMessage={errors.country?.message}
           />
         )}

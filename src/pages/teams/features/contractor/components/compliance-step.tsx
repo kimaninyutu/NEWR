@@ -1,5 +1,9 @@
 import { Controller, useFormContext } from "react-hook-form";
 import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
+import {
+  ACCEPTED_DOCUMENT_MIME_TYPES,
+  MAX_DOCUMENT_SIZE_BYTES,
+} from "@/utils/lib/form-validation/contractor-validation";
 import FileInput from "@/components/shared/form/file-input";
 import Toggle from "@/components/shared/toggle";
 
@@ -25,6 +29,8 @@ const ComplianceStep = () => {
               placeholder="Upload Document"
               formatHint="JPG, PNG or PDF (max 5MB)"
               accept=".jpg,.jpeg,.png,.pdf"
+              acceptedMimeTypes={ACCEPTED_DOCUMENT_MIME_TYPES}
+              maxSizeBytes={MAX_DOCUMENT_SIZE_BYTES}
               onChange={(files) => field.onChange(files?.[0] ?? null)}
             />
           )}
@@ -61,6 +67,8 @@ const ComplianceStep = () => {
                   placeholder="Upload Document"
                   formatHint="JPG, PNG or PDF (max 5MB)"
                   accept=".jpg,.jpeg,.png,.pdf"
+                  acceptedMimeTypes={ACCEPTED_DOCUMENT_MIME_TYPES}
+                  maxSizeBytes={MAX_DOCUMENT_SIZE_BYTES}
                   onChange={(files) => field.onChange(files?.[0] ?? null)}
                 />
               )}
@@ -85,6 +93,8 @@ const ComplianceStep = () => {
               placeholder="Upload Document"
               formatHint="JPG, PNG or PDF (max 5MB)"
               accept=".jpg,.jpeg,.png,.pdf"
+              acceptedMimeTypes={ACCEPTED_DOCUMENT_MIME_TYPES}
+              maxSizeBytes={MAX_DOCUMENT_SIZE_BYTES}
               onChange={(files) => field.onChange(files?.[0] ?? null)}
             />
           )}

@@ -33,7 +33,7 @@ export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
     Country.getCountryByCode(item.country)?.name ?? item.country;
 
   const getPayType = (item: Hire) =>
-    humanizeKey(item.compensation.rate_type ?? item.compensation.pay_frequency);
+    humanizeKey(item.compensation?.rate_type ?? item.compensation?.pay_frequency);
 
   const columns: Column<Hire>[] = [
     { header: "Name", accessor: "full_name" },
@@ -49,7 +49,7 @@ export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
         </span>
       ),
     },
-    { header: "Currency", render: (item) => item.compensation.currency },
+    { header: "Currency", render: (item) => item.compensation?.currency },
     { header: "Pay Type", render: getPayType },
     { header: "Role", accessor: "job_title" },
     {
@@ -167,7 +167,7 @@ export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
           <div className="flex justify-between items-center">
             <span className="text-sm text-[#8B83A4]">Currency</span>
             <span className="text-sm text-[#363146]">
-              {item.compensation.currency}
+              {item.compensation?.currency}
             </span>
           </div>
           <div className="flex justify-between items-center">

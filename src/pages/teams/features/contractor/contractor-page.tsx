@@ -98,6 +98,10 @@ const initialValues: ContractorFullType = {
   additional_documents_file: null,
 };
 
+// Monetary fields are comma-tolerant in the UI/validation but the API
+// expects a plain decimal string, so thousands separators must be stripped.
+const stripCommas = (value: string) => value.replace(/,/g, "");
+
 const buildDraftPayload = (data: ContractorFullType): HireDraftInput => {
   const hasCompensation = !!data.pay_rate || !!data.pay_rate_currency;
   const stateName = data.state
@@ -119,7 +123,7 @@ const buildDraftPayload = (data: ContractorFullType): HireDraftInput => {
     end_date: data.end_date || undefined,
     compensation: hasCompensation
       ? {
-          amount: data.pay_rate || undefined,
+          amount: data.pay_rate ? stripCommas(data.pay_rate) : undefined,
           currency: data.pay_rate_currency || undefined,
           pay_frequency: data.pay_frequency || undefined,
           rate_type: data.rate_type || undefined,
@@ -129,7 +133,9 @@ const buildDraftPayload = (data: ContractorFullType): HireDraftInput => {
             first_payment_type: data.first_payment_amount_type ?? undefined,
             first_payment_amount:
               data.first_payment_amount_type === "custom"
-                ? data.custom_payment_amount || undefined
+                ? data.custom_payment_amount
+                  ? stripCommas(data.custom_payment_amount)
+                  : undefined
                 : undefined,
           },
         }
@@ -146,6 +152,10 @@ const ContractorPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  // Set once createHire succeeds so a retry after a failed sendInvitation
+  // (e.g. a network blip) only retries the invitation instead of creating a
+  // second hire / hitting the duplicate-email 409.
+  const [createdHireId, setCreatedHireId] = useState<string | null>(null);
 
   const methods = useForm<ContractorFullType>({
     resolver: zodResolver(contractorFullSchema),
@@ -200,79 +210,86 @@ const ContractorPage = () => {
     if (!businessId) return;
     setIsSubmitting(true);
     try {
-      const documents: HireDocumentInput[] = [];
+      let hireId = createdHireId;
 
-      if (data.contract_agreement_file instanceof File) {
-        documents.push(
-          await hiringService.uploadDocument(
-            data.contract_agreement_file,
-            DOCUMENT_CATEGORIES.CONTRACT_AGREEMENT,
-            businessId,
-          ),
-        );
-      }
-      if (
-        data.require_compliance_document &&
-        data.compliance_document_file instanceof File
-      ) {
-        documents.push(
-          await hiringService.uploadDocument(
-            data.compliance_document_file,
-            DOCUMENT_CATEGORIES.COMPLIANCE,
-            businessId,
-          ),
-        );
-      }
-      if (data.additional_documents_file instanceof File) {
-        documents.push(
-          await hiringService.uploadDocument(
-            data.additional_documents_file,
-            DOCUMENT_CATEGORIES.ADDITIONAL,
-            businessId,
-          ),
-        );
-      }
+      if (!hireId) {
+        const documents: HireDocumentInput[] = [];
 
-      const stateName = data.state
-        ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
-          data.state)
-        : undefined;
+        if (data.contract_agreement_file instanceof File) {
+          documents.push(
+            await hiringService.uploadDocument(
+              data.contract_agreement_file,
+              DOCUMENT_CATEGORIES.CONTRACT_AGREEMENT,
+              businessId,
+            ),
+          );
+        }
+        if (
+          data.require_compliance_document &&
+          data.compliance_document_file instanceof File
+        ) {
+          documents.push(
+            await hiringService.uploadDocument(
+              data.compliance_document_file,
+              DOCUMENT_CATEGORIES.COMPLIANCE,
+              businessId,
+            ),
+          );
+        }
+        if (data.additional_documents_file instanceof File) {
+          documents.push(
+            await hiringService.uploadDocument(
+              data.additional_documents_file,
+              DOCUMENT_CATEGORIES.ADDITIONAL,
+              businessId,
+            ),
+          );
+        }
 
-      const payload: CreateContractorHireRequest = {
-        worker_type: "contractor",
-        full_name: data.full_name,
-        email: data.email,
-        phone: data.phone,
-        country: data.country,
-        state_province: stateName,
-        city: data.city || undefined,
-        job_title: data.job_title,
-        job_description: data.job_description || undefined,
-        start_date: data.start_date,
-        end_date: data.end_date || undefined,
-        compensation: {
-          amount: data.pay_rate,
-          currency: data.pay_rate_currency,
-          pay_frequency: data.pay_frequency,
-          rate_type: data.rate_type,
-          payment_terms: {
-            payment_due: data.payment_due || undefined,
-            first_payment_date: data.first_payment_date || undefined,
-            first_payment_type: data.first_payment_amount_type ?? "calculated",
-            first_payment_amount:
-              data.first_payment_amount_type === "custom"
-                ? data.custom_payment_amount || undefined
-                : undefined,
+        const stateName = data.state
+          ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
+            data.state)
+          : undefined;
+
+        const payload: CreateContractorHireRequest = {
+          worker_type: "contractor",
+          full_name: data.full_name,
+          email: data.email,
+          phone: data.phone,
+          country: data.country,
+          state_province: stateName,
+          city: data.city || undefined,
+          job_title: data.job_title,
+          job_description: data.job_description || undefined,
+          start_date: data.start_date,
+          end_date: data.end_date || undefined,
+          compensation: {
+            amount: stripCommas(data.pay_rate),
+            currency: data.pay_rate_currency,
+            pay_frequency: data.pay_frequency,
+            rate_type: data.rate_type,
+            payment_terms: {
+              payment_due: data.payment_due || undefined,
+              first_payment_date: data.first_payment_date || undefined,
+              first_payment_type:
+                data.first_payment_amount_type ?? "calculated",
+              first_payment_amount:
+                data.first_payment_amount_type === "custom"
+                  ? data.custom_payment_amount
+                    ? stripCommas(data.custom_payment_amount)
+                    : undefined
+                  : undefined,
+            },
           },
-        },
-        documents: documents.length > 0 ? documents : undefined,
-      };
+          documents: documents.length > 0 ? documents : undefined,
+        };
 
-      const res = await hiringService.createHire(payload, businessId);
-      await hiringService.sendInvitation(
-        res.data.data.hire.hire_id,
-        businessId,
-      );
+        const res = await hiringService.createHire(payload, businessId);
+        hireId = res.data.data.hire.hire_id;
+        setCreatedHireId(hireId);
+      }
+
+      await hiringService.sendInvitation(hireId, businessId);
       setShowSuccess(true);
     } catch (err) {
       console.error(err);

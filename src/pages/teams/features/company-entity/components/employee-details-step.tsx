@@ -11,6 +11,7 @@ const EmployeeDetailsStep = () => {
     register,
     control,
     watch,
+    setValue,
     formState: { errors },
   } = useFormContext<EmployeeCompanyFullType>();
 
@@ -95,7 +96,11 @@ const EmployeeDetailsStep = () => {
             options={countryOptions}
             placeholder="Enter Country"
             value={field.value}
-            onChange={field.onChange}
+            onChange={(e) => {
+              field.onChange(e);
+              setValue("state", "", { shouldValidate: true });
+              setValue("city", "", { shouldValidate: true });
+            }}
             errorMessage={errors.country?.message}
           />
         )}
@@ -116,7 +121,10 @@ const EmployeeDetailsStep = () => {
                 : "Select a country first"
             }
             value={field.value}
-            onChange={field.onChange}
+            onChange={(e) => {
+              field.onChange(e);
+              setValue("city", "", { shouldValidate: true });
+            }}
             disabled={!selectedCountry || stateOptions.length === 0}
             errorMessage={errors.state?.message}
             optional

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { format } from "date-fns";
 import { Table, type Column } from "@/components/shared/table";
 import Button from "@/components/shared/form/button";
 import { DotsIcon, SearchIcon } from "@/components/shared/icons";
-import type { MemberDocument, TeamMember } from "@/data/team-fake-data";
+import type { Hire, HireDocument } from "@/utils/lib/types/hiring.types";
+import { formatFileSize, humanizeKey } from "@/utils/utils";
 
 const FilterIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -15,7 +17,7 @@ const FilterIcon = () => (
   </svg>
 );
 
-export const DocumentsTab = ({ member }: { member: TeamMember }) => {
+export const DocumentsTab = ({ hire }: { hire: Hire }) => {
   const [search, setSearch] = useState("");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -30,50 +32,45 @@ export const DocumentsTab = ({ member }: { member: TeamMember }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const documents = member.documents.filter((d) =>
-    d.name.toLowerCase().includes(search.trim().toLowerCase()),
+  const documents = hire.documents.filter((d) =>
+    d.file_name.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
-  const columns: Column<MemberDocument>[] = [
-    { header: "Document Name", accessor: "name" },
-    { header: "Uploaded on", accessor: "uploadedOn" },
-    { header: "Type", accessor: "type" },
-    { header: "Date", accessor: "date" },
+  const columns: Column<HireDocument>[] = [
+    { header: "Document Name", accessor: "file_name" },
+    { header: "Category", render: (d) => humanizeKey(d.category) },
+    {
+      header: "Uploaded on",
+      render: (d) => format(new Date(d.created_at), "dd/MM/yyyy"),
+    },
+    { header: "Size", render: (d) => formatFileSize(d.size_bytes) },
     {
       header: "",
       render: (d) => (
-        <div className="relative" ref={openMenuId === d.name ? menuRef : null}>
+        <div className="relative" ref={openMenuId === d.document_id ? menuRef : null}>
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setOpenMenuId((prev) => (prev === d.name ? null : d.name));
+              setOpenMenuId((prev) => (prev === d.document_id ? null : d.document_id));
             }}
             className="text-gray-400 hover:text-[#3C329D] transition-colors p-2"
           >
             <DotsIcon />
           </button>
-          {openMenuId === d.name && (
+          {openMenuId === d.document_id && (
             <div className="absolute right-0 top-[calc(100%+2px)] z-50 bg-white border border-gray-200 rounded-lg shadow-lg w-32">
-              <button
+              <a
+                href={d.download_url}
+                target="_blank"
+                rel="noopener noreferrer"
                 onClick={(e) => {
                   e.stopPropagation();
                   setOpenMenuId(null);
-                  console.log("Download", d.name);
                 }}
-                className="w-full text-left px-4 py-2 text-sm text-[#363146] hover:bg-gray-50 transition-colors"
+                className="block w-full text-left px-4 py-2 text-sm text-[#363146] hover:bg-gray-50 transition-colors"
               >
                 Download
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpenMenuId(null);
-                  console.log("Delete", d.name);
-                }}
-                className="w-full text-left px-4 py-2 text-sm text-[#F04C4C] hover:bg-[#FFF5F5] transition-colors"
-              >
-                Delete
-              </button>
+              </a>
             </div>
           )}
         </div>
@@ -89,7 +86,7 @@ export const DocumentsTab = ({ member }: { member: TeamMember }) => {
             <SearchIcon />
             <input
               type="text"
-              placeholder="Search employees"
+              placeholder="Search documents"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full h-full text-sm text-[#514A68] focus:outline-none"
@@ -103,7 +100,13 @@ export const DocumentsTab = ({ member }: { member: TeamMember }) => {
         <Button onClick={() => console.log("Add document")}>Add Document</Button>
       </div>
 
-      <Table data={documents} columns={columns} keyExtractor={(d) => d.name} />
+      {documents.length ? (
+        <Table data={documents} columns={columns} keyExtractor={(d) => d.document_id} />
+      ) : (
+        <p className="text-sm text-[#8B83A4] text-center py-10">
+          No documents uploaded yet.
+        </p>
+      )}
     </div>
   );
 };

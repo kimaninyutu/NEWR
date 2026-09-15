@@ -1,8 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
 import { ArrowLeft } from "@/components/shared/icons";
-import { FAKE_TEAM_MEMBERS } from "@/data/team-fake-data";
+import { hiringService } from "@/api/services/hiring.service";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import { useToast } from "@/utils/hooks/useToast";
+import { getErrorMessage } from "@/utils/lib/error-utils";
+import { humanizeKey } from "@/utils/utils";
+import type { Hire } from "@/utils/lib/types/hiring.types";
 import { EmploymentStatusCard } from "./components/employment-status-card";
 import { ProfileTab } from "./components/profile-tab";
 import { JobDetailsTab } from "./components/job-details-tab";
@@ -19,8 +25,8 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number];
 
-const getInitials = (name: string) =>
-  name
+const getInitials = (name?: string | null) =>
+  (name ?? "")
     .split(" ")
     .map((n) => n[0])
     .join("")
@@ -30,13 +36,49 @@ const getInitials = (name: string) =>
 const MemberDetails = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const businessId = useSelector(selectBusinessId) as string;
+  const { showError } = useToast();
   const [tab, setTab] = useState<Tab>("Profile");
 
-  const member = FAKE_TEAM_MEMBERS.find((m) => m.id === id);
+  const [hire, setHire] = useState<Hire | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useDocumentTitle(`Rolla Business - Team`);
 
-  if (!member) {
+  useEffect(() => {
+    let ignore = false;
+    const fetchHire = async () => {
+      if (!id || !businessId) return;
+      setLoading(true);
+      try {
+        const res = await hiringService.getHire(id, businessId);
+        if (!ignore) setHire(res.data.data.hire);
+      } catch (err) {
+        if (!ignore) {
+          setHire(null);
+          showError(getErrorMessage(err));
+        }
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+    void fetchHire();
+    return () => {
+      ignore = true;
+    };
+  }, [id, businessId, showError]);
+
+  if (loading) {
+    return (
+      <div className="w-full space-y-3 mt-8">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="h-12 rounded bg-[#EEEEF4] animate-pulse" />
+        ))}
+      </div>
+    );
+  }
+
+  if (!hire) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
         <p className="text-[#514A68] font-medium">Team member not found</p>
@@ -54,15 +96,15 @@ const MemberDetails = () => {
   const renderTab = () => {
     switch (tab) {
       case "Profile":
-        return <ProfileTab member={member} />;
+        return <ProfileTab hire={hire} />;
       case "Job Details":
-        return <JobDetailsTab member={member} />;
+        return <JobDetailsTab hire={hire} />;
       case "Payslips":
-        return <PayslipsTab member={member} />;
+        return <PayslipsTab />;
       case "Time Off":
-        return <TimeOffTab member={member} />;
+        return <TimeOffTab hire={hire} />;
       case "Documents":
-        return <DocumentsTab member={member} />;
+        return <DocumentsTab hire={hire} />;
     }
   };
 
@@ -76,23 +118,18 @@ const MemberDetails = () => {
 
       <div className="flex items-center gap-3 mb-6">
         <div className="w-11 h-11 shrink-0 rounded-full bg-[#EEEEF4] flex items-center justify-center text-sm font-semibold text-[#3C329D]">
-          {getInitials(member.name)}
+          {getInitials(hire.full_name)}
         </div>
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-base font-semibold text-[#1D1A27]">
-              {member.name}
+              {hire.full_name}
             </h1>
-            <span className="flex items-center gap-1 text-xs text-[#514A68]">
-              {member.country}
-            </span>
           </div>
           <div className="flex items-center gap-2 mt-0.5">
-            <p className="text-xs text-[#8B83A4]">
-              {member.employment.jobTitle}
-            </p>
+            <p className="text-xs text-[#8B83A4]">{hire.job_title}</p>
             <span className="text-[10px] font-medium text-[#514A68] bg-[#EEEEF4] px-2 py-0.5 rounded">
-              {member.contractLabel}
+              {humanizeKey(hire.category)}
             </span>
           </div>
         </div>
@@ -120,7 +157,7 @@ const MemberDetails = () => {
             : ""
         }>
         <div>{renderTab()}</div>
-        {hasSidebar && <EmploymentStatusCard member={member} />}
+        {hasSidebar && <EmploymentStatusCard hire={hire} />}
       </div>
     </div>
   );

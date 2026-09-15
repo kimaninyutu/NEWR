@@ -1,10 +1,19 @@
 import { z } from "zod";
+import { isValidPhoneNumber } from "libphonenumber-js";
 
 // --- Shared validation helpers (mirror business-hires-api.md's
 // "Allowed values / validation" column) ---
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-export const isValidDateStr = (v: string) =>
-  DATE_RE.test(v) && !isNaN(new Date(v).getTime());
+export const isValidDateStr = (v: string) => {
+  if (!DATE_RE.test(v)) return false;
+  const [year, month, day] = v.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+};
 
 // Decimal strings: positive, at most 15 integer and 4 fractional digits.
 // Inputs are comma-tolerant since the amount fields don't all auto-strip
@@ -18,19 +27,29 @@ export const isPositiveDecimal = (v: string) =>
 export const isNonNegativeDecimal = (v: string) =>
   decimalPattern(v) && Number(v.replace(/,/g, "")) >= 0;
 
+// PhoneInput always writes "+<countryCode><digits>", so E.164 validity can
+// be checked directly without a default-country fallback.
+export const isValidPhone = (v: string) => isValidPhoneNumber(v);
+
 const optionalNumberRange = (
   min: number,
   max: number,
   label: string,
   opts?: { exclusiveMin?: boolean; integer?: boolean },
 ) =>
-  z.string().optional().refine((v) => {
-    if (!v) return true;
-    const n = Number(v);
-    if (isNaN(n)) return false;
-    if (opts?.integer && !Number.isInteger(n)) return false;
-    return (opts?.exclusiveMin ? n > min : n >= min) && n <= max;
-  }, `${label} must be ${opts?.exclusiveMin ? "greater than" : "at least"} ${min} and at most ${max}`);
+  z
+    .string()
+    .optional()
+    .refine(
+      (v) => {
+        if (!v) return true;
+        const n = Number(v);
+        if (isNaN(n)) return false;
+        if (opts?.integer && !Number.isInteger(n)) return false;
+        return (opts?.exclusiveMin ? n > min : n >= min) && n <= max;
+      },
+      `${label} must be ${opts?.exclusiveMin ? "greater than" : "at least"} ${min} and at most ${max}`,
+    );
 
 // --- Step 1: Employee Details ---
 // state_province and city are optional/nullable per the API — only
@@ -41,7 +60,10 @@ export const employeeDetailsSchema = z.object({
     .min(1, "Full name is required")
     .max(150, "Full name must be at most 150 characters"),
   email: z.string().email("Please enter a valid email address"),
-  phone: z.string().min(7, "Phone number is required"),
+  phone: z
+    .string()
+    .min(1, "Phone number is required")
+    .refine(isValidPhone, "Enter a valid phone number"),
   country: z.string().min(1, "Country is required"),
   state: z
     .string()
@@ -162,9 +184,34 @@ export const employeeCompanyFullSchema = employeeDetailsSchema
 export type EmployeeCompanyFullType = z.infer<typeof employeeCompanyFullSchema>;
 
 export const EMPLOYEE_STEP_FIELDS: (keyof EmployeeCompanyFullType)[][] = [
-  ["full_name", "email", "phone", "country", "state", "city"],
-  ["job_title", "department", "employment_type", "start_date", "work_type"],
-  ["annual_salary", "salary_currency", "pay_frequency"],
+  [
+    "job_title",
+    "department",
+    "manager",
+    "job_description",
+    "employment_type",
+    "start_date",
+    "work_type",
+    "employee_id",
+    "working_hours_per_week",
+    "working_days",
+    "daily_start_time",
+    "daily_end_time",
+  ],
+  [
+    "annual_salary",
+    "salary_currency",
+    "pay_frequency",
+    "sign_up_bonus_enabled",
+    "sign_up_bonus_amount",
+    "fixed_allowances",
+    "additional_allowances",
+    "time_off_policy",
+    "sick_leave",
+    "annual_leave",
+    "termination_notice",
+    "probation_period",
+  ],
   [],
 ];
 

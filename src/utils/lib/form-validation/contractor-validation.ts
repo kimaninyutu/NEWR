@@ -4,6 +4,7 @@ import {
   isValidDateStr,
   isPositiveDecimal,
   isNonNegativeDecimal,
+  isValidPhone,
 } from "@/utils/lib/form-validation/employee-company-validation";
 
 // --- Step 1: Personal Details ---
@@ -15,7 +16,10 @@ export const contractorPersonalDetailsSchema = z.object({
     .min(1, "Full name is required")
     .max(150, "Full name must be at most 150 characters"),
   email: z.string().email("Please enter a valid email address"),
-  phone: z.string().min(7, "Phone number is required"),
+  phone: z
+    .string()
+    .min(1, "Phone number is required")
+    .refine(isValidPhone, "Enter a valid phone number"),
   country: z.string().min(1, "Country is required"),
   state: z
     .string()
@@ -112,7 +116,7 @@ export type ContractorFullType = z.infer<typeof contractorFullSchema>;
 
 export const CONTRACTOR_STEP_FIELDS: (keyof ContractorFullType)[][] = [
   ["full_name", "email", "phone", "country", "state", "city"],
-  ["job_title", "start_date"],
+  ["job_title", "job_description", "start_date", "end_date"],
   [
     "rate_type",
     "pay_rate",
@@ -148,6 +152,14 @@ export const DOCUMENT_CATEGORIES = {
   COMPLIANCE: "compliance",
   ADDITIONAL: "additional",
 } as const;
+
+// Mirrors GET /hires/metadata's uploads (accepted_mime_types/max_size_bytes).
+export const ACCEPTED_DOCUMENT_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "application/pdf",
+];
+export const MAX_DOCUMENT_SIZE_BYTES = 5 * 1024 * 1024;
 
 export { CURRENCIES };
 export { PAY_FREQUENCIES } from "@/utils/lib/form-validation/employee-company-validation";

@@ -42,9 +42,8 @@ const FilterChip = ({
     {label}
     <button
       onClick={onRemove}
-      className="flex items-center justify-center hover:opacity-70 transition-opacity">
-     
-    </button>
+      aria-label={`Remove ${label} filter`}
+      className="flex items-center justify-center hover:opacity-70 transition-opacity"></button>
   </span>
 );
 
