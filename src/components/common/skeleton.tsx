@@ -12,12 +12,12 @@ export const Skeleton = ({
       <div key={i} className="flex items-center justify-between">
         <div
           style={{ height: `${height}px`, width: `${width}px` }}
-          className={`bg-(--color-icon-button-disable) rounded`}
+          className={`bg-(--color-surface-page) rounded`}
         />
-        <div className="flex-1 mx-6 h-px bg-(--color-icon-button-disable)" />
+        <div className="flex-1 mx-6 h-2 bg-(--color-surface-page) rounded" />
         <div
           style={{ height: `${height}px`, width: `8px` }}
-          className={`bg-(--color-icon-button-disable) rounded`}
+          className={`bg-(--color-surface-page) rounded`}
         />
       </div>
     ))}

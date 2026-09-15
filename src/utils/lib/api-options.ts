@@ -3,6 +3,8 @@ export interface ApiOptions {
   trackLoading?: boolean;
   skipAuth?: boolean;
   skipTokenRefresh?: boolean;
+  /** Authenticated request whose own 401 is business logic, not session expiry — don't log the user out or redirect. */
+  skip401Redirect?: boolean;
   params?: Record<string, unknown>;
   baseURL?: string;
 }

@@ -1,11 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
-import { FAKE_TRANSACTIONS } from "@/data/wallet-fake-data";
 import WalletHero from "./components/wallet-hero";
 import MonthlySummary from "./components/monthly-summary";
 import AccountInformation from "./components/account-information";
 import RecentTransactions from "./components/recent-transactions";
+import TransactionDetailModal from "@/pages/transactions/components/transaction-detail-modal";
 import TransactionLimits from "./components/transaction-limits";
 import useRequest from "@/api/hooks/useRequest";
 import { walletService } from "@/api/services/wallet.service";
@@ -15,12 +15,23 @@ import { useSelector } from "react-redux";
 import type { WalletData, WalletStats } from "@/utils/lib/types/wallet.types";
 import { useModal } from "@/utils/hooks/useModal";
 import FundCadWallet from "./components/fund-wallet/fund-card-wallet";
+import FundOtherWallet from "./components/fund-wallet/fund-other-wallet";
+import AddInteracEmailModal from "./components/interac-email/add-interac-email-modal";
+import { transactionService } from "@/api/services/transaction.service";
+import type { Transaction } from "@/utils/lib/types/transaction.types";
 
-const WalletDetails = () => {
+interface WalletDetailProps {
+  onInteracEmailLinked?: () => void;
+}
+
+const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
   const { openModal } = useModal();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const businessId = useSelector(selectBusinessId);
+
+  const [selectedTransaction, setSelectedTransaction] =
+    useState<Transaction | null>(null);
 
   const {
     queryFn: fetchWalletById,
@@ -43,10 +54,25 @@ const WalletDetails = () => {
     walletService.walletStats,
     businessId as string,
   );
+  const interacEmailStatus = wallet?.interac_email_status ?? null;
 
   useEffect(() => {
     if (id && businessId) fetchWalletStats({ walletId: id });
   }, [fetchWalletStats, id, businessId]);
+
+  const {
+    queryFn: fetchWalletTransactions,
+    data: transactions,
+    loading: transactionsLoading,
+    error: transactionsError,
+  } = useRequest<string, string, Transaction[]>(
+    transactionService.getWalletTransactions,
+    businessId ?? "",
+  );
+
+  useEffect(() => {
+    if (id && businessId) fetchWalletTransactions(id);
+  }, [fetchWalletTransactions, id, businessId]);
 
   const handlePeriodChange = (period: string) => {
     if (id && businessId) fetchWalletStats({ walletId: id, period });
@@ -54,16 +80,22 @@ const WalletDetails = () => {
 
   useDocumentTitle(`Rolla Business - ${wallet?.currency ?? ""} Wallet`);
 
-  const transactions = FAKE_TRANSACTIONS.map((tx) => ({
-    ...tx,
-    currency: wallet?.currency ?? tx.currency,
-  }));
-
   const handlerFundWallet = () => {
-    if (wallet?.currency === "CAD") {
-      openModal(<FundCadWallet data={wallet} />);
+    if (!wallet) return;
+    if (wallet.currency === "CAD") {
+      if (wallet.interac_email) {
+        openModal(<FundCadWallet data={wallet} />);
+      } else {
+        openModal(
+          <AddInteracEmailModal
+            currency={wallet.currency}
+            interacEmailStatus={interacEmailStatus}
+            onLinked={onInteracEmailLinked}
+          />,
+        );
+      }
     } else {
-      console.log(`Fund Wallet for ${wallet?.currency}`);
+      openModal(<FundOtherWallet data={wallet} />);
     }
   };
 
@@ -105,16 +137,21 @@ const WalletDetails = () => {
 
       <div className="w-full flex flex-col-reverse sm:flex-row mt-[30px] sm:mt-10 gap-8">
         <RecentTransactions
-          transactions={transactions}
-          currency={wallet?.currency ?? "USD"}
-          onViewAll={() => console.log("View all transactions")}
-          onRowClick={(tx) => console.log("Transaction clicked:", tx)}
+          transactions={transactions ?? []}
+          isLoading={transactionsLoading}
+          error={transactionsError}
+          onRowClick={setSelectedTransaction}
         />
         <TransactionLimits
           limits={wallet?.limits}
           currency={wallet?.currency ?? "USD"}
         />
       </div>
+
+      <TransactionDetailModal
+        transaction={selectedTransaction}
+        onClose={() => setSelectedTransaction(null)}
+      />
     </div>
   );
 };

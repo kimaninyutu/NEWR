@@ -1,11 +1,11 @@
-import { BrowserRouter } from "react-router";
+// import { BrowserRouter } from "react-router";
 import { Routes } from "./api/routes/routes";
 
 function App() {
   return (
-    <BrowserRouter>
+    // <BrowserRouter>
       <Routes />
-    </BrowserRouter>
+    // </BrowserRouter>
   );
 }
 

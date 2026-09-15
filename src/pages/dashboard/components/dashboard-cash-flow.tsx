@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -9,61 +9,82 @@ import {
   Tooltip,
 } from "recharts";
 import { ChevronDownIcon } from "@/components/shared/icons";
+import type {
+  DashboardCashFlow as DashboardCashFlowData,
+  DashboardCashFlowPeriod,
+} from "@/utils/lib/types/dashboard.types";
+import { parseDashboardAmount } from "../dashboard-formatters";
 
-// Status tokens (reserved meaning: inflow = good, outflow = critical) —
-// see the dataviz skill's color-formula: a series that *means* good/bad
-// wears status colors, not the general categorical palette.
 const INFLOW_COLOR = "#0ca30c";
 const OUTFLOW_COLOR = "#d03b3b";
 
-interface CashFlowPoint {
-  month: string;
-  inflow: number;
-  outflow: number;
+interface DashboardCashFlowProps {
+  cashFlow?: DashboardCashFlowData;
+  periods: DashboardCashFlowPeriod[];
+  selectedPeriod: string;
+  onPeriodChange: (period: string) => void;
+  loading: boolean;
 }
 
-const cashFlowData: CashFlowPoint[] = [
-  { month: "Jan", inflow: 0.5, outflow: 0.2 },
-  { month: "Feb", inflow: 3, outflow: 1 },
-  { month: "Mar", inflow: 10, outflow: 4 },
-  { month: "Apr", inflow: 14, outflow: 7 },
-  { month: "May", inflow: 15.5, outflow: 9 },
-  { month: "Jun", inflow: 15, outflow: 9.5 },
-  { month: "Jul", inflow: 14, outflow: 8 },
-  { month: "Aug", inflow: 15, outflow: 9 },
-  { month: "Sep", inflow: 17, outflow: 12 },
-  { month: "Oct", inflow: 18.5, outflow: 15 },
-  { month: "Nov", inflow: 19.5, outflow: 18 },
-  { month: "Dec", inflow: 20, outflow: 20 },
-];
+const formatMillions = (value: number) => {
+  if (value === 0) return "0";
+  return `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}M`;
+};
 
-const formatMillions = (value: number) => (value === 0 ? "0" : `${value}M`);
+const getNiceMaximum = (value: number) => {
+  if (value <= 0) return 1;
 
-const RANGE_OPTIONS = [
-  "Last Year",
-  "This Month",
-  "Last Week",
-  "This Week",
-] as const;
-type RangeOption = (typeof RANGE_OPTIONS)[number];
+  const paddedValue = value * 1.1;
+  const magnitude = 10 ** Math.floor(Math.log10(paddedValue));
+  const normalized = paddedValue / magnitude;
+  const niceNormalized =
+    normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
 
-const DashboardCashFlow = () => {
-  const [range, setRange] = useState<RangeOption>("Last Year");
+  return niceNormalized * magnitude;
+};
+
+const DashboardCashFlow = ({
+  cashFlow,
+  periods,
+  selectedPeriod,
+  onPeriodChange,
+  loading,
+}: DashboardCashFlowProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const gradientId = useId().replace(/:/g, "");
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (event: MouseEvent) => {
       if (
         dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
+        !dropdownRef.current.contains(event.target as Node)
       ) {
         setIsOpen(false);
       }
     };
+
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  const selectedOption = periods.find(
+    (period) => period.value === selectedPeriod,
+  );
+  const chartData = (cashFlow?.series ?? []).map((bucket) => ({
+    key: bucket.key,
+    label: bucket.label,
+    inflow: parseDashboardAmount(bucket.inflow.amount) / 1_000_000,
+    outflow: parseDashboardAmount(bucket.outflow.amount) / 1_000_000,
+  }));
+  const maximumValue = Math.max(
+    0,
+    ...chartData.flatMap((point) => [point.inflow, point.outflow]),
+  );
+  const yMaximum = getNiceMaximum(maximumValue);
+  const yTicks = Array.from({ length: 5 }, (_, index) =>
+    Number(((yMaximum / 4) * index).toPrecision(12)),
+  );
 
   return (
     <div className="flex-1 w-full flex flex-col gap-1 rounded bg-white p-6">
@@ -80,31 +101,32 @@ const DashboardCashFlow = () => {
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
-            onClick={() => setIsOpen((o) => !o)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#EEEEF4] bg-[#F7F7F9] text-xs font-medium text-(--color-text-body) hover:bg-[#EEEEF4] transition-colors cursor-pointer">
-            {range}
+            disabled={periods.length === 0}
+            onClick={() => setIsOpen((open) => !open)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#EEEEF4] bg-[#F7F7F9] text-xs font-medium text-(--color-text-body) hover:bg-[#EEEEF4] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">
+            {selectedOption?.label ?? cashFlow?.period_label ?? "—"}
             <span
               className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}>
               <ChevronDownIcon />
             </span>
           </button>
 
-          {isOpen && (
+          {isOpen && periods.length > 0 && (
             <div className="absolute right-0 top-full mt-1 z-20 min-w-[140px] bg-white border border-[#EEEEF4] rounded-lg shadow-lg overflow-hidden">
-              {RANGE_OPTIONS.map((option) => (
+              {periods.map((option) => (
                 <button
-                  key={option}
+                  key={option.value}
                   type="button"
                   onClick={() => {
-                    setRange(option);
+                    onPeriodChange(option.value);
                     setIsOpen(false);
                   }}
                   className={`w-full text-left px-4 py-2 text-xs transition-colors cursor-pointer ${
-                    option === range
+                    option.value === selectedPeriod
                       ? "bg-[#F7F7F9] font-semibold text-(--color-text-heading)"
                       : "text-(--color-text-body) hover:bg-[#F7F7F9]"
                   }`}>
-                  {option}
+                  {option.label}
                 </button>
               ))}
             </div>
@@ -112,7 +134,6 @@ const DashboardCashFlow = () => {
         </div>
       </div>
 
-      {/* Legend — a colored dot + label per series, the dependable identity channel */}
       <div className="flex items-center gap-4 mb-2">
         <div className="flex items-center gap-1.5">
           <span
@@ -131,93 +152,125 @@ const DashboardCashFlow = () => {
       </div>
 
       <div className="w-full h-[260px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart
-            data={cashFlowData}
-            margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <defs>
-              <linearGradient id="inflowFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={INFLOW_COLOR} stopOpacity={0.1} />
-                <stop offset="100%" stopColor={INFLOW_COLOR} stopOpacity={0} />
-              </linearGradient>
-              <linearGradient id="outflowFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={OUTFLOW_COLOR} stopOpacity={0.1} />
-                <stop offset="100%" stopColor={OUTFLOW_COLOR} stopOpacity={0} />
-              </linearGradient>
-            </defs>
+        {loading ? (
+          <div className="h-full w-full rounded bg-[#F7F7F9] animate-pulse" />
+        ) : chartData.length === 0 ? (
+          <div className="h-full flex items-center justify-center">
+            <p className="body-sm text-(--color-text-caption)">
+              No cash flow data yet
+            </p>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart
+              data={chartData}
+              margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient
+                  id={`inflowFill-${gradientId}`}
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1">
+                  <stop
+                    offset="0%"
+                    stopColor={INFLOW_COLOR}
+                    stopOpacity={0.1}
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={INFLOW_COLOR}
+                    stopOpacity={0}
+                  />
+                </linearGradient>
+                <linearGradient
+                  id={`outflowFill-${gradientId}`}
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1">
+                  <stop
+                    offset="0%"
+                    stopColor={OUTFLOW_COLOR}
+                    stopOpacity={0.1}
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={OUTFLOW_COLOR}
+                    stopOpacity={0}
+                  />
+                </linearGradient>
+              </defs>
 
-            <CartesianGrid
-              vertical={false}
-              stroke="#e1e0d9"
-              strokeDasharray="0"
-            />
-            <XAxis
-              dataKey="month"
-              axisLine={{ stroke: "#c3c2b7" }}
-              tickLine={false}
-              tick={{ fill: "#898781", fontSize: 12 }}
-            />
-            <YAxis
-              tickFormatter={(v) => (v === 0 ? "0" : `${v}M`)}
-              ticks={[0, 5, 10, 15, 20]}
-              domain={[0, 20]}
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: "#898781", fontSize: 12 }}
-            />
-            <Tooltip
-              cursor={{ stroke: "#c3c2b7", strokeWidth: 1 }}
-              content={({ active, payload, label }) => {
-                if (!active || !payload || payload.length === 0) return null;
+              <CartesianGrid vertical={false} stroke="#e1e0d9" />
+              <XAxis
+                dataKey="label"
+                axisLine={{ stroke: "#c3c2b7" }}
+                tickLine={false}
+                tick={{ fill: "#898781", fontSize: 12 }}
+              />
+              <YAxis
+                tickFormatter={formatMillions}
+                ticks={yTicks}
+                domain={[0, yMaximum]}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "#898781", fontSize: 12 }}
+              />
+              <Tooltip
+                cursor={{ stroke: "#c3c2b7", strokeWidth: 1 }}
+                content={({ active, payload, label }) => {
+                  if (!active || !payload || payload.length === 0) return null;
 
-                return (
-                  <div className="bg-white border border-[#EEEEF4] rounded-lg shadow-lg px-3 py-2.5 text-xs">
-                    <p className="font-semibold text-(--color-text-heading) mb-1.5">
-                      {label}
-                    </p>
-                    {payload.map((entry) => (
-                      <div
-                        key={String(entry.dataKey)}
-                        className="flex items-center gap-2 py-0.5">
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: entry.color }}
-                        />
-                        <span className="text-(--color-text-caption) capitalize">
-                          {entry.name}
-                        </span>
-                        <span className="font-semibold text-(--color-text-body) ml-auto">
-                          {formatMillions(Number(entry.value))}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                );
-              }}
-            />
+                  return (
+                    <div className="bg-white border border-[#EEEEF4] rounded-lg shadow-lg px-3 py-2.5 text-xs">
+                      <p className="font-semibold text-(--color-text-heading) mb-1.5">
+                        {label}
+                      </p>
+                      {payload.map((entry) => (
+                        <div
+                          key={String(entry.dataKey)}
+                          className="flex items-center gap-2 py-0.5">
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: entry.color }}
+                          />
+                          <span className="text-(--color-text-caption) capitalize">
+                            {entry.name}
+                          </span>
+                          <span className="font-semibold text-(--color-text-body) ml-auto">
+                            {formatMillions(Number(entry.value))}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }}
+              />
 
-            <Area
-              type="monotone"
-              dataKey="inflow"
-              name="Inflow"
-              stroke={INFLOW_COLOR}
-              strokeWidth={2}
-              fill="url(#inflowFill)"
-              dot={false}
-              activeDot={{ r: 4, stroke: "#fff", strokeWidth: 2 }}
-            />
-            <Area
-              type="monotone"
-              dataKey="outflow"
-              name="Outflow"
-              stroke={OUTFLOW_COLOR}
-              strokeWidth={2}
-              fill="url(#outflowFill)"
-              dot={false}
-              activeDot={{ r: 4, stroke: "#fff", strokeWidth: 2 }}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+              <Area
+                type="monotone"
+                dataKey="inflow"
+                name="Inflow"
+                stroke={INFLOW_COLOR}
+                strokeWidth={2}
+                fill={`url(#inflowFill-${gradientId})`}
+                dot={false}
+                activeDot={{ r: 4, stroke: "#fff", strokeWidth: 2 }}
+              />
+              <Area
+                type="monotone"
+                dataKey="outflow"
+                name="Outflow"
+                stroke={OUTFLOW_COLOR}
+                strokeWidth={2}
+                fill={`url(#outflowFill-${gradientId})`}
+                dot={false}
+                activeDot={{ r: 4, stroke: "#fff", strokeWidth: 2 }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        )}
       </div>
     </div>
   );

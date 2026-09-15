@@ -65,7 +65,7 @@ const MonthlySummary = ({
 
       {/* Stats */}
       {isLoading ? (
-        <Skeleton number={4} height={4} width={28} />
+        <Skeleton number={4} height={10} width={28} />
       ) : (
         <div className="mt-4 space-y-3">
           <StatRow

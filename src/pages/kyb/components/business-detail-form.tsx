@@ -64,20 +64,20 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
               method: "GET",
               headers: {
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`,
+                Authorization: `Bearer ${token}`,
               },
             },
           );
-          
+
           if (!res.ok) {
             const errText = await res.text();
             console.error(`API Error ${res.status}: ${errText}`);
-            return; 
+            return;
           }
-          
+
           const data = await res.json();
-          
-          let fetchedLabel = "Tax ID"; 
+
+          let fetchedLabel = "Tax ID";
           if (data?.data?.label) {
             fetchedLabel = data.data.label;
           } else if (data?.label) {
@@ -85,10 +85,9 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           } else if (Array.isArray(data?.data) && data.data[0]?.label) {
             fetchedLabel = data.data[0].label;
           }
-          
+
           setTinLabel(fetchedLabel);
           setValue("tin_label", fetchedLabel);
-          
         } catch (error) {
           console.error("Failed to fetch identification data:", error);
         }
@@ -171,7 +170,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
         {tinLabel && (
           <Input
             label={tinLabel}
-            placeholder={`Enter your ${tinLabel}`}
+            placeholder="Enter your government-issued Tax number (Ex: Canada BN, US EIN, UK UTR)"
             {...register("tin_value")}
             errorMessage={errors.tin_value?.message}
             containerClassName="md:col-span-2"
