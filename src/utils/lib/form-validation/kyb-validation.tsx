@@ -43,7 +43,11 @@ export const businessDetailSchema = z
         const date = new Date(val);
         return !isNaN(date.getTime()) && date < new Date();
       }, "Incorporation date must be in the past"),
-    industry_type: z.string().min(1, "Industry type is required"),
+    industry_type: z
+      .string()
+      .trim()
+      .min(1, "Industry type is required")
+      .max(100, "Industry type must be at most 100 characters"),
     business_description: z
       .string()
       .min(1, "Business description is required")
@@ -205,7 +209,11 @@ export const kybFullSchema = z
         const date = new Date(val);
         return !isNaN(date.getTime()) && date < new Date();
       }, "Incorporation date must be in the past"),
-    industry_type: z.string().min(1, "Industry type is required"),
+    industry_type: z
+      .string()
+      .trim()
+      .min(1, "Industry type is required")
+      .max(100, "Industry type must be at most 100 characters"),
     business_description: z
       .string()
       .min(1, "Business description is required")

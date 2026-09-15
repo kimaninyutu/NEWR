@@ -13,6 +13,7 @@ interface DynamicFieldProps {
   currencyCode?: string;
   pairValue?: string;
   pairError?: string;
+  pairCurrencyCode?: string;
   bankOptions?: SelectOption[];
   isLookingUp?: boolean;
 }
@@ -26,6 +27,7 @@ const DynamicField = ({
   currencyCode = "",
   pairValue = "",
   pairError,
+  pairCurrencyCode = "",
   bankOptions,
   isLookingUp,
 }: DynamicFieldProps) => {
@@ -39,6 +41,7 @@ const DynamicField = ({
         error={error}
         pairError={pairError}
         currencyCode={currencyCode}
+        pairCurrencyCode={pairCurrencyCode}
       />
     );
   }

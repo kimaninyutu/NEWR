@@ -289,6 +289,7 @@ const SubmitForm = () => {
           "business_type",
           "registration_number",
           "trading_name",
+          "industry_type",
           "business_description",
           "source_of_funds",
           "estimated_annual_revenue",

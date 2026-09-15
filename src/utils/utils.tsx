@@ -89,11 +89,10 @@ export const parsePhoneForApi = (
   return { phone: cleaned, phone_country_code: "NG" };
 };
 
-export const humanizeKey = (value?: string | null) => {
-  if (!value) return "—";
-  return value
-    .split("_")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-};
-
+export const initials = (name: string) =>
+  name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");

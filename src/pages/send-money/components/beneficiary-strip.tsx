@@ -1,4 +1,5 @@
 import type { Beneficiary } from "@/utils/lib/types/payout.types";
+import { getBeneficiaryDisplayName } from "@/utils/lib/beneficiary-display";
 
 const initials = (name: string) =>
   name
@@ -37,7 +38,7 @@ const BeneficiaryStrip = ({
       ) : (
         <div className="mt-4 flex items-center gap-4 overflow-x-auto">
           {beneficiaries.map((b) => {
-            const label = b.full_name || b.account_name || b.email || "Unknown";
+            const label = getBeneficiaryDisplayName(b) || "Unknown";
             return (
               <button
                 key={b.beneficiary_id}

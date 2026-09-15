@@ -16,6 +16,7 @@ interface SendReviewProps {
   recipientCurrency: string;
   recipientLabel: string;
   recipientSub?: string;
+  paymentRail?: string | null;
   description: string;
   onDescriptionChange: (value: string) => void;
   onBack: () => void;
@@ -29,15 +30,16 @@ const SendReview = ({
   recipientCurrency,
   recipientLabel,
   recipientSub,
+  paymentRail,
   description,
   onDescriptionChange,
   onBack,
   onConfirm,
   submitting,
 }: SendReviewProps) => {
-  const recipientGets = breakdown.recipient_gets ?? breakdown.amount_to ?? breakdown.amount;
-  const fee = breakdown.total_fees ?? breakdown.fee_amount;
-  const total = breakdown.total_debit ?? breakdown.amount;
+  const recipientGets = breakdown.recipient_gets;
+  const fee = breakdown.fee_amount;
+  const total = breakdown.total_debit;
 
   return (
     <div>
@@ -55,6 +57,12 @@ const SendReview = ({
           {walletCurrency} {Number(fee ?? "0").toFixed(2)}
         </span>
       </div>
+      {paymentRail && (
+        <div className="w-full flex justify-between items-center mt-4">
+          <span className="font-normal body-sm text-(--color-text-body)">Payment Rail</span>
+          <span className="font-semibold body-sm uppercase text-(--color-text-body)">{paymentRail === "wire" ? "Fedwire" : paymentRail.replace(/_/g, " ")}</span>
+        </div>
+      )}
       {breakdown.rate_display && (
         <div className="w-full flex justify-between items-center mt-4">
           <span className="font-normal body-sm text-(--color-text-body)">Exchange Rate</span>
