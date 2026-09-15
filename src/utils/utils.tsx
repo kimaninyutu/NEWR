@@ -96,3 +96,13 @@ export const initials = (name: string) =>
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase())
     .join("");
+
+
+export const humanizeKey = (key?: string | null) =>
+  key
+    ? key
+        .split("_")
+        .filter(Boolean)
+        .map((w) => w[0].toUpperCase() + w.slice(1))
+        .join(" ")
+    : "";

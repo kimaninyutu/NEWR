@@ -109,7 +109,7 @@ export const OnboardingTable = ({
   };
 
   const getCountryName = (item: Hire) =>
-    Country.getCountryByCode(item.country)?.name ?? item.country;
+    Country.getCountryByCode(item.country ?? "")?.name ?? item.country;
 
   const getStartDate = (item: Hire) =>
     item.start_date ? format(parseISO(item.start_date), "dd/MM/yyyy") : "—";

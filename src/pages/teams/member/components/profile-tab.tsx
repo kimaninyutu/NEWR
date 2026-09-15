@@ -24,7 +24,7 @@ export const ProfileTab = ({ hire }: { hire: Hire }) => (
         <DetailField label="State/Province" value={hire.state_province} />
         <DetailField
           label="Country of Residence"
-          value={Country.getCountryByCode(hire.country)?.name}
+          value={Country.getCountryByCode(hire.country ?? "")?.name}
         />
       </DetailGrid>
     </DetailCard>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
@@ -62,15 +62,17 @@ const TeamsOnboarding = () => {
   const [hires, setHires] = useState<Hire[]>([]);
   const [counts, setCounts] = useState<HiresCounts | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refetchKey, setRefetchKey] = useState(0);
 
   const { status: statusFilter, onboarding: onboardingFilter } = filters;
   const hasActiveFilters = statusFilter !== "all" || onboardingFilter !== "all";
 
   const debouncedSearch = useDebouncedValue(search, 400);
 
-  const fetchHires = useCallback(
-    async (signal?: { ignore: boolean }) => {
-      if (!businessId) return;
+  useEffect(() => {
+    if (!businessId) return;
+    const signal = { ignore: false };
+    const fetchHires = async () => {
       setLoading(true);
       try {
         const res = await hiringService.listHires(
@@ -87,39 +89,35 @@ const TeamsOnboarding = () => {
           },
           businessId,
         );
-        if (!signal?.ignore) {
+        if (!signal.ignore) {
           const { hires: list, counts: apiCounts, pagination } = res.data.data;
           setHires(list);
           setCounts(apiCounts);
           setTotalPages(Math.ceil(pagination.total / pagination.limit) || 1);
         }
       } catch (err) {
-        if (!signal?.ignore) {
+        if (!signal.ignore) {
           console.error("Failed to fetch hires:", err);
           showError(getErrorMessage(err));
         }
       } finally {
-        if (!signal?.ignore) setLoading(false);
+        if (!signal.ignore) setLoading(false);
       }
-    },
-    [
-      businessId,
-      tab,
-      statusFilter,
-      onboardingFilter,
-      debouncedSearch,
-      currentPage,
-      showError,
-    ],
-  );
-
-  useEffect(() => {
-    const signal = { ignore: false };
-    void fetchHires(signal);
+    };
+    void fetchHires();
     return () => {
       signal.ignore = true;
     };
-  }, [fetchHires]);
+  }, [
+    businessId,
+    tab,
+    statusFilter,
+    onboardingFilter,
+    debouncedSearch,
+    currentPage,
+    refetchKey,
+    showError,
+  ]);
 
   const handleTabChange = (value: HireCategory | "all") => {
     setCurrentPage(1);
@@ -212,7 +210,7 @@ const TeamsOnboarding = () => {
         loading={loading}
         isFiltered={!!search.trim() || hasActiveFilters}
         businessId={businessId}
-        onActionComplete={() => void fetchHires()}
+        onActionComplete={() => setRefetchKey((k) => k + 1)}
       />
 
       <Pagination

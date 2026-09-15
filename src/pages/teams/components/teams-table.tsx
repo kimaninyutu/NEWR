@@ -30,7 +30,7 @@ export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
   }, []);
 
   const getCountryName = (item: Hire) =>
-    Country.getCountryByCode(item.country)?.name ?? item.country;
+    Country.getCountryByCode(item.country ?? "")?.name ?? item.country;
 
   const getPayType = (item: Hire) =>
     humanizeKey(item.compensation?.rate_type ?? item.compensation?.pay_frequency);

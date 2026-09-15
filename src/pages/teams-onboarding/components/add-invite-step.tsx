@@ -54,7 +54,7 @@ export const AddInviteStep = ({
           <ReviewField label="Full Name" value={hire.full_name} />
           <ReviewField label="Email Address" value={hire.email} />
           <ReviewField label="Phone" value={hire.phone} />
-          <ReviewField label="Country" value={Country.getCountryByCode(hire.country)?.name} />
+          <ReviewField label="Country" value={Country.getCountryByCode(hire.country ?? "")?.name} />
           <ReviewField label="City" value={hire.city} />
         </div>
       </div>
