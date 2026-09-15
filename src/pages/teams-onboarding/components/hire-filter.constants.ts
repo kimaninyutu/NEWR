@@ -17,13 +17,9 @@ export const ONBOARDING_OPTIONS: { label: string; value: OnboardingFilter }[] = 
 export interface HireFilterValues {
   status: HireStatus | "all";
   onboarding: OnboardingFilter;
-  employmentType: string;
-  workType: string;
 }
 
 export const EMPTY_HIRE_FILTERS: HireFilterValues = {
   status: "all",
   onboarding: "all",
-  employmentType: "all",
-  workType: "all",
 };

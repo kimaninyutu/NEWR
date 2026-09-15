@@ -267,8 +267,6 @@ export interface ListHiresQuery {
   category?: HireCategory;
   status?: HireStatus;
   onboarding_completed?: boolean;
-  employment_type?: string;
-  work_type?: string;
   search?: string;
   page?: number;
   limit?: number;

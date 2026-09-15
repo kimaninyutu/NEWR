@@ -21,7 +21,6 @@ import {
 import type {
   Hire,
   HireCategory,
-  HireMetadata,
   HiresCounts,
 } from "@/utils/lib/types/hiring.types";
 
@@ -59,29 +58,16 @@ const TeamsOnboarding = () => {
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<HireFilterValues>(EMPTY_HIRE_FILTERS);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [metadata, setMetadata] = useState<HireMetadata | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [hires, setHires] = useState<Hire[]>([]);
   const [counts, setCounts] = useState<HiresCounts | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const { status: statusFilter, onboarding: onboardingFilter, employmentType: employmentTypeFilter, workType: workTypeFilter } = filters;
-  const hasActiveFilters =
-    statusFilter !== "all" ||
-    onboardingFilter !== "all" ||
-    employmentTypeFilter !== "all" ||
-    workTypeFilter !== "all";
+  const { status: statusFilter, onboarding: onboardingFilter } = filters;
+  const hasActiveFilters = statusFilter !== "all" || onboardingFilter !== "all";
 
   const debouncedSearch = useDebouncedValue(search, 400);
-
-  useEffect(() => {
-    if (!businessId) return;
-    hiringService
-      .getMetadata(undefined, businessId)
-      .then((res) => setMetadata(res.data.data))
-      .catch(() => {});
-  }, [businessId]);
 
   const fetchHires = useCallback(
     async (signal?: { ignore: boolean }) => {
@@ -96,9 +82,6 @@ const TeamsOnboarding = () => {
               onboardingFilter === "all"
                 ? undefined
                 : onboardingFilter === "true",
-            employment_type:
-              employmentTypeFilter === "all" ? undefined : employmentTypeFilter,
-            work_type: workTypeFilter === "all" ? undefined : workTypeFilter,
             search: debouncedSearch || undefined,
             page: currentPage,
             limit: 20,
@@ -125,8 +108,6 @@ const TeamsOnboarding = () => {
       tab,
       statusFilter,
       onboardingFilter,
-      employmentTypeFilter,
-      workTypeFilter,
       debouncedSearch,
       currentPage,
       showError,
@@ -210,26 +191,6 @@ const TeamsOnboarding = () => {
               onRemove={() => handleRemoveFilter("onboarding")}
             />
           )}
-          {employmentTypeFilter !== "all" && (
-            <FilterChip
-              label={
-                metadata?.employment_types.find(
-                  (o) => o.key === employmentTypeFilter,
-                )?.label ?? employmentTypeFilter
-              }
-              onRemove={() => handleRemoveFilter("employmentType")}
-            />
-          )}
-          {workTypeFilter !== "all" && (
-            <FilterChip
-              label={
-                metadata?.work_types.find((o) => o.key === workTypeFilter)
-                  ?.label ?? workTypeFilter
-              }
-              onRemove={() => handleRemoveFilter("workType")}
-            />
-          )}
-
           <button
             onClick={() => setIsFilterOpen(true)}
             className="flex items-center gap-2 h-10 px-4 rounded text-sm font-medium text-[#514A68] bg-[#EEEEF4] hover:bg-[#E4E4EE] transition-colors">
@@ -242,8 +203,6 @@ const TeamsOnboarding = () => {
             onClose={() => setIsFilterOpen(false)}
             values={filters}
             onApply={handleApplyFilters}
-            employmentTypeOptions={metadata?.employment_types ?? []}
-            workTypeOptions={metadata?.work_types ?? []}
           />
         </div>
         <Button onClick={() => navigate("/teams/create")}>Add New Hire</Button>

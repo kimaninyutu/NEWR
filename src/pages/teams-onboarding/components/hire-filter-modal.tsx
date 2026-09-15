@@ -2,7 +2,6 @@ import { useState } from "react";
 import Modal from "@/components/shared/modal";
 import Button from "@/components/shared/form/button";
 import { CloseIcon } from "@/components/shared/icons";
-import type { MetadataOption } from "@/utils/lib/types/hiring.types";
 import {
   STATUS_OPTIONS,
   ONBOARDING_OPTIONS,
@@ -15,8 +14,6 @@ interface HireFilterModalProps {
   onClose: () => void;
   onApply: (values: HireFilterValues) => void;
   values: HireFilterValues;
-  employmentTypeOptions: MetadataOption[];
-  workTypeOptions: MetadataOption[];
 }
 
 const Pill = ({
@@ -31,10 +28,10 @@ const Pill = ({
   <button
     type="button"
     onClick={onClick}
-    className={`px-4 py-[7px] rounded-full text-sm font-medium transition-colors ${
+    className={`px-4 py-[7px] rounded text-sm font-medium transition-colors ${
       active
         ? "bg-[#3C329D] text-white"
-        : "bg-[#EEEEF4] text-[#514A68] hover:bg-[#E4E4EE]"
+        : "bg-[#EEEEF4] text-[#475569] hover:bg-[#E4E4EE]"
     }`}>
     {label}
   </button>
@@ -45,8 +42,6 @@ export const HireFilterModal = ({
   onClose,
   onApply,
   values,
-  employmentTypeOptions,
-  workTypeOptions,
 }: HireFilterModalProps) => {
   const [draft, setDraft] = useState(values);
   const [wasOpen, setWasOpen] = useState(isOpen);
@@ -96,7 +91,7 @@ export const HireFilterModal = ({
             <p className="text-sm font-semibold text-[#1D1A27] mb-3">
               Onboarding
             </p>
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-4 ">
               {ONBOARDING_OPTIONS.map((opt) => (
                 <Pill
                   key={opt.value}
@@ -109,70 +104,13 @@ export const HireFilterModal = ({
               ))}
             </div>
           </div>
-
-          {employmentTypeOptions.length > 0 && (
-            <div>
-              <p className="text-sm font-semibold text-[#1D1A27] mb-3">
-                Employment type
-              </p>
-              <div className="flex flex-wrap gap-2.5">
-                <Pill
-                  label="All"
-                  active={draft.employmentType === "all"}
-                  onClick={() =>
-                    setDraft((d) => ({ ...d, employmentType: "all" }))
-                  }
-                />
-                {employmentTypeOptions.map((opt) => (
-                  <Pill
-                    key={opt.key}
-                    label={opt.label}
-                    active={draft.employmentType === opt.key}
-                    onClick={() =>
-                      setDraft((d) => ({ ...d, employmentType: opt.key }))
-                    }
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {workTypeOptions.length > 0 && (
-            <div>
-              <p className="text-sm font-semibold text-[#1D1A27] mb-3">
-                Work type
-              </p>
-              <div className="flex flex-wrap gap-2.5">
-                <Pill
-                  label="All"
-                  active={draft.workType === "all"}
-                  onClick={() => setDraft((d) => ({ ...d, workType: "all" }))}
-                />
-                {workTypeOptions.map((opt) => (
-                  <Pill
-                    key={opt.key}
-                    label={opt.label}
-                    active={draft.workType === opt.key}
-                    onClick={() =>
-                      setDraft((d) => ({ ...d, workType: opt.key }))
-                    }
-                  />
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
-        <div className="flex items-center justify-end gap-3 mt-8">
-          <button
-            type="button"
-            onClick={() => setDraft(EMPTY_HIRE_FILTERS)}
-            className="px-5 py-2.5 rounded-lg text-sm font-medium text-[#514A68] bg-[#EEEEF4] hover:bg-[#E4E4EE] transition-colors">
+        <div className="flex items-center justify-center gap-3 mt-8">
+          <Button className="flex-1" onClick={() => setDraft(EMPTY_HIRE_FILTERS)} color="WHITE">
             Clear Filter
-          </button>
-          <Button size="SMALL" className="rounded-lg" onClick={handleApply}>
-            Apply
           </Button>
+          <Button className="flex-1" onClick={handleApply}>Apply</Button>
         </div>
       </div>
     </Modal>
