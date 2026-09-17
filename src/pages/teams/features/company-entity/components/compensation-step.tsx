@@ -244,32 +244,40 @@ const CompensationStep = () => {
           <div className="grid grid-cols-2 gap-4">
             <Input
               label="Sick Leave"
+              type="number"
               placeholder="5 days"
+              errorMessage={errors.sick_leave?.message}
               {...register("sick_leave")}
               optional
             />
 
             <Input
               label="Annual Leave"
+              type="number"
               placeholder="20 days"
               {...register("annual_leave")}
               optional
+              errorMessage={errors.annual_leave?.message}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <Input
               label="Termination Notice"
+              type="number"
               placeholder="10 days"
               {...register("termination_notice")}
               optional
+              errorMessage={errors.termination_notice?.message}
             />
 
             <Input
               label="Probation Period"
+              type="number"
               placeholder="5 days"
               {...register("probation_period")}
               optional
+              errorMessage={errors.probation_period?.message}
             />
           </div>
         </div>

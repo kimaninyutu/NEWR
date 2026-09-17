@@ -31,10 +31,6 @@ const getInitials = (name?: string | null) =>
     .slice(0, 2)
     .toUpperCase();
 
-// The invitation endpoint 409s for a draft, a completed hire, or one whose
-// invitation was already queued (phase 1 has no resend/finalize endpoint —
-// see business-hires-api.md), so the "Complete and Invite" action must only
-// be offered when none of those hold.
 const getInviteBlockedReason = (hire: Hire): string | null => {
   if (hire.status === "draft") {
     return "This hire is still a draft. Finishing and submitting a draft isn't supported yet.";
@@ -127,7 +123,12 @@ const OnboardingDetails = () => {
     );
   }
 
-  const badge = hire.invited_at ? "Invite Sent" : "Draft";
+  const badge =
+    hire.status === "draft"
+      ? "Draft"
+      : hire.invited_at
+        ? "Invite Sent"
+        : "Submitted";
 
   return (
     <div className="w-full bg-[#F9F9FB] min-h-screen py-6 px-4">
@@ -185,7 +186,9 @@ const OnboardingDetails = () => {
                 </div>
                 <span
                   className={`text-xs whitespace-nowrap hidden sm:inline ${
-                    isCurrent ? "font-semibold text-[#3C329D]" : "text-[#8B83A4]"
+                    isCurrent
+                      ? "font-semibold text-[#3C329D]"
+                      : "text-[#8B83A4]"
                   }`}>
                   {label}
                 </span>

@@ -253,8 +253,11 @@ const CompanyEntityPage = () => {
   const { showError } = useToast();
   const businessId = useSelector(selectBusinessId) as string;
   const employmentEntity: "business" | "rolla" =
-    (location.state as { employmentEntity?: "business" | "rolla" })
-      ?.employmentEntity ?? "business";
+    location.pathname === "/teams/create/rolla" ||
+    location.pathname === "/teams/rolla-entity"
+      ? "rolla"
+      : ((location.state as { employmentEntity?: "business" | "rolla" })
+          ?.employmentEntity ?? "business");
 
   const [activeStep, setActiveStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);

@@ -41,6 +41,7 @@ const FilterChip = ({
   <span className="flex items-center justify-center gap-2 h-10 p-2 rounded bg-[#EEEEF4] text-sm font-medium text-[#363146]">
     {label}
     <button
+      type="button"
       onClick={onRemove}
       aria-label={`Remove ${label} filter`}
       className="flex items-center justify-center hover:opacity-70 transition-opacity"></button>
@@ -152,8 +153,7 @@ const TeamsOnboarding = () => {
                 : "text-[#8B83A4] border-transparent"
             }`}>
             {t.label}
-            {counts &&
-              ` (${t.value === "all" ? counts.all : counts[t.value]})`}
+            {counts && ` (${t.value === "all" ? counts.all : counts[t.value]})`}
           </button>
         ))}
       </div>

@@ -12,7 +12,7 @@ import Swap from "@/pages/swap/swap";
 import ProtectBusinessRoute from "./protect-business-route";
 import TeamsPage from "@/pages/teams/teams";
 import CreateTeams from "@/pages/teams/create-teams";
-import RollaEntityPage from "@/pages/teams/features/rolla-entity/rollaEnitity-page";
+import RollaEntityPage from "@/pages/teams/features/rolla-entity/rollaEntity-page";
 import CompanyEntityPage from "@/pages/teams/features/company-entity/companyEntity-page";
 import ContractorPage from "@/pages/teams/features/contractor/contractor-page";
 import MemberDetails from "@/pages/teams/member/member-details";

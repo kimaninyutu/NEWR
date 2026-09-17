@@ -1,13 +1,21 @@
 import { Country } from "country-state-city";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import type { Hire } from "@/utils/lib/types/hiring.types";
 import { humanizeKey } from "@/utils/utils";
 import Button from "@/components/shared/form/button";
 
-const ReviewField = ({ label, value }: { label: string; value?: string | null }) => (
+const ReviewField = ({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string | null;
+}) => (
   <div>
     <p className="text-xs text-[#8B83A4]">{label}</p>
-    <p className="text-sm font-medium text-[#1D1A27] mt-1">{value || "-------"}</p>
+    <p className="text-sm font-medium text-[#1D1A27] mt-1">
+      {value || "-------"}
+    </p>
   </div>
 );
 
@@ -16,13 +24,17 @@ const SectionTitle = ({ title }: { title: string }) => (
 );
 
 const formatDate = (value?: string | null) =>
-  value ? format(new Date(value), "dd/MM/yyyy") : undefined;
+  value ? format(parseISO(value), "dd/MM/yyyy") : undefined;
 
 const getWorkingHours = (hire: Hire) =>
-  hire.working_hours_per_week ? `${hire.working_hours_per_week} hours/week` : undefined;
+  hire.working_hours_per_week
+    ? `${hire.working_hours_per_week} hours/week`
+    : undefined;
 
 const getWorkDays = (hire: Hire) =>
-  hire.working_days.length ? hire.working_days.map(humanizeKey).join(", ") : undefined;
+  hire.working_days.length
+    ? hire.working_days.map(humanizeKey).join(", ")
+    : undefined;
 
 const getFirstPayment = (hire: Hire) => {
   const terms = hire.compensation?.payment_terms;
@@ -54,7 +66,10 @@ export const AddInviteStep = ({
           <ReviewField label="Full Name" value={hire.full_name} />
           <ReviewField label="Email Address" value={hire.email} />
           <ReviewField label="Phone" value={hire.phone} />
-          <ReviewField label="Country" value={Country.getCountryByCode(hire.country ?? "")?.name} />
+          <ReviewField
+            label="Country"
+            value={Country.getCountryByCode(hire.country ?? "")?.name}
+          />
           <ReviewField label="City" value={hire.city} />
         </div>
       </div>
@@ -67,7 +82,10 @@ export const AddInviteStep = ({
           <ReviewField label="Job Title" value={hire.job_title} />
           <ReviewField label="Department" value={hire.department} />
           <ReviewField label="Manager" value={hire.manager_name} />
-          <ReviewField label="Employment Type" value={humanizeKey(hire.employment_type)} />
+          <ReviewField
+            label="Employment Type"
+            value={humanizeKey(hire.employment_type)}
+          />
           <ReviewField label="Employee ID" value={hire.employee_id} />
           <ReviewField label="Work Type" value={humanizeKey(hire.work_type)} />
           <ReviewField label="Start Date" value={formatDate(hire.start_date)} />
@@ -84,7 +102,10 @@ export const AddInviteStep = ({
       <div>
         <SectionTitle title="Payment Details" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
-          <ReviewField label="Contract Type" value={humanizeKey(hire.compensation?.rate_type)} />
+          <ReviewField
+            label="Contract Type"
+            value={humanizeKey(hire.compensation?.rate_type)}
+          />
           <ReviewField
             label="Pay Rate"
             value={
@@ -93,11 +114,19 @@ export const AddInviteStep = ({
                 : undefined
             }
           />
-          <ReviewField label="Pay Frequency" value={humanizeKey(hire.compensation?.pay_frequency)} />
-          <ReviewField label="Payment Due" value={hire.compensation?.payment_terms?.payment_due} />
+          <ReviewField
+            label="Pay Frequency"
+            value={humanizeKey(hire.compensation?.pay_frequency)}
+          />
+          <ReviewField
+            label="Payment Due"
+            value={hire.compensation?.payment_terms?.payment_due}
+          />
           <ReviewField
             label="First Payment Date"
-            value={formatDate(hire.compensation?.payment_terms?.first_payment_date)}
+            value={formatDate(
+              hire.compensation?.payment_terms?.first_payment_date,
+            )}
           />
           <ReviewField label="First Payment" value={getFirstPayment(hire)} />
         </div>

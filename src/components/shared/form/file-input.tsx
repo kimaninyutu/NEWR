@@ -86,6 +86,11 @@ export default function FileInput({
           : `File exceeds the ${Math.floor((maxSizeBytes as number) / (1024 * 1024))}MB limit.`,
       );
       e.target.value = "";
+      onChange?.(null);
+      previews.forEach((url) => {
+        if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+      });
+      setPreviews([]);
       return;
     }
     setSelectionError(null);

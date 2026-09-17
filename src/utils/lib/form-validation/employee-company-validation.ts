@@ -114,7 +114,10 @@ export const employmentDetailsSchema = z.object({
 
 // --- Step 3: Compensation ---
 const allowanceSchema = z.object({
-  name: z.string().max(100, "Allowance name must be at most 100 characters"),
+  name: z
+    .string()
+    .min(1, "Allowance name is required")
+    .max(100, "Allowance name must be at most 100 characters"),
   amount: z
     .string()
     .refine((v) => !v || isPositiveDecimal(v), "Enter a valid positive amount"),
@@ -184,6 +187,7 @@ export const employeeCompanyFullSchema = employeeDetailsSchema
 export type EmployeeCompanyFullType = z.infer<typeof employeeCompanyFullSchema>;
 
 export const EMPLOYEE_STEP_FIELDS: (keyof EmployeeCompanyFullType)[][] = [
+  ["full_name", "email", "phone", "country", "state", "city"],
   [
     "job_title",
     "department",

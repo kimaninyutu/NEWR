@@ -42,6 +42,7 @@ const EmploymentDetailsStep = () => {
         placeholder="Enter Manager Name"
         optional
         {...register("manager")}
+        errorMessage={errors.manager?.message}
       />
 
       <Textarea
@@ -49,6 +50,7 @@ const EmploymentDetailsStep = () => {
         placeholder="Describe the role and responsibilities"
         optional
         {...register("job_description")}
+        errorMessage={errors.job_description?.message}
       />
 
       <Controller
@@ -96,6 +98,7 @@ const EmploymentDetailsStep = () => {
         placeholder="DMH-112"
         optional
         {...register("employee_id")}
+        errorMessage={errors.employee_id?.message}
       />
 
       <Input
@@ -104,11 +107,14 @@ const EmploymentDetailsStep = () => {
         placeholder="40"
         optional
         {...register("working_hours_per_week")}
+        errorMessage={errors.working_hours_per_week?.message}
       />
 
       <WeekdaysSelect
         value={workingDays}
-        onChange={(days) => setValue("working_days", days, { shouldDirty: true })}
+        onChange={(days) =>
+          setValue("working_days", days, { shouldDirty: true })
+        }
       />
 
       <div className="grid grid-cols-2 gap-4">
@@ -117,12 +123,14 @@ const EmploymentDetailsStep = () => {
           type="time"
           optional
           {...register("daily_start_time")}
+          errorMessage={errors.daily_end_time?.message}
         />
         <Input
           label="Daily End Time"
           type="time"
           optional
           {...register("daily_end_time")}
+          errorMessage={errors.daily_end_time?.message}
         />
       </div>
     </div>

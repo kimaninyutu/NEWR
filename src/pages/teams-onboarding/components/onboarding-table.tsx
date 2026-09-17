@@ -13,10 +13,15 @@ import { format, parseISO } from "date-fns";
 // Phase 1 of the hires API tracks no per-step onboarding progress, so this is
 // the most granular status we can honestly derive from the raw fields
 // (status, invited_at, invitation_expires_at, onboarding_completed).
-type OnboardingStatus = "Draft" | "Invited" | "Onboarded";
+type OnboardingStatus =
+  | "Draft"
+  | "Pending Invite"
+  | "Invited"
+  | "Onboarded";
 
 const STATUS_COLOR: Record<OnboardingStatus, string> = {
   Draft: "text-[#8B83A4]",
+  "Pending Invite": "text-[#DA6D1F]",
   Invited: "text-[#3C329D]",
   Onboarded: "text-[#1F9254]",
 };
@@ -24,6 +29,7 @@ const STATUS_COLOR: Record<OnboardingStatus, string> = {
 const getOnboardingStatus = (hire: Hire): OnboardingStatus => {
   if (hire.status === "draft") return "Draft";
   if (hire.onboarding_completed) return "Onboarded";
+  if (!hire.invited_at) return "Pending Invite";
   return "Invited";
 };
 

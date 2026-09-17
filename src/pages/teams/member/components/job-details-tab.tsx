@@ -1,16 +1,20 @@
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import type { Hire } from "@/utils/lib/types/hiring.types";
 import { humanizeKey } from "@/utils/utils";
 import { DetailCard, DetailField, DetailGrid } from "./detail-card";
 
 const formatDate = (value?: string | null) =>
-  value ? format(new Date(value), "dd/MM/yyyy") : undefined;
+  value ? format(parseISO(value), "dd/MM/yyyy") : undefined;
 
 const getWorkingHours = (hire: Hire) =>
-  hire.working_hours_per_week ? `${hire.working_hours_per_week} hours/week` : undefined;
+  hire.working_hours_per_week
+    ? `${hire.working_hours_per_week} hours/week`
+    : undefined;
 
 const getWorkDays = (hire: Hire) =>
-  hire.working_days.length ? hire.working_days.map(humanizeKey).join(", ") : undefined;
+  hire.working_days.length
+    ? hire.working_days.map(humanizeKey).join(", ")
+    : undefined;
 
 const getAllowances = (hire: Hire) =>
   hire.compensation?.allowances.length

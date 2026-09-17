@@ -36,10 +36,7 @@ const EmployeeDetailsStep = () => {
 
   const selectedState = watch("state");
 
-  // Cities have no code of their own, so the option value is just the city
-  // name — the same free-text string the API stores. Scope to the selected
-  // state when one is available (a country-wide list can run into the
-  // thousands); fall back to the full country list otherwise.
+  
   const cityOptions = useMemo(() => {
     if (!selectedCountry) return [];
     const cities = selectedState
