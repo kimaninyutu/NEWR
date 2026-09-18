@@ -4,6 +4,9 @@ import type {
   HireDocumentPresignedUrlRequest,
   HireDocumentPresignedUrlResponse,
   HireDocumentInput,
+  OnboardingDocumentPresignedUrlRequest,
+  OnboardingDocumentPresignedUrlResponse,
+  OnboardingDocumentInput,
   HireDraftInput,
   CreateHireRequest,
   CreateHireResponse,
@@ -89,6 +92,43 @@ export const hiringService = {
 
     return {
       category,
+      file_key,
+      file_name: file.name,
+      content_type: file.type,
+      size_bytes: file.size,
+    };
+  },
+
+  getOnboardingDocumentPresignedUrl: (
+    data: OnboardingDocumentPresignedUrlRequest,
+    businessId: string,
+  ) =>
+    apiService.post<OnboardingDocumentPresignedUrlResponse>(
+      `/${businessId}/hires/onboarding-documents/presigned-url`,
+      data,
+    ),
+
+  // Same upload-then-reference flow as uploadDocument, but for the employee
+  // onboarding-documents endpoint, which has no `category`.
+  uploadOnboardingDocument: async (
+    file: File,
+    title: string,
+    businessId: string,
+  ): Promise<OnboardingDocumentInput> => {
+    const presigned = await hiringService.getOnboardingDocumentPresignedUrl(
+      {
+        file_name: file.name,
+        content_type: file.type,
+        size_bytes: file.size,
+      },
+      businessId,
+    );
+    const { upload_url, file_key, method, headers } = presigned.data.data;
+    await putFileToPresignedUrl(upload_url, method, headers, file);
+
+    return {
+      title,
+      source_type: "upload",
       file_key,
       file_name: file.name,
       content_type: file.type,

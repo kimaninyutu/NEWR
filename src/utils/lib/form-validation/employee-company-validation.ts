@@ -156,6 +156,26 @@ export const compensationSchema = z.object({
   }),
 });
 
+// --- Step 4: Documentation ---
+// Mirrors business-hires-api.md's "Employee onboarding document upload" —
+// max 5 documents, one presigned upload or link each.
+export const MAX_ONBOARDING_DOCUMENTS = 5;
+
+// Files aren't zod-validated (mirrors the contractor compliance step) —
+// size/mime constraints are enforced client-side by FileInput instead.
+export const employeeDocumentSchema = z.object({
+  name: z.string(),
+  type: z.enum(["file", "link"]),
+  file: z.any().optional(),
+  file_name: z.string().optional(),
+  size_bytes: z.number().optional(),
+  link: z.string().optional(),
+});
+
+const documentsSchema = z.object({
+  documents: z.array(employeeDocumentSchema).optional(),
+});
+
 // --- Full Schema (union of all steps) ---
 // Cross-field checks (allowances combine into a single API array capped at
 // 20, and daily_end_time must be later than daily_start_time) can only be
@@ -163,6 +183,7 @@ export const compensationSchema = z.object({
 export const employeeCompanyFullSchema = employeeDetailsSchema
   .merge(employmentDetailsSchema)
   .merge(compensationSchema)
+  .merge(documentsSchema)
   .refine(
     (data) =>
       (data.fixed_allowances?.length ?? 0) +
@@ -173,6 +194,10 @@ export const employeeCompanyFullSchema = employeeDetailsSchema
       path: ["fixed_allowances"],
     },
   )
+  .refine((data) => (data.documents?.length ?? 0) <= MAX_ONBOARDING_DOCUMENTS, {
+    message: `You can add up to ${MAX_ONBOARDING_DOCUMENTS} documents`,
+    path: ["documents"],
+  })
   .refine(
     (data) =>
       !data.daily_start_time ||
@@ -216,7 +241,8 @@ export const EMPLOYEE_STEP_FIELDS: (keyof EmployeeCompanyFullType)[][] = [
     "termination_notice",
     "probation_period",
   ],
-  [],
+  [], // Documentation — optional, nothing blocks Continue
+  [], // Review
 ];
 
 // The option lists below mirror the keys returned by GET /hires/metadata —

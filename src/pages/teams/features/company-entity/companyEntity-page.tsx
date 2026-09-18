@@ -14,6 +14,7 @@ import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice
 import type {
   CreateEmployeeHireRequest,
   HireDraftInput,
+  OnboardingDocumentInput,
 } from "@/utils/lib/types/hiring.types";
 
 import {
@@ -25,6 +26,7 @@ import {
 import EmployeeDetailsStep from "./components/employee-details-step";
 import EmploymentDetailsStep from "./components/employment-details-step";
 import CompensationStep from "./components/compensation-step";
+import DocumentsStep from "./components/documents-step";
 import ReviewStep from "./components/review-step";
 import Button from "@/components/shared/form/button";
 
@@ -32,6 +34,7 @@ const STEPS = [
   "Employee Details",
   "Employment Details",
   "Compensation",
+  "Documentation",
   "Review",
 ];
 
@@ -47,6 +50,10 @@ const STEP_HEADINGS = [
   {
     title: "Compensation",
     sub: "Manage employee salaries, allowances, bonuses, deductions.",
+  },
+  {
+    title: "Documentation",
+    sub: "Upload a document or add a link for the employee to download and sign.",
   },
   {
     title: "Contract Review",
@@ -87,6 +94,8 @@ const initialValues: EmployeeCompanyFullType = {
   annual_leave: "",
   termination_notice: "",
   probation_period: "",
+
+  documents: [],
 };
 
 const toNumber = (value?: string) => {
@@ -99,9 +108,38 @@ const toNumber = (value?: string) => {
 // expects a plain decimal string, so thousands separators must be stripped.
 const stripCommas = (value: string) => value.replace(/,/g, "");
 
+// Uploads any file-backed documents (each to its own presigned URL) and
+// maps the rest straight through — mirrors the contractor page's inline
+// upload-then-collect pattern in ./contractor-page.tsx's onSubmit.
+const buildOnboardingDocuments = async (
+  data: EmployeeCompanyFullType,
+  businessId: string,
+): Promise<OnboardingDocumentInput[]> => {
+  const documents: OnboardingDocumentInput[] = [];
+  for (const doc of data.documents ?? []) {
+    if (doc.type === "file" && doc.file instanceof File) {
+      documents.push(
+        await hiringService.uploadOnboardingDocument(
+          doc.file,
+          doc.name,
+          businessId,
+        ),
+      );
+    } else if (doc.type === "link" && doc.link) {
+      documents.push({
+        title: doc.name,
+        source_type: "link",
+        url: doc.link,
+      });
+    }
+  }
+  return documents;
+};
+
 const buildPayload = (
   data: EmployeeCompanyFullType,
   employmentEntity: "business" | "rolla",
+  onboardingDocuments: OnboardingDocumentInput[],
 ): CreateEmployeeHireRequest => {
   const stateName = data.state
     ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
@@ -167,12 +205,15 @@ const buildPayload = (
       termination_notice_days: toNumber(data.termination_notice),
       probation_period_days: toNumber(data.probation_period),
     },
+    onboarding_documents:
+      onboardingDocuments.length > 0 ? onboardingDocuments : undefined,
   };
 };
 
 const buildDraftPayload = (
   data: EmployeeCompanyFullType,
   employmentEntity: "business" | "rolla",
+  onboardingDocuments: OnboardingDocumentInput[],
 ): HireDraftInput => {
   const stateName = data.state
     ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
@@ -244,6 +285,8 @@ const buildDraftPayload = (
           probation_period_days: toNumber(data.probation_period),
         }
       : undefined,
+    onboarding_documents:
+      onboardingDocuments.length > 0 ? onboardingDocuments : undefined,
   };
 };
 
@@ -306,7 +349,15 @@ const CompanyEntityPage = () => {
     setIsSavingDraft(true);
     try {
       const data = methods.getValues();
-      const payload = buildDraftPayload(data, employmentEntity);
+      const onboardingDocuments = await buildOnboardingDocuments(
+        data,
+        businessId,
+      );
+      const payload = buildDraftPayload(
+        data,
+        employmentEntity,
+        onboardingDocuments,
+      );
       await hiringService.saveDraft(payload, businessId);
       navigate("/onboarding");
     } catch (err) {
@@ -323,7 +374,15 @@ const CompanyEntityPage = () => {
     try {
       let hireId = createdHireId;
       if (!hireId) {
-        const payload = buildPayload(data, employmentEntity);
+        const onboardingDocuments = await buildOnboardingDocuments(
+          data,
+          businessId,
+        );
+        const payload = buildPayload(
+          data,
+          employmentEntity,
+          onboardingDocuments,
+        );
         const res = await hiringService.createHire(payload, businessId);
         hireId = res.data.data.hire.hire_id;
         setCreatedHireId(hireId);
@@ -347,6 +406,8 @@ const CompanyEntityPage = () => {
       case 2:
         return <CompensationStep />;
       case 3:
+        return <DocumentsStep />;
+      case 4:
         return <ReviewStep />;
       default:
         return <EmployeeDetailsStep />;

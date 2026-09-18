@@ -143,7 +143,7 @@ export default function FileInput({
 
       <div
         className={cn(
-          "border-2 border-dashed rounded p-6 text-center transition-all duration-200",
+          "border-3 border-dashed rounded p-6 text-center transition-all duration-200",
           disabled
             ? "bg-[#E3E5E8] cursor-not-allowed"
             : "cursor-pointer hover:bg-gray-50",

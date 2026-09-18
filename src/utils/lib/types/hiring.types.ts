@@ -72,6 +72,44 @@ export interface HireDocument {
   created_at: string;
 }
 
+// --- Employee onboarding document upload ---
+// Separate from contractor compliance documents above — its own presign
+// endpoint, and each item is either an uploaded file or a plain link.
+export interface OnboardingDocumentPresignedUrlRequest {
+  file_name: string;
+  content_type: string;
+  size_bytes: number;
+}
+
+export type OnboardingDocumentPresignedUrlResponse =
+  BaseResponse<HireDocumentPresignedUrlData>;
+
+export type OnboardingDocumentSourceType = "upload" | "link";
+
+export interface OnboardingDocumentInput {
+  title: string;
+  source_type: OnboardingDocumentSourceType;
+  file_key?: string;
+  file_name?: string;
+  content_type?: string;
+  size_bytes?: number;
+  url?: string;
+}
+
+export interface OnboardingDocument {
+  document_id: string;
+  title: string;
+  source_type: OnboardingDocumentSourceType;
+  file_key: string | null;
+  file_name: string | null;
+  content_type: string | null;
+  size_bytes: number | null;
+  url: string | null;
+  download_url: string | null;
+  download_url_expires_at: string | null;
+  created_at: string;
+}
+
 // --- Compensation ---
 export interface AllowanceInput {
   type: string;
@@ -144,6 +182,7 @@ export interface CreateEmployeeHireRequest {
     termination_notice_days?: number;
     probation_period_days?: number;
   };
+  onboarding_documents?: OnboardingDocumentInput[];
 }
 
 export interface CreateContractorHireRequest {
@@ -209,6 +248,7 @@ export interface HireDraftInput {
     payment_terms: Partial<PaymentTermsInput>;
   }>;
   documents?: HireDocumentInput[];
+  onboarding_documents?: OnboardingDocumentInput[];
 }
 
 export type CreateHireDraftRequest = HireDraftInput & { status: "draft" };
@@ -254,6 +294,8 @@ export interface Hire {
   invitation_expires_at: string | null;
   invitation_queued_at: string | null;
   documents: HireDocument[];
+  // Roster-list responses omit this field entirely.
+  onboarding_documents?: OnboardingDocument[];
   created_at: string;
   updated_at: string;
 }

@@ -2,7 +2,7 @@ import { useFormContext, Controller } from "react-hook-form";
 import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
-import { Country, State, City } from "country-state-city";
+import { Country, State } from "country-state-city";
 import Select from "@/components/shared/form/select";
 import { useMemo } from "react";
 
@@ -34,25 +34,25 @@ const EmployeeDetailsStep = () => {
     }));
   }, [selectedCountry]);
 
-  const selectedState = watch("state");
+  // const selectedState = watch("state");
 
   
-  const cityOptions = useMemo(() => {
-    if (!selectedCountry) return [];
-    const cities = selectedState
-      ? City.getCitiesOfState(selectedCountry, selectedState)
-      : (City.getCitiesOfCountry(selectedCountry) ?? []);
+  // const cityOptions = useMemo(() => {
+  //   if (!selectedCountry) return [];
+  //   const cities = selectedState
+  //     ? City.getCitiesOfState(selectedCountry, selectedState)
+  //     : (City.getCitiesOfCountry(selectedCountry) ?? []);
 
-    const seen = new Set<string>();
-    const options: { label: string; value: string }[] = [];
-    for (const c of cities) {
-      if (!seen.has(c.name)) {
-        seen.add(c.name);
-        options.push({ label: c.name, value: c.name });
-      }
-    }
-    return options;
-  }, [selectedCountry, selectedState]);
+  //   const seen = new Set<string>();
+  //   const options: { label: string; value: string }[] = [];
+  //   for (const c of cities) {
+  //     if (!seen.has(c.name)) {
+  //       seen.add(c.name);
+  //       options.push({ label: c.name, value: c.name });
+  //     }
+  //   }
+  //   return options;
+  // }, [selectedCountry, selectedState]);
 
   return (
     <div className="space-y-5">
@@ -129,7 +129,7 @@ const EmployeeDetailsStep = () => {
         )}
       />
 
-      <Controller
+      {/* <Controller
         name="city"
         control={control}
         render={({ field }) => (
@@ -151,7 +151,7 @@ const EmployeeDetailsStep = () => {
             optional
           />
         )}
-      />
+      /> */}
     </div>
   );
 };

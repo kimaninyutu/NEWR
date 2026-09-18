@@ -102,6 +102,8 @@ Response `200`:
     "contractor_rate_types": [{ "key": "hourly", "label": "Hourly" }, { "key": "daily", "label": "Daily" }, { "key": "weekly", "label": "Weekly" }, { "key": "monthly", "label": "Monthly" }, { "key": "fixed", "label": "Fixed" }],
     "weekdays": [{ "key": "monday", "label": "Monday" }, { "key": "tuesday", "label": "Tuesday" }, { "key": "wednesday", "label": "Wednesday" }, { "key": "thursday", "label": "Thursday" }, { "key": "friday", "label": "Friday" }, { "key": "saturday", "label": "Saturday" }, { "key": "sunday", "label": "Sunday" }],
     "document_categories": [{ "key": "contract_agreement", "label": "Contract Agreement" }, { "key": "compliance", "label": "Compliance" }, { "key": "additional", "label": "Additional" }],
+    "onboarding_document_source_types": [{ "key": "upload", "label": "Upload" }, { "key": "link", "label": "Link" }],
+    "max_onboarding_documents": 5,
     "allowance_types": [{ "key": "fixed", "label": "Fixed" }, { "key": "additional", "label": "Additional" }],
     "time_off_policy_types": [{ "key": "minimum_legal", "label": "Minimum Legal" }, { "key": "specific", "label": "Specific" }],
     "first_payment_types": [{ "key": "calculated", "label": "Calculated" }, { "key": "full", "label": "Full" }, { "key": "custom", "label": "Custom" }],
@@ -175,6 +177,42 @@ Then copy `file_key` and the original metadata into `documents` on the create-hi
 
 Errors: `401`, `403`, `404` as above; `422` invalid category/type/size/extension; `500` private storage unavailable.
 
+## Employee onboarding document upload
+
+### `POST /v1/business/:business_id/hires/onboarding-documents/presigned-url`
+
+Creates a one-hour private R2 upload URL for an employee-facing document. These files are separate from contractor compliance documents.
+
+Request:
+
+```json
+{
+  "file_name": "employment-contract.pdf",
+  "content_type": "application/pdf",
+  "size_bytes": 524288
+}
+```
+
+`size_bytes` must be the browser's integer `File.size`, from `1` through `5242880`. Accepted types are JPG, PNG, and PDF, and the filename extension must match `content_type`.
+
+Response `200`:
+
+```json
+{
+  "status": "success",
+  "message": "Onboarding document upload URL created.",
+  "data": {
+    "upload_url": "https://private-r2.example.com/signed-url",
+    "file_key": "business-hires/BIZ_a1b2/onboarding-documents/08fb51ce-9880-424c-8758-6d8f646ecab8.pdf",
+    "expires_at": "2026-09-17T13:00:00.000Z",
+    "method": "PUT",
+    "headers": { "Content-Type": "application/pdf" }
+  }
+}
+```
+
+Upload the raw bytes with the returned method and headers, then copy the file key and original metadata into an `onboarding_documents` upload entry. Errors: `401`, `403`, `404`, `422` for invalid file data, and `500` when private storage is unavailable.
+
 ## Create a hire
 
 ### `POST /v1/business/:business_id/hires`
@@ -235,6 +273,14 @@ Creates a draft or submitted hire. Omit `status` for the backwards-compatible su
 | `documents[].file_name` | string | Per item | No | Maximum 255 chars; extension matches MIME. |
 | `documents[].content_type` | string | Per item | No | Accepted upload MIME type. |
 | `documents[].size_bytes` | integer | Per item | No | 1–5 MiB. |
+| `onboarding_documents` | object[] | No | Yes | Employee only; maximum 5; defaults to `[]`. Array order is preserved. |
+| `onboarding_documents[].title` | string | Per item | No | Required, trimmed, maximum 150 chars. |
+| `onboarding_documents[].source_type` | string | Per item | No | `upload` or `link`. |
+| `onboarding_documents[].file_key` | string | Upload only | No | Business-scoped key returned by the onboarding-document presign endpoint. |
+| `onboarding_documents[].file_name` | string | Upload only | No | Maximum 255 chars; extension must match MIME type. |
+| `onboarding_documents[].content_type` | string | Upload only | No | `image/jpeg`, `image/png`, or `application/pdf`. |
+| `onboarding_documents[].size_bytes` | integer | Upload only | No | `1` through `5242880`. |
+| `onboarding_documents[].url` | HTTPS URL | Link only | No | Fully qualified HTTPS URL, maximum 2,048 chars. |
 
 ### Direct employee payload
 
@@ -269,7 +315,22 @@ Creates a draft or submitted hire. Omit `status` for the backwards-compatible su
     "time_off": { "policy_type": "specific", "annual_leave_days": 20, "sick_leave_days": 10 },
     "termination_notice_days": 30,
     "probation_period_days": 90
-  }
+  },
+  "onboarding_documents": [
+    {
+      "title": "Employment Contract",
+      "source_type": "upload",
+      "file_key": "business-hires/BIZ_a1b2/onboarding-documents/08fb51ce-9880-424c-8758-6d8f646ecab8.pdf",
+      "file_name": "employment-contract.pdf",
+      "content_type": "application/pdf",
+      "size_bytes": 524288
+    },
+    {
+      "title": "Tax Declaration Form",
+      "source_type": "link",
+      "url": "https://docs.example.com/tax-form"
+    }
+  ]
 }
 ```
 
@@ -380,6 +441,34 @@ Response `201` (direct employee example):
       "invitation_expires_at": null,
       "invitation_queued_at": null,
       "documents": [],
+      "onboarding_documents": [
+        {
+          "document_id": "Od2mX9ZaHr8R4dYwF0Qk",
+          "title": "Employment Contract",
+          "source_type": "upload",
+          "file_key": "business-hires/BIZ_a1b2/onboarding-documents/08fb51ce-9880-424c-8758-6d8f646ecab8.pdf",
+          "file_name": "employment-contract.pdf",
+          "content_type": "application/pdf",
+          "size_bytes": 524288,
+          "url": null,
+          "download_url": null,
+          "download_url_expires_at": null,
+          "created_at": "2026-09-11T12:00:00.000Z"
+        },
+        {
+          "document_id": "Od4mX9ZaHr8R4dYwF0Qk",
+          "title": "Tax Declaration Form",
+          "source_type": "link",
+          "file_key": null,
+          "file_name": null,
+          "content_type": null,
+          "size_bytes": null,
+          "url": "https://docs.example.com/tax-form",
+          "download_url": null,
+          "download_url_expires_at": null,
+          "created_at": "2026-09-11T12:00:00.000Z"
+        }
+      ],
       "created_at": "2026-09-11T12:00:00.000Z",
       "updated_at": "2026-09-11T12:00:00.000Z"
     },
@@ -404,7 +493,7 @@ For a draft, the endpoint returns `201` with `Hire draft created.`. A submitted 
 
 ### `PATCH /v1/business/:business_id/hires/:hire_id`
 
-Partially updates a draft or any submitted hire that has not completed onboarding. Omitted fields retain their current values. Explicit `null` clears nullable fields, and supplying `documents` replaces all document references. Omit `documents` to preserve them.
+Partially updates a draft or any submitted hire that has not completed onboarding. Omitted fields retain their current values. Explicit `null` clears nullable fields. Supplying `documents` replaces all contractor document references, while supplying `onboarding_documents` replaces all employee onboarding documents. Omit either collection to preserve it; send `[]` to clear it.
 
 To finalize a draft, send `status: "submitted"` together with any remaining fields. The merged hire must satisfy every submitted-hire requirement and retains the same `hire_id`. Finalization does not send an invitation.
 
@@ -660,7 +749,7 @@ Path parameters:
 | `business_id` | string | Yes | Business public ID. |
 | `hire_id` | string | Yes | Hire public ID. |
 
-The `hire` object has the complete shape shown in the create response. Contractor documents additionally receive 15-minute private download URLs.
+The `hire` object has the complete shape shown in the create response. Contractor documents and uploaded employee onboarding documents additionally receive 15-minute private download URLs. Linked onboarding documents return their HTTPS `url` unchanged. Roster-list responses omit `onboarding_documents`.
 
 Response `200` (contractor document excerpt; all other hire fields are present):
 

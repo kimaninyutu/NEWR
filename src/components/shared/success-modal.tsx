@@ -53,7 +53,7 @@ const SuccessModal = ({
 
       <Button
         onClick={onClose}
-        className="w-full py-4 bg-[#3C329D] hover:bg-[#342b8a] transition-all rounded-xl font-semibold shadow-md shadow-indigo-100">
+        className="w-full">
         {buttonText}
       </Button>
     </div>
