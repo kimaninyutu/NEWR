@@ -480,7 +480,7 @@ const CompanyEntityPage = () => {
           {renderStep()}
         </div>
 
-        <div className="flex items-center gap-4 mt-6 max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 mt-16 max-w-2xl mx-auto">
           {isLastStep ? (
             <>
               <Button

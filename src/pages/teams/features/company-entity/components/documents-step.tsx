@@ -120,23 +120,22 @@ const DocumentsStep = () => {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       {fields.length > 0 && (
         <div>
-          <p className="text-sm font-semibold text-[#363146] mb-3">
+          <p className="text-sm font-semibold text-[#363146] mb-5">
             Uploaded document
           </p>
-          <div className="space-y-3">
+          <div className="space-y-5">
             {fields.map((field, index) => (
               <div
                 key={field.id}
-                className="flex items-center justify-between gap-4 bg-[#F9F9FB] border border-[#EBEBEF] rounded px-4 py-3"
-              >
+                className="flex items-center justify-between gap-4 bg-[#F7F8FF] rounded-lg px-4 py-5">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#363146] truncate">
+                  <p className="text-sm font-medium text-[#514A68] truncate">
                     {field.name}
                   </p>
-                  <p className="text-xs text-[#8B83A4] truncate mt-0.5">
+                  <p className="text-xs text-[#514A68] truncate mt-1">
                     {field.type === "file"
                       ? `${formatBytes(field.size_bytes ?? 0)} ${fileExtLabel(field.file_name ?? "")}`
                       : field.link}
@@ -146,8 +145,7 @@ const DocumentsStep = () => {
                   type="button"
                   onClick={() => remove(index)}
                   aria-label={`Remove ${field.name}`}
-                  className="shrink-0 cursor-pointer"
-                >
+                  className="shrink-0 cursor-pointer">
                   <CloseIcon />
                 </button>
               </div>
@@ -167,9 +165,7 @@ const DocumentsStep = () => {
             name="document_name_draft"
             placeholder="Enter document name"
             value={draft.name}
-            onChange={(e) =>
-              setDraft((d) => ({ ...d, name: e.target.value }))
-            }
+            onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
             errorMessage={errors.name}
             containerClassName="mb-4"
           />
@@ -222,15 +218,13 @@ const DocumentsStep = () => {
             <button
               type="button"
               onClick={closeForm}
-              className="px-5 py-2 text-sm font-medium rounded bg-[#EEEEF4] text-[#514A68] cursor-pointer"
-            >
+              className="px-5 py-2 text-sm font-medium rounded bg-[#EEEEF4] text-[#514A68] cursor-pointer">
               Cancel
             </button>
             <button
               type="button"
               onClick={handleUpload}
-              className="px-5 py-2 text-sm font-medium rounded bg-[#3C329D] text-white cursor-pointer"
-            >
+              className="px-5 py-2 text-sm font-medium rounded bg-[#3C329D] text-white cursor-pointer">
               Upload
             </button>
           </div>
