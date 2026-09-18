@@ -89,11 +89,23 @@ export const protectedRoutes = [
         element: <ContractorPage />,
       },
       {
+        path: "/teams/create/contractor/:id",
+        element: <ContractorPage />,
+      },
+      {
         path: "/teams/create/rolla",
         element: <RollaEntityPage />,
       },
       {
+        path: "/teams/create/rolla/:id",
+        element: <RollaEntityPage />,
+      },
+      {
         path: "/teams/create/company",
+        element: <CompanyEntityPage />,
+      },
+      {
+        path: "/teams/create/company/:id",
         element: <CompanyEntityPage />,
       },
       {

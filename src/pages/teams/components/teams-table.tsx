@@ -6,7 +6,13 @@ import type { Column } from "@/components/shared/table";
 import { DotsIcon } from "@/components/shared/icons";
 import Button from "@/components/shared/form/button";
 import { humanizeKey } from "@/utils/utils";
+import { getHireFormPath } from "@/utils/lib/hiring-navigation";
 import type { Hire } from "@/utils/lib/types/hiring.types";
+
+// Drafts are excluded from this roster's query today, but guard anyway in
+// case that filter is ever relaxed — a draft has no profile page to show.
+const getNavigatePath = (hire: Hire) =>
+  hire.status === "draft" ? getHireFormPath(hire) : `/teams/${hire.hire_id}`;
 
 interface TeamsTableProps {
   hires: Hire[];
@@ -74,7 +80,7 @@ export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
                 onClick={(e) => {
                   e.stopPropagation();
                   setOpenMenuId(null);
-                  navigate(`/teams/${item.hire_id}`);
+                  navigate(getNavigatePath(item));
                 }}
                 className="w-full text-left px-4 py-2 text-sm text-[#363146] hover:bg-gray-50 transition-colors">
                 View Profile
@@ -143,7 +149,7 @@ export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
       data={hires}
       columns={columns}
       keyExtractor={(item) => item.hire_id}
-      onRowClick={(item) => navigate(`/teams/${item.hire_id}`)}
+      onRowClick={(item) => navigate(getNavigatePath(item))}
       renderMobileCard={(item) => (
         <div className="py-4 space-y-2.5">
           <div className="flex justify-between items-center">
@@ -179,7 +185,7 @@ export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
             <span className="text-sm text-[#363146]">{item.job_title}</span>
           </div>
           <button
-            onClick={() => navigate(`/teams/${item.hire_id}`)}
+            onClick={() => navigate(getNavigatePath(item))}
             className="w-full mt-1 py-2 border border-gray-200 rounded-lg text-sm text-[#363146] hover:bg-gray-50 transition-colors">
             View Profile
           </button>

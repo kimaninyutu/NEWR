@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { useSelector } from "react-redux";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,8 +11,14 @@ import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import { hiringService } from "@/api/services/hiring.service";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import {
+  reverseStateLookup,
+  formatDecimalForForm,
+  toDateInputValue,
+} from "@/utils/lib/hiring-form-utils";
 import type {
   CreateEmployeeHireRequest,
+  Hire,
   HireDraftInput,
   OnboardingDocumentInput,
 } from "@/utils/lib/types/hiring.types";
@@ -98,6 +104,81 @@ const initialValues: EmployeeCompanyFullType = {
   documents: [],
 };
 
+// Reverses buildPayload/buildDraftPayload — used to pre-fill the wizard
+// when resuming a saved draft.
+const mapHireToFormValues = (hire: Hire): EmployeeCompanyFullType => {
+  const fixedAllowances =
+    hire.compensation?.allowances?.filter((a) => a.type === "fixed") ?? [];
+  const additionalAllowances =
+    hire.compensation?.allowances?.filter((a) => a.type !== "fixed") ?? [];
+
+  return {
+    full_name: hire.full_name ?? "",
+    email: hire.email ?? "",
+    phone: hire.phone ?? "",
+    country: hire.country ?? "",
+    state: reverseStateLookup(hire.country, hire.state_province),
+    city: hire.city ?? "",
+
+    job_title: hire.job_title ?? "",
+    department: hire.department ?? "",
+    manager: hire.manager_name ?? "",
+    job_description: hire.job_description ?? "",
+    employment_type: hire.employment_type || "full_time",
+    start_date: toDateInputValue(hire.start_date),
+    work_type: hire.work_type || "physical",
+    employee_id: hire.employee_id ?? "",
+    working_hours_per_week: hire.working_hours_per_week
+      ? String(hire.working_hours_per_week)
+      : "",
+    working_days: hire.working_days ?? [],
+    daily_start_time: hire.daily_start_time ?? "",
+    daily_end_time: hire.daily_end_time ?? "",
+
+    annual_salary: formatDecimalForForm(hire.compensation?.amount),
+    salary_currency: hire.compensation?.currency || "CAD",
+    pay_frequency: hire.compensation?.pay_frequency || "monthly",
+    sign_up_bonus_enabled: !!hire.compensation?.signup_bonus,
+    sign_up_bonus_amount: formatDecimalForForm(hire.compensation?.signup_bonus),
+    fixed_allowances: fixedAllowances.map((a) => ({
+      name: a.name,
+      amount: formatDecimalForForm(a.amount),
+      frequency: a.frequency,
+    })),
+    additional_allowances: additionalAllowances.map((a) => ({
+      name: a.name,
+      amount: formatDecimalForForm(a.amount),
+      frequency: a.frequency,
+    })),
+    time_off_policy:
+      hire.compensation?.time_off?.policy_type === "minimum_legal"
+        ? "minimum_legal"
+        : "specific",
+    sick_leave: hire.compensation?.time_off?.sick_leave_days
+      ? String(hire.compensation.time_off.sick_leave_days)
+      : "",
+    annual_leave: hire.compensation?.time_off?.annual_leave_days
+      ? String(hire.compensation.time_off.annual_leave_days)
+      : "",
+    termination_notice: hire.compensation?.termination_notice_days
+      ? String(hire.compensation.termination_notice_days)
+      : "",
+    probation_period: hire.compensation?.probation_period_days
+      ? String(hire.compensation.probation_period_days)
+      : "",
+
+    documents: (hire.onboarding_documents ?? []).map((doc) => ({
+      name: doc.title,
+      type: doc.source_type === "link" ? "link" : "file",
+      file_name: doc.file_name ?? undefined,
+      content_type: doc.content_type ?? undefined,
+      file_key: doc.file_key ?? undefined,
+      size_bytes: doc.size_bytes ?? undefined,
+      link: doc.url ?? undefined,
+    })),
+  };
+};
+
 const toNumber = (value?: string) => {
   if (!value) return undefined;
   const num = Number(value);
@@ -125,6 +206,17 @@ const buildOnboardingDocuments = async (
           businessId,
         ),
       );
+    } else if (doc.type === "file" && doc.file_key) {
+      // Already uploaded on a previous save of this draft — pass the
+      // existing reference through instead of re-uploading it.
+      documents.push({
+        title: doc.name,
+        source_type: "upload",
+        file_key: doc.file_key,
+        file_name: doc.file_name,
+        content_type: doc.content_type,
+        size_bytes: doc.size_bytes,
+      });
     } else if (doc.type === "link" && doc.link) {
       documents.push({
         title: doc.name,
@@ -293,11 +385,13 @@ const buildDraftPayload = (
 const CompanyEntityPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { id: draftId } = useParams<{ id?: string }>();
   const { showError } = useToast();
   const businessId = useSelector(selectBusinessId) as string;
   const employmentEntity: "business" | "rolla" =
     location.pathname === "/teams/create/rolla" ||
-    location.pathname === "/teams/rolla-entity"
+    location.pathname === "/teams/rolla-entity" ||
+    location.pathname.startsWith("/teams/create/rolla/")
       ? "rolla"
       : ((location.state as { employmentEntity?: "business" | "rolla" })
           ?.employmentEntity ?? "business");
@@ -306,18 +400,40 @@ const CompanyEntityPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-  // Set once createHire succeeds so a retry after a failed sendInvitation
-  // (e.g. a network blip) only retries the invitation instead of creating a
-  // second hire / hitting the duplicate-email 409.
-  const [createdHireId, setCreatedHireId] = useState<string | null>(null);
+  const [isLoadingDraft, setIsLoadingDraft] = useState(!!draftId);
+  // Tracks the hire this wizard is writing to — seeded from the route when
+  // resuming a draft, or set once createHire succeeds so a retry after a
+  // failed sendInvitation (e.g. a network blip) only retries the invitation
+  // instead of creating a second hire / hitting the duplicate-email 409.
+  const [hireId, setHireId] = useState<string | null>(draftId ?? null);
 
   const methods = useForm<EmployeeCompanyFullType>({
     resolver: zodResolver(employeeCompanyFullSchema),
     defaultValues: initialValues,
-    mode: "onTouched",
+    mode: "onChange",
   });
 
-  const { trigger, handleSubmit } = methods;
+  const { trigger, handleSubmit, reset } = methods;
+
+  useEffect(() => {
+    if (!draftId || !businessId) return;
+    let ignore = false;
+    const fetchDraft = async () => {
+      setIsLoadingDraft(true);
+      try {
+        const res = await hiringService.getHire(draftId, businessId);
+        if (!ignore) reset(mapHireToFormValues(res.data.data.hire));
+      } catch (err) {
+        if (!ignore) showError(getErrorMessage(err));
+      } finally {
+        if (!ignore) setIsLoadingDraft(false);
+      }
+    };
+    void fetchDraft();
+    return () => {
+      ignore = true;
+    };
+  }, [draftId, businessId, reset, showError]);
 
   const isLastStep = activeStep === STEPS.length - 1;
   const isFirstStep = activeStep === 0;
@@ -337,7 +453,7 @@ const CompanyEntityPage = () => {
 
   const handleBack = () => {
     if (isFirstStep) {
-      navigate("/teams/create/entity");
+      navigate(draftId ? "/onboarding" : "/teams/create/entity");
       return;
     }
     setActiveStep((prev) => prev - 1);
@@ -358,7 +474,12 @@ const CompanyEntityPage = () => {
         employmentEntity,
         onboardingDocuments,
       );
-      await hiringService.saveDraft(payload, businessId);
+      if (hireId) {
+        await hiringService.updateHire(hireId, payload, businessId);
+      } else {
+        const res = await hiringService.saveDraft(payload, businessId);
+        setHireId(res.data.data.hire.hire_id);
+      }
       navigate("/onboarding");
     } catch (err) {
       console.error(err);
@@ -372,22 +493,33 @@ const CompanyEntityPage = () => {
     if (!businessId) return;
     setIsSubmitting(true);
     try {
-      let hireId = createdHireId;
-      if (!hireId) {
-        const onboardingDocuments = await buildOnboardingDocuments(
+      let currentHireId = hireId;
+      const onboardingDocuments = await buildOnboardingDocuments(
+        data,
+        businessId,
+      );
+      if (currentHireId) {
+        const payload = buildPayload(
           data,
+          employmentEntity,
+          onboardingDocuments,
+        );
+        await hiringService.updateHire(
+          currentHireId,
+          { ...payload, status: "submitted" },
           businessId,
         );
+      } else {
         const payload = buildPayload(
           data,
           employmentEntity,
           onboardingDocuments,
         );
         const res = await hiringService.createHire(payload, businessId);
-        hireId = res.data.data.hire.hire_id;
-        setCreatedHireId(hireId);
+        currentHireId = res.data.data.hire.hire_id;
+        setHireId(currentHireId);
       }
-      await hiringService.sendInvitation(hireId, businessId);
+      await hiringService.sendInvitation(currentHireId, businessId);
       setShowSuccess(true);
     } catch (err) {
       console.error(err);
@@ -416,6 +548,18 @@ const CompanyEntityPage = () => {
 
   const { title, sub } = STEP_HEADINGS[activeStep];
 
+  if (isLoadingDraft) {
+    return (
+      <div className="w-full bg-[#F9F9FB] min-h-screen py-6 px-4">
+        <div className="max-w-3xl mx-auto space-y-3 mt-8">
+          {[...Array(5)].map((_, i) => (
+            <div key={i} className="h-12 rounded bg-[#EEEEF4] animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <FormProvider {...methods}>
       <div className="w-full bg-[#F9F9FB] min-h-screen py-6 px-4">
@@ -424,8 +568,7 @@ const CompanyEntityPage = () => {
             type="button"
             onClick={handleBack}
             aria-label="Go back"
-            className=" p-2 text-[#363146] hover:bg-gray-200 rounded-full transition-colors cursor-pointer"
-          >
+            className=" p-2 text-[#363146] hover:bg-gray-200 rounded-full transition-colors cursor-pointer">
             <ArrowLeft />
           </button>
 
@@ -434,34 +577,33 @@ const CompanyEntityPage = () => {
               const isCurrent = index === activeStep;
               const isCompleted = index < activeStep;
               return (
-                <div key={step} className="flex items-center justify-between gap-2 md:gap-4">
+                <div
+                  key={step}
+                  className="flex items-center justify-between gap-2 md:gap-4">
                   <div className="flex items-center justify-between gap-2">
                     <div
-                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${isCompleted || isCurrent
-                        ? "bg-[#3C329D] text-white"
-                        : "bg-[#EAEAF2] text-[#8B83A4]"
-                        }`}
-                    >
-                      {isCompleted ? (
-                        <CheckIcon />
-                      ) : (
-                        index + 1
-                      )}
+                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${
+                        isCompleted || isCurrent
+                          ? "bg-[#3C329D] text-white"
+                          : "bg-[#EAEAF2] text-[#8B83A4]"
+                      }`}>
+                      {isCompleted ? <CheckIcon /> : index + 1}
                     </div>
                     <span
-                      className={`text-xs md:text-sm whitespace-nowrap ${isCurrent || isCompleted
-                        ? "font-semibold text-[#3C329D]"
-                        : "text-[#8B83A4]"
-                        }`}
-                    >
+                      className={`text-xs md:text-sm whitespace-nowrap ${
+                        isCurrent || isCompleted
+                          ? "font-semibold text-[#3C329D]"
+                          : "text-[#8B83A4]"
+                      }`}>
                       {step}
                     </span>
                   </div>
                   {index < STEPS.length - 1 && (
                     <div className="flex items-center justify-center px-1 md:px-2">
                       <div
-                        className={`h-[1.5px] w-6 md:w-8 ${isCompleted ? "bg-[#3C329D]" : "bg-[#DFDFEA]"
-                          }`}
+                        className={`h-[1.5px] w-6 md:w-8 ${
+                          isCompleted ? "bg-[#3C329D]" : "bg-[#DFDFEA]"
+                        }`}
                       />
                     </div>
                   )}
@@ -487,32 +629,22 @@ const CompanyEntityPage = () => {
                 onClick={handleSaveDraft}
                 disabled={isSavingDraft}
                 className="flex-1"
-                color="WHITE"
-              >
+                color="WHITE">
                 {isSavingDraft ? "Saving..." : "Save as Draft"}
               </Button>
               <Button
                 onClick={handleNext}
                 disabled={isSubmitting}
-                className="flex-1"
-              >
+                className="flex-1">
                 {isSubmitting ? "Submitting..." : "Send Onboarding Invite"}
               </Button>
             </>
           ) : (
             <>
-              <Button
-                onClick={handleBack}
-                className="flex-1"
-                color="WHITE"
-              >
-
+              <Button onClick={handleBack} className="flex-1" color="WHITE">
                 {isFirstStep ? "Cancel" : "Back"}
               </Button>
-              <Button
-                onClick={handleNext}
-                className="flex-1 "
-              >
+              <Button onClick={handleNext} className="flex-1 ">
                 Continue
               </Button>
             </>

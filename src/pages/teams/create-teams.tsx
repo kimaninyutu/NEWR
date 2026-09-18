@@ -78,7 +78,7 @@ const CreateTeams = () => {
   const methods = useForm<TeamRegistrationType>({
     resolver: zodResolver(teamRegistrationSchema),
     defaultValues: initialValues,
-    mode: "onTouched",
+    mode: "onChange",
   });
 
   const { watch, setValue } = methods;

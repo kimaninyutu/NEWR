@@ -163,11 +163,16 @@ export const MAX_ONBOARDING_DOCUMENTS = 5;
 
 // Files aren't zod-validated (mirrors the contractor compliance step) —
 // size/mime constraints are enforced client-side by FileInput instead.
+// file_key/content_type are only set when resuming a draft whose document
+// was already uploaded — they let the payload builder pass the existing
+// reference straight through instead of re-uploading it.
 export const employeeDocumentSchema = z.object({
   name: z.string(),
   type: z.enum(["file", "link"]),
   file: z.any().optional(),
   file_name: z.string().optional(),
+  content_type: z.string().optional(),
+  file_key: z.string().optional(),
   size_bytes: z.number().optional(),
   link: z.string().optional(),
 });

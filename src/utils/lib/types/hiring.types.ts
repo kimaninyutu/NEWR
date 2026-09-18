@@ -253,6 +253,10 @@ export interface HireDraftInput {
 
 export type CreateHireDraftRequest = HireDraftInput & { status: "draft" };
 
+// PATCH /hires/:hire_id — partial update of a draft or incomplete submitted
+// hire. Sending status: "submitted" finalizes a draft in the same request.
+export type UpdateHireRequest = HireDraftInput & { status?: HireStatus };
+
 // --- Hire record (GET responses) ---
 export type HireWorkerType = "employee" | "contractor";
 export type HireCategory = "direct_employee" | "global_employee" | "contractor";

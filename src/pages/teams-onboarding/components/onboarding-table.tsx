@@ -7,6 +7,7 @@ import { DotsIcon } from "@/components/shared/icons";
 import { hiringService } from "@/api/services/hiring.service";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
+import { getHireFormPath } from "@/utils/lib/hiring-navigation";
 import type { Hire } from "@/utils/lib/types/hiring.types";
 import { format, parseISO } from "date-fns";
 
@@ -61,6 +62,11 @@ const getRequiredAction = (hire: Hire): RequiredAction => {
   }
   return { label: "No action required", actionable: false };
 };
+
+// A draft has no real onboarding progress to view, so every click for one
+// goes back into the create wizard (pre-filled) instead of OnboardingDetails.
+const getNavigatePath = (hire: Hire) =>
+  hire.status === "draft" ? getHireFormPath(hire) : `/onboarding/${hire.hire_id}`;
 
 const getCategoryLabel = (item: Hire) => {
   if (item.category === "contractor") return "Contractor";
@@ -162,7 +168,7 @@ export const OnboardingTable = ({
               if (action.label === "Send Invite") {
                 void handleSendInvitation(item);
               } else {
-                navigate(`/onboarding/${item.hire_id}`);
+                navigate(getNavigatePath(item));
               }
             }}
             className="text-[#3C329D] font-medium hover:underline disabled:opacity-50 disabled:cursor-not-allowed">
@@ -195,12 +201,12 @@ export const OnboardingTable = ({
                   onClick={(e) => {
                     e.stopPropagation();
                     setOpenMenuId(null);
-                    navigate(`/onboarding/${item.hire_id}`);
+                    navigate(getNavigatePath(item));
                   }}
                   className="w-full text-left px-4 py-2 text-sm text-[#363146] hover:bg-gray-50 transition-colors">
-                  View Progress
+                  {item.status === "draft" ? "Continue Draft" : "View Progress"}
                 </button>
-                {action.actionable && (
+                {action.actionable && item.status !== "draft" && (
                   <button
                     disabled={sendingInviteId === item.hire_id}
                     onClick={(e) => {
@@ -209,7 +215,7 @@ export const OnboardingTable = ({
                         void handleSendInvitation(item);
                       } else {
                         setOpenMenuId(null);
-                        navigate(`/onboarding/${item.hire_id}`);
+                        navigate(getNavigatePath(item));
                       }
                     }}
                     className="w-full text-left px-4 py-2 text-sm text-[#3C329D] hover:bg-gray-50 transition-colors disabled:opacity-50">
@@ -254,7 +260,7 @@ export const OnboardingTable = ({
       data={hires}
       columns={columns}
       keyExtractor={(item) => item.hire_id}
-      onRowClick={(item) => navigate(`/onboarding/${item.hire_id}`)}
+      onRowClick={(item) => navigate(getNavigatePath(item))}
       renderMobileCard={(item) => {
         const status = getOnboardingStatus(item);
         const action = getRequiredAction(item);
@@ -300,9 +306,9 @@ export const OnboardingTable = ({
               </span>
             </div>
             <button
-              onClick={() => navigate(`/onboarding/${item.hire_id}`)}
+              onClick={() => navigate(getNavigatePath(item))}
               className="w-full mt-1 py-2 border border-gray-200 rounded-lg text-sm text-[#363146] hover:bg-gray-50 transition-colors">
-              View Progress
+              {item.status === "draft" ? "Continue Draft" : "View Progress"}
             </button>
           </div>
         );

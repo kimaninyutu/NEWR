@@ -10,6 +10,7 @@ import type {
   HireDraftInput,
   CreateHireRequest,
   CreateHireResponse,
+  UpdateHireRequest,
   ListHiresQuery,
   ListHiresResponse,
   GetHireResponse,
@@ -61,6 +62,18 @@ export const hiringService = {
 
   getHire: (hireId: string, businessId: string) =>
     apiService.get<GetHireResponse>(`/${businessId}/hires/${hireId}`),
+
+  // Partially updates a draft or an incomplete submitted hire, and finalizes
+  // a draft when `status: "submitted"` is included — same hire_id throughout.
+  updateHire: (
+    hireId: string,
+    data: UpdateHireRequest,
+    businessId: string,
+  ) =>
+    apiService.patch<CreateHireResponse>(
+      `/${businessId}/hires/${hireId}`,
+      data,
+    ),
 
   // Queues the onboarding invitation for a complete submitted hire. Creating
   // a hire never sends an invitation on its own — this must be called

@@ -79,6 +79,25 @@ export const contractorPaymentSchema = z.object({
 });
 
 // --- Step 4: Compliance ---
+// A field holds a fresh File pending upload, an ExistingContractorFile
+// reference when resuming a draft whose document is already uploaded
+// (there's no File object for it — it's carried by file_key instead), or
+// null/undefined when empty.
+export interface ExistingContractorFile {
+  isExisting: true;
+  file_key: string;
+  file_name: string;
+  content_type: string;
+  size_bytes: number;
+}
+
+export const isExistingContractorFile = (
+  value: unknown,
+): value is ExistingContractorFile =>
+  !!value &&
+  typeof value === "object" &&
+  (value as { isExisting?: unknown }).isExisting === true;
+
 export const contractorComplianceSchema = z.object({
   contract_agreement_file: z.any().optional(),
   require_compliance_document: z.boolean().optional(),
