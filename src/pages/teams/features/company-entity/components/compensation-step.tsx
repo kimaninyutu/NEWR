@@ -20,27 +20,24 @@ const CompensationStep = () => {
     control,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useFormContext<EmployeeCompanyFullType>();
 
   const signUpBonusEnabled = watch("sign_up_bonus_enabled");
   const timeOffPolicy = watch("time_off_policy");
-
-  // Salary currency defaults from the country picked in Employee Details,
-  // but only when that country's currency is one GET /hires/metadata
-  // actually accepts (currently CAD/GBP/NGN/USD) — any other country
-  // currency (e.g. EUR) would pass client validation but 422 on submit,
-  // so we fall back to USD and let the user override via the dropdown.
   const country = watch("country");
 
   useEffect(() => {
+    if (!dirtyFields.country) {
+      return;
+    }
+
     const countryCurrency = Country.getCountryByCode(country || "")?.currency;
     const supported = CURRENCIES.some((c) => c.value === countryCurrency);
     setValue("salary_currency", supported ? countryCurrency! : "USD", {
       shouldDirty: true,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [country, setValue]);
+  }, [country, dirtyFields.country, setValue]);
 
   const {
     fields: fixedAllowances,

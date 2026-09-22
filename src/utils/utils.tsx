@@ -6,7 +6,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export const formatFileSize = (bytes?: number) => {
+export const formatFileSize = (bytes?: number | null) => {
   if (bytes === undefined || bytes === null) return "Unknown size";
   if (bytes === 0) return "0 Bytes";
   const k = 1024;

@@ -174,7 +174,11 @@ export const employeeDocumentSchema = z.object({
   content_type: z.string().optional(),
   file_key: z.string().optional(),
   size_bytes: z.number().optional(),
-  link: z.string().optional(),
+  link: z
+     .string()
+     .url("Enter a valid document URL")
+     .refine((value) => value.startsWith("https://"), "Document URL must use HTTPS")
+     .optional(),
 });
 
 const documentsSchema = z.object({

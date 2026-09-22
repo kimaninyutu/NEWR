@@ -120,18 +120,20 @@ export interface AllowanceInput {
 
 export interface TimeOffInput {
   policy_type: string;
-  annual_leave_days?: number;
-  sick_leave_days?: number;
+  annual_leave_days?: number | null;
+  sick_leave_days?: number | null;
 }
 
+// All fields are nullable per business-hires-api.md's request field table —
+// a PATCH must be able to send an explicit null to clear any of them.
 export interface PaymentTermsInput {
-  payment_due?: string;
+  payment_due?: string | null;
   // Free-text payment date, distinct from the calendar first_payment_date
   // below (e.g. "15th of each month"). Not currently collected by the form.
-  payment_date?: string;
-  first_payment_date?: string;
-  first_payment_type?: string;
-  first_payment_amount?: string;
+  payment_date?: string | null;
+  first_payment_date?: string | null;
+  first_payment_type?: string | null;
+  first_payment_amount?: string | null;
 }
 
 export interface HireCompensation {
@@ -158,29 +160,29 @@ export interface CreateEmployeeHireRequest {
   email: string;
   phone: string;
   country: string;
-  state_province?: string;
-  city?: string;
+  state_province?: string | null;
+  city?: string | null;
   job_title: string;
-  department?: string;
-  manager_name?: string;
-  employee_id?: string;
-  job_description?: string;
+  department?: string | null;
+  manager_name?: string | null;
+  employee_id?: string | null;
+  job_description?: string | null;
   employment_type: string;
   work_type: string;
   start_date: string;
-  working_hours_per_week?: number;
+  working_hours_per_week?: number | null;
   working_days?: string[];
-  daily_start_time?: string;
-  daily_end_time?: string;
+  daily_start_time?: string | null;
+  daily_end_time?: string | null;
   compensation: {
     amount: string;
     currency: string;
     pay_frequency: string;
-    signup_bonus?: string;
+    signup_bonus?: string | null;
     allowances?: AllowanceInput[];
-    time_off?: TimeOffInput;
-    termination_notice_days?: number;
-    probation_period_days?: number;
+    time_off?: TimeOffInput | null;
+    termination_notice_days?: number | null;
+    probation_period_days?: number | null;
   };
   onboarding_documents?: OnboardingDocumentInput[];
 }
@@ -192,18 +194,18 @@ export interface CreateContractorHireRequest {
   email: string;
   phone: string;
   country: string;
-  state_province?: string;
-  city?: string;
+  state_province?: string | null;
+  city?: string | null;
   job_title: string;
-  job_description?: string;
+  job_description?: string | null;
   start_date: string;
-  end_date?: string;
+  end_date?: string | null;
   compensation: {
     amount: string;
     currency: string;
     pay_frequency: string;
     rate_type: string;
-    payment_terms?: PaymentTermsInput;
+    payment_terms?: PaymentTermsInput | null;
   };
   documents?: HireDocumentInput[];
 }
@@ -213,6 +215,11 @@ export type CreateHireRequest =
   | CreateContractorHireRequest;
 
 // A draft may omit any form field — only worker_type is required by the API.
+// This same shape is reused for PATCH updates (see UpdateHireRequest below),
+// where omitting a field preserves its current server value but explicit
+// null clears it — so every field the API documents as nullable stays
+// nullable here, not just optional. Payload builders must send null/[]
+// instead of undefined to actually clear one on an update.
 export interface HireDraftInput {
   worker_type: HireWorkerType;
   employment_entity?: "business" | "rolla";
@@ -220,33 +227,33 @@ export interface HireDraftInput {
   email?: string;
   phone?: string;
   country?: string;
-  state_province?: string;
-  city?: string;
+  state_province?: string | null;
+  city?: string | null;
   job_title?: string;
-  department?: string;
-  manager_name?: string;
-  employee_id?: string;
-  job_description?: string;
+  department?: string | null;
+  manager_name?: string | null;
+  employee_id?: string | null;
+  job_description?: string | null;
   employment_type?: string;
   work_type?: string;
   start_date?: string;
-  end_date?: string;
-  working_hours_per_week?: number;
+  end_date?: string | null;
+  working_hours_per_week?: number | null;
   working_days?: string[];
-  daily_start_time?: string;
-  daily_end_time?: string;
-  compensation?: Partial<{
-    amount: string;
-    currency: string;
-    pay_frequency: string;
-    rate_type: string;
-    signup_bonus: string;
-    allowances: AllowanceInput[];
-    time_off: TimeOffInput;
-    termination_notice_days: number;
-    probation_period_days: number;
-    payment_terms: Partial<PaymentTermsInput>;
-  }>;
+  daily_start_time?: string | null;
+  daily_end_time?: string | null;
+  compensation?: {
+    amount?: string;
+    currency?: string;
+    pay_frequency?: string;
+    rate_type?: string;
+    signup_bonus?: string | null;
+    allowances?: AllowanceInput[];
+    time_off?: TimeOffInput | null;
+    termination_notice_days?: number | null;
+    probation_period_days?: number | null;
+    payment_terms?: PaymentTermsInput | null;
+  };
   documents?: HireDocumentInput[];
   onboarding_documents?: OnboardingDocumentInput[];
 }

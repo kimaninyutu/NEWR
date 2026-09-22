@@ -175,12 +175,15 @@ const mapHireToFormValues = (hire: Hire): ContractorFullType => {
   };
 };
 
-const buildDraftPayload = (data: ContractorFullType): HireDraftInput => {
+const buildDraftPayload = (
+  data: ContractorFullType,
+  documents: HireDocumentInput[],
+): HireDraftInput => {
   const hasCompensation = !!data.pay_rate || !!data.pay_rate_currency;
   const stateName = data.state
     ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
       data.state)
-    : undefined;
+    : null;
 
   return {
     worker_type: "contractor",
@@ -189,11 +192,14 @@ const buildDraftPayload = (data: ContractorFullType): HireDraftInput => {
     phone: data.phone || undefined,
     country: data.country || undefined,
     state_province: stateName,
-    city: data.city || undefined,
+    city: data.city || null,
     job_title: data.job_title || undefined,
-    job_description: data.job_description || undefined,
+    job_description: data.job_description || null,
     start_date: data.start_date || undefined,
-    end_date: data.end_date || undefined,
+    end_date: data.end_date || null,
+    // amount/currency/pay_frequency/rate_type are required once compensation
+    // is sent at all, so they still omit-if-blank rather than null — there's
+    // no documented way to "clear" a required field, only to leave it unset.
     compensation: hasCompensation
       ? {
           amount: data.pay_rate ? stripCommas(data.pay_rate) : undefined,
@@ -201,18 +207,19 @@ const buildDraftPayload = (data: ContractorFullType): HireDraftInput => {
           pay_frequency: data.pay_frequency || undefined,
           rate_type: data.rate_type || undefined,
           payment_terms: {
-            payment_due: data.payment_due || undefined,
-            first_payment_date: data.first_payment_date || undefined,
-            first_payment_type: data.first_payment_amount_type ?? undefined,
+            payment_due: data.payment_due || null,
+            first_payment_date: data.first_payment_date || null,
+            first_payment_type: data.first_payment_amount_type ?? null,
             first_payment_amount:
               data.first_payment_amount_type === "custom"
                 ? data.custom_payment_amount
                   ? stripCommas(data.custom_payment_amount)
-                  : undefined
-                : undefined,
+                  : null
+                : null,
           },
         }
       : undefined,
+    documents,
   };
 };
 
@@ -238,6 +245,35 @@ const resolveDocument = async (
   }
   return null;
 };
+
+// Resolves all three compliance-step fields into the API's document shape —
+// shared by the draft-save and submit paths so a draft carries the same
+// selected documents as a submitted hire.
+const resolveDocuments = async (
+  data: ContractorFullType,
+  businessId: string,
+): Promise<HireDocumentInput[]> =>
+  (
+    await Promise.all([
+      resolveDocument(
+        data.contract_agreement_file,
+        DOCUMENT_CATEGORIES.CONTRACT_AGREEMENT,
+        businessId,
+      ),
+      data.require_compliance_document
+        ? resolveDocument(
+            data.compliance_document_file,
+            DOCUMENT_CATEGORIES.COMPLIANCE,
+            businessId,
+          )
+        : Promise.resolve(null),
+      resolveDocument(
+        data.additional_documents_file,
+        DOCUMENT_CATEGORIES.ADDITIONAL,
+        businessId,
+      ),
+    ])
+  ).filter((doc): doc is HireDocumentInput => doc !== null);
 
 const ContractorPage = () => {
   const navigate = useNavigate();
@@ -314,7 +350,8 @@ const ContractorPage = () => {
     setIsSavingDraft(true);
     try {
       const data = methods.getValues();
-      const payload = buildDraftPayload(data);
+      const documents = await resolveDocuments(data, businessId);
+      const payload = buildDraftPayload(data, documents);
       if (hireId) {
         await hiringService.updateHire(hireId, payload, businessId);
       } else {
@@ -336,32 +373,12 @@ const ContractorPage = () => {
     try {
       let currentHireId = hireId;
 
-      const documents = (
-        await Promise.all([
-          resolveDocument(
-            data.contract_agreement_file,
-            DOCUMENT_CATEGORIES.CONTRACT_AGREEMENT,
-            businessId,
-          ),
-          data.require_compliance_document
-            ? resolveDocument(
-                data.compliance_document_file,
-                DOCUMENT_CATEGORIES.COMPLIANCE,
-                businessId,
-              )
-            : Promise.resolve(null),
-          resolveDocument(
-            data.additional_documents_file,
-            DOCUMENT_CATEGORIES.ADDITIONAL,
-            businessId,
-          ),
-        ])
-      ).filter((doc): doc is HireDocumentInput => doc !== null);
+      const documents = await resolveDocuments(data, businessId);
 
       const stateName = data.state
         ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
           data.state)
-        : undefined;
+        : null;
 
       const payload: CreateContractorHireRequest = {
         worker_type: "contractor",
@@ -370,30 +387,30 @@ const ContractorPage = () => {
         phone: data.phone,
         country: data.country,
         state_province: stateName,
-        city: data.city || undefined,
+        city: data.city || null,
         job_title: data.job_title,
-        job_description: data.job_description || undefined,
+        job_description: data.job_description || null,
         start_date: data.start_date,
-        end_date: data.end_date || undefined,
+        end_date: data.end_date || null,
         compensation: {
           amount: stripCommas(data.pay_rate),
           currency: data.pay_rate_currency,
           pay_frequency: data.pay_frequency,
           rate_type: data.rate_type,
           payment_terms: {
-            payment_due: data.payment_due || undefined,
-            first_payment_date: data.first_payment_date || undefined,
+            payment_due: data.payment_due || null,
+            first_payment_date: data.first_payment_date || null,
             first_payment_type:
               data.first_payment_amount_type ?? "calculated",
             first_payment_amount:
               data.first_payment_amount_type === "custom"
                 ? data.custom_payment_amount
                   ? stripCommas(data.custom_payment_amount)
-                  : undefined
-                : undefined,
+                  : null
+                : null,
           },
         },
-        documents: documents.length > 0 ? documents : undefined,
+        documents,
       };
 
       if (currentHireId) {

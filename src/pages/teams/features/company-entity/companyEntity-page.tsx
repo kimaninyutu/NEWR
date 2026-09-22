@@ -179,10 +179,13 @@ const mapHireToFormValues = (hire: Hire): EmployeeCompanyFullType => {
   };
 };
 
-const toNumber = (value?: string) => {
-  if (!value) return undefined;
+// null (not undefined) so a cleared numeric field is sent as an explicit
+// clear on a PATCH update rather than dropped from the JSON body, which
+// would leave the server's prior value untouched.
+const toNumber = (value?: string): number | null => {
+  if (!value) return null;
   const num = Number(value);
-  return isNaN(num) ? undefined : num;
+  return isNaN(num) ? null : num;
 };
 
 // Monetary fields are comma-tolerant in the UI/validation but the API
@@ -236,7 +239,7 @@ const buildPayload = (
   const stateName = data.state
     ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
       data.state)
-    : undefined;
+    : null;
 
   const allowances = [
     ...(data.fixed_allowances ?? []).map((a) => ({
@@ -261,19 +264,19 @@ const buildPayload = (
     phone: data.phone,
     country: data.country,
     state_province: stateName,
-    city: data.city || undefined,
+    city: data.city || null,
     job_title: data.job_title,
-    department: data.department || undefined,
-    manager_name: data.manager || undefined,
-    employee_id: data.employee_id || undefined,
-    job_description: data.job_description || undefined,
+    department: data.department || null,
+    manager_name: data.manager || null,
+    employee_id: data.employee_id || null,
+    job_description: data.job_description || null,
     employment_type: data.employment_type,
     work_type: data.work_type,
     start_date: data.start_date,
     working_hours_per_week: toNumber(data.working_hours_per_week),
     working_days: data.working_days,
-    daily_start_time: data.daily_start_time || undefined,
-    daily_end_time: data.daily_end_time || undefined,
+    daily_start_time: data.daily_start_time || null,
+    daily_end_time: data.daily_end_time || null,
     compensation: {
       amount: stripCommas(data.annual_salary),
       currency: data.salary_currency,
@@ -281,9 +284,9 @@ const buildPayload = (
       signup_bonus: data.sign_up_bonus_enabled
         ? data.sign_up_bonus_amount
           ? stripCommas(data.sign_up_bonus_amount)
-          : undefined
-        : undefined,
-      allowances: allowances.length > 0 ? allowances : undefined,
+          : null
+        : null,
+      allowances,
       time_off:
         data.time_off_policy === "specific"
           ? {
@@ -293,12 +296,11 @@ const buildPayload = (
             }
           : data.time_off_policy === "minimum_legal"
             ? { policy_type: "minimum_legal" }
-            : undefined,
+            : null,
       termination_notice_days: toNumber(data.termination_notice),
       probation_period_days: toNumber(data.probation_period),
     },
-    onboarding_documents:
-      onboardingDocuments.length > 0 ? onboardingDocuments : undefined,
+    onboarding_documents: onboardingDocuments,
   };
 };
 
@@ -310,7 +312,7 @@ const buildDraftPayload = (
   const stateName = data.state
     ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
       data.state)
-    : undefined;
+    : null;
 
   const allowances = [
     ...(data.fixed_allowances ?? []).map((a) => ({
@@ -337,19 +339,22 @@ const buildDraftPayload = (
     phone: data.phone || undefined,
     country: data.country || undefined,
     state_province: stateName,
-    city: data.city || undefined,
+    city: data.city || null,
     job_title: data.job_title || undefined,
-    department: data.department || undefined,
-    manager_name: data.manager || undefined,
-    employee_id: data.employee_id || undefined,
-    job_description: data.job_description || undefined,
+    department: data.department || null,
+    manager_name: data.manager || null,
+    employee_id: data.employee_id || null,
+    job_description: data.job_description || null,
     employment_type: data.employment_type || undefined,
     work_type: data.work_type || undefined,
     start_date: data.start_date || undefined,
     working_hours_per_week: toNumber(data.working_hours_per_week),
     working_days: data.working_days,
-    daily_start_time: data.daily_start_time || undefined,
-    daily_end_time: data.daily_end_time || undefined,
+    daily_start_time: data.daily_start_time || null,
+    daily_end_time: data.daily_end_time || null,
+    // amount/currency/pay_frequency are required once compensation is sent
+    // at all, so they still omit-if-blank rather than null — there's no
+    // documented way to "clear" a required field, only to leave it unset.
     compensation: hasCompensation
       ? {
           amount: data.annual_salary
@@ -360,9 +365,9 @@ const buildDraftPayload = (
           signup_bonus: data.sign_up_bonus_enabled
             ? data.sign_up_bonus_amount
               ? stripCommas(data.sign_up_bonus_amount)
-              : undefined
-            : undefined,
-          allowances: allowances.length > 0 ? allowances : undefined,
+              : null
+            : null,
+          allowances,
           time_off:
             data.time_off_policy === "specific"
               ? {
@@ -372,13 +377,12 @@ const buildDraftPayload = (
                 }
               : data.time_off_policy === "minimum_legal"
                 ? { policy_type: "minimum_legal" }
-                : undefined,
+                : null,
           termination_notice_days: toNumber(data.termination_notice),
           probation_period_days: toNumber(data.probation_period),
         }
       : undefined,
-    onboarding_documents:
-      onboardingDocuments.length > 0 ? onboardingDocuments : undefined,
+    onboarding_documents: onboardingDocuments,
   };
 };
 

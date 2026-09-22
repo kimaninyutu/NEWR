@@ -24,7 +24,12 @@ import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
 
 const RowInfoIcon = () => (
-  <svg width="19" height="19" viewBox="0 0 19 19" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <svg
+    width="19"
+    height="19"
+    viewBox="0 0 19 19"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg">
     <path
       d="M9.16732 12.4997V9.16634M9.16732 5.83301H9.17565M17.5007 9.16634C17.5007 13.7687 13.7697 17.4997 9.16732 17.4997C4.56494 17.4997 0.833984 13.7687 0.833984 9.16634C0.833984 4.56397 4.56494 0.833008 9.16732 0.833008C13.7697 0.833008 17.5007 4.56397 17.5007 9.16634Z"
       stroke="#514A68"
@@ -35,13 +40,7 @@ const RowInfoIcon = () => (
   </svg>
 );
 
-const InfoRow = ({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) => (
+const InfoRow = ({ label, value }: { label: string; value: string }) => (
   <div className="flex items-center justify-between gap-2.5 py-3 px-4 rounded border border-[#EBEBEF] text-xs font-medium bg-white">
     <span className="flex items-center gap-2.5 text-[#514A68]">
       <RowInfoIcon />
@@ -79,7 +78,10 @@ const CYCLE_HELPER_TEXT: Record<string, string> = {
   semimonthly: "Cycle runs twice a month",
 };
 
-const AMOUNT_TABS: { label: string; value: "calculated" | "full" | "custom" }[] = [
+const AMOUNT_TABS: {
+  label: string;
+  value: "calculated" | "full" | "custom";
+}[] = [
   { label: "Calculated Amount", value: "calculated" },
   { label: "Full Amount", value: "full" },
   { label: "Custom Amount", value: "custom" },
@@ -96,33 +98,31 @@ const PaymentStep = () => {
     control,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useFormContext<ContractorFullType>();
 
   const startDate = watch("start_date");
   const firstPaymentDate = watch("first_payment_date");
   const payRate = watch("pay_rate");
   const paymentDue = watch("payment_due");
-
-  // Pay rate currency defaults from the country picked in Personal Details,
-  // but only when that country's currency is one GET /hires/metadata
-  // actually accepts (currently CAD/GBP/NGN/USD) — any other country
-  // currency (e.g. EUR) would pass client validation but 422 on submit,
-  // so we fall back to USD and let the user override via the dropdown.
   const country = watch("country");
   const payRateCurrency = watch("pay_rate_currency");
 
+  const payFrequency = watch("pay_frequency");
+  const rateType = watch("rate_type");
+  const amountType = watch("first_payment_amount_type") || "calculated";
+
   useEffect(() => {
+    if (!dirtyFields.country) {
+      return;
+    }
+
     const countryCurrency = Country.getCountryByCode(country || "")?.currency;
     const supported = CURRENCIES.some((c) => c.value === countryCurrency);
     setValue("pay_rate_currency", supported ? countryCurrency! : "USD", {
       shouldDirty: true,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [country, setValue]);
-  const payFrequency = watch("pay_frequency");
-  const rateType = watch("rate_type");
-  const amountType = watch("first_payment_amount_type") || "calculated";
+  }, [country, setValue, dirtyFields]);
 
   const cycle = useMemo(() => {
     const ref = parseISO(firstPaymentDate || startDate || "");

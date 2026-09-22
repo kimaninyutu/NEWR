@@ -68,7 +68,7 @@ const ReviewStep = () => {
           <ReviewField label="Phone" value={data.phone} />
           <ReviewField label="Country" value={countryName} />
           <ReviewField label="State/Province" value={stateName} />
-          <ReviewField label="City" value={data.city} />
+          {/* <ReviewField label="City" value={data.city} /> */}
         </div>
       </div>
 
