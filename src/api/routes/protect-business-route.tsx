@@ -9,6 +9,7 @@ import {
   clearBusinessData,
   setBusinessId,
   setBusinessStatusFields,
+  setKybData,
 } from "@/utils/lib/store/business-store/businessSlice";
 
 const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
@@ -36,6 +37,35 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
               setBusinessStatusFields({
                 kyc_status: progress.business.kyc_status,
                 blaaiz_kyc_status: progress.business.blaaiz_kyc_status,
+              }),
+            );
+            dispatch(
+              setKybData({
+                ...progress.business,
+                trading_name: progress.business.trading_name ?? undefined,
+                owners: progress.owners.map((owner) => ({
+                  owner_id: owner.owner_id,
+                  first_name: owner.first_name,
+                  last_name: owner.last_name,
+                  email: owner.email,
+                  phone: owner.phone,
+                  dob: owner.dob,
+                  nationality: owner.nationality,
+                  ownership_percentage: String(owner.ownership_percentage),
+                  is_beneficial_owner: owner.is_beneficial_owner,
+                  is_signer: owner.is_signer,
+                  has_control: owner.has_control,
+                  id_document_type: owner.id_document_type,
+                  id_document_number: owner.id_document_number ?? undefined,
+                  id_expiry_date: owner.id_expiry_date ?? undefined,
+                  street: owner.street,
+                  city: owner.city,
+                  state: owner.state,
+                  zip_code: owner.zip_code,
+                  country: owner.country,
+                  id_document_front_file_id: owner.id_document_front_file_id,
+                  id_document_back_file_id: owner.id_document_back_file_id,
+                })),
               }),
             );
           } else {

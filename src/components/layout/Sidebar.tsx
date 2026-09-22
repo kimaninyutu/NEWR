@@ -225,7 +225,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           />
         </NavSection> */}
 
-        {/* <NavSection title="Preference">
+        <NavSection title="Preference">
           <NavItem
             to="/settings"
             label="Settings"
@@ -254,7 +254,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               </svg>
             }
           />
-        </NavSection> */}
+        </NavSection>
 
         {/* Bottom Action */}
         <div className="px-7 mt-8 mb-2">
