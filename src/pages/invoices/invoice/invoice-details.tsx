@@ -402,10 +402,11 @@ const InvoiceDetails = () => {
     );
   }
 
+  const issuedAt = invoice.issued_at ?? invoice.created_at;
   const invoiceData = {
     invoiceNumber: invoice.invoice_number || "Draft",
-    issueDate: invoice.created_at
-      ? format(new Date(invoice.created_at), "dd MMM, yyyy")
+    issueDate: issuedAt
+      ? format(new Date(issuedAt), "dd MMM, yyyy")
       : "—",
     dueDate: invoice.due_date
       ? format(new Date(invoice.due_date), "dd MMM, yyyy")
