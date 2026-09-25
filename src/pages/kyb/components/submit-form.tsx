@@ -65,6 +65,8 @@ const initialBusinessData: Partial<KybFullType> = {
   documents: [],
 };
 
+const REVIEW_STEP = 3;
+
 const SubmitForm = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -76,6 +78,11 @@ const SubmitForm = () => {
   const { showError, showSuccess } = useToast();
 
   const [currentStep, setCurrentStep] = useState(savedStep || 0);
+  // Once the user has reached Review, editing any earlier stage returns them
+  // straight to Review instead of walking through the remaining stages again.
+  const [hasReachedReview, setHasReachedReview] = useState(
+    savedStep === REVIEW_STEP,
+  );
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [metadata, setMetadata] = useState<OnboardingMetadataData | null>(null);
@@ -277,6 +284,7 @@ const SubmitForm = () => {
 
   useEffect(() => {
     scrollToTop();
+    if (currentStep === REVIEW_STEP) setHasReachedReview(true);
   }, [currentStep]);
 
   const handleNext = async () => {
@@ -667,7 +675,7 @@ const SubmitForm = () => {
         if (isLastStep) {
           onSubmit(formData as KybFullType);
         } else {
-          const nextStep = currentStep + 1;
+          const nextStep = hasReachedReview ? REVIEW_STEP : currentStep + 1;
           setCurrentStep(nextStep);
           dispatch(setKybStep(nextStep));
         }
@@ -789,7 +797,9 @@ const SubmitForm = () => {
                 ? "Submitting..."
                 : isLastStep
                   ? "Submit"
-                  : "Continue"}
+                  : hasReachedReview
+                    ? "Save & Review"
+                    : "Continue"}
             </Button>
           </div>
         </div>
