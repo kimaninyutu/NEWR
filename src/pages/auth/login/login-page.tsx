@@ -44,7 +44,19 @@ const LoginPage = () => {
   const onSubmit = (values: SignInFormValues) => {
     LoginFn(values, {
       onSuccess: (data, message) => {
-        const { account: user, token, is_verified } = data as LoginResponseData;
+        const loginData = data as LoginResponseData;
+
+        if (loginData.two_fa_required) {
+          navigate("/auth/login/2fa", {
+            state: {
+              challengeToken: loginData.challenge_token,
+              twoFaMethod: loginData.two_fa_method,
+            },
+          });
+          return;
+        }
+
+        const { account: user, token, is_verified } = loginData;
         if (!is_verified) {
           showSuccess(message!);
           navigate("/auth/verify-email", { state: { email: values.email } });

@@ -4,6 +4,7 @@ import VerificationFailedPage from "./forgot-password/verification-failed";
 import VerificationSentPage from "./forgot-password/verification-sent";
 import ForgotPasswordPage from "./forgot-password/forgot-password-page";
 import LoginPage from "./login/login-page";
+import LoginTwoFaPage from "./login/login-two-fa";
 import ResetPasswordPage from "./reset-password/reset-password-page";
 import SignUpPage from "./sign-up/signup-page";
 import VerifyConfirm from "./sign-up/verify-confirm";
@@ -14,6 +15,10 @@ export const AUTH_ROUTES = [
   {
     path: "login",
     element: <LoginPage />,
+  },
+  {
+    path: "login/2fa",
+    element: <LoginTwoFaPage />,
   },
   {
     path: "signup",
