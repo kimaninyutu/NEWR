@@ -68,7 +68,10 @@ const InvoiceSummary = ({ data, onPay, onDownload }: InvoiceSummaryProps) => {
               Invoice {invoice.invoice_number}
             </h2>
             <p className="text-sm text-[#363146] mb-4">
-              Issued on {new Date(invoice.created_at).toLocaleDateString()}
+              Issued on{" "}
+              {new Date(
+                invoice.issued_at ?? invoice.created_at,
+              ).toLocaleDateString()}
             </p>
             <p className="text-sm font-medium">
               Due on{" "}
