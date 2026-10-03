@@ -58,3 +58,24 @@ export const clearPendingVerification = () => {
 // verification_url together. We open terms_url first and cache
 // verification_url here so it can be opened directly once the user returns,
 // instead of relying on `continue` to hand it back again.
+
+// Verification actions the business completes inside RollaPay (top-up form, partner terms);
+// anything else is a hosted redirect or a status to poll.
+export const IN_APP_KYB_ACTIONS = ["complete_profile", "accept_terms"];
+
+// The partner's hosted terms page posts the signed agreement id to its parent window;
+// /wallets/setup relays the same message when the page redirects inside the iframe instead.
+export const readSignedAgreementId = (data: unknown): string | null => {
+  let value = data;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const id = record.signedAgreementId ?? record.signed_agreement_id;
+  return typeof id === "string" && id.trim() ? id.trim() : null;
+};

@@ -224,10 +224,10 @@ export const kybService = {
     ),
 
   // Step 5 - Submit for Verification
-  submitKybReview: (businessId: string) =>
+  submitKybReview: (businessId: string, data: { ownership_attested: boolean }) =>
     apiService.post<SubmitReviewResponse>(
       `/onboarding/${businessId}/submit`,
-      {},
+      data,
       { skipAuth: false, skipTokenRefresh: false },
     ),
 

@@ -1,13 +1,15 @@
+import { Controller, useFormContext } from "react-hook-form";
 import { PenIcon } from "@/components/shared/icons";
+import Checkbox from "@/components/shared/form/checkbox";
 import type {
-  BusinessDetailType,
+  KybFullType,
   BusinessOwnerType,
   BusinessDocumentsType,
 } from "@/utils/lib/form-validation/kyb-validation";
 import { formatFileSize } from "@/utils/utils";
 
 interface KybReviewProps {
-  formData: BusinessDetailType;
+  formData: KybFullType;
   owners: BusinessOwnerType[];
   documents: BusinessDocumentsType[];
   onEdit: (step: number) => void;
@@ -25,6 +27,7 @@ const reqDocs = [
 ];
 
 const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
+  const { control, formState: { errors } } = useFormContext<KybFullType>();
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* SECTION 1: BUSINESS INFORMATION */}
@@ -60,8 +63,13 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
           />
           <DetailItem
             label="Operating Country"
-            value={formData.incorporation_country}
+            value={
+              formData.operating_same_as_registered === false
+                ? formData.operating_country || ""
+                : formData.incorporation_country
+            }
           />
+          <DetailItem label="Website" value={formData.website || "—"} />
           <DetailItem label="Postal Code" value={formData.zip_code} />
           <div className="col-span-2">
             <DetailItem
@@ -160,25 +168,25 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
         </ul>
       </div>
 
-      {/* <div className="pt-4">
+      <div className="pt-4">
         <Controller
-          name="agreedToTerms"
+          name="ownership_attested"
           control={control}
           render={({ field }) => (
             <Checkbox
-              checked={field.value}
+              checked={Boolean(field.value)}
               onChange={field.onChange}
-              label="I agree to the terms and conditions"
+              label="I confirm the owners listed above are everyone who owns 25% or more of, or controls, this business, and that their details are accurate."
               className="items-start"
             />
           )}
         />
-        {errors.agreedToTerms && (
+        {errors.ownership_attested && (
           <p className="text-red-500 text-xs mt-2">
-            {errors.agreedToTerms.message}
+            {errors.ownership_attested.message}
           </p>
         )}
-      </div> */}
+      </div>
     </div>
   );
 };
