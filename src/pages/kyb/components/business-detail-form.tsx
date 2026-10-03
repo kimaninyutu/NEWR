@@ -232,6 +232,14 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           )}
         />
 
+        <Textarea
+          label="Describe your source of funds"
+          placeholder="e.g. Revenue from subscriptions paid by logistics companies in Nigeria and Ghana"
+          {...register("source_of_funds_description")}
+          errorMessage={errors.source_of_funds_description?.message}
+          containerClassName="md:col-span-2"
+        />
+
         <Controller
           name="estimated_annual_revenue"
           control={control}

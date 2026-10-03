@@ -127,6 +127,11 @@ const businessDetailsShape = {
     .min(1, "Business description is required")
     .max(1000, "Business description must be at most 1000 characters"),
   source_of_funds: z.string().min(1, "Source of funds is required"),
+  source_of_funds_description: z
+    .string()
+    .trim()
+    .min(1, "Describe where your business funds come from")
+    .max(1000, "Must be at most 1000 characters"),
   estimated_annual_revenue: z.string().min(1, "Estimated annual revenue is required"),
   expected_monthly_payments: z
     .union([z.number(), z.string()])

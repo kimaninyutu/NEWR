@@ -5,6 +5,7 @@ import Checkbox from "@/components/shared/form/checkbox";
 import CityInput from "@/components/shared/form/city-input";
 import FileInput from "@/components/shared/form/file-input";
 import Input from "@/components/shared/form/input";
+import Textarea from "@/components/shared/form/textarea";
 import SearchableSelect from "@/components/shared/form/searchable-select";
 import Select from "@/components/shared/form/select";
 import Toggle from "@/components/shared/toggle";
@@ -38,6 +39,7 @@ type TopUpValues = KybComplianceFormValues & OperatingAddressFormValues & {
   account_purpose: string;
   account_purpose_other: string;
   source_of_funds: string;
+  source_of_funds_description: string;
   estimated_annual_revenue: string;
   website: string;
   ownership_attested: boolean;
@@ -52,7 +54,8 @@ const COMPLIANCE_KEYS = [
   "conducts_money_services", "money_services_description", "money_services_through_platform",
 ] as const;
 const BUSINESS_KEYS = new Set<string>([
-  "industry_code", "account_purpose", "account_purpose_other", "source_of_funds", "estimated_annual_revenue",
+  "industry_code", "account_purpose", "account_purpose_other", "source_of_funds", "source_of_funds_description",
+  "estimated_annual_revenue",
   "website", "operating_address", "ownership_attested", "control_person", ...COMPLIANCE_KEYS,
 ]);
 const OWNER_KEYS = new Set(["title", "id_document_number", "residential_address", "proof_of_address"]);
@@ -185,6 +188,7 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
           account_purpose: b?.account_purpose ?? "",
           account_purpose_other: b?.account_purpose_other ?? "",
           source_of_funds: b?.source_of_funds === "other" ? "" : (b?.source_of_funds ?? ""),
+          source_of_funds_description: b?.source_of_funds_description ?? "",
           estimated_annual_revenue: b?.estimated_annual_revenue ?? "",
           website: b?.website ?? "",
           operating_same_as_registered: false,
@@ -252,6 +256,7 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
         payload.account_purpose_other = values.account_purpose === "other" ? values.account_purpose_other : null;
       }
       if (b.has("source_of_funds")) payload.source_of_funds = values.source_of_funds;
+      if (b.has("source_of_funds_description")) payload.source_of_funds_description = values.source_of_funds_description;
       if (b.has("estimated_annual_revenue")) payload.estimated_annual_revenue = values.estimated_annual_revenue;
       if (b.has("website")) payload.website = values.website;
       if (b.has("operating_address")) {
@@ -385,6 +390,14 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
                   <Select label="Source of Funds" options={options(metadata?.source_of_funds, ["other"])} {...field}
                     placeholder="Select Source of Funds" errorMessage={errors.source_of_funds?.message} />
                 )}
+              />
+            )}
+            {b.has("source_of_funds_description") && (
+              <Textarea
+                label="Describe your source of funds"
+                placeholder="e.g. Revenue from subscriptions paid by logistics companies"
+                {...register("source_of_funds_description")}
+                errorMessage={errors.source_of_funds_description?.message}
               />
             )}
             {b.has("estimated_annual_revenue") && (

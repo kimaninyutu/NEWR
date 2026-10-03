@@ -44,6 +44,7 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
                 ...progress.business,
                 trading_name: progress.business.trading_name ?? undefined,
                 industry_code: progress.business.industry_code ?? undefined,
+                source_of_funds_description: progress.business.source_of_funds_description ?? undefined,
                 high_risk_activities: progress.business.high_risk_activities ?? [],
                 owners: progress.owners.map((owner) => ({
                   owner_id: owner.owner_id,

@@ -54,6 +54,7 @@ const initialBusinessData: Partial<KybFullType> = {
   business_description: "",
   website: "",
   source_of_funds: "",
+  source_of_funds_description: "",
   estimated_annual_revenue: "",
   expected_monthly_payments: "",
   account_purpose: "",
@@ -90,6 +91,7 @@ const toKybPayload = (data: Partial<KybFullType>) => {
   const activities = data.high_risk_activities ?? [];
   return {
     industry_code: data.industry_code,
+    source_of_funds_description: data.source_of_funds_description,
     website: data.website?.trim() || null,
     account_purpose_other: data.account_purpose === "other" ? data.account_purpose_other : null,
     operating_street: sameAddress ? null : data.operating_street || null,
@@ -186,6 +188,7 @@ const SubmitForm = () => {
               business_description: business.business_description || "",
               website: business.website || "",
               source_of_funds: business.source_of_funds || "",
+              source_of_funds_description: business.source_of_funds_description || "",
               estimated_annual_revenue: business.estimated_annual_revenue || "",
               expected_monthly_payments:
                 business.expected_monthly_payments !== undefined

@@ -32,6 +32,7 @@ export interface BusinessDetails {
   blaaiz_kyc_status: "PENDING" | "PROCESSING" | "VERIFIED" | "REJECTED";
   blaaiz_admin_comments: string | null;
   industry_code: string | null;
+  source_of_funds_description: string | null;
   account_purpose_other: string | null;
   website: string | null;
   operating_street: string | null;

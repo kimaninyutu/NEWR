@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import { walletService } from "@/api/services/wallet.service";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
+import { getConfig } from "@/utils/lib/config";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import type { WalletVerificationData } from "@/utils/lib/types/wallet.types";
 import CompleteProfileStep from "./complete-profile-step";
@@ -37,6 +38,7 @@ const KybNextAction = ({ currency, verification: initial, onFinished, onClose }:
   const [round, setRound] = useState(0);
   const requestedTermsLink = useRef(false);
   const action = verification.action;
+  const redirectToTerms = getConfig().partnerTermsMode === "redirect";
 
   const run = useCallback(async (request: () => Promise<{ data: { data: WalletVerificationData } }>) => {
     setBusy(true);
@@ -61,6 +63,12 @@ const KybNextAction = ({ currency, verification: initial, onFinished, onClose }:
       window.location.href = action.verification_url;
       return;
     }
+    // /wallets/setup records the signed agreement when the partner sends the business back.
+    if (action.type === "accept_terms" && action.terms_url && redirectToTerms) {
+      setPendingVerification(currency);
+      window.location.href = action.terms_url;
+      return;
+    }
     // A status read carries no link; ask once for a fresh terms link.
     if (action.type === "accept_terms" && !action.terms_url && !requestedTermsLink.current) {
       requestedTermsLink.current = true;
@@ -75,7 +83,7 @@ const KybNextAction = ({ currency, verification: initial, onFinished, onClose }:
     return <CompleteProfileStep key={round} requiredFields={action.required_fields} onSaved={refresh} onClose={onClose} />;
   }
 
-  if (action.type === "accept_terms" && action.terms_url) {
+  if (action.type === "accept_terms" && action.terms_url && !redirectToTerms) {
     return (
       <ProviderTermsStep
         termsUrl={action.terms_url}
@@ -88,7 +96,13 @@ const KybNextAction = ({ currency, verification: initial, onFinished, onClose }:
     );
   }
 
-  return <Spinner text={`Preparing your ${currency} wallet verification…`} />;
+  return (
+    <Spinner
+      text={action.type === "accept_terms" && redirectToTerms
+        ? "Taking you to our banking partner's terms…"
+        : `Preparing your ${currency} wallet verification…`}
+    />
+  );
 };
 
 export default KybNextAction;
