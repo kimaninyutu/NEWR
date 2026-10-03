@@ -63,6 +63,7 @@ const DOCUMENT_KEYS = new Set(["business_formation", "proof_of_address"]);
 const FORMATION_TYPES = ["CERTIFICATE_OF_INCORPORATION", "ARTICLES_OF_INCORPORATION", "INCORPORATION_DOCUMENTS"];
 
 const FIELD_LABELS: Record<string, string> = {
+  name: "name",
   business_description: "business description",
   registered_address: "registered address",
   tin_value: "tax ID",
