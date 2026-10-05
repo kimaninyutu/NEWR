@@ -43,10 +43,16 @@ export const useLocation = () => {
     }
 
     if (!selectedState) return [];
-    return City.getCitiesOfState(selectedCountry, selectedState).map(
-      (city: ICity) => ({
-        label: city.name,
-        value: city.name, // City doesn't have isoCode usually, name is best value here
+    const stateCities = City.getCitiesOfState(selectedCountry, selectedState);
+    // Some subdivisions (for example French departments) have no city data.
+    // Keep city selection available using the country's cities in that case.
+    const availableCities = stateCities.length > 0
+      ? stateCities
+      : City.getCitiesOfCountry(selectedCountry) || [];
+    return Array.from(new Set(availableCities.map((city) => city.name))).map(
+      (name) => ({
+        label: name,
+        value: name,
       }),
     );
   }, [selectedCountry, selectedState]);
