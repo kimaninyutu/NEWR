@@ -90,7 +90,6 @@ const BusinessOwnersForm = ({
   });
 
   const selectedDocType = watch("id_document_type");
-  const selectedNationalityVal = watch("nationality");
   const selectedCountryVal = watch("country");
   const selectedStateVal = watch("state");
   const idDocumentFrontUrl = watch("id_document_front_url");
@@ -300,9 +299,7 @@ const BusinessOwnersForm = ({
                   disabled={field.disabled}
                   ref={field.ref}
                   errorMessage={errors.phone?.message}
-                  defaultCountry={
-                    selectedNationalityVal || selectedCountryVal || "CA"
-                  }
+                 
                 />
               )}
             />

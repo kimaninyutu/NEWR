@@ -21,6 +21,7 @@ export interface BusinessDetails {
   account_purpose: string;
   email: string;
   phone: string;
+  phone_country_code?: string | null;
   street: string;
   city: string;
   state: string;

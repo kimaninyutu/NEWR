@@ -39,6 +39,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
   } = useLocation();
 
   const countryOfIncorporation = watch("incorporation_country");
+  const phoneCountryCode = watch("phone_country_code");
   const state = watch("state");
 
   // Sync useLocation hook with form data
@@ -270,11 +271,11 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           render={({ field }) => (
             <PhoneInput
               label="Business Phone Number"
-              placeholder="7010203040"
+              placeholder="Enter your business phone number"
               {...field}
               errorMessage={errors.phone?.message}
               containerClassName="md:col-span-2"
-              defaultCountry={countryOfIncorporation || "CAD"}
+              defaultCountry={phoneCountryCode || ""}
             />
           )}
         />

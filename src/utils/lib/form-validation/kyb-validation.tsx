@@ -236,6 +236,8 @@ export const kybFullSchema = z
     tin_label: z.string().optional(),
     tin_value: z.string().optional(),
 
+    phone_country_code: z.string().nullish(),
+
     // Nested arrays for multi-step
     owners: z.array(businessOwnerSchema).min(1, "At least one owner is required"),
     documents: z.array(businessDocumentsSchema).min(1, "At least one document is required"),
