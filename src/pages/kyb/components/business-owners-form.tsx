@@ -33,6 +33,7 @@ const defaultOwnerValues: Partial<BusinessOwnerType> = {
   ownership_percentage: "",
   email: "",
   phone: "",
+  phone_country_code: "",
   dob: "",
   nationality: "",
   id_document_type: "",
@@ -91,6 +92,7 @@ const BusinessOwnersForm = ({
 
   const selectedDocType = watch("id_document_type");
   const selectedCountryVal = watch("country");
+  const phoneCountryCode = watch("phone_country_code");
   const selectedStateVal = watch("state");
   const idDocumentFrontUrl = watch("id_document_front_url");
   const idDocumentBackUrl = watch("id_document_back_url");
@@ -167,6 +169,7 @@ const BusinessOwnersForm = ({
       ownership_percentage: owner.ownership_percentage,
       email: owner.email,
       phone: owner.phone ?? "",
+      phone_country_code: owner.phone_country_code ?? "",
       dob: owner.dob,
       nationality: owner.nationality,
       id_document_type: owner.id_document_type,
@@ -289,8 +292,9 @@ const BusinessOwnersForm = ({
               control={control}
               render={({ field }) => (
                 <PhoneInput
+                  key={editingIndex ?? "new-owner"}
                   label="Business Phone Number"
-                  placeholder="7010203040"
+                  placeholder="Enter Phone Number"
                   optional={true}
                   name={field.name}
                   onChange={field.onChange}
@@ -299,7 +303,7 @@ const BusinessOwnersForm = ({
                   disabled={field.disabled}
                   ref={field.ref}
                   errorMessage={errors.phone?.message}
-                 
+                  defaultCountry={phoneCountryCode || ""}
                 />
               )}
             />

@@ -165,6 +165,7 @@ const SubmitForm = () => {
                 ownership_percentage: String(o.ownership_percentage ?? ""),
                 email: o.email || "",
                 phone: o.phone || "",
+                phone_country_code: o.phone_country_code || "",
                 dob: formatDateToYyyyMmDd(o.dob) || "",
                 nationality: o.nationality || "",
                 id_document_type: o.id_document_type || "",

@@ -79,6 +79,7 @@ export interface OnboardingOwner {
   last_name: string;
   email: string;
   phone: string;
+  phone_country_code?: string | null;
   dob: string;
   nationality: string;
   ownership_percentage: number;

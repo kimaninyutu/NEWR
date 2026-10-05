@@ -51,6 +51,7 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
                   last_name: owner.last_name,
                   email: owner.email,
                   phone: owner.phone,
+                  phone_country_code: owner.phone_country_code || "",
                   dob: owner.dob,
                   nationality: owner.nationality,
                   ownership_percentage: String(owner.ownership_percentage),
