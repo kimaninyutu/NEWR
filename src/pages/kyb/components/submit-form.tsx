@@ -152,6 +152,8 @@ const SubmitForm = () => {
               state: business.state || "",
               city: business.city || "",
               zip_code: business.zip_code || "",
+              tin_label: business.tin_label || "",
+              tin_value: business.tin_value || "",
               owners: (progress.owners || []).map((o: OnboardingOwner) => ({
                 owner_id: o.owner_id,
                 first_name: o.first_name || "",

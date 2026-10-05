@@ -25,6 +25,8 @@ export interface BusinessDetails {
   city: string;
   state: string;
   zip_code: string;
+  tin_label?: string | null;
+  tin_value?: string | null;
   kyc_status: "pending" | "approved" | "failed";
   kyc_started_at: string;
   kyc_completed_at: string | null;

@@ -43,6 +43,8 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
               setKybData({
                 ...progress.business,
                 trading_name: progress.business.trading_name ?? undefined,
+                tin_label: progress.business.tin_label ?? undefined,
+                tin_value: progress.business.tin_value ?? undefined,
                 owners: progress.owners.map((owner) => ({
                   owner_id: owner.owner_id,
                   first_name: owner.first_name,
