@@ -90,6 +90,7 @@ const BusinessOwnersForm = ({
   });
 
   const selectedDocType = watch("id_document_type");
+  const selectedNationalityVal = watch("nationality");
   const selectedCountryVal = watch("country");
   const selectedStateVal = watch("state");
   const idDocumentFrontUrl = watch("id_document_front_url");
@@ -199,8 +200,7 @@ const BusinessOwnersForm = ({
         {owners.map((owner, index) => (
           <div
             key={index}
-            className="p-8 h-[124px] rounded bg-[#F7F8FF] flex items-center justify-between"
-          >
+            className="p-8 h-[124px] rounded bg-[#F7F8FF] flex items-center justify-between">
             <div className="flex flex-col space-y-1">
               <div className="flex items-center gap-3">
                 <span className="body-md-medium text-[#1D1A27]">
@@ -225,8 +225,7 @@ const BusinessOwnersForm = ({
                 onClick={() => editOwner(index)}
                 className="text-[#3C329D] hover:text-[#2a2270] transition-colors p-2"
                 title="Edit owner"
-                aria-label="Edit owner"
-              >
+                aria-label="Edit owner">
                 <PenIcon />
               </button>
               <button
@@ -234,28 +233,24 @@ const BusinessOwnersForm = ({
                 onClick={() => removeOwner(index)}
                 disabled={isDeletingIndex === index}
                 className="text-red-500 hover:text-red-700 transition-colors p-2 disabled:opacity-50"
-                aria-label="Remove owner"
-              >
+                aria-label="Remove owner">
                 {isDeletingIndex === index ? (
                   <svg
                     className="animate-spin h-5 w-5 text-red-500"
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
-                    viewBox="0 0 24 24"
-                  >
+                    viewBox="0 0 24 24">
                     <circle
                       className="opacity-25"
                       cx="12"
                       cy="12"
                       r="10"
                       stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
+                      strokeWidth="4"></circle>
                     <path
                       className="opacity-75"
                       fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
                 ) : (
                   <TrashIcon />
@@ -305,6 +300,9 @@ const BusinessOwnersForm = ({
                   disabled={field.disabled}
                   ref={field.ref}
                   errorMessage={errors.phone?.message}
+                  defaultCountry={
+                    selectedNationalityVal || selectedCountryVal || "CA"
+                  }
                 />
               )}
             />
@@ -569,8 +567,7 @@ const BusinessOwnersForm = ({
                 setIsAdding(false);
                 setEditingIndex(null);
                 reset(defaultOwnerValues);
-              }}
-            >
+              }}>
               Cancel
             </Button>
             <Button size="SMALL" type="submit">
@@ -586,8 +583,7 @@ const BusinessOwnersForm = ({
               reset(defaultOwnerValues);
               setIsAdding(true);
             }}
-            className="w-full h-16 flex items-center justify-center gap-2 border-[#514A68] border border-dashed rounded text-[#514A68] hover:bg-gray-50 transition-all font-medium"
-          >
+            className="w-full h-16 flex items-center justify-center gap-2 border-[#514A68] border border-dashed rounded text-[#514A68] hover:bg-gray-50 transition-all font-medium">
             <PlusIcon />
             Add Another Owner
           </button>

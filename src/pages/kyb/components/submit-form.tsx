@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable no-useless-assignment */
 import { useState, useEffect } from "react";
+import { State } from "country-state-city";
 import { useNavigate } from "react-router";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -149,7 +150,9 @@ const SubmitForm = () => {
               email: business.email || "",
               phone: business.phone || "",
               street: business.street || "",
-              state: business.state || "",
+              state: State.getStatesOfCountry(business.incorporation_country || "").find(
+                (state) => state.isoCode === business.state || state.name === business.state,
+              )?.isoCode || business.state || "",
               city: business.city || "",
               zip_code: business.zip_code || "",
               tin_label: business.tin_label || "",
@@ -168,7 +171,9 @@ const SubmitForm = () => {
                 id_expiry_date: formatDateToYyyyMmDd(o.id_expiry_date) || "",
                 street: o.street || "",
                 city: o.city || "",
-                state: o.state || "",
+                state: State.getStatesOfCountry(o.country || "").find(
+                  (state) => state.isoCode === o.state || state.name === o.state,
+                )?.isoCode || o.state || "",
                 zip_code: o.zip_code || "",
                 country: o.country || "",
                 id_document_front_file_id: o.id_document_front_file_id || null,
@@ -335,7 +340,7 @@ const SubmitForm = () => {
               email: formData.email,
               ...parsePhoneForApi(formData.phone),
               street: formData.street,
-              state: formData.state,
+              state: State.getStateByCodeAndCountry(formData.state, formData.incorporation_country)?.name || formData.state,
               city: formData.city,
               zip_code: formData.zip_code,
               tin_label: formData.tin_label,
@@ -466,7 +471,7 @@ const SubmitForm = () => {
                     formatDateToYyyyMmDd(updatedOwner.id_expiry_date) || null,
                   street: updatedOwner.street || null,
                   city: updatedOwner.city || null,
-                  state: updatedOwner.state || null,
+                  state: State.getStateByCodeAndCountry(updatedOwner.state || "", updatedOwner.country || "")?.name || updatedOwner.state || null,
                   zip_code: updatedOwner.zip_code || null,
                   country: updatedOwner.country || null,
                   is_beneficial_owner: updatedOwner.is_beneficial_owner ?? true,

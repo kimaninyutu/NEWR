@@ -274,6 +274,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
               {...field}
               errorMessage={errors.phone?.message}
               containerClassName="md:col-span-2"
+              defaultCountry={countryOfIncorporation || "CAD"}
             />
           )}
         />

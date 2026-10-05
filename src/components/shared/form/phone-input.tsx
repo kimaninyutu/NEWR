@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-render */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { cn } from "@/utils/utils";
 import { forwardRef, useState, useMemo } from "react";
@@ -74,7 +73,7 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
       className = "",
       labelClassName = "",
       containerClassName = "",
-      defaultCountry = "NG",
+      defaultCountry = "CA",
       value,
       onChange,
       ...rest
@@ -82,15 +81,23 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
     ref,
   ) => {
     const [selectedCountryCode, setSelectedCountryCode] = useState(defaultCountry);
+    const [prevDefaultCountry, setPrevDefaultCountry] = useState(defaultCountry);
     const [prevValue, setPrevValue] = useState(value);
 
     const countries = useMemo(() => Country.getAllCountries(), []);
 
     let currentSelectedCountry = countries.find((c) => c.isoCode === selectedCountryCode) || countries[0];
 
+    if (defaultCountry !== prevDefaultCountry) {
+      setPrevDefaultCountry(defaultCountry);
+      setSelectedCountryCode(defaultCountry);
+      setPrevValue(value);
+      currentSelectedCountry = countries.find((c) => c.isoCode === defaultCountry) || countries[0];
+    }
+
     // Follows React docs: "Adjusting state when a prop changes"
     // Updates state during render so React skips the extra layout/paint pass.
-    if (value !== prevValue) {
+    else if (value !== prevValue) {
       setPrevValue(value);
       if (value) {
         const valStr = String(value);
