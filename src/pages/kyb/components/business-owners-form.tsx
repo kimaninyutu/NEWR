@@ -69,7 +69,7 @@ const BusinessOwnersForm = ({
     handleCityChange,
     selectedCountry,
     selectedState,
-  } = useLocation();
+  } = useLocation({ providerSafe: true });
 
   const { showError, showSuccess } = useToast();
 
