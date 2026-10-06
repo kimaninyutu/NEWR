@@ -36,7 +36,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
     handleCityChange,
     selectedCountry,
     selectedState,
-  } = useLocation();
+  } = useLocation({ providerSafe: true });
 
   const countryOfIncorporation = watch("incorporation_country");
   const state = watch("state");
