@@ -10,7 +10,13 @@ import VerifyConfirm from "./sign-up/verify-confirm";
 import VerifyEmailPage from "./verify-email/verify-email";
 import VerificationSuccess from "./feedbacks/verification-success";
 
+import SessionExpiredPage from "./feedbacks/session-expired";
+
 export const AUTH_ROUTES = [
+  {
+    path: "session-expired",
+    element: <SessionExpiredPage />,
+  },
   {
     path: "login",
     element: <LoginPage />,

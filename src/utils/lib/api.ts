@@ -53,9 +53,9 @@ axiosInstance.interceptors.response.use(
       store.dispatch(clearAuthUser());
       store.dispatch(clearBusinessData());
 
-      // Redirect to login if not already there
-      if (!window.location.pathname.includes("/auth/login")) {
-        window.location.href = "/auth/login";
+      // Explain the automatic logout before asking the user to sign in again.
+      if (!window.location.pathname.startsWith("/auth/")) {
+        window.location.replace("/auth/session-expired");
       }
     }
     return Promise.reject(error);
@@ -136,7 +136,10 @@ export const apiService = {
       meta: { skipAuth: true, skipTokenRefresh: true },
     }),
 
-  logout: () => axiosInstance.post("/auth/logout"),
+  logout: () =>
+    axiosInstance.post("/auth/logout", undefined, {
+      meta: { skip401Redirect: true },
+    }),
 };
 
 export const kybService = {
