@@ -7,10 +7,10 @@ import Button from "@/components/shared/form/button";
 import FormatCurrency from "@/components/shared/format-currency";
 import { BankIcon, CardIcon, WalletIcon } from "@/components/shared/icons";
 
-const methodMeta: Record<string, { label: string; fee: string }> = {
-  bank_transfer: { label: "Bank Transfer", fee: "Instant transfer, $0.10 fee" },
-  card: { label: "Bank Card", fee: "2.9% + $0.30 fee" },
-  interac: { label: "Interac e-Transfer", fee: "No fee" },
+const methodLabels: Record<string, string> = {
+  bank_transfer: "Bank Transfer",
+  card: "Bank Card",
+  interac: "Interac e-Transfer",
 };
 
 const MethodIcon = ({ method }: { method: string }) => {
@@ -32,10 +32,14 @@ const InvoiceSummary = ({ data, onPay, onDownload }: InvoiceSummaryProps) => {
   const businessName = invoice.billing_info?.company_name || "";
   const businessAddress = invoice.billing_info?.address || "";
 
-  // Group payment options by currency
+  const selectedOption = payment_options.find(
+    (option) => option.payment_option_id === selectedOptionId,
+  );
+
+  // Group payment options by the currency the payment settles in.
   const groupedOptions = payment_options.reduce(
     (acc, option) => {
-      const currency = option.invoice_currency;
+      const currency = option.settlement_currency;
       if (!acc[currency]) {
         acc[currency] = [];
       }
@@ -64,7 +68,10 @@ const InvoiceSummary = ({ data, onPay, onDownload }: InvoiceSummaryProps) => {
               Invoice {invoice.invoice_number}
             </h2>
             <p className="text-sm text-[#363146] mb-4">
-              Issued on {new Date(invoice.created_at).toLocaleDateString()}
+              Issued on{" "}
+              {new Date(
+                invoice.issued_at ?? invoice.created_at,
+              ).toLocaleDateString()}
             </p>
             <p className="text-sm font-medium">
               Due on{" "}
@@ -159,8 +166,9 @@ const InvoiceSummary = ({ data, onPay, onDownload }: InvoiceSummaryProps) => {
         <div className=" pt-8">
           <h3 className="font-semibold mb-2">Payment Options</h3>
           <p className="text-sm text-[#514A68] mb-6">
-            Choose your preferred currency and payment method to proceed with
-            the transaction.
+            {payment_options.length === 0
+              ? "No payment methods are available for this invoice."
+              : "Choose your preferred currency and payment method to proceed with the transaction."}
           </p>
 
           <div className="space-y-6">
@@ -189,14 +197,9 @@ const InvoiceSummary = ({ data, onPay, onDownload }: InvoiceSummaryProps) => {
                         <div className="text-gray-400">
                           <MethodIcon method={opt.method} />
                         </div>
-                        <div>
-                          <p className="font-medium text-sm">
-                            {methodMeta[opt.method]?.label ?? opt.method}
-                          </p>
-                          <p className="text-xs text-[#514A68]">
-                            {methodMeta[opt.method]?.fee ?? ""}
-                          </p>
-                        </div>
+                        <p className="font-medium text-sm">
+                          {methodLabels[opt.method] ?? opt.method}
+                        </p>
                       </div>
                       <div className="flex items-center">
                         <input
@@ -220,8 +223,10 @@ const InvoiceSummary = ({ data, onPay, onDownload }: InvoiceSummaryProps) => {
           <div className="mt-8">
             <Button
               className="w-full"
-              disabled={!selectedOptionId}
-              onClick={() => onPay(selectedOptionId)}>
+              disabled={!selectedOption}
+              onClick={() => {
+                if (selectedOption) onPay(selectedOption.payment_option_id);
+              }}>
               Pay Invoice
             </Button>
           </div>

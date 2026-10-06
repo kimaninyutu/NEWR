@@ -18,6 +18,7 @@ import type {
   OnboardingProgressResponse,
   OnboardingMetadataResponse,
 } from "./types/kyb.types";
+import type { LoginResponse } from "./types/user.types";
 
 // Dynamically apply the runtime base URL on every request
 axiosInstance.interceptors.request.use((config) => {
@@ -90,6 +91,14 @@ export const apiService = {
   login: (credentials: unknown) =>
     axiosInstance.post("/auth/login", credentials, {
       meta: { skipAuth: true, skipTokenRefresh: true },
+    }),
+
+  // Completes a login that returned two_fa_required. `code` accepts a
+  // 6-digit authenticator/email code or a 10-character backup code.
+  loginTwoFa: (data: { challenge_token: string; code: string }) =>
+    apiService.post<LoginResponse>("/auth/login/2fa", data, {
+      skipAuth: true,
+      skipTokenRefresh: true,
     }),
 
   signup: (userData: unknown) =>

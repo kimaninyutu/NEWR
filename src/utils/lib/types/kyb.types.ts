@@ -21,10 +21,13 @@ export interface BusinessDetails {
   account_purpose: string;
   email: string;
   phone: string;
+  phone_country_code?: string | null;
   street: string;
   city: string;
   state: string;
   zip_code: string;
+  tin_label?: string | null;
+  tin_value?: string | null;
   kyc_status: "pending" | "approved" | "failed";
   kyc_started_at: string;
   kyc_completed_at: string | null;
@@ -76,6 +79,7 @@ export interface OnboardingOwner {
   last_name: string;
   email: string;
   phone: string;
+  phone_country_code?: string | null;
   dob: string;
   nationality: string;
   ownership_percentage: number;

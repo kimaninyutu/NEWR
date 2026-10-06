@@ -28,7 +28,8 @@ import businessReducer from "./business-store/businessSlice";
 import { encryptTransform } from "redux-persist-transform-encrypt";
 
 const encryptor = encryptTransform({
-  secretKey: import.meta.env.REDUX_PERSIST_SECRET || "rolla-auth-secret-key",
+  secretKey:
+    import.meta.env.VITE_REDUX_PERSIST_SECRET || "rolla-auth-secret-key",
   onError: function (error) {
     console.error("Redux Persist Encryption Error:", error);
   },
