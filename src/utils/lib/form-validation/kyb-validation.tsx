@@ -192,6 +192,7 @@ const businessOwnerBaseSchema = z.object({
     }, "Must be a valid percentage (1-100)"),
   email: z.string().email("Please enter a valid email address"),
   phone: z.string().optional(),
+  phone_country_code: z.string().nullish(),
   dob: z
     .string()
     .min(1, "Date of birth is required")
@@ -301,6 +302,8 @@ export const kybFullSchema = z
     ownership_attested: z.boolean().optional(),
     // Server-derived label for industry_code; display only.
     industry_type: z.string().optional(),
+
+    phone_country_code: z.string().nullish(),
 
     // Nested arrays for multi-step
     owners: z.array(businessOwnerSchema).min(1, "At least one owner is required"),

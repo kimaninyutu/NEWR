@@ -39,9 +39,10 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
     handleStateChange,
     selectedCountry,
     selectedState,
-  } = useLocation();
+  } = useLocation({ providerSafe: true });
 
   const countryOfIncorporation = watch("incorporation_country");
+  const phoneCountryCode = watch("phone_country_code");
   const state = watch("state");
   const accountPurpose = watch("account_purpose");
 
@@ -312,10 +313,11 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           render={({ field }) => (
             <PhoneInput
               label="Business Phone Number"
-              placeholder="7010203040"
+              placeholder="Enter your business phone number"
               {...field}
               errorMessage={errors.phone?.message}
               containerClassName="md:col-span-2"
+              defaultCountry={phoneCountryCode || ""}
             />
           )}
         />

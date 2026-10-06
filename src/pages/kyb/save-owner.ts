@@ -1,3 +1,4 @@
+import { State } from "country-state-city";
 import { kybService } from "@/utils/lib/api";
 import {
   BACK_ID_REQUIRED_DOCUMENT_TYPES,
@@ -36,7 +37,7 @@ function toOwnerPayload(owner: BusinessOwnerType) {
     id_expiry_date: formatDateToYyyyMmDd(owner.id_expiry_date) || null,
     street: owner.street || null,
     city: owner.city || null,
-    state: owner.state || null,
+    state: State.getStateByCodeAndCountry(owner.state || "", owner.country || "")?.name || owner.state || null,
     zip_code: owner.zip_code || null,
     country: owner.country || null,
     is_beneficial_owner: owner.is_beneficial_owner ?? true,

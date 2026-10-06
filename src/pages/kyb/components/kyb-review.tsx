@@ -71,6 +71,12 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
           />
           <DetailItem label="Website" value={formData.website || "—"} />
           <DetailItem label="Postal Code" value={formData.zip_code} />
+          {formData.tin_label && (
+            <DetailItem
+              label={formData.tin_label}
+              value={formData.tin_value || "—"}
+            />
+          )}
           <div className="col-span-2">
             <DetailItem
               label="Registered Address"
