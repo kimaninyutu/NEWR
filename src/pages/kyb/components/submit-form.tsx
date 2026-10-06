@@ -2,6 +2,7 @@
 /* eslint-disable no-useless-assignment */
 import { useState, useEffect } from "react";
 import { State } from "country-state-city";
+import { toStateName } from "@/hooks/use-location";
 import { useNavigate } from "react-router";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -200,7 +201,7 @@ const SubmitForm = () => {
               operating_same_as_registered: !business.operating_street,
               operating_street: business.operating_street || "",
               operating_city: business.operating_city || "",
-              operating_state: business.operating_state || "",
+              operating_state: toStateName(business.operating_country, business.operating_state),
               operating_zip_code: business.operating_zip_code || "",
               operating_country: business.operating_country || "",
               high_risk_activities: business.high_risk_activities || [],
@@ -219,9 +220,7 @@ const SubmitForm = () => {
               phone: business.phone || "",
               phone_country_code: business.phone_country_code || "",
               street: business.street || "",
-              state: State.getStatesOfCountry(business.incorporation_country || "").find(
-                (state) => state.isoCode === business.state || state.name === business.state,
-              )?.isoCode || business.state || "",
+              state: toStateName(business.incorporation_country, business.state),
               city: business.city || "",
               zip_code: business.zip_code || "",
               tin_label: business.tin_label || "",
@@ -241,9 +240,7 @@ const SubmitForm = () => {
                 id_expiry_date: formatDateToYyyyMmDd(o.id_expiry_date) || "",
                 street: o.street || "",
                 city: o.city || "",
-                state: State.getStatesOfCountry(o.country || "").find(
-                  (state) => state.isoCode === o.state || state.name === o.state,
-                )?.isoCode || o.state || "",
+                state: toStateName(o.country, o.state),
                 zip_code: o.zip_code || "",
                 country: o.country || "",
                 title: o.title || "",

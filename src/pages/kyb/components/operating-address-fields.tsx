@@ -22,7 +22,7 @@ interface OperatingAddressFieldsProps {
 
 const OperatingAddressFields = ({ forceSeparate = false }: OperatingAddressFieldsProps) => {
   const { control, register, watch, setValue, formState: { errors } } = useFormContext<OperatingAddressFormValues>();
-  const { countries, states, cities, handleCountryChange, handleStateChange, selectedCountry, selectedState } = useLocation();
+  const { countries, states, cities, handleCountryChange, handleStateChange, selectedCountry, selectedState } = useLocation({ providerSafe: true });
   const sameAsRegistered = watch("operating_same_as_registered") && !forceSeparate;
   const country = watch("operating_country");
   const state = watch("operating_state");

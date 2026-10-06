@@ -17,6 +17,16 @@ type UseLocationOptions = {
 
 const toPlainName = (name: string) => name.replace(/[–—]/g, "-").replace(/[‘’]/g, "'");
 
+// A saved state (ISO code on older records, or a name) as the option value
+// useLocation({ providerSafe: true }) lists, so resumed forms show it selected.
+export const toStateName = (country?: string | null, state?: string | null): string => {
+  if (!state) return "";
+  const match = State.getStatesOfCountry(country || "").find(
+    (s) => s.isoCode === state || s.name === state || toPlainName(s.name) === state,
+  );
+  return match ? toPlainName(match.name) : state;
+};
+
 export const useLocation = ({ providerSafe = false }: UseLocationOptions = {}) => {
   const [selectedCountry, setSelectedCountry] = useState<string>("");
   const [selectedStateCode, setSelectedStateCode] = useState<string>("");

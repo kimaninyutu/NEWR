@@ -10,7 +10,7 @@ import SearchableSelect from "@/components/shared/form/searchable-select";
 import Select from "@/components/shared/form/select";
 import Toggle from "@/components/shared/toggle";
 import { CloseIcon } from "@/components/shared/icons";
-import { useLocation } from "@/hooks/use-location";
+import { toStateName, useLocation } from "@/hooks/use-location";
 import { useToast } from "@/utils/hooks/useToast";
 import { kybService } from "@/utils/lib/api";
 import { getErrorMessage, handleServerValidationError } from "@/utils/lib/error-utils";
@@ -107,7 +107,7 @@ const options = (items?: { key: string; label: string }[], exclude: string[] = [
 
 const OwnerAddressFields = ({ ownerId }: { ownerId: string }) => {
   const { control, register, watch, setValue } = useFormContext<TopUpValues>();
-  const { countries, states, cities, handleCountryChange, handleStateChange, selectedCountry, selectedState } = useLocation();
+  const { countries, states, cities, handleCountryChange, handleStateChange, selectedCountry, selectedState } = useLocation({ providerSafe: true });
   const country = watch(`owners.${ownerId}.country`);
   const state = watch(`owners.${ownerId}.state`);
 
@@ -195,7 +195,7 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
           operating_same_as_registered: false,
           operating_street: b?.operating_street ?? "",
           operating_city: b?.operating_city ?? "",
-          operating_state: b?.operating_state ?? "",
+          operating_state: toStateName(b?.operating_country, b?.operating_state),
           operating_zip_code: b?.operating_zip_code ?? "",
           operating_country: b?.operating_country ?? "",
           high_risk_activities: b?.high_risk_activities ?? [],
@@ -211,7 +211,7 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
             id_document_number: owner.id_document_number ?? "",
             street: owner.street ?? "",
             city: owner.city ?? "",
-            state: owner.state ?? "",
+            state: toStateName(owner.country, owner.state),
             zip_code: owner.zip_code ?? "",
             country: owner.country ?? "",
             has_control: owner.has_control,
