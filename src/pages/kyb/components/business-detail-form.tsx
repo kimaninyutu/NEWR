@@ -2,6 +2,10 @@ import { type KybFullType } from "@/utils/lib/form-validation/kyb-validation";
 import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
 import Select from "@/components/shared/form/select";
+import SearchableSelect from "@/components/shared/form/searchable-select";
+import CityInput from "@/components/shared/form/city-input";
+import KybComplianceFields from "./kyb-compliance-fields";
+import OperatingAddressFields from "./operating-address-fields";
 import { useLocation } from "@/hooks/use-location";
 import { useEffect } from "react";
 import { useFormContext, Controller } from "react-hook-form";
@@ -33,7 +37,6 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
     cities,
     handleCountryChange,
     handleStateChange,
-    handleCityChange,
     selectedCountry,
     selectedState,
   } = useLocation({ providerSafe: true });
@@ -41,6 +44,7 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
   const countryOfIncorporation = watch("incorporation_country");
   const phoneCountryCode = watch("phone_country_code");
   const state = watch("state");
+  const accountPurpose = watch("account_purpose");
 
   // Sync useLocation hook with form data
   useEffect(() => {
@@ -188,12 +192,32 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
         />
       </div>
 
+      <Input
+        label="Website (optional)"
+        placeholder="https://dundermifflin.com"
+        optional={true}
+        {...register("website")}
+        errorMessage={errors.website?.message}
+      />
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Input
-          label="Industry Type"
-          placeholder="e.g. Software & SaaS"
-          {...register("industry_type")}
-          errorMessage={errors.industry_type?.message}
+        <Controller
+          name="industry_code"
+          control={control}
+          render={({ field }) => (
+            <SearchableSelect
+              label="Industry"
+              name={field.name}
+              options={mapMetadataOptions(metadata?.industries)}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              placeholder="Select Industry"
+              searchPlaceholder="Search industries"
+              errorMessage={errors.industry_code?.message}
+              containerClassName="md:col-span-2"
+            />
+          )}
         />
         <Controller
           name="source_of_funds"
@@ -207,6 +231,14 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
               errorMessage={errors.source_of_funds?.message}
             />
           )}
+        />
+
+        <Textarea
+          label="Describe your source of funds"
+          placeholder="e.g. Revenue from subscriptions paid by logistics companies in Nigeria and Ghana"
+          {...register("source_of_funds_description")}
+          errorMessage={errors.source_of_funds_description?.message}
+          containerClassName="md:col-span-2"
         />
 
         <Controller
@@ -265,6 +297,16 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           )}
         />
 
+        {accountPurpose === "other" && (
+          <Input
+            label="Describe the account purpose"
+            placeholder="What you will use this account for"
+            {...register("account_purpose_other")}
+            errorMessage={errors.account_purpose_other?.message}
+            containerClassName="md:col-span-2"
+          />
+        )}
+
         <Controller
           name="phone"
           control={control}
@@ -315,27 +357,13 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
           )}
         />
 
-        <Controller
-          name="city"
-          control={control}
-          render={({ field }) => (
-            <Select
-              label="City"
-              options={cities}
-              {...field}
-              onChange={(e) => {
-                field.onChange(e);
-                handleCityChange(e.target.value);
-              }}
-              disabled={
-                !countryOfIncorporation ||
-                (!state && states.length > 0) ||
-                cities.length === 0
-              }
-              placeholder="Select City"
-              errorMessage={errors.city?.message}
-            />
-          )}
+        <CityInput
+          label="City"
+          options={cities}
+          placeholder="Type or select your city"
+          {...register("city")}
+          disabled={!countryOfIncorporation}
+          errorMessage={errors.city?.message}
         />
       </div>
       <Input
@@ -344,6 +372,21 @@ const BusinessDetailsForm = ({ metadata }: BusinessDetailsFormProps) => {
         {...register("zip_code")}
         errorMessage={errors.zip_code?.message}
       />
+
+      <div className="space-y-4 pt-4 border-t border-[#EEEEF4]">
+        <h2 className="text-base font-semibold text-[#1D1A27]">Operating Address</h2>
+        <OperatingAddressFields />
+      </div>
+
+      <div className="space-y-4 pt-4 border-t border-[#EEEEF4]">
+        <div>
+          <h2 className="text-base font-semibold text-[#1D1A27]">Compliance</h2>
+          <p className="text-sm text-[#514A68]">
+            Our banking partners need these answers to offer USD, EUR and GBP accounts.
+          </p>
+        </div>
+        <KybComplianceFields activities={metadata?.high_risk_activities ?? []} />
+      </div>
     </div>
   );
 };

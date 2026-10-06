@@ -135,10 +135,21 @@ export interface CurrencyVerification {
   requirements: string[];
 }
 
+export type WalletVerificationActionType =
+  | "none"
+  | "wait"
+  | "open_hosted_verification"
+  | "complete_profile"
+  | "accept_terms"
+  | "contact_support"
+  | "unavailable";
+
 export interface WalletVerificationAction {
-  type: "none" | "open_hosted_verification" | string;
+  type: WalletVerificationActionType | string;
   verification_url: string | null;
   terms_url: string | null;
+  /** Provider-neutral field keys, e.g. `business.industry_code` or `owner:<id>.title`. */
+  required_fields: string[];
 }
 
 export interface WalletVerificationData {
@@ -152,10 +163,6 @@ export interface WalletVerificationData {
     EUR?: CurrencyVerification;
     GBP?: CurrencyVerification;
   };
-  action: {
-    type: string;
-    verification_url: string | null;
-    terms_url: string | null;
-  };
+  action: WalletVerificationAction;
   last_synced_at: string;
 }
