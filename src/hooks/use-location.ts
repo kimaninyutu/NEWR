@@ -62,16 +62,7 @@ export const useLocation = ({ providerSafe = false }: UseLocationOptions = {}) =
     }
 
     if (!selectedStateCode) return [];
-    const stateCities = City.getCitiesOfState(selectedCountry, selectedStateCode);
-    // Some subdivisions (for example French departments) have no city data.
-    // Keep city selection available using the country's cities in that case.
-    const availableCities = stateCities.length > 0
-      ? stateCities
-      : City.getCitiesOfCountry(selectedCountry) || [];
-    const seen = new Set<string>();
-    return availableCities
-      .filter((city) => !seen.has(city.name) && seen.add(city.name))
-      .map(toOption);
+    return City.getCitiesOfState(selectedCountry, selectedStateCode).map(toOption);
   }, [selectedCountry, selectedStateCode, countryStates, providerSafe]);
 
   const handleCountryChange = (countryIsoCode: string) => {
