@@ -69,8 +69,8 @@ const BackupCodesModal = ({ method }: BackupCodesModalProps) => {
           const status = (rawError as { response?: { status?: number } })
             ?.response?.status;
 
-          if (status === 401 && method === "email") {
-            showError("This code expired. Please request a new one.");
+          if ((status === 410 || status === 429) && method === "email") {
+            showError(message || "This code expired. Please request a new one.");
             setDigits(["", "", "", "", "", ""]);
             setStepUpToken(null);
             return;
