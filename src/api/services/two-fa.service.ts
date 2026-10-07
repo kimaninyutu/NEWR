@@ -48,20 +48,11 @@ export interface BackupCodesRevokeResponse {
 }
 
 export const twoFaService = {
-  // A bare { method } payload only starts a fresh setup (no code involved,
-  // so a 401 there is a genuine expired session). Changing method also
-  // routes through here with a current_2fa_code to re-verify — callers
-  // treat a 401 on that as an expired/invalid code, not a dead session, so
-  // it must skip the global redirect the same way confirmSetup does below.
   setup: (data: TwoFaSetupPayload) =>
-    apiService.post<TwoFaSetupResponse>("/auth/2fa/setup", data, {
-      skip401Redirect: !!data.current_2fa_code,
-    }),
+    apiService.post<TwoFaSetupResponse>("/auth/2fa/setup", data),
 
   confirmSetup: (data: TwoFaSetupConfirmPayload) =>
-    apiService.post<TwoFaConfirmResponse>("/auth/2fa/setup/confirm", data, {
-      skip401Redirect: true,
-    }),
+    apiService.post<TwoFaConfirmResponse>("/auth/2fa/setup/confirm", data),
 
   startStepUp: () =>
     apiService.post<StepUpChallengeResponse>("/auth/2fa/step-up/start", {}),
@@ -70,18 +61,14 @@ export const twoFaService = {
     apiService.post<BackupCodesRegenerateResponse>(
       "/auth/2fa/backup-codes/regenerate",
       data,
-      { skip401Redirect: true },
     ),
 
   revokeBackupCodes: (data: TwoFaCurrentFactorPayload) =>
     apiService.post<BackupCodesRevokeResponse>(
       "/auth/2fa/backup-codes/revoke",
       data,
-      { skip401Redirect: true },
     ),
 
   disable: (data: TwoFaCurrentFactorPayload) =>
-    apiService.post<TwoFaDisableResponse>("/auth/2fa/disable", data, {
-      skip401Redirect: true,
-    }),
+    apiService.post<TwoFaDisableResponse>("/auth/2fa/disable", data),
 };

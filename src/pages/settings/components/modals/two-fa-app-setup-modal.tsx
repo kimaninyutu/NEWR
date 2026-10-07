@@ -127,8 +127,8 @@ const TwoFaAppSetupModal = ({
           const status = (rawError as { response?: { status?: number } })
             ?.response?.status;
 
-          if (status === 401) {
-            showError("This setup session expired. Please start again.");
+          if (status === 410 || status === 429) {
+            showError(message || "This setup session expired. Please start again.");
             closeModal();
             return;
           }
