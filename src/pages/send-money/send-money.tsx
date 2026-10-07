@@ -303,7 +303,7 @@ const SendMoney = () => {
             );
             return { success: true };
           } catch (err) {
-            if (axios.isAxiosError(err) && err.response?.status === 401) {
+            if (axios.isAxiosError(err) && (err.response?.status === 410 || err.response?.status === 429)) {
               // Token expired or hit 3 failed attempts — the contract requires
               // starting over, not retrying with the now-dead confirm_token.
               setPayoutData(null);

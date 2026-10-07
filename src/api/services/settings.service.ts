@@ -74,6 +74,5 @@ export const settingsService = {
     apiService.deleteWithBody<ConfirmAccountDeletionResponse>(
       "/auth/account",
       data,
-      { skip401Redirect: true },
     ),
 };
