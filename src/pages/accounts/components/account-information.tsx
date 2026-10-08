@@ -206,7 +206,8 @@ const AccountInformation = ({
                 Interac Email Address
               </span>
 
-              {interacEmailStatus === "processing" ? (
+              {interacEmailStatus === "processing" ||
+              interacEmailStatus === "pending_verification" ? (
                 <span className="w-fit body-sm font-medium text-(--color-text-warning) bg-[#FFF6E9] rounded px-3 py-1.5">
                   Under review
                 </span>
@@ -232,11 +233,9 @@ const AccountInformation = ({
                         />,
                       )
                     }>
-                    {interacEmailStatus === "pending_verification"
-                      ? "Continue Verification"
-                      : interacEmailStatus === "rejected"
-                        ? "Try a Different Email"
-                        : "Add Email"}
+                    {interacEmailStatus === "rejected"
+                      ? "Try a Different Email"
+                      : "Add Email"}
                   </Button>
                 </>
               )}

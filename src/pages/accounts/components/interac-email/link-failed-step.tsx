@@ -29,7 +29,7 @@ const LinkFailedStep = ({ message, onCancel, onTryAgain }: LinkFailedStepProps) 
         </div>
       </div>
 
-      <p className="body-sm text-(--color-text-body) text-center">
+      <p className="body-sm text-(--color-text-body) text-start">
         {message ||
           "We couldn't verify this email for Interac transfers. Please check the email address and try again."}
       </p>
