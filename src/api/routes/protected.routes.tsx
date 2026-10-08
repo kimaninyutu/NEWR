@@ -12,6 +12,7 @@ import Swap from "@/pages/swap/swap";
 import ProtectBusinessRoute from "./protect-business-route";
 import Transactions from "@/pages/transactions/transactions";
 import SettingPage from "@/pages/settings/settings-page";
+import { Navigate } from "react-router";
 
 export const protectedRoutes = [
   {
@@ -24,6 +25,10 @@ export const protectedRoutes = [
       {
         path: "/",
         element: <DashboardPage />,
+      },
+      {
+        path: "/dashboard",
+        element: <Navigate to="/" replace />,
       },
       {
         path: "/invoices",

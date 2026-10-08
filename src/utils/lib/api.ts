@@ -55,8 +55,11 @@ axiosInstance.interceptors.response.use(
       store.dispatch(clearBusinessData());
 
       // Explain the automatic logout before asking the user to sign in again.
-      if (!window.location.pathname.startsWith("/auth/")) {
-        window.location.replace("/auth/session-expired");
+      if (
+        !window.location.pathname.startsWith("/auth/") &&
+        window.location.pathname !== "/session-expired"
+      ) {
+        window.location.replace("/session-expired");
       }
     }
     return Promise.reject(error);
