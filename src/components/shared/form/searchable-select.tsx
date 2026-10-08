@@ -43,7 +43,7 @@ export interface SearchableSelectProps {
   searchPlaceholder?: string;
 }
 
-// A searchable dropdown for long option lists (e.g. Bridge's ~330-entry industry taxonomy) where a
+// A searchable dropdown for long option lists (e.g. the ~1,000-entry NAICS industry list) where a
 // plain <select> would be unusable. Filters client-side over the full `options` list already loaded
 // (no network calls) by matching the query against both `label` and `value`.
 const SearchableSelect = ({

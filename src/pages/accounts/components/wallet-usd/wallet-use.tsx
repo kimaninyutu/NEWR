@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import useRequest from "@/api/hooks/useRequest";
 import { isWalletPending, walletService } from "@/api/services/wallet.service";
 import {
+  IN_APP_KYB_ACTIONS,
   markTermsVisited,
   setPendingVerification,
 } from "./pending-wallet-currency";
@@ -14,8 +15,10 @@ import StartStep from "./start-step";
 import TermsStep from "./terms-step";
 import VerifyStep from "./verify-step";
 import SubmittedStep from "./submitted-step";
+import KybNextAction from "./kyb-next-action";
+import type { WalletVerificationData } from "@/utils/lib/types/wallet.types";
 
-type Step = "start" | "terms" | "verify" | "submitted";
+type Step = "start" | "terms" | "verify" | "kyb" | "submitted";
 
 interface WalletUSDProps {
   onCreated?: () => void;
@@ -28,6 +31,7 @@ const WalletUSD = ({ onCreated, currency }: WalletUSDProps) => {
   const businessId = useSelector(selectBusinessId) as string;
   const [step, setStep] = useState<Step>("start");
   const [retryAfter, setRetryAfter] = useState<number | null>(null);
+  const [verification, setVerification] = useState<WalletVerificationData | null>(null);
 
   const { queryFn: createWalletFn, loading: submitting } = useRequest(
     walletService.createWallet,
@@ -48,6 +52,11 @@ const WalletUSD = ({ onCreated, currency }: WalletUSDProps) => {
       { currency },
       {
         onSuccess: (data) => {
+          if (isWalletPending(data) && IN_APP_KYB_ACTIONS.includes(data.verification.action.type)) {
+            setVerification(data.verification);
+            setStep("kyb");
+            return;
+          }
           if (isWalletPending(data)) {
             const { terms_url, verification_url } = data.verification.action;
             console.log("[wallet-verification] createWallet pending action =", {
@@ -116,6 +125,20 @@ const WalletUSD = ({ onCreated, currency }: WalletUSDProps) => {
         retryAfter={retryAfter}
         onBack={() => setStep("terms")}
         onVerify={handleVerify}
+        onClose={closeModal}
+      />
+    );
+  }
+
+  if (step === "kyb" && verification) {
+    return (
+      <KybNextAction
+        currency={currency}
+        verification={verification}
+        onFinished={() => {
+          onCreated?.();
+          setStep("submitted");
+        }}
         onClose={closeModal}
       />
     );

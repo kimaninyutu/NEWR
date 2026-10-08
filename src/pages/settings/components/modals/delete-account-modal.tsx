@@ -114,7 +114,7 @@ const DeleteAccountModal = () => {
             return;
           }
 
-          if (status === 401) {
+          if (status === 410 || status === 429) {
             setChallengeToken(null);
             setExpiresAt(null);
             setDigits(["", "", "", "", "", ""]);

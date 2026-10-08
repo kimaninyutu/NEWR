@@ -130,8 +130,8 @@ const ChangeTwoFaMethodModal = ({
           const status = (rawError as { response?: { status?: number } })
             ?.response?.status;
 
-          if (status === 401) {
-            showError("This verification code expired. Please start again.");
+          if (status === 410 || status === 429) {
+            showError(message || "This verification code expired. Please start again.");
             restart();
             return;
           }
@@ -180,8 +180,8 @@ const ChangeTwoFaMethodModal = ({
           const status = (rawError as { response?: { status?: number } })
             ?.response?.status;
 
-          if (status === 401) {
-            showError("This verification code expired. Please start again.");
+          if (status === 410 || status === 429) {
+            showError(message || "This verification code expired. Please start again.");
             restart();
             return;
           }
