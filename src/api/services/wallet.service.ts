@@ -104,6 +104,15 @@ export const walletService = {
       data,
     ),
 
+  acceptWalletTerms: (
+    data: { signed_agreement_id: string; currency: string },
+    businessId: string,
+  ) =>
+    apiService.post<WalletVerificationResponse>(
+      `/${businessId}/wallet-verification/terms`,
+      data,
+    ),
+
   // Link an Interac email to the business's CAD wallet: start → OTP confirm.
   // Per the handoff doc there's no per-wallet id in the path — a business has
   // one CAD wallet — and no resend endpoint (see interac-otp-step.tsx).
