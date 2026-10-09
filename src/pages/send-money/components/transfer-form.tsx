@@ -230,11 +230,18 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
 
   const selectBeneficiary = (b: Beneficiary) => {
     const beneficiaryValues = getBeneficiaryFieldValues(b);
+    const currencyOptions = fields.find((field) => field.name === "to_currency")?.options ?? [];
     setValues((prev) => ({
       ...(prev.amount ? { amount: prev.amount } : {}),
       ...(prev.amount_to ? { amount_to: prev.amount_to } : {}),
+      ...(activeTab === "other_wallet_transfer"
+        ? { to_currency: currencyOptions.includes(b.currency) ? b.currency : (prev.to_currency ?? "") }
+        : {}),
       ...beneficiaryValues,
     }));
+    setErrors({});
+    setLookupErrorMessage("");
+    setLookupStatus("idle");
 
     const populates = lookup?.populates ?? [];
     const nameAlreadyKnown = getBeneficiaryDisplayName(b);
@@ -377,7 +384,7 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
         )}
       </div>
 
-      {capability.payout_type === "external" && ["USD", "EUR", "GBP"].includes(wallet.currency) && !values.beneficiary_id && (
+      {capability.payout_type === "external" && ["USD", "EUR", "GBP"].includes(wallet.currency) && !values.beneficiary_id && !fields.some((field) => field.name === "save_as_beneficiary") && (
         <label className="mt-5 flex cursor-pointer items-center gap-2 body-xs text-(--color-text-body)">
           <input
             type="checkbox"
