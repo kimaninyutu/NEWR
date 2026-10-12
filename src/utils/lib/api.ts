@@ -1,13 +1,9 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import axios from "axios";
-import { getConfig } from "./config";
+import { createApiClient } from "./api-client";
 import type { ApiOptions } from "./api-options";
 
-export const axiosInstance = axios.create();
+export const axiosInstance = createApiClient(() => store);
 
-import { getStoreState, store } from "./store/store";
-import { clearAuthUser } from "./store/auth-store/authSlice";
-import { clearBusinessData } from "./store/business-store/businessSlice";
+import { store } from "./store/store";
 import type {
   SubmitBusinessResponse,
   AddOwnerResponse,
@@ -19,49 +15,6 @@ import type {
   OnboardingMetadataResponse,
 } from "./types/kyb.types";
 import type { LoginResponse } from "./types/user.types";
-
-// Dynamically apply the runtime base URL on every request
-axiosInstance.interceptors.request.use((config) => {
-  config.baseURL = config.meta?.baseURL || getConfig().apiUrl;
-
-  // Lift query params from meta into axios config
-  if (config.meta?.params) {
-    config.params = { ...config.meta.params, ...config.params };
-  }
-
-  // Attach the token from Redux store unless skipAuth is true
-  const token = getStoreState().auth.token;
-
-  if (token && !config.meta?.skipAuth) {
-    if (typeof config.headers.set === "function") {
-      config.headers.set("Authorization", `Bearer ${token}`);
-    } else {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
-
-  return config;
-});
-
-// Handle 401 Unauthorized globally
-axiosInstance.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    const isPublicRequest = error.config?.meta?.skipAuth === true;
-    const skipRedirect = error.config?.meta?.skip401Redirect === true;
-
-    if (error.response?.status === 401 && !isPublicRequest && !skipRedirect) {
-      store.dispatch(clearAuthUser());
-      store.dispatch(clearBusinessData());
-
-      // Explain the automatic logout before asking the user to sign in again.
-      if (!window.location.pathname.startsWith("/auth/")) {
-        window.location.replace("/auth/session-expired");
-      }
-    }
-    return Promise.reject(error);
-  },
-);
 
 // Typed generic wrapper — mirrors ApiService methods exactly
 export const apiService = {
