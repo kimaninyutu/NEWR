@@ -1,4 +1,6 @@
+import { useRef, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
+import Button from "@/components/shared/form/button";
 import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import {
   EMPLOYMENT_TYPES,
@@ -19,23 +21,75 @@ const EmploymentDetailsStep = () => {
   } = useFormContext<EmployeeCompanyFullType>();
 
   const workingDays = watch("working_days") ?? [];
+  const department = watch("department");
+  const [departments, setDepartments] = useState<string[]>([]);
+  const [newDepartment, setNewDepartment] = useState("");
+  const departmentDialog = useRef<HTMLDialogElement>(null);
+  const addDepartmentButton = useRef<HTMLButtonElement>(null);
+  const departmentOptions = Array.from(
+    new Set([...departments, ...(department ? [department] : [])]),
+  ).map((name) => ({ label: name, value: name }));
+
+  const closeDepartmentDialog = () => {
+    departmentDialog.current?.close();
+    addDepartmentButton.current?.focus();
+  };
+
+  const addDepartment = () => {
+    const name = newDepartment.trim();
+    if (!name) return;
+    const existing = departmentOptions.find(
+      (option) => option.value.toLowerCase() === name.toLowerCase(),
+    );
+    const value = existing?.value ?? name;
+    setDepartments((current) => Array.from(new Set([...current, value])));
+    setValue("department", value, { shouldDirty: true, shouldValidate: true });
+    closeDepartmentDialog();
+  };
 
   return (
     <div className="space-y-5">
       <Input
         label="Job Title"
-        placeholder="Enter Job Title"
+        placeholder="Product Designer"
         errorMessage={errors.job_title?.message}
         {...register("job_title")}
       />
 
-      <Input
-        label="Department"
-        placeholder="Enter Department"
-        errorMessage={errors.department?.message}
-        optional
-        {...register("department")}
-      />
+      <div>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <label
+            htmlFor="department"
+            className="text-xs font-semibold text-[#363146] md:text-sm"
+          >
+            Department
+          </label>
+          <button
+            ref={addDepartmentButton}
+            type="button"
+            className="rounded bg-[#EEEEF4] px-2 py-1 text-xs font-medium text-[#363146]"
+            onClick={() => {
+              setNewDepartment("");
+              departmentDialog.current?.showModal();
+            }}
+          >
+            Add Department
+          </button>
+        </div>
+        <Controller
+          name="department"
+          control={control}
+          render={({ field }) => (
+            <Select
+              {...field}
+              value={field.value ?? ""}
+              options={departmentOptions}
+              placeholder="Select Department"
+              errorMessage={errors.department?.message}
+            />
+          )}
+        />
+      </div>
 
       <Input
         label="Manager"
@@ -49,6 +103,7 @@ const EmploymentDetailsStep = () => {
         label="Job Description"
         placeholder="Describe the role and responsibilities"
         optional
+        className="min-h-[120px] rounded border-[#DFDFEA] bg-white px-[10px]"
         {...register("job_description")}
         errorMessage={errors.job_description?.message}
       />
@@ -123,7 +178,7 @@ const EmploymentDetailsStep = () => {
           type="time"
           optional
           {...register("daily_start_time")}
-          errorMessage={errors.daily_end_time?.message}
+          errorMessage={errors.daily_start_time?.message}
         />
         <Input
           label="Daily End Time"
@@ -133,6 +188,50 @@ const EmploymentDetailsStep = () => {
           errorMessage={errors.daily_end_time?.message}
         />
       </div>
+      <dialog
+        ref={departmentDialog}
+        aria-labelledby="add-department-title"
+        className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-[360px] rounded bg-white p-6 text-[#363146] shadow-xl backdrop:bg-black/20"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeDepartmentDialog();
+        }}
+      >
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 id="add-department-title" className="text-sm font-semibold">
+            Add Department
+          </h2>
+          <button
+            type="button"
+            aria-label="Close Add Department"
+            onClick={closeDepartmentDialog}
+            className="text-xl leading-none text-[#F04C4C]"
+          >
+            ×
+          </button>
+        </div>
+        <Input
+          name="new_department"
+          aria-label="Department name"
+          placeholder="Design"
+          autoFocus
+          value={newDepartment}
+          onChange={(event) => setNewDepartment(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              addDepartment();
+            }
+          }}
+          className="focus:border-[#3C329D]"
+        />
+        <Button
+          className="mt-4 w-full"
+          disabled={!newDepartment.trim()}
+          onClick={addDepartment}
+        >
+          Done
+        </Button>
+      </dialog>
     </div>
   );
 };

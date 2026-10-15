@@ -104,6 +104,7 @@ const ReviewStep = () => {
       <div>
         <SectionTitle title="Compensation Details" />
         <div className="grid grid-cols-3 gap-x-6 gap-y-5">
+          <ReviewField label="Compensation Type" value={data.compensation_type?.replace(/_/g, " ")} />
           <ReviewField
             label="Annual Salary"
             value={
@@ -136,12 +137,31 @@ const ReviewStep = () => {
           />
           <ReviewField label="Sick Leave" value={data.sick_leave} />
           <ReviewField label="Annual Leave" value={data.annual_leave} />
+          <ReviewField label="Personal Leave" value={data.personal_leave} />
+          <ReviewField label="Maternity/Paternity Leave" value={data.maternity_paternity_leave} />
+          <ReviewField label="Parental Leave" value={data.parental_leave} />
+          <ReviewField label="T4 Dental Benefit Code" value={data.dental_benefit_code} />
           <ReviewField
             label="Termination Notice"
             value={data.termination_notice}
           />
           <ReviewField label="Probation Period" value={data.probation_period} />
         </div>
+        {!!data.additional_allowances?.length && <div className="mt-5 space-y-2">
+          {data.additional_allowances.map((item, index) => <ReviewField key={index} label={item.name} value={`${item.currency || data.salary_currency} ${item.amount}${item.effective_on ? ` | Effective ${item.effective_on}` : ""}${item.unassign_on ? ` | Unassign ${item.unassign_on}` : ""}`} />)}
+        </div>}
+        {!!data.deductions?.length && <div className="mt-6 space-y-3">
+          <SectionTitle title="Deductions and Contributions" />
+          {data.deductions.map((item, index) => <div key={index} className="space-y-2">
+            <ReviewField label={`${item.category} | ${item.type}`} value={item.description} />
+            <ReviewField label="Employee Deduction" value={`${item.employee.calculation === "percentage" ? `${item.employee.amount}%` : `${data.salary_currency} ${item.employee.amount}`}${item.employee.annual_maximum ? ` | Annual maximum: ${item.employee.annual_maximum}` : ""}`} />
+            {item.company && <ReviewField label="Company Contribution" value={`${item.company.calculation === "percentage" ? `${item.company.amount}%` : `${data.salary_currency} ${item.company.amount}`}${item.company.annual_maximum ? ` | Annual maximum: ${item.company.annual_maximum}` : ""}`} />}
+          </div>)}
+        </div>}
+        {!!data.devices?.length && <div className="mt-6 space-y-3">
+          <SectionTitle title="Tools and Devices" />
+          {data.devices.map((item, index) => <ReviewField key={index} label={item.name} value={`Serial Number: ${item.serial_number}`} />)}
+        </div>}
       </div>
     </div>
   );

@@ -125,9 +125,43 @@ const allowanceSchema = z.object({
     .string()
     .max(30, "Frequency must be at most 30 characters")
     .optional(),
+  allowance_type: z.string().optional(),
+  currency: z.string().optional(),
+  effective_on: z.string().optional().refine((value) => !value || isValidDateStr(value), "Enter a valid effective date"),
+  unassign_on: z.string().optional().refine((value) => !value || isValidDateStr(value), "Enter a valid unassign date"),
+}).refine((value) => !value.effective_on || !value.unassign_on || value.unassign_on >= value.effective_on, {
+  message: "Unassign date must be on or after the effective date",
+  path: ["unassign_on"],
 });
 
+const deductionAmountSchema = z.object({
+  calculation: z.enum(["fixed", "percentage"]),
+  amount: z.string().refine(isNonNegativeDecimal, "Enter a valid amount"),
+  annual_maximum: z.string().optional().refine((value) => !value || isNonNegativeDecimal(value), "Enter a valid annual maximum"),
+}).refine((value) => value.calculation !== "percentage" || Number(value.amount) <= 100, {
+  message: "Percentage must be at most 100",
+  path: ["amount"],
+});
+
+export const deductionSchema = z.object({
+  category: z.string().min(1),
+  type: z.string().min(1),
+  description: z.string().trim().min(1).max(150),
+  employee: deductionAmountSchema,
+  company: deductionAmountSchema.optional(),
+});
+
+export const deviceSchema = z.object({
+  name: z.string().trim().min(1).max(150),
+  serial_number: z.string().trim().min(1).max(150),
+});
+
+export type CompensationDeduction = z.infer<typeof deductionSchema>;
+export type CompensationDevice = z.infer<typeof deviceSchema>;
+export type CompensationAllowance = z.infer<typeof allowanceSchema>;
+
 export const compensationSchema = z.object({
+  compensation_type: z.enum(["hourly", "salary", "commissions_only"]).optional(),
   annual_salary: z
     .string()
     .min(1, "Annual salary is required")
@@ -154,6 +188,12 @@ export const compensationSchema = z.object({
   probation_period: optionalNumberRange(0, 3650, "Probation period days", {
     integer: true,
   }),
+  personal_leave: optionalNumberRange(0, 365, "Personal leave days", { integer: true }),
+  maternity_paternity_leave: optionalNumberRange(0, 365, "Maternity/Paternity leave days", { integer: true }),
+  parental_leave: optionalNumberRange(0, 365, "Parental leave days", { integer: true }),
+  deductions: z.array(deductionSchema).optional(),
+  devices: z.array(deviceSchema).optional(),
+  dental_benefit_code: z.enum(["", "1", "2", "3", "4", "5"]).optional(),
 });
 
 // --- Step 4: Documentation ---
@@ -249,6 +289,13 @@ export const EMPLOYEE_STEP_FIELDS: (keyof EmployeeCompanyFullType)[][] = [
     "annual_leave",
     "termination_notice",
     "probation_period",
+    "compensation_type",
+    "personal_leave",
+    "maternity_paternity_leave",
+    "parental_leave",
+    "deductions",
+    "devices",
+    "dental_benefit_code",
   ],
   [], // Documentation — optional, nothing blocks Continue
   [], // Review
