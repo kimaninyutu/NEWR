@@ -4,7 +4,6 @@ import { Country } from "country-state-city";
 import { CURRENCIES, PAY_FREQUENCIES, type EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
-import Toggle from "@/components/shared/toggle";
 import { SectionHeaderBtn } from "@/pages/teams/common/section-header-btn";
 import { EmptyPlaceholder } from "@/pages/teams/common/emptyPlaceholder";
 import { AllowanceDialog, CompensationDialog, DeductionDialog, DeviceDialog } from "./compensation-dialogs";
@@ -39,7 +38,16 @@ const CompensationStep = () => {
   const { fields: fixedAllowances, remove: removeFixed } = useFieldArray({ control, name: "fixed_allowances" });
   const { fields: deductions, append: appendDeduction, remove: removeDeduction } = useFieldArray({ control, name: "deductions" });
   const { fields: devices, append: appendDevice, remove: removeDevice } = useFieldArray({ control, name: "devices" });
-  const money = (amount: string, selectedCurrency = currency) => `${selectedCurrency} ${amount}`;
+  const money = (amount: string, selectedCurrency = currency) => {
+    const value = Number(amount.replace(/,/g, ""));
+    if (!Number.isFinite(value)) return amount;
+    return new Intl.NumberFormat("en-CA", {
+      style: "currency", currency: selectedCurrency, currencyDisplay: "narrowSymbol",
+      minimumFractionDigits: 0, maximumFractionDigits: 4,
+    }).format(value);
+  };
+  const displayDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? `${value.slice(5, 7)}/${value.slice(8, 10)}/${value.slice(0, 4)}` : value;
 
   useEffect(() => {
     if (!dirtyFields.country) return;
@@ -48,13 +56,13 @@ const CompensationStep = () => {
     setValue("salary_currency", supported ? countryCurrency! : "USD", { shouldDirty: true });
   }, [country, dirtyFields.country, setValue]);
 
-  return <div className="space-y-6">
+  return <div className="space-y-8 text-[#514A68]">
     <fieldset>
       <legend className="mb-4 text-sm font-semibold text-[#363146]">Compensation Type</legend>
-      <div className="space-y-3">
+      <div className="space-y-5">
         {[{ value: "hourly", label: "Hourly" }, { value: "salary", label: "Salary" }, { value: "commissions_only", label: "Commissions only" }].map((type) => (
           <label key={type.value} className="flex w-fit cursor-pointer items-center gap-2 text-sm text-[#363146]">
-            <input type="radio" value={type.value} {...register("compensation_type")} className="h-4 w-4 accent-[#3C329D]" />{type.label}
+            <input type="radio" value={type.value} {...register("compensation_type")} className="h-4 w-4 appearance-none rounded-full border border-[#A8B4FF] bg-white checked:border-4 checked:border-[#3C329D] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#3C329D]" />{type.label}
           </label>
         ))}
       </div>
@@ -76,7 +84,13 @@ const CompensationStep = () => {
     <section>
       <div className="flex items-center justify-between gap-4">
         <div><h3 className="text-sm font-semibold text-[#363146]">Add Sign up Bonus</h3><p className="mt-1 text-xs text-[#514A68]">One time payment to the employee as part of their first payroll</p></div>
-        <Controller name="sign_up_bonus_enabled" control={control} render={({ field }) => <Toggle checked={!!field.value} onChange={field.onChange} />} />
+        <Controller name="sign_up_bonus_enabled" control={control} render={({ field }) => (
+          <button type="button" role="switch" aria-label="Add Sign up Bonus" aria-checked={!!field.value}
+            onClick={() => field.onChange(!field.value)}
+            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${field.value ? "bg-[#3C329D]" : "bg-[#DFDFEA]"}`}>
+            <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform ${field.value ? "translate-x-5" : ""}`} />
+          </button>
+        )} />
       </div>
       {signUpBonusEnabled && <div className="mt-3"><Controller name="sign_up_bonus_amount" control={control} render={({ field }) => <Input {...field} placeholder="$20,000" amount optional errorMessage={errors.sign_up_bonus_amount?.message} />} /></div>}
     </section>
@@ -92,7 +106,7 @@ const CompensationStep = () => {
       <div className="mt-3 space-y-2">
         {!additionalAllowances.length && !fixedAllowances.length && <EmptyPlaceholder message="No Additional allowance added yet" />}
         {fixedAllowances.map((item, index) => <SavedEntry key={item.id} label={item.name} onRemove={() => removeFixed(index)}><p>{item.name} | <strong>{money(item.amount)}</strong></p></SavedEntry>)}
-        {additionalAllowances.map((item, index) => <SavedEntry key={item.id} label={item.name} onRemove={() => removeAdditional(index)}><p>{item.name}{item.effective_on ? ` | Effective ${item.effective_on}` : ""} | <strong>{money(item.amount, item.currency || currency)}</strong></p>{item.unassign_on && <p className="text-xs">Unassign on {item.unassign_on}</p>}</SavedEntry>)}
+        {additionalAllowances.map((item, index) => <SavedEntry key={item.id} label={item.name} onRemove={() => removeAdditional(index)}><p>{item.name}{item.effective_on ? ` | Effective ${displayDate(item.effective_on)}` : ""} | <strong>{money(item.amount, item.currency || currency)}</strong></p></SavedEntry>)}
       </div>
       {(errors.fixed_allowances?.message || errors.additional_allowances?.message) && <p className="mt-2 text-xs text-red-500">{errors.fixed_allowances?.message || errors.additional_allowances?.message}</p>}
     </section>
@@ -103,7 +117,7 @@ const CompensationStep = () => {
       <div className="grid grid-cols-2 gap-4">
         {leaveFields.map(([name, label, placeholder]) => <Input key={name} label={label} type="number" min="0" max={name === "termination_notice" ? 3650 : 365} step="1" placeholder={placeholder} optional {...register(name, { onChange: () => setValue("time_off_policy", "specific", { shouldDirty: true }) })} errorMessage={errors[name]?.message} />)}
       </div>
-      <div className="mt-4"><Controller name="probation_period" control={control} render={({ field }) => <Select {...field} label="Probation Period" optional options={Array.from(new Set(["0", "30", "60", "90", "180", "365", ...(field.value ? [field.value] : [])])).map((value) => ({ label: `${value} Days`, value }))} placeholder="30 Days" errorMessage={errors.probation_period?.message} />} /></div>
+      <div className="mt-4"><Controller name="probation_period" control={control} render={({ field }) => <Select {...field} value={field.value ?? ""} label="Probation Period" optional options={Array.from(new Set(["0", "30", "60", "90", "180", "365", ...(field.value ? [field.value] : [])])).map((value) => ({ label: `${value} Days`, value }))} placeholder="30 Days" errorMessage={errors.probation_period?.message} />} /></div>
     </section>
 
     <section>
@@ -118,7 +132,7 @@ const CompensationStep = () => {
 
     <section className="space-y-3">
       <div><h3 className="text-sm font-semibold text-[#363146]">Dental Benefit Access</h3><p className="mt-1 text-xs text-[#514A68]">Select a T4 code to tell us who has access to any dental benefits you offer as of December 31 of each year. Dental benefits can include health spending and wellness accounts. Even if they opted out, employees and their family members are still considered to have access to dental benefits.</p></div>
-      <Controller name="dental_benefit_code" control={control} render={({ field }) => <Select {...field} value={field.value ?? ""} label="T4 dental benefit code" optional options={[{ value: "1", label: "1 — No access" }, { value: "2", label: "2 — Employee only" }, { value: "3", label: "3 — Employee, spouse and dependent children" }, { value: "4", label: "4 — Employee and spouse" }, { value: "5", label: "5 — Employee and dependent children" }]} />} />
+      <Controller name="dental_benefit_code" control={control} render={({ field }) => <Select {...field} value={field.value ?? ""} label="T4 dental benefit code" optional placeholder=" " options={[{ value: "1", label: "1 — No access" }, { value: "2", label: "2 — Employee only" }, { value: "3", label: "3 — Employee, spouse and dependent children" }, { value: "4", label: "4 — Employee and spouse" }, { value: "5", label: "5 — Employee and dependent children" }]} />} />
       <button type="button" onClick={() => setDialog("dental")} className="text-sm text-[#3C329D] hover:underline">What do the codes mean?</button>
     </section>
 

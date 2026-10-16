@@ -55,6 +55,7 @@ const optionalNumberRange = (
 // state_province and city are optional/nullable per the API — only
 // full_name, email, phone and country are required.
 export const employeeDetailsSchema = z.object({
+  nationality: z.string().optional(),
   full_name: z
     .string()
     .min(1, "Full name is required")
@@ -161,6 +162,7 @@ export type CompensationDevice = z.infer<typeof deviceSchema>;
 export type CompensationAllowance = z.infer<typeof allowanceSchema>;
 
 export const compensationSchema = z.object({
+  hourly_rate: z.string().optional().refine((value) => !value || isPositiveDecimal(value), "Enter a valid positive amount"),
   compensation_type: z.enum(["hourly", "salary", "commissions_only"]).optional(),
   annual_salary: z
     .string()
@@ -209,6 +211,7 @@ export const MAX_ONBOARDING_DOCUMENTS = 5;
 export const employeeDocumentSchema = z.object({
   name: z.string(),
   type: z.enum(["file", "link"]),
+  action_required: z.enum(["upload_signed_copy", "acknowledge"]).optional(),
   file: z.any().optional(),
   file_name: z.string().optional(),
   content_type: z.string().optional(),

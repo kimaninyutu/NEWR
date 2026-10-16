@@ -37,7 +37,7 @@ import ReviewStep from "./components/review-step";
 import Button from "@/components/shared/form/button";
 
 const STEPS = [
-  "Employee Details",
+  "Personal Details",
   "Employment Details",
   "Compensation",
   "Documentation",
@@ -408,6 +408,10 @@ const CompanyEntityPage = () => {
           ?.employmentEntity ?? "business");
 
   const [activeStep, setActiveStep] = useState(0);
+  const isCompanyCompensation = employmentEntity === "business" && activeStep === 2;
+  const isCompanyDocumentation = employmentEntity === "business" && activeStep === 3;
+  const isCompanyReview = employmentEntity === "business" && activeStep === 4;
+  const isCompanyDesignStep = isCompanyCompensation || isCompanyDocumentation || isCompanyReview;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -558,6 +562,23 @@ const CompanyEntityPage = () => {
   };
 
   const { title, sub } = STEP_HEADINGS[activeStep];
+  const footerButtons = isLastStep ? (
+    <>
+      <Button onClick={handleSaveDraft} disabled={isSavingDraft} className={isCompanyReview ? "h-9 min-w-0 flex-1 px-3 py-0 text-xs whitespace-nowrap" : "flex-1"} color="WHITE">
+        {isSavingDraft ? "Saving..." : "Save as Draft"}
+      </Button>
+      <Button onClick={handleNext} disabled={isSubmitting} className={isCompanyReview ? "h-9 min-w-0 flex-1 px-3 py-0 text-xs whitespace-nowrap" : "flex-1"}>
+        {isSubmitting ? "Submitting..." : "Send Onboarding Invite"}
+      </Button>
+    </>
+  ) : (
+    <>
+      <Button onClick={handleBack} className="flex-1" color="WHITE">
+        {isFirstStep ? "Cancel" : "Back"}
+      </Button>
+      <Button onClick={handleNext} className="flex-1">Continue</Button>
+    </>
+  );
 
   if (isLoadingDraft) {
     return (
@@ -573,7 +594,7 @@ const CompanyEntityPage = () => {
 
   return (
     <FormProvider {...methods}>
-      <div className="w-full bg-[#F9F9FB] min-h-screen py-6 px-4">
+      <div className={`w-full bg-[#F9F9FB] min-h-screen px-4 ${isCompanyDesignStep ? "py-8" : "py-6"}`}>
         <div className="flex items-center justify-between gap-4 relative mx-auto mb-10">
           <button
             type="button"
@@ -602,9 +623,9 @@ const CompanyEntityPage = () => {
                     </div>
                     <span
                       className={`text-xs md:text-sm whitespace-nowrap ${
-                        isCurrent || isCompleted
+                        isCurrent
                           ? "font-semibold text-[#3C329D]"
-                          : "text-[#8B83A4]"
+                          : isCompleted ? "text-[#1D1A27]" : "text-[#8B83A4]"
                       }`}>
                       {step}
                     </span>
@@ -612,7 +633,7 @@ const CompanyEntityPage = () => {
                   {index < STEPS.length - 1 && (
                     <div className="flex items-center justify-center px-1 md:px-2">
                       <div
-                        className={`h-[1.5px] w-6 md:w-8 ${
+                        className={`h-[1.5px] w-6  ${
                           isCompleted ? "bg-[#3C329D]" : "bg-[#DFDFEA]"
                         }`}
                       />
@@ -626,41 +647,21 @@ const CompanyEntityPage = () => {
 
         <div className="text-center mb-6">
           <h1 className="text-2xl font-bold text-[#1D1A27]">{title}</h1>
-          <p className="text-sm text-[#514A68] mt-1">{sub}</p>
+          <p className={`text-sm text-[#514A68] ${isCompanyDesignStep ? "mt-4" : "mt-1"}`}>{sub}</p>
         </div>
 
-        <div className="bg-white border border-[#EBEBEF] rounded p-6 md:p-8 max-w-3xl mx-auto">
+        <div className={`bg-white border border-[#EBEBEF] rounded mx-auto ${isCompanyDesignStep ? "max-w-[600px] p-6" : "p-6 md:p-8 max-w-3xl"}`}>
           {renderStep()}
-        </div>
-
-        <div className="flex items-center gap-4 mt-16 max-w-2xl mx-auto">
-          {isLastStep ? (
-            <>
-              <Button
-                onClick={handleSaveDraft}
-                disabled={isSavingDraft}
-                className="flex-1"
-                color="WHITE">
-                {isSavingDraft ? "Saving..." : "Save as Draft"}
-              </Button>
-              <Button
-                onClick={handleNext}
-                disabled={isSubmitting}
-                className="flex-1">
-                {isSubmitting ? "Submitting..." : "Send Onboarding Invite"}
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button onClick={handleBack} className="flex-1" color="WHITE">
-                {isFirstStep ? "Cancel" : "Back"}
-              </Button>
-              <Button onClick={handleNext} className="flex-1 ">
-                Continue
-              </Button>
-            </>
+          {isCompanyReview && (
+            <div className="mt-8 border-t border-[#EEEEF4] pt-6">
+              <div className="mx-auto flex max-w-[400px]">{footerButtons}</div>
+            </div>
           )}
         </div>
+
+        {!isCompanyReview && <div className={`flex items-center gap-8 mx-auto ${isCompanyCompensation ? "mt-8 max-w-[600px]" : isCompanyDocumentation ? "mt-12 max-w-[600px]" : "mt-16 max-w-2xl"}`}>
+          {footerButtons}
+        </div>}
 
         {showSuccess && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">

@@ -10,56 +10,64 @@ import {
 } from "@/utils/lib/form-validation/contractor-validation";
 import Input from "@/components/shared/form/input";
 import FileInput from "@/components/shared/form/file-input";
-import { PlusIcon, CloseIcon } from "@/components/shared/icons";
-import { cn } from "@/utils/utils";
+import Button from "@/components/shared/form/button";
 
-type DocType = "file" | "link";
-
-interface DraftState {
+interface DraftDocument {
   name: string;
-  type: DocType;
+  type: "file" | "link";
   file: File | null;
   link: string;
+  action_required: "upload_signed_copy" | "acknowledge";
 }
 
-const emptyDraft: DraftState = {
+const emptyDraft: DraftDocument = {
   name: "",
   type: "file",
   file: null,
   link: "",
+  action_required: "upload_signed_copy",
 };
 
-const formatBytes = (bytes: number) => {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))}KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
-};
+function formatFileDetails(
+  size: number | undefined,
+  fileName: string | undefined,
+) {
+  const extension = fileName?.split(".").pop()?.toUpperCase() ?? "";
+  if (size === undefined) return extension;
+  const displaySize =
+    size < 1024 * 1024
+      ? `${Math.max(1, Math.round(size / 1024))}KB`
+      : `${(size / (1024 * 1024)).toFixed(1)}MB`;
+  return `${displaySize} ${extension}`.trim();
+}
 
-const fileExtLabel = (fileName: string) =>
-  fileName.split(".").pop()?.toUpperCase() ?? "FILE";
-
-const RadioOption = ({
+function RadioOption({
+  name,
+  value,
   label,
   checked,
-  onSelect,
+  onChange,
 }: {
+  name: string;
+  value: string;
   label: string;
   checked: boolean;
-  onSelect: () => void;
-}) => (
-  <button
-    type="button"
-    onClick={onSelect}
-    className="flex items-center gap-2 cursor-pointer">
-    <span
-      className={cn(
-        "w-5 h-5 my-3 rounded-full flex items-center justify-center shrink-0 transition-colors",
-        checked ? "bg-[#3C329D] p-1" : "border-[#8EA6EB] border",
-      )}>
-      {checked && <span className="w-2 h-2 rounded-full bg-white" />}
-    </span>
-    <span className="text-sm text-[#363146]">{label}</span>
-  </button>
-);
+  onChange: () => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2">
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={onChange}
+        className="h-5 w-5 shrink-0 appearance-none rounded-full border border-[#8EA6EB] bg-white checked:border-[6px] checked:border-[#3C329D] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#3C329D]"
+      />
+      <span>{label}</span>
+    </label>
+  );
+}
 
 const DocumentsStep = () => {
   const { control } = useFormContext<EmployeeCompanyFullType>();
@@ -67,128 +75,150 @@ const DocumentsStep = () => {
     control,
     name: "documents",
   });
-
   const [isAdding, setIsAdding] = useState(false);
-  const [draft, setDraft] = useState<DraftState>(emptyDraft);
+  const [draft, setDraft] = useState<DraftDocument>(emptyDraft);
   const [errors, setErrors] = useState<{
     name?: string;
     file?: string;
     link?: string;
   }>({});
+  const atLimit = fields.length >= MAX_ONBOARDING_DOCUMENTS;
 
-  const openForm = () => {
-    setDraft(emptyDraft);
-    setErrors({});
-    setIsAdding(true);
-  };
-
-  const closeForm = () => {
-    setIsAdding(false);
+  const resetForm = () => {
     setDraft(emptyDraft);
     setErrors({});
   };
 
   const handleUpload = () => {
+    if (atLimit) return;
     const nextErrors: typeof errors = {};
     if (!draft.name.trim()) nextErrors.name = "Document name is required";
     if (draft.type === "file" && !draft.file)
       nextErrors.file = "Please select a file";
-    if (draft.type === "link" && !draft.link.trim())
-      nextErrors.link = "Please add a link";
-
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      return;
+    if (draft.type === "link") {
+      try {
+        const url = new URL(draft.link.trim());
+        if (url.protocol !== "https:")
+          nextErrors.link = "Document URL must use HTTPS";
+      } catch {
+        nextErrors.link = "Enter a valid document URL";
+      }
     }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
 
     if (draft.type === "file" && draft.file) {
       append({
         name: draft.name.trim(),
         type: "file",
+        action_required: draft.action_required,
         file: draft.file,
         file_name: draft.file.name,
+        content_type: draft.file.type,
         size_bytes: draft.file.size,
       });
     } else {
       append({
         name: draft.name.trim(),
         type: "link",
+        action_required: draft.action_required,
         link: draft.link.trim(),
       });
     }
-    closeForm();
+    resetForm();
+    setIsAdding(false);
   };
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-8 text-sm text-[#363146]">
       {fields.length > 0 && (
-        <div>
-          <p className="text-sm font-semibold text-[#363146] mb-5">
-            Uploaded document
-          </p>
-          <div className="space-y-5">
+        <section
+          aria-labelledby="uploaded-documents-title"
+        >
+          <h2 id="uploaded-documents-title" className="text-base font-medium">Uploaded document</h2>
+          <div className="mt-4 flex flex-col gap-4">
             {fields.map((field, index) => (
-              <div
-                key={field.id}
-                className="flex items-center justify-between gap-4 bg-[#F7F8FF] rounded-lg px-4 py-5">
+              <div key={field.id} className="flex min-h-[72px] items-center justify-between gap-4 rounded-md bg-[#F7F8FF] p-4 text-[#514A68]">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#514A68] truncate">
-                    {field.name}
-                  </p>
-                  <p className="text-xs text-[#514A68] truncate mt-1">
+                  <p className="truncate text-sm">{field.name}</p>
+                  <p className="mt-1 truncate text-xs">
                     {field.type === "file"
-                      ? `${formatBytes(field.size_bytes ?? 0)} ${fileExtLabel(field.file_name ?? "")}`
+                      ? formatFileDetails(field.size_bytes, field.file_name)
                       : field.link}
                   </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => remove(index)}
                   aria-label={`Remove ${field.name}`}
-                  className="shrink-0 cursor-pointer">
-                  <CloseIcon />
+                  onClick={() => remove(index)}
+                  className="shrink-0 cursor-pointer p-1 text-[#F04C4C] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#3C329D]"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="m3 3 10 10M13 3 3 13"
+                      stroke="currentColor"
+                      strokeWidth="1.25"
+                    />
+                  </svg>
                 </button>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {isAdding && (
-        <div className="p-4 md:p-5">
-          <p className="text-sm font-semibold text-[#363146] mb-4">
-            Upload a new document
-          </p>
-
+        <section
+          className="flex flex-col gap-6"
+          aria-labelledby="upload-document-title"
+        >
+          <h2 id="upload-document-title" className="mb-1 text-base font-medium">Upload a new document</h2>
           <Input
             label="Document Name"
             name="document_name_draft"
-            placeholder="Enter document name"
             value={draft.name}
-            onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+            onChange={(event) => {
+              setDraft((current) => ({ ...current, name: event.target.value }));
+              setErrors((current) => ({ ...current, name: undefined }));
+            }}
             errorMessage={errors.name}
-            containerClassName="mb-4"
+            className="h-9 rounded-[3px]"
+            labelClassName="mb-3 font-medium normal-case"
           />
 
-          <div className="mb-4">
-            <label className="block text-sm font-semibold text-[#363146] mb-2">
-              Document<span className="text-[#f04c4c]">*</span>
-            </label>
-            <div className="flex items-center gap-6">
+          <fieldset>
+            <legend className="mb-3 text-sm font-medium text-[#363146]">
+              Document <span className="text-[#F04C4C]">*</span>
+            </legend>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-4 min-[480px]:gap-x-14">
               <RadioOption
+                name="document_type"
+                value="file"
                 label="Upload file"
                 checked={draft.type === "file"}
-                onSelect={() => setDraft((d) => ({ ...d, type: "file" }))}
+                onChange={() =>
+                  setDraft((current) => ({ ...current, type: "file" }))
+                }
               />
               <RadioOption
+                name="document_type"
+                value="link"
                 label="Add a link"
                 checked={draft.type === "link"}
-                onSelect={() => setDraft((d) => ({ ...d, type: "link" }))}
+                onChange={() =>
+                  setDraft((current) => ({ ...current, type: "link" }))
+                }
               />
             </div>
-          </div>
+          </fieldset>
 
-          {draft.type === "file" ? (
+          <div hidden={draft.type !== "file"}>
             <FileInput
               name="document_draft_file"
               placeholder="Upload Document"
@@ -197,66 +227,109 @@ const DocumentsStep = () => {
               acceptedMimeTypes={ACCEPTED_DOCUMENT_MIME_TYPES}
               maxSizeBytes={MAX_DOCUMENT_SIZE_BYTES}
               errorMessage={errors.file}
-              onChange={(files) =>
-                setDraft((d) => ({ ...d, file: files?.[0] ?? null }))
-              }
+              className="min-h-[132px] border"
+              onChange={(files) => {
+                setDraft((current) => ({ ...current, file: files?.[0] ?? null }));
+                setErrors((current) => ({ ...current, file: undefined }));
+              }}
             />
-          ) : (
+          </div>
+          {draft.type === "link" && (
             <Input
               label="Link to document"
               name="document_draft_link"
-              placeholder="https://www.example.com/document"
+              type="url"
               value={draft.link}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, link: e.target.value }))
-              }
+              onChange={(event) => {
+                setDraft((current) => ({
+                  ...current,
+                  link: event.target.value,
+                }));
+                setErrors((current) => ({ ...current, link: undefined }));
+              }}
               errorMessage={errors.link}
+              className="h-9 rounded-[3px]"
+              labelClassName="mb-3 font-medium normal-case"
             />
           )}
 
-          <div className="flex items-center gap-3 mt-5">
-            <button
+          <fieldset>
+            <legend className="mb-3 text-sm font-medium text-[#363146]">
+              Action Required <span className="text-[#F04C4C]">*</span>
+            </legend>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-4 min-[480px]:gap-x-14">
+              <RadioOption
+                name="document_action"
+                value="upload_signed_copy"
+                label="Upload signed copy"
+                checked={draft.action_required === "upload_signed_copy"}
+                onChange={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    action_required: "upload_signed_copy",
+                  }))
+                }
+              />
+              <RadioOption
+                name="document_action"
+                value="acknowledge"
+                label="Acknowledge"
+                checked={draft.action_required === "acknowledge"}
+                onChange={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    action_required: "acknowledge",
+                  }))
+                }
+              />
+            </div>
+          </fieldset>
+
+          <div className="flex gap-8">
+            <Button
               type="button"
-              onClick={closeForm}
-              className="px-5 py-2 text-sm font-medium rounded bg-[#EEEEF4] text-[#514A68] cursor-pointer">
+              color="WHITE"
+              size="SMALL"
+              className="h-9 w-[120px] rounded-[3px] text-[#363146]"
+              onClick={() => {
+                resetForm();
+                setIsAdding(false);
+              }}
+            >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="SMALL"
+              className="h-9 w-[120px] rounded-[3px]"
               onClick={handleUpload}
-              className="px-5 py-2 text-sm font-medium rounded bg-[#3C329D] text-white cursor-pointer">
+            >
               Upload
-            </button>
+            </Button>
           </div>
-        </div>
+        </section>
       )}
 
-      {(() => {
-        const atLimit = fields.length >= MAX_ONBOARDING_DOCUMENTS;
-        const disabled = isAdding || atLimit;
-        return (
-          <>
-            <button
-              type="button"
-              onClick={disabled ? undefined : openForm}
-              disabled={disabled}
-              className={cn(
-                "w-full border-3 border-dashed rounded p-8 flex items-center justify-center gap-2 transition-colors",
-                disabled
-                  ? "border-[#EBEBEF] text-[#C7C2D9] cursor-not-allowed"
-                  : "border-[#8B83A4] text-[#514A68] hover:bg-gray-50 cursor-pointer",
-              )}>
-              <PlusIcon color={disabled ? "#C7C2D9" : "#514A68"} />
-              <span className="text-sm font-medium">Upload Document</span>
-            </button>
-            {atLimit && !isAdding && (
-              <p className="text-xs text-[#8B83A4] text-center">
-                Maximum of {MAX_ONBOARDING_DOCUMENTS} documents reached
-              </p>
-            )}
-          </>
-        );
-      })()}
+      <button
+        type="button"
+        className="flex min-h-[72px] w-full cursor-pointer items-center justify-center gap-1 rounded-[3px] border border-dashed border-[#8B83A4] text-sm text-[#514A68] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#3C329D] disabled:cursor-not-allowed disabled:border-[#DFDFEA] disabled:text-[#A8A3BC]"
+        disabled={isAdding || atLimit}
+        onClick={() => {
+          resetForm();
+          setIsAdding(true);
+        }}
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path d="M8 2v12M2 8h12" stroke="currentColor" />
+        </svg>
+        <span>Upload Document</span>
+      </button>
     </div>
   );
 };
