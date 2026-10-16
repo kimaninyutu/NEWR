@@ -7,6 +7,7 @@ interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   className?: string;
+  overlayClassName?: string;
   closeOnOutsideClick?: boolean;
 }
 
@@ -15,6 +16,7 @@ const Modal = ({
   onClose,
   children,
   className = "",
+  overlayClassName = "",
   closeOnOutsideClick = true,
 }: ModalProps) => {
   useEffect(() => {
@@ -31,7 +33,7 @@ const Modal = ({
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div className={cn("fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4", overlayClassName)}>
       <div
         className="fixed inset-0"
         onClick={closeOnOutsideClick ? onClose : undefined}

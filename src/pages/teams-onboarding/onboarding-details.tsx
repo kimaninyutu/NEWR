@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
-import { ArrowLeft } from "@/components/shared/icons";
+import { ArrowLeft, CheckIcon } from "@/components/shared/icons";
 import { hiringService } from "@/api/services/hiring.service";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { useToast } from "@/utils/hooks/useToast";
@@ -10,18 +10,20 @@ import { getErrorMessage } from "@/utils/lib/error-utils";
 import type { Hire } from "@/utils/lib/types/hiring.types";
 import { format, parseISO } from "date-fns";
 import { AddInviteStep } from "./components/add-invite-step";
+import { DocumentsCheckStep } from "./components/documents-check-step";
+import { EmployeeDocumentsCheckStep } from "./components/employee-documents-check-step";
 
-// Only "Add & Invite" is wired to real data today. Phase 1 of the hires API
-// tracks no per-step onboarding progress and exposes no completion/activation
-// endpoint (see business-hires-api.md), so steps 2-5 stay out of scope until
-// the backend supports them — this shell just shows where a hire sits.
-const STEPS = [
+// Review and activation controls require backend endpoints before they can
+// change a hire. Contractors retain their existing review view.
+const CONTRACTOR_STEPS = [
   "Add & Invite",
   "Self Onboarding",
   "Documents Check",
   "Contract Agreement",
   "Activate",
 ];
+
+const EMPLOYEE_STEPS = ["Add & Invite", "Self Onboarding", "Documents Check", "Activate"];
 
 const getInitials = (name?: string | null) =>
   (name ?? "")
@@ -55,6 +57,7 @@ const OnboardingDetails = () => {
   const [hire, setHire] = useState<Hire | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeStep] = useState(0);
 
   useDocumentTitle(`Rolla Business - Onboarding`);
 
@@ -129,6 +132,9 @@ const OnboardingDetails = () => {
       : hire.invited_at
         ? "Invite Sent"
         : "Submitted";
+  const isEmployee = hire.worker_type === "employee";
+  const steps = isEmployee ? EMPLOYEE_STEPS : CONTRACTOR_STEPS;
+  const checkingDocuments = activeStep === 2;
 
   return (
     <div className="w-full bg-[#F9F9FB] min-h-screen py-6 px-4">
@@ -138,7 +144,7 @@ const OnboardingDetails = () => {
         <ArrowLeft /> Back
       </button>
 
-      <div className="flex items-center gap-14 mb-8 mx-auto ">
+      <div className="flex flex-wrap items-center gap-6 sm:gap-14 mb-8 mx-auto">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12  shrink-0 rounded-full bg-[#EEEEF4] flex items-center justify-center text-sm font-semibold text-[#363146]">
             {getInitials(hire.full_name)}
@@ -155,59 +161,75 @@ const OnboardingDetails = () => {
         <div className="flex flex-col justify-end gap-2">
           <span
             className={`w-fit flex  text-[10px] font-medium px-2 py-0.5 rounded ${
-              badge === "Draft"
+              checkingDocuments && isEmployee
+                ? "bg-[#FFF0E1] text-[#8D6146]"
+                : badge === "Draft"
                 ? "bg-[#EEEEF4] text-[#363146]"
                 : "bg-[#EEFFEB] text-[#078900]"
             }`}>
-            {badge}
+            {checkingDocuments && isEmployee ? "Onboarding" : badge}
           </span>
           <p className="text-sm text-[#514A68] mt-0.5">
             Start Date:{" "}
             {hire.start_date
-              ? format(parseISO(hire.start_date), "dd/MM/yyyy")
+              ? format(parseISO(hire.start_date), checkingDocuments && isEmployee ? "do MMMM yyyy" : "dd/MM/yyyy")
               : "—"}
           </p>
         </div>
       </div>
 
       <div className="flex items-center justify-between mx-auto mb-10">
-        {STEPS.map((label, index) => {
-          const isCurrent = index === 0;
+        {steps.map((label, index) => {
+          const isCurrent = index === activeStep;
+          const isCompleted = index < activeStep;
           return (
             <div key={label} className="flex items-center gap-2 md:gap-4">
-              <div className="flex items-center gap-2">
+              <div aria-current={isCurrent ? "step" : undefined} className="flex items-center gap-2">
                 <div
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
-                    isCurrent
+                    isCurrent || isCompleted
                       ? "bg-[#3C329D] text-white"
                       : "bg-[#EAEAF2] text-[#8B83A4]"
                   }`}>
-                  {index + 1}
+                  {isCompleted ? <CheckIcon /> : index + 1}
                 </div>
                 <span
                   className={`text-xs whitespace-nowrap hidden sm:inline ${
                     isCurrent
                       ? "font-semibold text-[#3C329D]"
-                      : "text-[#8B83A4]"
+                      : isCompleted ? "text-[#363146]" : "text-[#8B83A4]"
                   }`}>
                   {label}
                 </span>
               </div>
-              {index < STEPS.length - 1 && (
-                <div className="h-[1.5px] w-4 md:w-8 bg-[#DFDFEA]" />
+              {index < steps.length - 1 && (
+                <div className={`h-[1.5px] w-4 md:w-8 ${isCompleted ? "bg-[#3C329D]" : "bg-[#DFDFEA]"}`} />
               )}
             </div>
           );
         })}
       </div>
 
-      <div className="max-w-2xl mx-auto">
-        <AddInviteStep
+      <div className={`${checkingDocuments && isEmployee ? "max-w-3xl" : "max-w-2xl"} mx-auto`}>
+        {checkingDocuments ? isEmployee ? (
+          <EmployeeDocumentsCheckStep
+            key={hire.hire_id}
+            employeeName={hire.full_name ?? "the employee"}
+            documents={(hire.onboarding_documents ?? []).map((document) => ({
+              id: document.document_id,
+              title: document.title,
+              uploadedAt: document.created_at,
+              contentType: document.content_type,
+              viewUrl: document.source_type === "link" ? document.url : document.download_url,
+              downloadUrl: document.source_type === "upload" ? document.download_url : undefined,
+            }))}
+          />
+        ) : <DocumentsCheckStep /> : <AddInviteStep
           hire={hire}
           onComplete={() => void handleSendInvitation()}
           isSubmitting={isSubmitting}
           disabledReason={getInviteBlockedReason(hire)}
-        />
+        />}
       </div>
     </div>
   );
