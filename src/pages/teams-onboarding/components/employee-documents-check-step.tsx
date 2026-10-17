@@ -3,6 +3,13 @@ import { format, isValid, parseISO } from "date-fns";
 import Button from "@/components/shared/form/button";
 import Textarea from "@/components/shared/form/textarea";
 import Modal from "@/components/shared/modal";
+import {
+  CheckIcon,
+  CloseIcon,
+  DocumentIcon,
+  DownloadDocsIcon,
+  EyeDocumentIcon,
+} from "@/components/shared/icons";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 
 export interface EmployeeReviewDocument {
@@ -21,85 +28,6 @@ interface EmployeeDocumentsCheckStepProps {
   onApprove?: (documentId: string) => Promise<void>;
   onReject?: (documentId: string, reason: string) => Promise<void>;
   onActivate?: () => void;
-}
-
-function DocumentIcon() {
-  return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M9 3h7l4 4v13a1 1 0 0 1-1 1H9a2 2 0 0 1-2-2V7M15 3v5h5M10 12H3m0 0 3-3m-3 3 3 3M11 16h5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function EyeIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-function DownloadIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M12 3v12m0 0 5-5m-5 5-5-5M4 17v4h16v-4"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="m5 12 4 4L19 6"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
 }
 
 function documentMetadata(document: EmployeeReviewDocument) {
@@ -133,7 +61,8 @@ export function EmployeeDocumentsCheckStep({
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const statusOf = (document: EmployeeReviewDocument) => document.status ?? "pending";
+  const statusOf = (document: EmployeeReviewDocument) =>
+    document.status ?? "pending";
   const allApproved =
     documents.length > 0 &&
     documents.every((document) => statusOf(document) === "approved");
@@ -159,7 +88,8 @@ export function EmployeeDocumentsCheckStep({
     setBusy(true);
     setError("");
     try {
-      if (dialog.type === "approve" && onApprove) await onApprove(dialog.document.id);
+      if (dialog.type === "approve" && onApprove)
+        await onApprove(dialog.document.id);
       else if (onReject) await onReject(dialog.document.id, reason.trim());
       if (dialog.type === "approve") {
         setShowApproved(true);
@@ -220,10 +150,10 @@ export function EmployeeDocumentsCheckStep({
                   <DocumentIcon />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-sm font-medium text-[#1D1A27] [overflow-wrap:anywhere]">
+                  <h2 className="text-sm font-semibold text-[#1D1A27] [overflow-wrap:anywhere]">
                     {document.title}
                   </h2>
-                  <p className="mt-1 text-xs text-[#8B83A4]">
+                  <p className="mt-1 text-xs text-[#514A68]">
                     {documentMetadata(document)}
                   </p>
                 </div>
@@ -237,7 +167,7 @@ export function EmployeeDocumentsCheckStep({
                     aria-label={`View ${document.title}`}
                     className={linkClass}
                   >
-                    <EyeIcon />
+                    <EyeDocumentIcon />
                   </a>
                 ) : (
                   <button
@@ -246,7 +176,7 @@ export function EmployeeDocumentsCheckStep({
                     aria-label={`View ${document.title}`}
                     className={`${linkClass} disabled:opacity-40`}
                   >
-                    <EyeIcon />
+                    <EyeDocumentIcon />
                   </button>
                 )}
                 {document.downloadUrl ? (
@@ -258,7 +188,7 @@ export function EmployeeDocumentsCheckStep({
                     aria-label={`Download ${document.title}`}
                     className={linkClass}
                   >
-                    <DownloadIcon />
+                    <DownloadDocsIcon />
                   </a>
                 ) : (
                   <button
@@ -267,7 +197,7 @@ export function EmployeeDocumentsCheckStep({
                     aria-label={`Download ${document.title}`}
                     className={`${linkClass} disabled:opacity-40`}
                   >
-                    <DownloadIcon />
+                    <DownloadDocsIcon />
                   </button>
                 )}
                 {status === "pending" ? (
@@ -300,20 +230,7 @@ export function EmployeeDocumentsCheckStep({
                     {status === "approved" ? (
                       <CheckIcon />
                     ) : (
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="m4 4 8 8M12 4l-8 8"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                        />
-                      </svg>
+                      <CloseIcon color="#FFFFFF" />
                     )}
                   </span>
                 )}
@@ -343,24 +260,21 @@ export function EmployeeDocumentsCheckStep({
       {hasRejected && (
         <p
           role="status"
-          className="mx-auto mt-10 flex w-fit items-center justify-center gap-2 rounded-sm bg-[#FFF5E5] px-6 py-3 text-center text-xs text-[#A8793F]"
+          className="mx-auto mt-10 flex w-[686px] items-center justify-center gap-2 rounded-sm bg-[#FFF4E3] px-6 py-3 text-center text-xs text-[#514A68]"
         >
           <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
+            width="20"
+            height="20"
+            viewBox="0 0 23 20"
             fill="none"
-            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
           >
             <path
-              d="m8 2 6 11H2L8 2Z"
-              stroke="currentColor"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M8 6v3m0 2v.5"
-              stroke="currentColor"
-              strokeLinecap="round"
+              d="M11.2634 7.50414V11.5041M11.2634 15.5041H11.2734M9.87875 2.39586L1.65386 16.6025C1.19765 17.3905 0.969552 17.7845 1.00326 18.1078C1.03267 18.3899 1.18044 18.6462 1.4098 18.8129C1.67276 19.0041 2.12802 19.0041 3.03854 19.0041H19.4883C20.3988 19.0041 20.8541 19.0041 21.1171 18.8129C21.3464 18.6462 21.4942 18.3899 21.5236 18.1078C21.5573 17.7845 21.3292 17.3905 20.873 16.6025L12.6481 2.39586C12.1935 1.61069 11.9663 1.21811 11.6697 1.08626C11.4111 0.971247 11.1158 0.971247 10.8571 1.08626C10.5606 1.21811 10.3333 1.6107 9.87875 2.39586Z"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke="#DA6D1F"
             />
           </svg>
           Note: Waiting for employee to re-upload rejected documents
@@ -403,7 +317,7 @@ export function EmployeeDocumentsCheckStep({
                   setReason(event.target.value);
                   setError("");
                 }}
-                placeholder="John Smith"
+                placeholder="Enter rejection message"
                 className="min-h-[116px] resize-none rounded-[3px] bg-white"
                 labelClassName="font-normal normal-case"
                 errorMessage={error}
@@ -428,9 +342,11 @@ export function EmployeeDocumentsCheckStep({
             <Button
               size="SMALL"
               variant="SECONDARY"
-              className={`h-9 min-w-0 flex-1 px-2 py-0 text-xs ${dialog?.type === "reject" ? "bg-[#F04C4C] text-white" : ""}`}
+              className={`h-9 min-w-0 px-2 py-0 text-xs flex-1 ${dialog?.type === "reject" ? "bg-[#F04C4C] text-white" : ""}`}
               onClick={() => void confirmDecision()}
-              disabled={busy || (dialog?.type === "approve" ? !onApprove : !onReject)}
+              disabled={
+                busy || (dialog?.type === "approve" ? !onApprove : !onReject)
+              }
             >
               {busy
                 ? "Saving..."

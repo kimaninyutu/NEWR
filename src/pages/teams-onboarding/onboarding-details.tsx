@@ -14,8 +14,8 @@ import { DocumentsCheckStep } from "./components/documents-check-step";
 import { EmployeeDocumentsCheckStep } from "./components/employee-documents-check-step";
 
 // Review and activation controls require backend endpoints before they can
-// change a hire. Contractors retain their existing review view.
-const CONTRACTOR_STEPS = [
+// change a hire. Global employees and contractors retain the existing view.
+const STANDARD_STEPS = [
   "Add & Invite",
   "Self Onboarding",
   "Documents Check",
@@ -23,7 +23,7 @@ const CONTRACTOR_STEPS = [
   "Activate",
 ];
 
-const EMPLOYEE_STEPS = ["Add & Invite", "Self Onboarding", "Documents Check", "Activate"];
+const DIRECT_EMPLOYEE_STEPS = ["Add & Invite", "Self Onboarding", "Documents Check", "Activate"];
 
 const getInitials = (name?: string | null) =>
   (name ?? "")
@@ -132,8 +132,8 @@ const OnboardingDetails = () => {
       : hire.invited_at
         ? "Invite Sent"
         : "Submitted";
-  const isEmployee = hire.worker_type === "employee";
-  const steps = isEmployee ? EMPLOYEE_STEPS : CONTRACTOR_STEPS;
+  const isDirectEmployee = hire.category === "direct_employee";
+  const steps = isDirectEmployee ? DIRECT_EMPLOYEE_STEPS : STANDARD_STEPS;
   const checkingDocuments = activeStep === 2;
 
   return (
@@ -161,18 +161,18 @@ const OnboardingDetails = () => {
         <div className="flex flex-col justify-end gap-2">
           <span
             className={`w-fit flex  text-[10px] font-medium px-2 py-0.5 rounded ${
-              checkingDocuments && isEmployee
+              checkingDocuments && isDirectEmployee
                 ? "bg-[#FFF0E1] text-[#8D6146]"
                 : badge === "Draft"
                 ? "bg-[#EEEEF4] text-[#363146]"
                 : "bg-[#EEFFEB] text-[#078900]"
             }`}>
-            {checkingDocuments && isEmployee ? "Onboarding" : badge}
+            {checkingDocuments && isDirectEmployee ? "Onboarding" : badge}
           </span>
           <p className="text-sm text-[#514A68] mt-0.5">
             Start Date:{" "}
             {hire.start_date
-              ? format(parseISO(hire.start_date), checkingDocuments && isEmployee ? "do MMMM yyyy" : "dd/MM/yyyy")
+              ? format(parseISO(hire.start_date), checkingDocuments && isDirectEmployee ? "do MMMM yyyy" : "dd/MM/yyyy")
               : "—"}
           </p>
         </div>
@@ -210,8 +210,8 @@ const OnboardingDetails = () => {
         })}
       </div>
 
-      <div className={`${checkingDocuments && isEmployee ? "max-w-3xl" : "max-w-2xl"} mx-auto`}>
-        {checkingDocuments ? isEmployee ? (
+      <div className={`${checkingDocuments && isDirectEmployee ? "max-w-3xl" : "max-w-2xl"} mx-auto`}>
+        {checkingDocuments ? isDirectEmployee ? (
           <EmployeeDocumentsCheckStep
             key={hire.hire_id}
             employeeName={hire.full_name ?? "the employee"}
