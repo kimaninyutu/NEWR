@@ -10,7 +10,7 @@ import SuccessModal from "@/components/shared/success-modal";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import { hiringService } from "@/api/services/hiring.service";
-import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import { selectBusinessId, selectKybData } from "@/utils/lib/store/business-store/businessSlice";
 import {
   reverseStateLookup,
   formatDecimalForForm,
@@ -400,6 +400,7 @@ const CompanyEntityPage = () => {
   const { id: draftId } = useParams<{ id?: string }>();
   const { showError } = useToast();
   const businessId = useSelector(selectBusinessId) as string;
+  const businessDetails = useSelector(selectKybData);
   const employmentEntity: "business" | "rolla" =
     location.pathname === "/teams/create/rolla" ||
     location.pathname === "/teams/rolla-entity" ||
@@ -557,7 +558,7 @@ const CompanyEntityPage = () => {
       case 3:
         return <DocumentsStep />;
       case 4:
-        return isRollaReview ? <ContractSigningStep /> : <ReviewStep />;
+        return isRollaReview ? <ContractSigningStep companyName={businessDetails.business_name} /> : <ReviewStep />;
       default:
         return <EmployeeDetailsStep />;
     }

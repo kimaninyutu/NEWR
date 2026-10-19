@@ -3,6 +3,7 @@ import Input from "@/components/shared/form/input";
 import Button from "@/components/shared/form/button";
 import Checkbox from "@/components/shared/form/checkbox";
 import Modal from "@/components/shared/modal";
+import ServiceEngagementAddendum from "./service-engagement-addendum";
 
 interface SignatureDetails {
   fullName: string;
@@ -88,8 +89,8 @@ export default function ContractSigningStep({
         }
       />
     ) : (
-      <div className="flex min-h-[570px] items-center justify-center bg-white p-8 text-center text-sm text-[#8B83A4]">
-        The service engagement addendum will appear here when it is available.
+      <div className={expanded ? "max-h-[78vh] overflow-y-auto" : "w-full"}>
+        <ServiceEngagementAddendum companyName={companyName} />
       </div>
     );
 
@@ -101,7 +102,6 @@ export default function ContractSigningStep({
           <Button
             color="WHITE"
             className="gap-2 px-4 py-2 text-xs"
-            disabled={!documentUrl}
             onClick={() => setPreview(true)}
           >
             <svg
@@ -236,7 +236,7 @@ export default function ContractSigningStep({
         />
         <Button
           className="mt-6 w-full px-4 py-3 text-sm"
-          disabled={!ready || !documentUrl}
+          disabled={!ready}
           onClick={() => setConfirm(true)}
         >
           Agree and Sign Document
