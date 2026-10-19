@@ -34,6 +34,7 @@ import EmploymentDetailsStep from "./components/employment-details-step";
 import CompensationStep from "./components/compensation-step";
 import DocumentsStep from "./components/documents-step";
 import ReviewStep from "./components/review-step";
+import ContractSigningStep from "./components/contract-signing-step";
 import Button from "@/components/shared/form/button";
 
 const STEPS = [
@@ -411,6 +412,7 @@ const CompanyEntityPage = () => {
   const isCompanyCompensation = employmentEntity === "business" && activeStep === 2;
   const isCompanyDocumentation = employmentEntity === "business" && activeStep === 3;
   const isCompanyReview = employmentEntity === "business" && activeStep === 4;
+  const isRollaReview = employmentEntity === "rolla" && activeStep === 4;
   const isCompanyDesignStep = isCompanyCompensation || isCompanyDocumentation || isCompanyReview;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
@@ -555,7 +557,7 @@ const CompanyEntityPage = () => {
       case 3:
         return <DocumentsStep />;
       case 4:
-        return <ReviewStep />;
+        return isRollaReview ? <ContractSigningStep /> : <ReviewStep />;
       default:
         return <EmployeeDetailsStep />;
     }
@@ -594,13 +596,16 @@ const CompanyEntityPage = () => {
 
   return (
     <FormProvider {...methods}>
-      <div className={`w-full bg-[#F9F9FB] min-h-screen px-4 ${isCompanyDesignStep ? "py-8" : "py-6"}`}>
+      <div
+        className={`w-full bg-[#F9F9FB] min-h-screen px-4 ${isCompanyDesignStep ? "py-8" : "py-6"}`}
+      >
         <div className="flex items-center justify-between gap-4 relative mx-auto mb-10">
           <button
             type="button"
             onClick={handleBack}
             aria-label="Go back"
-            className=" p-2 text-[#363146] hover:bg-gray-200 rounded-full transition-colors cursor-pointer">
+            className=" p-2 text-[#363146] hover:bg-gray-200 rounded-full transition-colors cursor-pointer"
+          >
             <ArrowLeft />
           </button>
 
@@ -611,22 +616,27 @@ const CompanyEntityPage = () => {
               return (
                 <div
                   key={step}
-                  className="flex items-center justify-between gap-2 md:gap-4">
+                  className="flex items-center justify-between gap-2 md:gap-4"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <div
                       className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${
                         isCompleted || isCurrent
                           ? "bg-[#3C329D] text-white"
                           : "bg-[#EAEAF2] text-[#8B83A4]"
-                      }`}>
+                      }`}
+                    >
                       {isCompleted ? <CheckIcon /> : index + 1}
                     </div>
                     <span
                       className={`text-xs md:text-sm whitespace-nowrap ${
                         isCurrent
                           ? "font-semibold text-[#3C329D]"
-                          : isCompleted ? "text-[#1D1A27]" : "text-[#8B83A4]"
-                      }`}>
+                          : isCompleted
+                            ? "text-[#1D1A27]"
+                            : "text-[#8B83A4]"
+                      }`}
+                    >
                       {step}
                     </span>
                   </div>
@@ -647,10 +657,35 @@ const CompanyEntityPage = () => {
 
         <div className="text-center mb-6">
           <h1 className="text-2xl font-bold text-[#1D1A27]">{title}</h1>
-          <p className={`text-sm text-[#514A68] ${isCompanyDesignStep ? "mt-4" : "mt-1"}`}>{sub}</p>
+          <p
+            className={`text-sm text-[#514A68] ${isCompanyDesignStep ? "mt-4" : "mt-1"}`}
+          >
+            {sub}
+          </p>
         </div>
 
-        <div className={`bg-white border border-[#EBEBEF] rounded mx-auto ${isCompanyDesignStep ? "max-w-[600px] p-6" : "p-6 md:p-8 max-w-3xl"}`}>
+        {activeStep === 3 && (
+          <section
+            aria-labelledby="employment-contract-title"
+            className="mx-auto mb-8 w-full max-w-[560px] rounded-lg border border-[#DFDFEA] bg-white p-6 text-[#514A68] sm:p-10"
+          >
+            <h2
+              id="employment-contract-title"
+              className="text-lg font-semibold text-[#514A68]"
+            >
+              Employment contract
+            </h2>
+            <p className="mt-3 text-sm text-[#514A68]">
+              We&apos;ll generate the employment contract based on the
+              employment and compensation details provided. The employee will
+              review and sign it during onboarding.
+            </p>
+          </section>
+        )}
+
+        <div
+          className={isRollaReview ? "mx-auto max-w-[1100px]" : `bg-white border border-[#EBEBEF] rounded mx-auto ${isCompanyDesignStep ? "max-w-[600px] p-6" : "p-6 md:p-8 max-w-3xl"}`}
+        >
           {renderStep()}
           {isCompanyReview && (
             <div className="mt-8 border-t border-[#EEEEF4] pt-6">
@@ -659,9 +694,13 @@ const CompanyEntityPage = () => {
           )}
         </div>
 
-        {!isCompanyReview && <div className={`flex items-center gap-8 mx-auto ${isCompanyCompensation ? "mt-8 max-w-[600px]" : isCompanyDocumentation ? "mt-12 max-w-[600px]" : "mt-16 max-w-2xl"}`}>
-          {footerButtons}
-        </div>}
+        {!isCompanyReview && !isRollaReview && (
+          <div
+            className={`flex items-center gap-8 mx-auto ${isCompanyCompensation ? "mt-8 max-w-[600px]" : isCompanyDocumentation ? "mt-12 max-w-[600px]" : "mt-16 max-w-2xl"}`}
+          >
+            {footerButtons}
+          </div>
+        )}
 
         {showSuccess && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
