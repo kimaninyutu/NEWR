@@ -58,7 +58,7 @@ export default function ContractSigningStep({
   };
   const sign = async () => {
     if (!onSign || !ready || busy) return;
-    setBusy(true);
+    setBusy(false);
     setError("");
     try {
       await onSign({
@@ -85,7 +85,9 @@ export default function ContractSigningStep({
         title="Service Engagement Addendum"
         src={`${documentUrl}#toolbar=0&navpanes=0`}
         className={
-          expanded ? "h-[78vh] w-full bg-white" : "h-[570px] w-full bg-white"
+          expanded
+            ? "h-[78vh] w-full bg-[#EBEAF2]"
+            : "h-[570px] w-full bg-[#EBEAF2]"
         }
       />
     ) : (
@@ -270,18 +272,14 @@ export default function ContractSigningStep({
         className="max-w-[400px] rounded p-6"
       >
         <h2 className="text-lg font-semibold">Ready to sign the addendum?</h2>
-        <p className="mt-8 text-sm leading-5">
+        <p className="mt-8 text-sm text-[#363146]">
           By proceeding, you confirm that you have reviewed and agree to the
           terms of this addendum with Rolla. Your digital signature will be
           applied to the document, and a signed copy will be sent to your email.
           An email will also be sent out to the employee to begin their
           onboarding process.
         </p>
-        {!onSign && (
-          <p className="mt-4 text-sm text-[#8B83A4]">
-            Signing will be available once the signing service is connected.
-          </p>
-        )}
+      
         {error && (
           <p role="alert" className="mt-4 text-sm text-red-600">
             {error}
@@ -290,14 +288,14 @@ export default function ContractSigningStep({
         <div className="mt-8 flex gap-6">
           <Button
             color="WHITE"
-            disabled={busy}
+            // disabled={busy}
             onClick={() => setConfirm(false)}
             className="flex-1 px-3 py-2 text-sm"
           >
             Cancel
           </Button>
           <Button
-            disabled={!onSign || busy}
+            // disabled={!onSign || busy}
             onClick={() => void sign()}
             className="flex-1 px-3 py-2 text-sm"
           >
