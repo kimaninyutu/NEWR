@@ -11,7 +11,7 @@ import {
   type EntityType,
 } from "@/utils/lib/form-validation/team-registration-validation";
 
-type Step = "hire" | "entity";
+type Step = "hire" | "entity" | "contractor";
 
 const hires: {
   id: HireType;
@@ -22,13 +22,13 @@ const hires: {
   {
     id: "employee",
     title: "An Employee",
-    info: "This person works for my company. They are hired through Rolla's entity or my own.",
+    info: "This person works for my company. They are hired through Rolla’s entity or my own",
     imgUrl: "/assets/teams-icon-active.svg",
   },
   {
     id: "contractor",
     title: "Contractor",
-    info: "This person provides services to my company as an independent contractor.",
+    info: "This self-employed person works with my company independently",
     imgUrl: "/assets/teams-icon-active.svg",
   },
 ];
@@ -51,6 +51,18 @@ const entities: {
     info: "My company has an entity in the employee's country and will handle the legal obligations.",
     imgUrl: "/assets/entity-active.svg",
   },
+  {
+    id: "individual",
+    title: "Individual",
+    info: "An individual is engaged in their own name.",
+    imgUrl: "/assets/teams-icon-active.svg",
+  },
+  {
+    id: "business",
+    title: "Business",
+    info: "A business contractor provides services through a registered business entity.",
+    imgUrl: "/assets/business-svg.svg",
+  },
 ];
 
 const stepCopy = {
@@ -61,6 +73,10 @@ const stepCopy = {
   entity: {
     heading: "Are you hiring via Rolla’s entity or your company?",
     sub: "If our company doesn’t have a legal entity in the country you’re hiring from use Rolla",
+  },
+  contractor: {
+    heading: "Who are you engaging?",
+    sub: "Select the contractor you want to add",
   },
 };
 
@@ -73,7 +89,17 @@ const CreateTeams = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const step: Step = location.pathname.endsWith("/entity") ? "entity" : "hire";
+  const pathname = location.pathname.replace(/\/+$/, "");
+  const step: Step = pathname.endsWith("/contractor")
+    ? "contractor"
+    : pathname.endsWith("/entity")
+      ? "entity"
+      : "hire";
+  const availableEntities = entities.filter(({ id }) =>
+    step === "contractor"
+      ? id === "individual" || id === "business"
+      : id === "rolla" || id === "company",
+  );
 
   const methods = useForm<TeamRegistrationType>({
     resolver: zodResolver(teamRegistrationSchema),
@@ -108,17 +134,30 @@ const CreateTeams = () => {
       return;
     }
 
-    if (entity === "rolla") {
-      navigate("/teams/create/rolla", { state: { employmentEntity: "rolla" } });
-    } else if (entity === "company") {
-      navigate("/teams/create/company", {
-        state: { employmentEntity: "business" },
-      });
+    if (!availableEntities.some(({ id }) => id === entity)) return;
+
+    switch (entity) {
+      case "individual":
+        navigate("/teams/create/contractor/individual");
+        return;
+      case "business":
+        navigate("/teams/create/contractor/business");
+        return;
+      case "rolla":
+        navigate("/teams/create/rolla", {
+          state: { employmentEntity: "rolla" },
+        });
+        return;
+      case "company":
+        navigate("/teams/create/company", {
+          state: { employmentEntity: "business" },
+        });
+        return;
     }
   };
 
   const handleBack = () => {
-    if (step === "entity") {
+    if (step !== "hire") {
       navigate("/teams/create");
       setValue("entity", undefined);
       return;
@@ -129,7 +168,10 @@ const CreateTeams = () => {
 
   const { heading, sub } = stepCopy[step];
 
-  const canContinue = step === "hire" ? Boolean(hireType) : Boolean(entity);
+  const canContinue =
+    step === "hire"
+      ? Boolean(hireType)
+      : availableEntities.some(({ id }) => id === entity);
 
   return (
     <FormProvider {...methods}>
@@ -138,7 +180,8 @@ const CreateTeams = () => {
           type="button"
           onClick={handleBack}
           aria-label="Go back"
-          className="mb-8">
+          className="mb-8"
+        >
           <ArrowLeft />
         </button>
 
@@ -164,7 +207,7 @@ const CreateTeams = () => {
                     onSelect={() => handleHireSelect(hire.id)}
                   />
                 ))
-              : entities.map((item) => (
+              : availableEntities.map((item) => (
                   <CreateTeamCard
                     key={item.id}
                     id={item.id}

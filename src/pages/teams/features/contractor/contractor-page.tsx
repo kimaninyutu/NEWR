@@ -338,7 +338,7 @@ const ContractorPage = () => {
 
   const handleBack = () => {
     if (isFirstStep) {
-      navigate(draftId ? "/onboarding" : "/teams/create");
+      navigate(draftId ? "/onboarding" : "/teams/create/contractor");
       return;
     }
     setActiveStep((prev) => prev - 1);
@@ -400,8 +400,7 @@ const ContractorPage = () => {
           payment_terms: {
             payment_due: data.payment_due || null,
             first_payment_date: data.first_payment_date || null,
-            first_payment_type:
-              data.first_payment_amount_type ?? "calculated",
+            first_payment_type: data.first_payment_amount_type ?? "calculated",
             first_payment_amount:
               data.first_payment_amount_type === "custom"
                 ? data.custom_payment_amount
@@ -474,7 +473,8 @@ const ContractorPage = () => {
             type="button"
             onClick={handleBack}
             aria-label="Go back"
-            className=" p-2 text-[#363146] hover:bg-gray-200 rounded-full transition-colors cursor-pointer">
+            className=" p-2 text-[#363146] hover:bg-gray-200 rounded-full transition-colors cursor-pointer"
+          >
             <ArrowLeft />
           </button>
 
@@ -485,14 +485,16 @@ const ContractorPage = () => {
               return (
                 <div
                   key={step}
-                  className="flex items-center justify-between gap-2 md:gap-4">
+                  className="flex items-center justify-between gap-2 md:gap-4"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <div
                       className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${
                         isCompleted || isCurrent
                           ? "bg-[#3C329D] text-white"
                           : "bg-[#EAEAF2] text-[#8B83A4]"
-                      }`}>
+                      }`}
+                    >
                       {isCompleted ? <CheckIcon /> : index + 1}
                     </div>
                     <span
@@ -500,7 +502,8 @@ const ContractorPage = () => {
                         isCurrent || isCompleted
                           ? "font-semibold text-[#3C329D]"
                           : "text-[#8B83A4]"
-                      }`}>
+                      }`}
+                    >
                       {step}
                     </span>
                   </div>
@@ -525,25 +528,29 @@ const ContractorPage = () => {
         </div>
 
         <div
-          className={`bg-white border border-[#EBEBEF] rounded p-6 md:p-8 mx-auto ${STEP_WIDTHS[activeStep]}`}>
+          className={`bg-white border border-[#EBEBEF] rounded p-6 md:p-8 mx-auto ${STEP_WIDTHS[activeStep]}`}
+        >
           {renderStep()}
         </div>
 
         <div
-          className={`flex items-center gap-4 mt-6 mx-auto ${STEP_WIDTHS[activeStep]}`}>
+          className={`flex items-center gap-4 mt-6 mx-auto ${STEP_WIDTHS[activeStep]}`}
+        >
           {isLastStep ? (
             <>
               <Button
                 onClick={handleSaveDraft}
                 disabled={isSavingDraft}
                 className="flex-1"
-                color="WHITE">
+                color="WHITE"
+              >
                 {isSavingDraft ? "Saving..." : "Save as Draft"}
               </Button>
               <Button
                 onClick={handleNext}
                 disabled={isSubmitting}
-                className="flex-1">
+                className="flex-1"
+              >
                 {isSubmitting ? "Submitting..." : "Send Onboarding Invite"}
               </Button>
             </>

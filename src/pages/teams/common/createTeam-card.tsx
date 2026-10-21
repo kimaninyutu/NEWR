@@ -38,7 +38,7 @@ const CreateTeamCard = ({
           {title}
         </p>
 
-        <p className="mt-4 text-(--color-text-body) text-base text-center">
+        <p className="mt-4 text-(--color-text-body) text-base text-start">
           {info}
         </p>
       </div>

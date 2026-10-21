@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const HIRE_TYPES = ["employee", "contractor"] as const;
-export const ENTITY_TYPES = ["rolla", "company"] as const;
+export const ENTITY_TYPES = ["rolla", "company", "individual", "business"] as const;
 
 export type HireType = (typeof HIRE_TYPES)[number];
 export type EntityType = (typeof ENTITY_TYPES)[number];

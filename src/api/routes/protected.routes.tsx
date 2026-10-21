@@ -86,6 +86,14 @@ export const protectedRoutes = [
       },
       {
         path: "/teams/create/contractor",
+        element: <CreateTeams />,
+      },
+      {
+        path: "/teams/create/contractor/individual",
+        element: <ContractorPage />,
+      },
+      {
+        path: "/teams/create/contractor/business",
         element: <ContractorPage />,
       },
       {
