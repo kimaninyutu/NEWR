@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { fileSchema } from "./fileSize-validation";
 
 // Helper used in both schemas to validate revenue consistency
 const revenueConsistencyCheck = (
@@ -171,130 +170,6 @@ export const businessDetailSchema = z.object(businessDetailsShape).superRefine(b
 // Step-1 fields validated before the business is saved.
 export const BUSINESS_DETAIL_FIELDS = Object.keys(businessDetailsShape) as Array<keyof typeof businessDetailsShape>;
 
-// Document types that also require the back of the ID (used by both the
-// schema below and the conditional back-upload UI in business-owners-form).
-export const BACK_ID_REQUIRED_DOCUMENT_TYPES = [
-  "drivers_license",
-  "resident_permit",
-  "id_card",
-];
-
-// --- Business Owners ---
-const businessOwnerBaseSchema = z.object({
-  first_name: z.string().min(1, "First name is required"),
-  last_name: z.string().min(1, "Last name is required"),
-  ownership_percentage: z
-    .string()
-    .min(1, "Ownership percentage is required")
-    .refine((val) => {
-      const num = parseFloat(val);
-      return !isNaN(num) && num > 0 && num <= 100;
-    }, "Must be a valid percentage (1-100)"),
-  email: z.string().email("Please enter a valid email address"),
-  phone: z.string().optional(),
-  phone_country_code: z.string().nullish(),
-  dob: z
-    .string()
-    .min(1, "Date of birth is required")
-    .refine((val) => {
-      if (!val) return false;
-      let dateParts = [val];
-      if (val.includes("-")) {
-        dateParts = val.split("-");
-      } else if (val.includes("/")) {
-        dateParts = val.split("/");
-      }
-
-      let birthDate = new Date(val);
-      if (isNaN(birthDate.getTime()) && dateParts.length === 3) {
-        const day = parseInt(dateParts[0], 10);
-        const month = parseInt(dateParts[1], 10) - 1;
-        const year = parseInt(dateParts[2], 10);
-        birthDate = new Date(year, month, day);
-      }
-
-      const today = new Date();
-      let age = today.getFullYear() - birthDate.getFullYear();
-      const m = today.getMonth() - birthDate.getMonth();
-      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-        age--;
-      }
-      return age >= 18;
-    }, "Owner must be at least 18 years old"),
-  nationality: z.string().min(1, "Nationality is required"),
-  id_document_type: z.string().min(1, "Document type is required"),
-  id_document_number: z.string().min(1, "Document number is required"),
-  id_expiry_date: z
-    .string()
-    .optional()
-    .or(z.literal(""))
-    .refine((val) => {
-      if (!val) return true;
-      const expiry = new Date(val);
-      return !isNaN(expiry.getTime()) && expiry > new Date();
-    }, "Document expiry date must be in the future"),
-  street: z.string().min(1, "Residential address is required"),
-  city: z.string().min(1, "City is required"),
-  state: z.string().optional().or(z.null()).or(z.literal("")),
-  zip_code: z.string().optional().or(z.null()).or(z.literal("")),
-  country: z.string().min(1, "Country is required"),
-  title: z.string().optional().or(z.null()).or(z.literal("")),
-  is_director: z.boolean().optional(),
-  idDocument: fileSchema,
-  idDocumentBack: fileSchema,
-  proofOfAddress: fileSchema,
-  owner_id: z.string().optional(),
-  id_document_front_file_id: z.string().optional().or(z.null()),
-  id_document_back_file_id: z.string().optional().or(z.null()),
-  proof_of_address_file_id: z.string().optional().or(z.null()),
-  id_document_front_url: z.string().optional().or(z.null()),
-  id_document_back_url: z.string().optional().or(z.null()),
-  is_beneficial_owner: z.boolean().optional(),
-  is_signer: z.boolean().optional(),
-  has_control: z.boolean().optional(),
-});
-
-export const businessOwnerSchema = businessOwnerBaseSchema.superRefine(
-  (data, ctx) => {
-    // A document is only required the first time — once id_document_*_file_id
-    // is set (already uploaded to the backend), editing the owner shouldn't
-    // force a re-upload, since the stored File object can't be rehydrated.
-    if (!data.idDocument && !data.id_document_front_file_id) {
-      ctx.addIssue({
-        path: ["idDocument"],
-        code: z.ZodIssueCode.custom,
-        message: "Front ID document is required",
-      });
-    }
-    if (
-      BACK_ID_REQUIRED_DOCUMENT_TYPES.includes(data.id_document_type) &&
-      !data.idDocumentBack &&
-      !data.id_document_back_file_id
-    ) {
-      ctx.addIssue({
-        path: ["idDocumentBack"],
-        code: z.ZodIssueCode.custom,
-        message: "Back ID document is required",
-      });
-    }
-    if (data.has_control !== false && !data.title?.trim()) {
-      ctx.addIssue({
-        path: ["title"],
-        code: z.ZodIssueCode.custom,
-        message: "Job title is required for owners with control over the business",
-      });
-    }
-  },
-);
-
-// --- Business Documents ---
-export const businessDocumentsSchema = z.object({
-  documentType: z.string().min(1, "Document type is required"),
-  documentName: z.string().min(1, "Document name is required"),
-  file: fileSchema,
-  document_id: z.string().optional(),
-});
-
 // --- Combined Schema for Final Submission ---
 export const kybFullSchema = z
   .object({
@@ -304,15 +179,9 @@ export const kybFullSchema = z
     industry_type: z.string().optional(),
 
     phone_country_code: z.string().nullish(),
-
-    // Nested arrays for multi-step
-    owners: z.array(businessOwnerSchema).min(1, "At least one owner is required"),
-    documents: z.array(businessDocumentsSchema).min(1, "At least one document is required"),
   })
   .superRefine(businessDetailsRefine);
 
 // Types
 export type BusinessDetailType = z.infer<typeof businessDetailSchema>;
-export type BusinessOwnerType = z.infer<typeof businessOwnerSchema>;
-export type BusinessDocumentsType = z.infer<typeof businessDocumentsSchema>;
 export type KybFullType = z.infer<typeof kybFullSchema>;

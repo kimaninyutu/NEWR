@@ -223,8 +223,15 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
     setLookupStatus("loading");
     setLookupErrorMessage("");
 
-    const request = needsBankSelect && lookup.by === "account_number"
-      ? payoutService.resolveAccount({ bank_id: currentValues.bank_id ?? "", account_number: currentValues.account_number ?? "" }, businessId)
+    const request = lookup.endpoint === "banks/resolve-account"
+      ? payoutService.resolveAccount(
+          {
+            bank_id: currentValues.bank_id ?? "",
+            account_number: currentValues.account_number ?? "",
+            currency: currentValues.to_currency ?? wallet.currency,
+          },
+          businessId,
+        )
       : payoutService.lookupUser(
           { recipient: currentValues.recipient ?? "", currency: currentValues.to_currency ?? wallet.currency },
           businessId,
