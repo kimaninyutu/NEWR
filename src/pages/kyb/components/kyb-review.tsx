@@ -1,32 +1,29 @@
 import { Controller, useFormContext } from "react-hook-form";
 import { PenIcon } from "@/components/shared/icons";
 import Checkbox from "@/components/shared/form/checkbox";
-import type {
-  KybFullType,
-  BusinessOwnerType,
-  BusinessDocumentsType,
-} from "@/utils/lib/form-validation/kyb-validation";
-import { formatFileSize } from "@/utils/utils";
+import type { KybFullType } from "@/utils/lib/form-validation/kyb-validation";
 
 interface KybReviewProps {
   formData: KybFullType;
-  owners: BusinessOwnerType[];
-  documents: BusinessDocumentsType[];
   onEdit: (step: number) => void;
 }
 
-const reqDocs = [
+const nextSteps = [
   {
     id: 1,
-    text: "By submitting, you confirm that all information provided is accurate and complete. Your application will be reviewed by our verification team, which typically takes 1-3 business days.",
+    text: "Next, you'll continue to our verification partner to upload your company documents (certificate of incorporation, company details and ownership records).",
   },
   {
     id: 2,
-    text: "Once submitted, you will not be able to edit this information. Please review carefully before proceeding.",
+    text: "You'll also list your directors and everyone who owns 5% or more of the business. Each of them will be emailed a link to verify their identity.",
+  },
+  {
+    id: 3,
+    text: "Once you continue, you will not be able to edit the details above. Please review carefully before proceeding.",
   },
 ];
 
-const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
+const KybReview = ({ formData, onEdit }: KybReviewProps) => {
   const { control, formState: { errors } } = useFormContext<KybFullType>();
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -86,84 +83,13 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
         </div>
       </div>
 
-      {/* SECTION 2: OWNERSHIP & MANAGEMENT */}
-      <div className="b ">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-[13px] font-bold text-[#1D1A27]">
-            Ownership & Management
-          </h3>
-          <button
-            type="button"
-            onClick={() => onEdit(1)}
-            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4">
-            <PenIcon />
-            Edit
-          </button>
-        </div>
-
-        <div className="space-y-4">
-          {owners.map((owner, idx) => (
-            <div key={idx} className="bg-[#F7F8FF] p-4 rounded-[10px]">
-              <div className="flex flex-col space-y-1">
-                <div className="flex items-center gap-3">
-                  <span className="body-md-medium text-[#1D1A27]">
-                    {owner.first_name} {owner.last_name}
-                  </span>
-                  {(owner.is_beneficial_owner ||
-                    Number(owner.ownership_percentage) > 50) && (
-                    <span className="body-xs-medium text-[#11A75C] bg-[#E7F6ED] rounded p-1.5">
-                      Primary Owner
-                    </span>
-                  )}
-                </div>
-                <span className="text-sm text-[#514A68]">
-                  {owner.ownership_percentage}% Ownership
-                </span>
-                <span className="text-sm text-[#514A68]">{owner.email}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* SECTION 3: CORPORATE DOCUMENTS */}
-      <div className="bg-[#F7F8FF] p-6 rounded-[10px]">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-[13px] font-bold text-[#1D1A27]">
-            Corporate Documents
-          </h3>
-          <button
-            type="button"
-            onClick={() => onEdit(2)}
-            className="text-[12px] font-bold text-[#3C329D] hover:opacity-80 flex items-center gap-4">
-            <PenIcon />
-            Edit
-          </button>
-        </div>
-
-        <div className="space-y-3">
-          {documents.map((doc, idx) => (
-            <div key={idx} className="flex justify-between items-center">
-              <div className="flex flex-col">
-                <span className="body-sm-semibold text-(--color-text-body)">
-                  {doc.documentName}.pdf
-                </span>
-                <span className="body-xs text-(--color-text-caption)">
-                  {doc.file ? formatFileSize(doc.file.size) : "Uploaded"}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* FINAL SUBMISSION NOTE */}
+      {/* NEXT STEPS */}
       <div className="bg-[#F9F9F9] p-6 rounded-[10px]">
         <h2 className="body-md-semibold text-(--color-text-heading) mb-4">
-          Required Documents
+          What happens next
         </h2>
         <ul className="space-y-4">
-          {reqDocs.map((doc) => (
+          {nextSteps.map((doc) => (
             <li key={doc.id} className="flex items-center gap-3">
               <span className="w-2 h-2 rounded-[100%] bg-(--color-text-body) flex-shrink-0"></span>
               <span className="body-sm-medium text-(--color-text-body)">
@@ -182,7 +108,7 @@ const KybReview = ({ formData, owners, documents, onEdit }: KybReviewProps) => {
             <Checkbox
               checked={Boolean(field.value)}
               onChange={field.onChange}
-              label="I confirm the owners listed above are everyone who owns 25% or more of, or controls, this business, and that their details are accurate."
+              label="I confirm I will list everyone who owns 5% or more of, or controls, this business during verification, and that their details will be accurate."
               className="items-start"
             />
           )}
