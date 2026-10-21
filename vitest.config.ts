@@ -1,13 +1,7 @@
-import { defineConfig } from "vitest/config";
-import react from "@vitejs/plugin-react";
-import svgr from "vite-plugin-svgr";
-import { fileURLToPath } from "node:url";
+import { defineConfig, mergeConfig } from "vitest/config";
+import viteConfig from "./vite.config";
 
-export default defineConfig({
-  plugins: [react(), svgr()],
-  resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
-  },
+export default mergeConfig(viteConfig, defineConfig({
   test: {
     environment: "jsdom",
     environmentOptions: { jsdom: { url: "https://api.rolla.test/" } },
@@ -25,7 +19,8 @@ export default defineConfig({
       {
         test: {
           name: "unit",
-          include: ["src/**/*.unit.test.{ts,tsx}"],
+          include: ["src/**/*.test.{ts,tsx}"],
+          exclude: ["src/**/*.integration.test.{ts,tsx}"],
           setupFiles: ["./src/test/setup-unit.ts"],
         },
       },
@@ -44,4 +39,4 @@ export default defineConfig({
       exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/**/*.d.ts", "src/main.tsx"],
     },
   },
-});
+}));

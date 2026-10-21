@@ -69,7 +69,10 @@ describe("isolated API and Redux wiring", () => {
   });
 
   it("fails an unhandled request without reaching a live backend", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const diagnostic = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(apiService.get("/test-unhandled")).rejects.toBeDefined();
+    expect(diagnostic).toHaveBeenCalledWith(
+      expect.stringContaining("without a matching request handler"),
+    );
   });
 });
