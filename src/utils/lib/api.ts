@@ -5,7 +5,7 @@ import type { ApiOptions } from "./api-options";
 
 export const axiosInstance = axios.create();
 
-import { getStoreState, store } from "./store/store";
+import { getStoreState, persistor, store } from "./store/store";
 import { clearAuthUser } from "./store/auth-store/authSlice";
 import { clearBusinessData } from "./store/business-store/businessSlice";
 import type {
@@ -43,23 +43,39 @@ axiosInstance.interceptors.request.use((config) => {
   return config;
 });
 
+let sessionExpiry: Promise<void> | null = null;
+
 // Handle 401 Unauthorized globally
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const isPublicRequest = error.config?.meta?.skipAuth === true;
     const skipRedirect = error.config?.meta?.skip401Redirect === true;
 
     if (error.response?.status === 401 && !isPublicRequest && !skipRedirect) {
-      store.dispatch(clearAuthUser());
-      store.dispatch(clearBusinessData());
+      if (!sessionExpiry) {
+        // Capture the path before clearing auth can trigger route guards.
+        const pathname = window.location.pathname;
+        const isPublicAuthPage =
+          pathname.startsWith("/auth/") &&
+          !pathname.startsWith("/auth/kyb");
 
-      // Explain the automatic logout before asking the user to sign in again.
-      if (
-        !window.location.pathname.startsWith("/auth/") &&
-        window.location.pathname !== "/session-expired"
-      ) {
-        window.location.replace("/session-expired");
+        sessionExpiry = (async () => {
+          store.dispatch(clearAuthUser());
+          store.dispatch(clearBusinessData());
+          await persistor.flush();
+
+          // Explain the automatic logout before asking the user to sign in again.
+          if (!isPublicAuthPage && pathname !== "/session-expired") {
+            window.location.replace("/session-expired");
+          }
+        })();
+      }
+
+      try {
+        await sessionExpiry;
+      } finally {
+        sessionExpiry = null;
       }
     }
     return Promise.reject(error);

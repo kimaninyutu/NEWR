@@ -12,9 +12,25 @@ import Swap from "@/pages/swap/swap";
 import ProtectBusinessRoute from "./protect-business-route";
 import Transactions from "@/pages/transactions/transactions";
 import SettingPage from "@/pages/settings/settings-page";
+import PublicRoute from "./public-route";
+import SessionExpiredPage from "@/pages/auth/feedbacks/session-expired";
 import { Navigate } from "react-router";
 
 export const protectedRoutes = [
+  {
+    // Keep the dashboard shell available after the expired session is cleared.
+    element: (
+      <PublicRoute>
+        <DashboardLayout />
+      </PublicRoute>
+    ),
+    children: [
+      {
+        path: "/session-expired",
+        element: <SessionExpiredPage />,
+      },
+    ],
+  },
   {
     element: (
       <ProtectBusinessRoute>
