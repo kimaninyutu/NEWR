@@ -33,20 +33,18 @@ const AddInteracEmailModal = ({
   const { closeModal } = useModal();
   const businessId = useSelector(selectBusinessId) as string;
 
-  const existingChallenge =
-    interacEmailStatus === "pending_verification"
-      ? getInteracChallenge(businessId)
-      : null;
+  const isUnderReview =
+    interacEmailStatus === "pending_verification" ||
+    interacEmailStatus === "processing";
 
-  const [step, setStep] = useState<Step>(existingChallenge ? "otp" : "fund");
-  const [email, setEmail] = useState(existingChallenge?.submittedEmail ?? "");
-  const [challengeToken, setChallengeToken] = useState(
-    existingChallenge?.challengeToken ?? "",
-  );
+  const [step, setStep] = useState<Step>("fund");
+  const [email, setEmail] = useState("");
+  const [challengeToken, setChallengeToken] = useState("");
   const [failMessage, setFailMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const handleRequestLink = async () => {
+    if (isUnderReview) return;
     setSubmitting(true);
     try {
       const res = await walletService.startInteracEmailVerification(
@@ -68,6 +66,11 @@ const AddInteracEmailModal = ({
       setSubmitting(false);
     }
   };
+
+  // Funding can open this modal directly even while an email is under review.
+  if (isUnderReview) {
+    return <LinkSuccessStep onDone={closeModal} />;
+  }
 
   if (step === "fund") {
     return (
