@@ -7,6 +7,65 @@ import {
   isValidPhone,
 } from "@/utils/lib/form-validation/employee-company-validation";
 
+export type ContractorType = "individual" | "business";
+
+export const ENGAGEMENT_TYPES = [
+  { label: "Fixed Term", value: "fixed_term" },
+  { label: "Ongoing engagement", value: "ongoing" },
+  { label: "Project Based", value: "project_based" },
+];
+
+export const WORKING_DAY_OPTIONS = [
+  { label: "Monday–Friday", value: "weekdays" },
+  { label: "Monday–Saturday", value: "six_days" },
+  { label: "Every day", value: "every_day" },
+];
+
+const optionalDate = z.string().optional().refine(
+  (value) => !value || isValidDateStr(value), "Enter a valid date",
+);
+const optionalTime = z.string().optional().refine(
+  (value) => !value || /^([01]\d|2[0-3]):[0-5]\d$/.test(value),
+  "Enter a valid time",
+);
+
+const uploadError = (value: unknown): string | undefined => {
+  if (!value) return;
+  const file = typeof File !== "undefined" && value instanceof File ? value : null;
+  const existing = isExistingContractorFile(value) ? value : null;
+  if (!file && !existing) return "Please select a valid file";
+  const size = file?.size ?? existing?.size_bytes ?? 0;
+  const type = file?.type ?? existing?.content_type ?? "";
+  if (!ACCEPTED_DOCUMENT_MIME_TYPES.includes(type)) return "Upload a JPG, PNG or PDF file";
+  if (size <= 0 || size > MAX_DOCUMENT_SIZE_BYTES) return "File must be between 1 byte and 5MB";
+};
+
+const optionalUpload = z.any().superRefine((value, ctx) => {
+  const error = uploadError(value);
+  if (error) ctx.addIssue({ code: "custom", message: error });
+}).optional();
+
+export const contractorDocumentSchema = z.object({
+  name: z.string().trim().min(1, "Document name is required").max(150),
+  type: z.enum(["file", "link"]),
+  file: z.any().optional(),
+  link: z.string().optional(),
+  action_required: z.enum(["upload_signed_copy", "acknowledge"]),
+}).superRefine((data, ctx) => {
+  if (data.type === "link") {
+    try {
+      if (new URL(data.link || "").protocol !== "https:") throw new Error();
+    } catch {
+      ctx.addIssue({ code: "custom", path: ["link"], message: "Enter a valid HTTPS document link" });
+    }
+  } else if (!data.file) {
+    ctx.addIssue({ code: "custom", path: ["file"], message: "Please select a file" });
+  } else {
+    const error = uploadError(data.file);
+    if (error) ctx.addIssue({ code: "custom", path: ["file"], message: error });
+  }
+});
+
 // --- Step 1: Personal Details ---
 // state_province and city are optional/nullable per the API — only
 // full_name, email, phone and country are required.
@@ -29,9 +88,7 @@ export const contractorPersonalDetailsSchema = z.object({
 });
 
 // --- Step 2: Contract Details ---
-// Only job_title, job_description, start_date and end_date are accepted by
-// POST /hires for a contractor — everything else on this step lives only on
-// the employee payload.
+// Engagement and scheduling fields also drive the frontend review and preview.
 export const contractorContractDetailsSchema = z.object({
   job_title: z
     .string()
@@ -41,6 +98,18 @@ export const contractorContractDetailsSchema = z.object({
     .string()
     .max(5000, "Job description must be at most 5,000 characters")
     .optional(),
+  department: z.string().max(100, "Department must be at most 100 characters").optional(),
+  manager_name: z.string().max(150, "Manager must be at most 150 characters").optional(),
+  engagement_type: z.enum(["fixed_term", "ongoing", "project_based"]).optional(),
+  project_name: z.string().max(150, "Project name must be at most 150 characters").optional(),
+  expected_completion_date: optionalDate,
+  working_hours_per_week: z.string().optional().refine(
+    (value) => !value || (Number.isFinite(Number(value)) && Number(value) > 0 && Number(value) <= 168),
+    "Working hours must be greater than 0 and at most 168",
+  ),
+  working_days: z.enum(["weekdays", "six_days", "every_day"]).optional(),
+  daily_start_time: optionalTime,
+  daily_end_time: optionalTime,
   start_date: z
     .string()
     .min(1, "Start date is required")
@@ -54,13 +123,13 @@ export const contractorContractDetailsSchema = z.object({
 // --- Step 3: Payment ---
 // payment_due and first_payment_date are optional/nullable per the API.
 export const contractorPaymentSchema = z.object({
-  rate_type: z.string().min(1, "Rate type is required"),
+  rate_type: z.enum(["hourly", "daily", "weekly", "monthly", "fixed"], { error: "Please select a contract type" }),
   pay_rate: z
     .string()
     .min(1, "Pay rate is required")
     .refine(isPositiveDecimal, "Enter a valid positive amount"),
   pay_rate_currency: z.string().min(1, "Currency is required"),
-  pay_frequency: z.string().min(1, "Pay frequency is required"),
+  pay_frequency: z.enum(["weekly", "biweekly", "semimonthly", "monthly"], { error: "Please select a pay frequency" }),
   payment_due: z
     .string()
     .max(100, "Payment due must be at most 100 characters")
@@ -72,10 +141,7 @@ export const contractorPaymentSchema = z.object({
   first_payment_amount_type: z
     .enum(["calculated", "full", "custom"])
     .optional(),
-  custom_payment_amount: z
-    .string()
-    .optional()
-    .refine((v) => !v || isNonNegativeDecimal(v), "Enter a valid amount"),
+  custom_payment_amount: z.string().optional(),
 });
 
 // --- Step 4: Compliance ---
@@ -99,20 +165,54 @@ export const isExistingContractorFile = (
   (value as { isExisting?: unknown }).isExisting === true;
 
 export const contractorComplianceSchema = z.object({
-  contract_agreement_file: z.any().optional(),
+  contract_agreement_file: optionalUpload,
   require_compliance_document: z.boolean().optional(),
-  compliance_document_file: z.any().optional(),
-  additional_documents_file: z.any().optional(),
+  compliance_document_file: optionalUpload,
+  additional_documents_file: optionalUpload,
+  document_editor_open: z.boolean().optional(),
+  device_editor_open: z.boolean().optional(),
+  additional_documents: z.array(contractorDocumentSchema).max(5, "Add at most 5 additional documents").optional(),
+  devices: z.array(z.object({
+    name: z.string().trim().min(1, "Device name is required").max(150),
+    serial_number: z.string().max(150).optional(),
+  })).optional(),
 });
 
 // --- Full Schema (union of all steps) ---
 // `custom_payment_amount` is required by the API when
 // `first_payment_amount_type` is "custom" (compensation.payment_terms.first_payment_amount).
 // `end_date` must be on/after `start_date` when both are set.
-export const contractorFullSchema = contractorPersonalDetailsSchema
+export const getContractorFullSchema = (contractorType: ContractorType) =>
+  (contractorType === "business"
+    ? contractorPersonalDetailsSchema.extend({
+        // Address fields are hidden for business contractors.
+        country: z.string(),
+        state: z.string().optional(),
+        city: z.string().optional(),
+      })
+    : contractorPersonalDetailsSchema)
   .merge(contractorContractDetailsSchema)
   .merge(contractorPaymentSchema)
   .merge(contractorComplianceSchema)
+  .superRefine((data, ctx) => {
+    if (data.document_editor_open) ctx.addIssue({ code: "custom", path: ["additional_documents"], message: "Upload or cancel the document before continuing" });
+    if (data.device_editor_open) ctx.addIssue({ code: "custom", path: ["devices"], message: "Add or cancel the device before continuing" });
+    if (data.first_payment_amount_type === "custom" && data.custom_payment_amount && !isNonNegativeDecimal(data.custom_payment_amount)) {
+      ctx.addIssue({ code: "custom", path: ["custom_payment_amount"], message: "Enter a valid amount" });
+    }
+    const engagement = data.engagement_type || "fixed_term";
+    if (engagement === "fixed_term" && !data.end_date) {
+      ctx.addIssue({ code: "custom", path: ["end_date"], message: "End date is required for a fixed-term engagement" });
+    }
+    if (engagement === "project_based") {
+      if (!data.project_name?.trim()) ctx.addIssue({ code: "custom", path: ["project_name"], message: "Project name or deliverable is required" });
+      if (!data.expected_completion_date) ctx.addIssue({ code: "custom", path: ["expected_completion_date"], message: "Expected completion date is required" });
+      else if (data.expected_completion_date < data.start_date) ctx.addIssue({ code: "custom", path: ["expected_completion_date"], message: "Completion date must be on or after the start date" });
+    }
+    if (data.daily_start_time && data.daily_end_time && data.daily_end_time <= data.daily_start_time) {
+      ctx.addIssue({ code: "custom", path: ["daily_end_time"], message: "End time must be after the start time" });
+    }
+  })
   .refine(
     (data) =>
       data.first_payment_amount_type !== "custom" ||
@@ -124,18 +224,20 @@ export const contractorFullSchema = contractorPersonalDetailsSchema
   )
   .refine(
     (data) =>
-      !data.start_date || !data.end_date || data.end_date >= data.start_date,
+      data.engagement_type === "ongoing" || data.engagement_type === "project_based" || !data.start_date || !data.end_date || data.end_date >= data.start_date,
     {
       message: "End date must be on or after the start date",
       path: ["end_date"],
     },
   );
 
+export const contractorFullSchema = getContractorFullSchema("individual");
+
 export type ContractorFullType = z.infer<typeof contractorFullSchema>;
 
 export const CONTRACTOR_STEP_FIELDS: (keyof ContractorFullType)[][] = [
   ["full_name", "email", "phone", "country", "state", "city"],
-  ["job_title", "job_description", "start_date", "end_date"],
+  ["job_title", "job_description", "department", "manager_name", "engagement_type", "project_name", "expected_completion_date", "start_date", "end_date", "working_hours_per_week", "working_days", "daily_start_time", "daily_end_time"],
   [
     "rate_type",
     "pay_rate",
@@ -144,8 +246,9 @@ export const CONTRACTOR_STEP_FIELDS: (keyof ContractorFullType)[][] = [
     "payment_due",
     "first_payment_date",
     "custom_payment_amount",
+    "devices",
   ],
-  [],
+  ["contract_agreement_file", "additional_documents", "additional_documents_file"],
   [],
 ];
 
@@ -155,7 +258,7 @@ export const RATE_TYPES = [
   { label: "Daily", value: "daily" },
   { label: "Weekly", value: "weekly" },
   { label: "Monthly", value: "monthly" },
-  { label: "Fixed", value: "fixed" },
+  { label: "Fixed Rate", value: "fixed" },
 ];
 
 export const PAYMENT_DUE_OPTIONS = [

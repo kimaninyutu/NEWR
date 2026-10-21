@@ -1,18 +1,9 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { Country } from "country-state-city";
-import {
-  addDays,
-  eachDayOfInterval,
-  endOfMonth,
-  endOfWeek,
-  format,
-  isWeekend,
-  parseISO,
-  setDate,
-  startOfMonth,
-  startOfWeek,
-} from "date-fns";
+import { format } from "date-fns";
+import { getPaymentSummary } from "./payment-summary";
+import DevicesField from "./devices-field";
 import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
 import {
   RATE_TYPES,
@@ -101,15 +92,12 @@ const PaymentStep = () => {
     formState: { errors, dirtyFields },
   } = useFormContext<ContractorFullType>();
 
-  const startDate = watch("start_date");
-  const firstPaymentDate = watch("first_payment_date");
   const payRate = watch("pay_rate");
   const paymentDue = watch("payment_due");
   const country = watch("country");
   const payRateCurrency = watch("pay_rate_currency");
 
   const payFrequency = watch("pay_frequency");
-  const rateType = watch("rate_type");
   const amountType = watch("first_payment_amount_type") || "calculated";
 
   useEffect(() => {
@@ -124,81 +112,10 @@ const PaymentStep = () => {
     });
   }, [country, setValue, dirtyFields]);
 
-  const cycle = useMemo(() => {
-    const ref = parseISO(firstPaymentDate || startDate || "");
-    if (isNaN(ref.getTime())) return null;
-
-    if (payFrequency === "weekly") {
-      return {
-        start: startOfWeek(ref, { weekStartsOn: 1 }),
-        end: endOfWeek(ref, { weekStartsOn: 1 }),
-      };
-    }
-
-    if (payFrequency === "biweekly") {
-      const start = startOfWeek(ref, { weekStartsOn: 1 });
-      return { start, end: addDays(start, 13) };
-    }
-
-    if (payFrequency === "semimonthly") {
-      return ref.getDate() <= 15
-        ? { start: startOfMonth(ref), end: setDate(ref, 15) }
-        : { start: setDate(ref, 16), end: endOfMonth(ref) };
-    }
-
-    return { start: startOfMonth(ref), end: endOfMonth(ref) };
-  }, [firstPaymentDate, startDate, payFrequency]);
-
-  const workingDaysFromStart = useMemo(() => {
-    if (!cycle) return 0;
-    const contractStart = parseISO(startDate || "");
-    const rangeStart =
-      !isNaN(contractStart.getTime()) && contractStart > cycle.start
-        ? contractStart
-        : cycle.start;
-    if (rangeStart > cycle.end) return 0;
-    return eachDayOfInterval({ start: rangeStart, end: cycle.end }).filter(
-      (d) => !isWeekend(d),
-    ).length;
-  }, [cycle, startDate]);
-
-  const totalWorkDaysInCycle = useMemo(() => {
-    if (!cycle) return 0;
-    return eachDayOfInterval({ start: cycle.start, end: cycle.end }).filter(
-      (d) => !isWeekend(d),
-    ).length;
-  }, [cycle]);
-
+  const summary = getPaymentSummary(watch());
+  const { cycle, workingDays: workingDaysFromStart, dateRange: dateRangeLabel } = summary;
   const rateAmount = Number(String(payRate || "").replace(/,/g, "")) || 0;
-
-  // pay_rate's unit depends on rate_type, so it can only be prorated across
-  // elapsed workdays for types where a day count is well-defined: daily
-  // rates convert 1:1, weekly assumes a standard 5-day week, and monthly
-  // divides evenly across the cycle's workdays. Hourly needs hours-worked
-  // data we don't collect here, and fixed is a lump sum for the whole
-  // engagement rather than a per-cycle amount, so both fall back to the
-  // raw rate unprorated.
-  const calculatedAmount =
-    totalWorkDaysInCycle > 0
-      ? Math.round(
-          rateType === "daily"
-            ? rateAmount * workingDaysFromStart
-            : rateType === "weekly"
-              ? (rateAmount / 5) * workingDaysFromStart
-              : rateType === "monthly"
-                ? (rateAmount / totalWorkDaysInCycle) * workingDaysFromStart
-                : rateAmount,
-        )
-      : 0;
-
-  const dateRangeLabel = cycle
-    ? `${format(
-        workingDaysFromStart === totalWorkDaysInCycle
-          ? cycle.start
-          : parseISO(startDate),
-        "do MMM",
-      )} - ${format(cycle.end, "do MMM yyyy")}`
-    : "";
+  const calculatedAmount = summary.calculated;
 
   return (
     <div className="space-y-6">
@@ -207,7 +124,7 @@ const PaymentStep = () => {
         control={control}
         render={({ field }) => (
           <Select
-            label="Rate Type"
+            label="Contract Type"
             name="rate_type"
             options={RATE_TYPES}
             placeholder="Hourly"
@@ -219,7 +136,7 @@ const PaymentStep = () => {
       />
 
       <div className="w-full">
-        <label className="block text-xs md:text-sm font-semibold text-[#363146] mb-1">
+        <label htmlFor="contractor-pay-rate" className="block text-xs md:text-sm font-semibold text-[#363146] mb-1">
           Pay Rate<span className="text-[#f04c4c]">*</span>
         </label>
         <p className="text-xs text-[#8B83A4] mb-2">
@@ -233,6 +150,7 @@ const PaymentStep = () => {
               control={control}
               render={({ field }) => (
                 <select
+                  aria-label="Pay rate currency"
                   className="py-2.5 pl-3 pr-1.5 text-xs font-semibold text-[#363146] outline-none bg-transparent"
                   value={field.value}
                   onChange={field.onChange}>
@@ -246,6 +164,7 @@ const PaymentStep = () => {
             />
           </div>
           <input
+            id="contractor-pay-rate"
             type="text"
             placeholder="120,000"
             className="flex-1 px-3 py-2.5 text-sm text-[#363146] outline-none placeholder:text-[#A8A3BC] placeholder:text-xs"
@@ -330,13 +249,27 @@ const PaymentStep = () => {
           name="first_payment_amount_type"
           control={control}
           render={({ field }) => (
-            <div className="flex items-center justify-between border-b border-[#EBEBEF]">
+            <div role="tablist" aria-label="First payment amount" className="flex items-center justify-between gap-2 border-b border-[#EBEBEF]">
               {AMOUNT_TABS.map((tab) => (
                 <button
                   key={tab.value}
                   type="button"
+                  role="tab"
+                  aria-selected={amountType === tab.value}
+                  aria-controls="first-payment-panel"
+                  tabIndex={amountType === tab.value ? 0 : -1}
+                  onKeyDown={(event) => {
+                    const index = AMOUNT_TABS.findIndex((item) => item.value === amountType);
+                    const next = event.key === "ArrowRight" ? (index + 1) % 3
+                      : event.key === "ArrowLeft" ? (index + 2) % 3
+                      : event.key === "Home" ? 0 : event.key === "End" ? 2 : -1;
+                    if (next < 0) return;
+                    event.preventDefault();
+                    field.onChange(AMOUNT_TABS[next].value);
+                    event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+                  }}
                   onClick={() => field.onChange(tab.value)}
-                  className={`pb-2 text-sm text-[#363146] font-semibold border-b-3 -mb-px transition-colors cursor-pointer ${
+                  className={`pb-2 text-xs text-[#363146] font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
                     amountType === tab.value
                       ? " border-[#3C329D]"
                       : " border-transparent"
@@ -348,23 +281,23 @@ const PaymentStep = () => {
           )}
         />
 
+        <div id="first-payment-panel" role="tabpanel" aria-label={`${amountType} payment amount`}>
         {amountType === "custom" ? (
           <div className="mt-3">
+            <p className="text-xs text-[#8B83A4] mb-3">Enter the initial payment amount for the contractor here.</p>
             <Controller
               name="custom_payment_amount"
               control={control}
               render={({ field }) => (
-                <Input
-                  placeholder="0.00"
-                  amount
-                  required
-                  name={field.name}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  ref={field.ref}
-                  errorMessage={errors.custom_payment_amount?.message}
-                />
+                <div>
+                  <div className="flex items-center rounded border border-[#DFDFEA]">
+                    <select aria-label="Custom payment currency" className="bg-transparent px-3 py-2.5 text-xs text-[#363146]" value={payRateCurrency} onChange={(event) => setValue("pay_rate_currency", event.target.value, { shouldDirty: true })}>
+                      {CURRENCIES.map((currency) => <option key={currency.value} value={currency.value}>{currency.value}</option>)}
+                    </select>
+                    <input aria-label="Custom first payment amount" inputMode="decimal" placeholder="120,000" className="min-w-0 flex-1 border-l border-[#DFDFEA] px-3 py-2 text-sm outline-none" name={field.name} value={field.value || ""} onChange={field.onChange} onBlur={field.onBlur} ref={field.ref} />
+                  </div>
+                  {errors.custom_payment_amount?.message && <p role="alert" className="mt-1.5 text-xs text-[#f04c4c]">{errors.custom_payment_amount.message}</p>}
+                </div>
               )}
             />
           </div>
@@ -372,26 +305,25 @@ const PaymentStep = () => {
           <>
             <p className="text-xs text-[#8B83A4] mt-3 mb-2">
               {amountType === "full"
-                ? "Full pay rate is paid for the current payment cycle"
+                ? "The full amount will be paid on first payment."
                 : "First payment is calculated from contractor's start date to payment cycle end date"}
             </p>
-            {cycle && (
+            {amountType === "full" ? (
+              <div className="mt-3 rounded border border-[#DFDFEA] px-4 py-3 text-sm text-[#363146]">{payRateCurrency} {rateAmount.toLocaleString()}</div>
+            ) : summary.requiresHours ? (
+              <p className="mt-3 text-xs text-[#8B83A4]">Add working hours per week in Contract Details to calculate the hourly payment.</p>
+            ) : cycle && (
               <AmountCard
-                label={
-                  amountType === "full"
-                    ? `${totalWorkDaysInCycle} Working Days`
-                    : `${workingDaysFromStart} Working Days`
-                }
-                amount={`${payRateCurrency || "CAD"} ${(amountType === "full"
-                  ? rateAmount
-                  : calculatedAmount
-                ).toLocaleString()}`}
+                label={`${workingDaysFromStart} Working Days`}
+                amount={`${payRateCurrency || "CAD"} ${calculatedAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
                 dateRange={dateRangeLabel}
               />
             )}
           </>
         )}
+        </div>
       </div>
+      <DevicesField />
     </div>
   );
 };

@@ -5,8 +5,13 @@ import PhoneInput from "@/components/shared/form/phone-input";
 import { Country, State } from "country-state-city";
 import Select from "@/components/shared/form/select";
 import { useMemo } from "react";
+import type { ContractorType } from "./contractor-utils";
 
-const PersonalDetailsStep = () => {
+const PersonalDetailsStep = ({
+  contractorType,
+}: {
+  contractorType: ContractorType;
+}) => {
   const {
     register,
     control,
@@ -56,7 +61,7 @@ const PersonalDetailsStep = () => {
         control={control}
         render={({ field }) => (
           <PhoneInput
-            label="Phone Number"
+            label={`${contractorType === "individual" ? "Phone number" : "Business number"}`}
             name="phone"
             value={field.value}
             onChange={field.onChange}
@@ -66,56 +71,60 @@ const PersonalDetailsStep = () => {
         )}
       />
 
-      <Controller
-        name="country"
-        control={control}
-        render={({ field }) => (
-          <Select
-            label="Country"
+      {contractorType === "individual" && (
+        <>
+          <Controller
             name="country"
-            options={countryOptions}
-            placeholder="Enter Country"
-            value={field.value}
-            onChange={(e) => {
-              field.onChange(e);
-              setValue("state", "", { shouldValidate: true });
-            }}
-            errorMessage={errors.country?.message}
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="Country"
+                name="country"
+                options={countryOptions}
+                placeholder="Enter Country"
+                value={field.value}
+                onChange={(e) => {
+                  field.onChange(e);
+                  setValue("state", "", { shouldValidate: true });
+                }}
+                errorMessage={errors.country?.message}
+              />
+            )}
           />
-        )}
-      />
 
-      <Controller
-        name="state"
-        control={control}
-        render={({ field }) => (
-          <Select
-            label="State/Province"
+          <Controller
             name="state"
-            options={stateOptions}
-            placeholder={
-              selectedCountry
-                ? stateOptions.length > 0
-                  ? "Enter State/Province"
-                  : "No states available"
-                : "Select a country first"
-            }
-            value={field.value}
-            onChange={field.onChange}
-            disabled={!selectedCountry || stateOptions.length === 0}
-            errorMessage={errors.state?.message}
-            optional
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="State/Province"
+                name="state"
+                options={stateOptions}
+                placeholder={
+                  selectedCountry
+                    ? stateOptions.length > 0
+                      ? "Enter State/Province"
+                      : "No states available"
+                    : "Select a country first"
+                }
+                value={field.value}
+                onChange={field.onChange}
+                disabled={!selectedCountry || stateOptions.length === 0}
+                errorMessage={errors.state?.message}
+                optional
+              />
+            )}
           />
-        )}
-      />
 
-      <Input
-        label="City"
-        placeholder="Enter City"
-        errorMessage={errors.city?.message}
-        optional
-        {...register("city")}
-      />
+          <Input
+            label="City"
+            placeholder="Enter City"
+            errorMessage={errors.city?.message}
+            optional
+            {...register("city")}
+          />
+        </>
+      )}
     </div>
   );
 };

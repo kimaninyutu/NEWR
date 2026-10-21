@@ -6,7 +6,7 @@ import {
   isExistingContractorFile,
 } from "@/utils/lib/form-validation/contractor-validation";
 import FileInput from "@/components/shared/form/file-input";
-import Toggle from "@/components/shared/toggle";
+import AdditionalDocuments from "./additional-documents";
 import { CloseIcon } from "@/components/shared/icons";
 
 // Shown in place of the upload dropzone when a field already references a
@@ -15,9 +15,11 @@ import { CloseIcon } from "@/components/shared/icons";
 const ExistingFileCard = ({
   fileName,
   onRemove,
+  uploaded = true,
 }: {
   fileName: string;
   onRemove: () => void;
+  uploaded?: boolean;
 }) => (
   <div className="flex items-center justify-between gap-4 bg-[#F7F8FF] rounded-lg px-4 py-5">
     <div className="min-w-0">
@@ -25,7 +27,7 @@ const ExistingFileCard = ({
         {fileName}
       </p>
       <p className="text-xs text-[#514A68] truncate mt-1">
-        Already uploaded
+        {uploaded ? "Already uploaded" : "Ready to upload"}
       </p>
     </div>
     <button
@@ -39,8 +41,7 @@ const ExistingFileCard = ({
 );
 
 const ComplianceStep = () => {
-  const { control, watch } = useFormContext<ContractorFullType>();
-  const requireComplianceDocument = watch("require_compliance_document");
+  const { control, watch, formState: { errors } } = useFormContext<ContractorFullType>();
 
   return (
     <div className="space-y-6">
@@ -60,6 +61,8 @@ const ComplianceStep = () => {
                 fileName={field.value.file_name}
                 onRemove={() => field.onChange(null)}
               />
+            ) : field.value instanceof File ? (
+              <ExistingFileCard uploaded={false} fileName={field.value.name} onRemove={() => field.onChange(null)} />
             ) : (
               <FileInput
                 name="contract_agreement_file"
@@ -68,6 +71,7 @@ const ComplianceStep = () => {
                 accept=".jpg,.jpeg,.png,.pdf"
                 acceptedMimeTypes={ACCEPTED_DOCUMENT_MIME_TYPES}
                 maxSizeBytes={MAX_DOCUMENT_SIZE_BYTES}
+                errorMessage={errors.contract_agreement_file?.message as string | undefined}
                 onChange={(files) => field.onChange(files?.[0] ?? null)}
               />
             )
@@ -75,56 +79,10 @@ const ComplianceStep = () => {
         />
       </div>
 
-      <div>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-semibold text-[#363146]">
-              Compliance Document
-            </p>
-            <p className="text-xs text-[#8B83A4] mt-0.5">
-              Require the contractor to upload the necessary compliance
-              documents
-            </p>
-          </div>
-          <Controller
-            name="require_compliance_document"
-            control={control}
-            render={({ field }) => (
-              <Toggle checked={!!field.value} onChange={field.onChange} />
-            )}
-          />
-        </div>
-        {requireComplianceDocument && (
-          <div className="mt-3">
-            <Controller
-              name="compliance_document_file"
-              control={control}
-              render={({ field }) =>
-                isExistingContractorFile(field.value) ? (
-                  <ExistingFileCard
-                    fileName={field.value.file_name}
-                    onRemove={() => field.onChange(null)}
-                  />
-                ) : (
-                  <FileInput
-                    name="compliance_document_file"
-                    placeholder="Upload Document"
-                    formatHint="JPG, PNG or PDF (max 5MB)"
-                    accept=".jpg,.jpeg,.png,.pdf"
-                    acceptedMimeTypes={ACCEPTED_DOCUMENT_MIME_TYPES}
-                    maxSizeBytes={MAX_DOCUMENT_SIZE_BYTES}
-                    onChange={(files) => field.onChange(files?.[0] ?? null)}
-                  />
-                )
-              }
-            />
-          </div>
-        )}
-      </div>
-
-      <div>
+      <AdditionalDocuments />
+      {watch("additional_documents_file") && <div>
         <p className="text-sm font-semibold text-[#363146]">
-          Additional Documents
+          Previously Uploaded Document
         </p>
         <p className="text-xs text-[#8B83A4] mt-0.5 mb-3">
           Attach any additional document for the contract
@@ -151,7 +109,7 @@ const ComplianceStep = () => {
             )
           }
         />
-      </div>
+      </div>}
     </div>
   );
 };

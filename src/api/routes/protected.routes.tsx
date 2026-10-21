@@ -90,11 +90,11 @@ export const protectedRoutes = [
       },
       {
         path: "/teams/create/contractor/individual",
-        element: <ContractorPage />,
+        element: <ContractorPage contractorType="individual" />,
       },
       {
         path: "/teams/create/contractor/business",
-        element: <ContractorPage />,
+        element: <ContractorPage contractorType="business" />,
       },
       {
         path: "/teams/create/contractor/:id",
