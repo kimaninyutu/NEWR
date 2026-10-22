@@ -1,30 +1,33 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { KybFullType } from "../../form-validation/kyb-validation";
+import type { OnboardingOwner, OnboardingStep } from "../../types/kyb.types";
+
+// Owners come from Didit's verification, so they're read-only here.
+export type KybData = Partial<KybFullType> & { owners?: OnboardingOwner[] };
 
 export interface BusinessState {
-  kybData: Partial<KybFullType>;
+  kybData: KybData;
   currentStep: number;
   business_id: string | null;
   kyc_status: "pending" | "approved" | "failed" | null;
-  blaaiz_kyc_status: "PENDING" | "PROCESSING" | "VERIFIED" | "REJECTED" | null;
+  onboarding_step: OnboardingStep | null;
 }
 
 const initialState: BusinessState = {
   kybData: {
     owners: [],
-    documents: [],
   },
   currentStep: 0,
   business_id: null,
   kyc_status: null,
-  blaaiz_kyc_status: null,
+  onboarding_step: null,
 };
 
 const businessSlice = createSlice({
   name: "business",
   initialState,
   reducers: {
-    setKybData: (state, action: PayloadAction<Partial<KybFullType>>) => {
+    setKybData: (state, action: PayloadAction<KybData>) => {
       state.kybData = { ...state.kybData, ...action.payload };
     },
     setKybStep: (state, action: PayloadAction<number>) => {
@@ -34,11 +37,11 @@ const businessSlice = createSlice({
       state,
       action: PayloadAction<{
         kyc_status: BusinessState["kyc_status"];
-        blaaiz_kyc_status: BusinessState["blaaiz_kyc_status"];
+        onboarding_step: BusinessState["onboarding_step"];
       }>,
     ) => {
       state.kyc_status = action.payload.kyc_status;
-      state.blaaiz_kyc_status = action.payload.blaaiz_kyc_status;
+      state.onboarding_step = action.payload.onboarding_step;
     },
     setBusinessId: (state, action: PayloadAction<string>) => {
       state.business_id = action.payload;
@@ -68,8 +71,5 @@ export const selectBusinessId = (state: { business: BusinessState }) =>
 
 export const selectKycStatus = (state: { business: BusinessState }) =>
   state.business.kyc_status;
-
-export const selectBlaaizKycStatus = (state: { business: BusinessState }) =>
-  state.business.blaaiz_kyc_status;
 
 export default businessSlice.reducer;
