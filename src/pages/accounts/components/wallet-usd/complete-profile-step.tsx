@@ -47,6 +47,7 @@ type TopUpValues = KybComplianceFormValues & OperatingAddressFormValues & {
   formation_type: string;
   formationFile: File | null;
   proofOfAddressFile: File | null;
+  natureOfBusinessFile: File | null;
 };
 
 const COMPLIANCE_KEYS = [
@@ -59,7 +60,7 @@ const BUSINESS_KEYS = new Set<string>([
   "website", "operating_address", "ownership_attested", "control_person", ...COMPLIANCE_KEYS,
 ]);
 const OWNER_KEYS = new Set(["title", "id_document_number", "residential_address", "proof_of_address"]);
-const DOCUMENT_KEYS = new Set(["business_formation", "proof_of_address"]);
+const DOCUMENT_KEYS = new Set(["business_formation", "proof_of_address", "proof_of_nature_of_business"]);
 const FORMATION_TYPES = ["CERTIFICATE_OF_INCORPORATION", "ARTICLES_OF_INCORPORATION", "INCORPORATION_DOCUMENTS"];
 
 const FIELD_LABELS: Record<string, string> = {
@@ -220,6 +221,7 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
           formation_type: FORMATION_TYPES[0],
           formationFile: null,
           proofOfAddressFile: null,
+          natureOfBusinessFile: null,
         });
       })
       .catch((error) => showError(getErrorMessage(error)))
@@ -310,6 +312,9 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
       const documents: Array<{ type: string; file: File | null }> = [
         ...(fields.documents.has("business_formation") ? [{ type: values.formation_type, file: values.formationFile }] : []),
         ...(fields.documents.has("proof_of_address") ? [{ type: "PROOF_OF_ADDRESS", file: values.proofOfAddressFile }] : []),
+        ...(fields.documents.has("proof_of_nature_of_business")
+          ? [{ type: "PROOF_OF_NATURE_OF_BUSINESS", file: values.natureOfBusinessFile }]
+          : []),
       ];
       for (const document of documents) {
         if (!document.file) continue;
@@ -491,6 +496,17 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
                 render={({ field }) => (
                   <FileInput label="Business Proof of Address" name="business-proof-of-address"
                     helperText="A utility bill, bank statement or lease for your operating address"
+                    onChange={(files) => field.onChange(files?.[0] ?? null)} />
+                )}
+              />
+            )}
+            {fields.documents.has("proof_of_nature_of_business") && (
+              <Controller
+                name="natureOfBusinessFile"
+                control={control}
+                render={({ field }) => (
+                  <FileInput label="Proof of Business Activity" name="proof-of-nature-of-business"
+                    helperText="One PDF showing recent revenue, e.g. payment processor settlement reports with matching bank statements, or customer invoices and contracts"
                     onChange={(files) => field.onChange(files?.[0] ?? null)} />
                 )}
               />
