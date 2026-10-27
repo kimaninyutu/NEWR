@@ -85,7 +85,7 @@ const ContractorPage = ({
           <div className={`flex items-center gap-6 mt-8 mx-auto ${step.width}`}>
             <HireWizardActions
               isFirstStep={isFirstStep}
-              isLastStep={isLastStep}
+              isLastStep={isLastStep || step.id === "review"}
               isSubmitting={isSubmitting}
               isSavingDraft={isSavingDraft}
               onBack={handleBack}

@@ -63,6 +63,7 @@ export function useContractorOnboarding(contractorType: ContractorType) {
   const isFirstStep = activeStep === 0;
 
   const handleNext = async () => {
+    if (isSubmitting || isSavingDraft) return;
     if (isCoverage) {
       setIsCoverage(false);
       setActiveStep((prev) => prev + 1);
@@ -77,12 +78,13 @@ export function useContractorOnboarding(contractorType: ContractorType) {
       if (!methods.getValues("agreement_signature")) {
         methods.setError("agreement_signature", {
           type: "required",
-          message:
-            "Review and sign the agreement before sending the onboarding invite",
+          message: "Review and sign the agreement to continue",
         });
         scrollToTop("dashboard-scroll-container");
         return;
       }
+      setShowSuccess(true);
+    } else if (steps[activeStep].id === "review") {
       await handleSubmit(onSubmit, (errors) => {
         const invalidStep = steps.findIndex(({ fields }) =>
           fields.some((field) => errors[field]),
@@ -145,7 +147,8 @@ export function useContractorOnboarding(contractorType: ContractorType) {
       const documents = await resolveDocuments(data, businessId);
       const payload = buildPayload(data, documents);
       await submitHireAndInvite(businessId, hireId, payload, setHireId);
-      setShowSuccess(true);
+      setActiveStep(steps.findIndex(({ id }) => id === "signature"));
+      scrollToTop("dashboard-scroll-container");
     } catch (err) {
       console.error(err);
       showError(getErrorMessage(err));
