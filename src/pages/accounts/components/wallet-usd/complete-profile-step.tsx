@@ -47,7 +47,7 @@ type TopUpValues = KybComplianceFormValues & OperatingAddressFormValues & {
   formation_type: string;
   formationFile: File | null;
   proofOfAddressFile: File | null;
-  natureOfBusinessFile: File | null;
+  natureOfBusinessFiles: File[];
 };
 
 const COMPLIANCE_KEYS = [
@@ -62,6 +62,18 @@ const BUSINESS_KEYS = new Set<string>([
 const OWNER_KEYS = new Set(["title", "id_document_number", "residential_address", "proof_of_address"]);
 const DOCUMENT_KEYS = new Set(["business_formation", "proof_of_address", "proof_of_nature_of_business"]);
 const FORMATION_TYPES = ["CERTIFICATE_OF_INCORPORATION", "ARTICLES_OF_INCORPORATION", "INCORPORATION_DOCUMENTS"];
+
+// Bridge takes each file as its own document (24MB max); the backend skips anything else.
+const NATURE_OF_BUSINESS_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+const MAX_NATURE_OF_BUSINESS_FILES = 5;
+const MAX_DOCUMENT_BYTES = 24 * 1024 * 1024;
+
+const validateNatureOfBusinessFiles = (files: File[]) => {
+  if (files.length > MAX_NATURE_OF_BUSINESS_FILES) return `Upload up to ${MAX_NATURE_OF_BUSINESS_FILES} files.`;
+  if (files.some((file) => !NATURE_OF_BUSINESS_MIME_TYPES.includes(file.type))) return "Upload PDF, JPG or PNG files only.";
+  if (files.some((file) => file.size > MAX_DOCUMENT_BYTES)) return "Each file must be 24MB or smaller.";
+  return true;
+};
 
 const FIELD_LABELS: Record<string, string> = {
   name: "name",
@@ -221,7 +233,7 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
           formation_type: FORMATION_TYPES[0],
           formationFile: null,
           proofOfAddressFile: null,
-          natureOfBusinessFile: null,
+          natureOfBusinessFiles: [],
         });
       })
       .catch((error) => showError(getErrorMessage(error)))
@@ -313,7 +325,7 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
         ...(fields.documents.has("business_formation") ? [{ type: values.formation_type, file: values.formationFile }] : []),
         ...(fields.documents.has("proof_of_address") ? [{ type: "PROOF_OF_ADDRESS", file: values.proofOfAddressFile }] : []),
         ...(fields.documents.has("proof_of_nature_of_business")
-          ? [{ type: "PROOF_OF_NATURE_OF_BUSINESS", file: values.natureOfBusinessFile }]
+          ? values.natureOfBusinessFiles.map((file) => ({ type: "PROOF_OF_NATURE_OF_BUSINESS", file }))
           : []),
       ];
       for (const document of documents) {
@@ -502,12 +514,15 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
             )}
             {fields.documents.has("proof_of_nature_of_business") && (
               <Controller
-                name="natureOfBusinessFile"
+                name="natureOfBusinessFiles"
                 control={control}
+                rules={{ validate: validateNatureOfBusinessFiles }}
                 render={({ field }) => (
-                  <FileInput label="Proof of Business Activity" name="proof-of-nature-of-business"
-                    helperText="One PDF showing recent revenue, e.g. payment processor settlement reports with matching bank statements, or customer invoices and contracts"
-                    onChange={(files) => field.onChange(files?.[0] ?? null)} />
+                  <FileInput label="Proof of Business Activity" name="proof-of-nature-of-business" multiple
+                    accept=".pdf,.jpg,.jpeg,.png" formatHint="PDF, JPG or PNG (max 24MB each, up to 5 files)"
+                    helperText="Documents showing what your business does, e.g. recent customer invoices with proof of payment, signed customer or supplier contracts, or evidence of services delivered. Pre-revenue? A business plan, pitch deck or product screenshots work. They should match your business name and description."
+                    errorMessage={errors.natureOfBusinessFiles?.message}
+                    onChange={(files) => field.onChange(files ? Array.from(files) : [])} />
                 )}
               />
             )}
