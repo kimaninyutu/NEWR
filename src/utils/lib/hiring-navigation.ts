@@ -6,10 +6,10 @@ import type { Hire } from "./types/hiring.types";
 // needs those two fields, never the server-derived `category`.
 export const getHireFormPath = (hire: Hire): string => {
   if (hire.worker_type === "contractor") {
-    return `/teams/create/contractor/${hire.hire_id}`;
+    return `/teams/contractor/${hire.hire_id}`;
   }
   if (hire.employment_entity === "rolla") {
-    return `/teams/create/rolla/${hire.hire_id}`;
+    return `/team/entity/rolla/${hire.hire_id}`;
   }
   return `/teams/create/company/${hire.hire_id}`;
 };

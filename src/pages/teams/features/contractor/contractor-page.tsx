@@ -113,7 +113,7 @@ const ContractorPage = ({
 
   const handleBack = () => {
     if (isFirstStep) {
-      navigate(draftId ? "/onboarding" : "/teams/create/contractor");
+      navigate(draftId ? "/onboarding" : "/teams/contractor");
       return;
     }
     setActiveStep((prev) => prev - 1);

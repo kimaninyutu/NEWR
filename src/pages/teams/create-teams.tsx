@@ -128,7 +128,7 @@ const CreateTeams = () => {
       }
 
       if (hireType === "contractor") {
-        navigate("/teams/create/contractor");
+        navigate("/teams/contractor");
       }
 
       return;
@@ -138,13 +138,13 @@ const CreateTeams = () => {
 
     switch (entity) {
       case "individual":
-        navigate("/teams/create/contractor/individual");
+        navigate("/teams/contractor/individual");
         return;
       case "business":
-        navigate("/teams/create/contractor/business");
+        navigate("/teams/contractor/business");
         return;
       case "rolla":
-        navigate("/teams/create/rolla", {
+        navigate("/team/entity/rolla", {
           state: { employmentEntity: "rolla" },
         });
         return;

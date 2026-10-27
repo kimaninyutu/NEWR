@@ -74,9 +74,9 @@ const CompanyEntityPage = () => {
   const businessId = useSelector(selectBusinessId) as string;
   const businessDetails = useSelector(selectKybData);
   const employmentEntity: "business" | "rolla" =
-    location.pathname === "/teams/create/rolla" ||
+    location.pathname === "/team/entity/rolla" ||
     location.pathname === "/teams/rolla-entity" ||
-    location.pathname.startsWith("/teams/create/rolla/")
+    location.pathname.startsWith("/team/entity/rolla/")
       ? "rolla"
       : ((location.state as { employmentEntity?: "business" | "rolla" })
           ?.employmentEntity ?? "business");

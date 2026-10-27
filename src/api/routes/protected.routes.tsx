@@ -85,27 +85,27 @@ export const protectedRoutes = [
         element: <CreateTeams />,
       },
       {
-        path: "/teams/create/contractor",
+        path: "/teams/contractor",
         element: <CreateTeams />,
       },
       {
-        path: "/teams/create/contractor/individual",
+        path: "/teams/contractor/individual",
         element: <ContractorPage contractorType="individual" />,
       },
       {
-        path: "/teams/create/contractor/business",
+        path: "/teams/contractor/business",
         element: <ContractorPage contractorType="business" />,
       },
       {
-        path: "/teams/create/contractor/:id",
+        path: "/teams/contractor/:id",
         element: <ContractorPage />,
       },
       {
-        path: "/teams/create/rolla",
+        path: "/team/entity/rolla",
         element: <RollaEntityPage />,
       },
       {
-        path: "/teams/create/rolla/:id",
+        path: "/team/entity/rolla/:id",
         element: <RollaEntityPage />,
       },
       {
