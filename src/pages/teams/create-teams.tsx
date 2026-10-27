@@ -1,84 +1,22 @@
+import { hires, entities, stepCopy, type Step } from "./team-selection-options";
+import { teamRoutes } from "@/utils/lib/hiring-navigation";
 import { useLocation, useNavigate } from "react-router";
-import { useForm, FormProvider, type DefaultValues } from "react-hook-form";
+import {
+  useForm,
+  useWatch,
+  FormProvider,
+  type DefaultValues,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Button from "@/components/shared/form/button";
 import { ArrowLeft } from "@/components/shared/icons";
-import CreateTeamCard from "./common/createTeam-card";
+import CreateTeamCard from "./common/create-team-card";
 import {
   teamRegistrationSchema,
   type TeamRegistrationType,
   type HireType,
   type EntityType,
 } from "@/utils/lib/form-validation/team-registration-validation";
-
-type Step = "hire" | "entity" | "contractor";
-
-const hires: {
-  id: HireType;
-  title: string;
-  info: string;
-  imgUrl: string;
-}[] = [
-  {
-    id: "employee",
-    title: "An Employee",
-    info: "This person works for my company. They are hired through Rolla’s entity or my own",
-    imgUrl: "/assets/teams-icon-active.svg",
-  },
-  {
-    id: "contractor",
-    title: "Contractor",
-    info: "This self-employed person works with my company independently",
-    imgUrl: "/assets/teams-icon-active.svg",
-  },
-];
-
-const entities: {
-  id: EntityType;
-  title: string;
-  info: string;
-  imgUrl: string;
-}[] = [
-  {
-    id: "rolla",
-    title: "Rolla's Entity",
-    info: "Rolla will provide employment services and handle the employer's legal obligations.",
-    imgUrl: "/assets/rolla-entity.svg",
-  },
-  {
-    id: "company",
-    title: "My Company's Entity",
-    info: "My company has an entity in the employee's country and will handle the legal obligations.",
-    imgUrl: "/assets/entity-active.svg",
-  },
-  {
-    id: "individual",
-    title: "Individual",
-    info: "An individual is engaged in their own name.",
-    imgUrl: "/assets/teams-icon-active.svg",
-  },
-  {
-    id: "business",
-    title: "Business",
-    info: "A business contractor provides services through a registered business entity.",
-    imgUrl: "/assets/business-svg.svg",
-  },
-];
-
-const stepCopy = {
-  hire: {
-    heading: "Who would you like to add?",
-    sub: "Add a new member to your team",
-  },
-  entity: {
-    heading: "Are you hiring via Rolla’s entity or your company?",
-    sub: "If our company doesn’t have a legal entity in the country you’re hiring from use Rolla",
-  },
-  contractor: {
-    heading: "Who are you engaging?",
-    sub: "Select the contractor you want to add",
-  },
-};
 
 const initialValues: DefaultValues<TeamRegistrationType> = {
   hire_type: undefined,
@@ -107,9 +45,9 @@ const CreateTeams = () => {
     mode: "onChange",
   });
 
-  const { watch, setValue } = methods;
-  const hireType = watch("hire_type");
-  const entity = watch("entity");
+  const { control, setValue } = methods;
+  const hireType = useWatch({ control, name: "hire_type" });
+  const entity = useWatch({ control, name: "entity" });
 
   const handleHireSelect = (id: HireType) => {
     setValue("hire_type", id, { shouldValidate: true });
@@ -123,12 +61,12 @@ const CreateTeams = () => {
   const handleContinue = () => {
     if (step === "hire") {
       if (hireType === "employee") {
-        navigate("/teams/create/entity");
+        navigate(teamRoutes.selectEntity);
         return;
       }
 
       if (hireType === "contractor") {
-        navigate("/teams/contractor");
+        navigate(teamRoutes.selectContractor);
       }
 
       return;
@@ -138,18 +76,18 @@ const CreateTeams = () => {
 
     switch (entity) {
       case "individual":
-        navigate("/teams/contractor/individual");
+        navigate(teamRoutes.individualContractor);
         return;
       case "business":
-        navigate("/teams/contractor/business");
+        navigate(teamRoutes.businessContractor);
         return;
       case "rolla":
-        navigate("/team/entity/rolla", {
+        navigate(teamRoutes.rollaEntity, {
           state: { employmentEntity: "rolla" },
         });
         return;
       case "company":
-        navigate("/teams/create/company", {
+        navigate(teamRoutes.companyEntity, {
           state: { employmentEntity: "business" },
         });
         return;
@@ -158,12 +96,12 @@ const CreateTeams = () => {
 
   const handleBack = () => {
     if (step !== "hire") {
-      navigate("/teams/create");
+      navigate(teamRoutes.create);
       setValue("entity", undefined);
       return;
     }
 
-    navigate("/teams");
+    navigate(teamRoutes.list);
   };
 
   const { heading, sub } = stepCopy[step];

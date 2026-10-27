@@ -1,3 +1,4 @@
+import { getOnboardingDetailsPath } from "@/utils/lib/hiring-navigation";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Country } from "country-state-city";
@@ -66,7 +67,7 @@ const getRequiredAction = (hire: Hire): RequiredAction => {
 // A draft has no real onboarding progress to view, so every click for one
 // goes back into the create wizard (pre-filled) instead of OnboardingDetails.
 const getNavigatePath = (hire: Hire) =>
-  hire.status === "draft" ? getHireFormPath(hire) : `/onboarding/${hire.hire_id}`;
+  hire.status === "draft" ? getHireFormPath(hire) : getOnboardingDetailsPath(hire.hire_id);
 
 const getCategoryLabel = (item: Hire) => {
   if (item.category === "contractor") return "Contractor";

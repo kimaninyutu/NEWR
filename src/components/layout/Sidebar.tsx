@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { teamRoutes } from "@/utils/lib/hiring-navigation";
 import { NavItem, NavSection } from "./nav-link";
 import Modal from "@/components/shared/modal";
 import { useLogout } from "@/utils/hooks/useLogout";
@@ -177,7 +178,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
           <NavSection title="Operations">
             <NavItem
-              to="/teams"
+              to={teamRoutes.list}
               label="Team"
               icon={
                 <svg
@@ -197,7 +198,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               }
             />
             <NavItem
-              to="/onboarding"
+              to={teamRoutes.onboarding}
               label="Onboarding"
               icon={
                 <svg

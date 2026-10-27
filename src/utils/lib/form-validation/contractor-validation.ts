@@ -235,23 +235,6 @@ export const contractorFullSchema = getContractorFullSchema("individual");
 
 export type ContractorFullType = z.infer<typeof contractorFullSchema>;
 
-export const CONTRACTOR_STEP_FIELDS: (keyof ContractorFullType)[][] = [
-  ["full_name", "email", "phone", "country", "state", "city"],
-  ["job_title", "job_description", "department", "manager_name", "engagement_type", "project_name", "expected_completion_date", "start_date", "end_date", "working_hours_per_week", "working_days", "daily_start_time", "daily_end_time"],
-  [
-    "rate_type",
-    "pay_rate",
-    "pay_rate_currency",
-    "pay_frequency",
-    "payment_due",
-    "first_payment_date",
-    "custom_payment_amount",
-    "devices",
-  ],
-  ["contract_agreement_file", "additional_documents", "additional_documents_file"],
-  [],
-];
-
 // Mirrors GET /hires/metadata's contractor_rate_types.
 export const RATE_TYPES = [
   { label: "Hourly", value: "hourly" },

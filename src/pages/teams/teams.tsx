@@ -1,69 +1,29 @@
-import { useEffect, useState } from "react";
+import { teamRoutes } from "@/utils/lib/hiring-navigation";
+import { useHires } from "./hooks/use-hires";
+import { useState } from "react";
 import { useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
-import { hiringService } from "@/api/services/hiring.service";
-import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { useDebouncedValue } from "@/utils/hooks/useDebouncedValue";
-import { useToast } from "@/utils/hooks/useToast";
-import { getErrorMessage } from "@/utils/lib/error-utils";
 import Button from "@/components/shared/form/button";
 import { Pagination } from "@/components/shared/pagination";
 import { SearchIcon } from "@/components/shared/icons";
 import { TeamsTable } from "./components/teams-table";
-import type { Hire } from "@/utils/lib/types/hiring.types";
 
 const TeamsPage = () => {
   useDocumentTitle("Rolla Business - Teams");
   const navigate = useNavigate();
-  const { showError } = useToast();
-  const businessId = useSelector(selectBusinessId) as string;
 
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [hires, setHires] = useState<Hire[]>([]);
-  const [loading, setLoading] = useState(true);
 
   const debouncedSearch = useDebouncedValue(search, 400);
 
-  useEffect(() => {
-    let ignore = false;
-
-    const fetchHires = async () => {
-      if (!businessId) return;
-      setLoading(true);
-      try {
-        const res = await hiringService.listHires(
-          {
-            onboarding_completed: true,
-            search: debouncedSearch || undefined,
-            page: currentPage,
-            limit: 20,
-          },
-          businessId,
-        );
-        if (!ignore) {
-          const { hires: list, pagination } = res.data.data;
-          setHires(list);
-          setTotalPages(Math.ceil(pagination.total / pagination.limit) || 1);
-        }
-      } catch (err) {
-        if (!ignore) {
-          console.error("Failed to fetch hires:", err);
-          showError(getErrorMessage(err));
-        }
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
-
-    void fetchHires();
-
-    return () => {
-      ignore = true;
-    };
-  }, [businessId, debouncedSearch, currentPage, showError]);
+  const { hires, totalPages, loading } = useHires({
+    onboarding_completed: true,
+    search: debouncedSearch || undefined,
+    page: currentPage,
+    limit: 20,
+  });
 
   const handleSearchChange = (value: string) => {
     setCurrentPage(1);
@@ -90,7 +50,7 @@ const TeamsPage = () => {
               className="w-full h-full text-sm text-[#514A68] focus:outline-none"
             />
           </div>
-          <Button onClick={() => navigate("/teams/create")}>
+          <Button onClick={() => navigate(teamRoutes.create)}>
             Add New Hire
           </Button>
         </div>

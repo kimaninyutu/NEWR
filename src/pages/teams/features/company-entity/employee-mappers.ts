@@ -1,63 +1,17 @@
-import { hiringService } from "@/api/services/hiring.service";
 import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import {
+  getStateName,
+  stripCommas,
   reverseStateLookup,
   formatDecimalForForm,
   toDateInputValue,
 } from "@/utils/lib/hiring-form-utils";
 import type {
-  CreateEmployeeHireRequest,
   Hire,
   HireDraftInput,
+  CreateEmployeeHireRequest,
   OnboardingDocumentInput,
 } from "@/utils/lib/types/hiring.types";
-import { State } from "country-state-city";
-
-export const initialValues: EmployeeCompanyFullType = {
-  full_name: "",
-  email: "",
-  phone: "",
-  country: "",
-  state: "",
-  city: "",
-
-  job_title: "",
-  department: "",
-  manager: "",
-  job_description: "",
-  employment_type: "full_time",
-  start_date: "",
-  work_type: "physical",
-  employee_id: "",
-  working_hours_per_week: "",
-  working_days: [],
-  daily_start_time: "",
-  daily_end_time: "",
-
-  annual_salary: "",
-  salary_currency: "CAD",
-  pay_frequency: "monthly",
-  sign_up_bonus_enabled: false,
-  sign_up_bonus_amount: "",
-  fixed_allowances: [],
-  additional_allowances: [],
-  deductions: [],
-  devices: [],
-  dental_benefit_code: "",
-  personal_leave: "",
-  maternity_paternity_leave: "",
-  parental_leave: "",
-  time_off_policy: "specific",
-  sick_leave: "",
-  annual_leave: "",
-  termination_notice: "",
-  probation_period: "",
-
-  documents: [],
-};
-
-// Reverses buildPayload/buildDraftPayload — used to pre-fill the wizard
-// when resuming a saved draft.
 export const mapHireToFormValues = (hire: Hire): EmployeeCompanyFullType => {
   const fixedAllowances =
     hire.compensation?.allowances?.filter((a) => a.type === "fixed") ?? [];
@@ -143,71 +97,15 @@ export const toNumber = (value?: string): number | null => {
 
 // Monetary fields are comma-tolerant in the UI/validation but the API
 // expects a plain decimal string, so thousands separators must be stripped.
-export const stripCommas = (value: string) => value.replace(/,/g, "");
-
-// Uploads any file-backed documents (each to its own presigned URL) and
-// maps the rest straight through — mirrors the contractor page's inline
-// upload-then-collect pattern in ./contractor-page.tsx's onSubmit.
-export const buildOnboardingDocuments = async (
-  data: EmployeeCompanyFullType,
-  businessId: string,
-): Promise<OnboardingDocumentInput[]> => {
-  const documents: OnboardingDocumentInput[] = [];
-  for (const doc of data.documents ?? []) {
-    if (doc.type === "file" && doc.file instanceof File) {
-      documents.push(
-        await hiringService.uploadOnboardingDocument(
-          doc.file,
-          doc.name,
-          businessId,
-        ),
-      );
-    } else if (doc.type === "file" && doc.file_key) {
-      // Already uploaded on a previous save of this draft — pass the
-      // existing reference through instead of re-uploading it.
-      documents.push({
-        title: doc.name,
-        source_type: "upload",
-        file_key: doc.file_key,
-        file_name: doc.file_name,
-        content_type: doc.content_type,
-        size_bytes: doc.size_bytes,
-      });
-    } else if (doc.type === "link" && doc.link) {
-      documents.push({
-        title: doc.name,
-        source_type: "link",
-        url: doc.link,
-      });
-    }
-  }
-  return documents;
-};
 
 export const buildPayload = (
   data: EmployeeCompanyFullType,
   employmentEntity: "business" | "rolla",
   onboardingDocuments: OnboardingDocumentInput[],
 ): CreateEmployeeHireRequest => {
-  const stateName = data.state
-    ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
-      data.state)
-    : null;
+  const stateName = getStateName(data.country, data.state);
 
-  const allowances = [
-    ...(data.fixed_allowances ?? []).map((a) => ({
-      type: "fixed",
-      name: a.name,
-      amount: stripCommas(a.amount),
-      frequency: a.frequency || "monthly",
-    })),
-    ...(data.additional_allowances ?? []).map((a) => ({
-      type: "additional",
-      name: a.name,
-      amount: stripCommas(a.amount),
-      frequency: a.frequency || "monthly",
-    })),
-  ].filter((a) => a.name && a.amount);
+  const allowances = buildAllowances(data);
 
   return {
     worker_type: "employee",
@@ -262,25 +160,9 @@ export const buildDraftPayload = (
   employmentEntity: "business" | "rolla",
   onboardingDocuments: OnboardingDocumentInput[],
 ): HireDraftInput => {
-  const stateName = data.state
-    ? (State.getStateByCodeAndCountry(data.state, data.country)?.name ??
-      data.state)
-    : null;
+  const stateName = getStateName(data.country, data.state);
 
-  const allowances = [
-    ...(data.fixed_allowances ?? []).map((a) => ({
-      type: "fixed",
-      name: a.name,
-      amount: stripCommas(a.amount),
-      frequency: a.frequency || "monthly",
-    })),
-    ...(data.additional_allowances ?? []).map((a) => ({
-      type: "additional",
-      name: a.name,
-      amount: stripCommas(a.amount),
-      frequency: a.frequency || "monthly",
-    })),
-  ].filter((a) => a.name && a.amount);
+  const allowances = buildAllowances(data);
 
   const hasCompensation = !!data.annual_salary || !!data.salary_currency;
 
@@ -338,3 +220,20 @@ export const buildDraftPayload = (
     onboarding_documents: onboardingDocuments,
   };
 };
+
+function buildAllowances(data: EmployeeCompanyFullType) {
+  return [
+    ...(data.fixed_allowances ?? []).map((a) => ({
+      type: "fixed",
+      name: a.name,
+      amount: stripCommas(a.amount),
+      frequency: a.frequency || "monthly",
+    })),
+    ...(data.additional_allowances ?? []).map((a) => ({
+      type: "additional",
+      name: a.name,
+      amount: stripCommas(a.amount),
+      frequency: a.frequency || "monthly",
+    })),
+  ].filter((a) => a.name && a.amount);
+}

@@ -1,3 +1,4 @@
+import { InfoRow, AmountCard } from "./payment-summary-cards";
 import { useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { Country } from "country-state-city";
@@ -13,54 +14,6 @@ import {
 } from "@/utils/lib/form-validation/contractor-validation";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
-
-const RowInfoIcon = () => (
-  <svg
-    width="19"
-    height="19"
-    viewBox="0 0 19 19"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M9.16732 12.4997V9.16634M9.16732 5.83301H9.17565M17.5007 9.16634C17.5007 13.7687 13.7697 17.4997 9.16732 17.4997C4.56494 17.4997 0.833984 13.7687 0.833984 9.16634C0.833984 4.56397 4.56494 0.833008 9.16732 0.833008C13.7697 0.833008 17.5007 4.56397 17.5007 9.16634Z"
-      stroke="#514A68"
-      strokeWidth="1.66667"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-const InfoRow = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex items-center justify-between gap-2.5 py-3 px-4 rounded border border-[#EBEBEF] text-xs font-medium bg-white">
-    <span className="flex items-center gap-2.5 text-[#514A68]">
-      <RowInfoIcon />
-      {label}
-    </span>
-    <span className="text-[#1D1A27] text-sm">{value}</span>
-  </div>
-);
-
-const AmountCard = ({
-  label,
-  amount,
-  dateRange,
-}: {
-  label: string;
-  amount: string;
-  dateRange: string;
-}) => (
-  <div className="flex items-center justify-between gap-2.5 py-3 px-4 rounded border border-[#EBEBEF] bg-white">
-    <span className="flex items-center gap-2.5 text-xs font-medium text-[#514A68]">
-      <RowInfoIcon />
-      {label}
-    </span>
-    <span className="text-right">
-      <p className="text-sm font-semibold text-[#1D1A27]">{amount}</p>
-      <p className="text-xs text-[#8B83A4] mt-0.5">{dateRange}</p>
-    </span>
-  </div>
-);
 
 const CYCLE_HELPER_TEXT: Record<string, string> = {
   monthly: "Cycle runs from 1st - last day of the month",
@@ -113,7 +66,11 @@ const PaymentStep = () => {
   }, [country, setValue, dirtyFields]);
 
   const summary = getPaymentSummary(watch());
-  const { cycle, workingDays: workingDaysFromStart, dateRange: dateRangeLabel } = summary;
+  const {
+    cycle,
+    workingDays: workingDaysFromStart,
+    dateRange: dateRangeLabel,
+  } = summary;
   const rateAmount = Number(String(payRate || "").replace(/,/g, "")) || 0;
   const calculatedAmount = summary.calculated;
 
@@ -136,7 +93,10 @@ const PaymentStep = () => {
       />
 
       <div className="w-full">
-        <label htmlFor="contractor-pay-rate" className="block text-xs md:text-sm font-semibold text-[#363146] mb-1">
+        <label
+          htmlFor="contractor-pay-rate"
+          className="block text-xs md:text-sm font-semibold text-[#363146] mb-1"
+        >
           Pay Rate<span className="text-[#f04c4c]">*</span>
         </label>
         <p className="text-xs text-[#8B83A4] mb-2">
@@ -153,7 +113,8 @@ const PaymentStep = () => {
                   aria-label="Pay rate currency"
                   className="py-2.5 pl-3 pr-1.5 text-xs font-semibold text-[#363146] outline-none bg-transparent"
                   value={field.value}
-                  onChange={field.onChange}>
+                  onChange={field.onChange}
+                >
                   {CURRENCIES.map((c) => (
                     <option key={c.value} value={c.value}>
                       {c.value}
@@ -249,7 +210,11 @@ const PaymentStep = () => {
           name="first_payment_amount_type"
           control={control}
           render={({ field }) => (
-            <div role="tablist" aria-label="First payment amount" className="flex items-center justify-between gap-2 border-b border-[#EBEBEF]">
+            <div
+              role="tablist"
+              aria-label="First payment amount"
+              className="flex items-center justify-between gap-2 border-b border-[#EBEBEF]"
+            >
               {AMOUNT_TABS.map((tab) => (
                 <button
                   key={tab.value}
@@ -259,21 +224,32 @@ const PaymentStep = () => {
                   aria-controls="first-payment-panel"
                   tabIndex={amountType === tab.value ? 0 : -1}
                   onKeyDown={(event) => {
-                    const index = AMOUNT_TABS.findIndex((item) => item.value === amountType);
-                    const next = event.key === "ArrowRight" ? (index + 1) % 3
-                      : event.key === "ArrowLeft" ? (index + 2) % 3
-                      : event.key === "Home" ? 0 : event.key === "End" ? 2 : -1;
+                    const index = AMOUNT_TABS.findIndex(
+                      (item) => item.value === amountType,
+                    );
+                    const next =
+                      event.key === "ArrowRight"
+                        ? (index + 1) % 3
+                        : event.key === "ArrowLeft"
+                          ? (index + 2) % 3
+                          : event.key === "Home"
+                            ? 0
+                            : event.key === "End"
+                              ? 2
+                              : -1;
                     if (next < 0) return;
                     event.preventDefault();
                     field.onChange(AMOUNT_TABS[next].value);
-                    event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+                    const buttons = event.currentTarget.parentElement?.querySelectorAll("button");
+                    buttons?.[next]?.focus();
                   }}
                   onClick={() => field.onChange(tab.value)}
                   className={`pb-2 text-xs text-[#363146] font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
                     amountType === tab.value
                       ? " border-[#3C329D]"
                       : " border-transparent"
-                  }`}>
+                  }`}
+                >
                   {tab.label}
                 </button>
               ))}
@@ -281,46 +257,86 @@ const PaymentStep = () => {
           )}
         />
 
-        <div id="first-payment-panel" role="tabpanel" aria-label={`${amountType} payment amount`}>
-        {amountType === "custom" ? (
-          <div className="mt-3">
-            <p className="text-xs text-[#8B83A4] mb-3">Enter the initial payment amount for the contractor here.</p>
-            <Controller
-              name="custom_payment_amount"
-              control={control}
-              render={({ field }) => (
-                <div>
-                  <div className="flex items-center rounded border border-[#DFDFEA]">
-                    <select aria-label="Custom payment currency" className="bg-transparent px-3 py-2.5 text-xs text-[#363146]" value={payRateCurrency} onChange={(event) => setValue("pay_rate_currency", event.target.value, { shouldDirty: true })}>
-                      {CURRENCIES.map((currency) => <option key={currency.value} value={currency.value}>{currency.value}</option>)}
-                    </select>
-                    <input aria-label="Custom first payment amount" inputMode="decimal" placeholder="120,000" className="min-w-0 flex-1 border-l border-[#DFDFEA] px-3 py-2 text-sm outline-none" name={field.name} value={field.value || ""} onChange={field.onChange} onBlur={field.onBlur} ref={field.ref} />
+        <div
+          id="first-payment-panel"
+          role="tabpanel"
+          aria-label={`${amountType} payment amount`}
+        >
+          {amountType === "custom" ? (
+            <div className="mt-3">
+              <p className="text-xs text-[#8B83A4] mb-3">
+                Enter the initial payment amount for the contractor here.
+              </p>
+              <Controller
+                name="custom_payment_amount"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <div className="flex items-center rounded border border-[#DFDFEA]">
+                      <select
+                        aria-label="Custom payment currency"
+                        className="bg-transparent px-3 py-2.5 text-xs text-[#363146]"
+                        value={payRateCurrency}
+                        onChange={(event) =>
+                          setValue("pay_rate_currency", event.target.value, {
+                            shouldDirty: true,
+                          })
+                        }
+                      >
+                        {CURRENCIES.map((currency) => (
+                          <option key={currency.value} value={currency.value}>
+                            {currency.value}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        aria-label="Custom first payment amount"
+                        inputMode="decimal"
+                        placeholder="120,000"
+                        className="min-w-0 flex-1 border-l border-[#DFDFEA] px-3 py-2 text-sm outline-none"
+                        name={field.name}
+                        value={field.value || ""}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        ref={field.ref}
+                      />
+                    </div>
+                    {errors.custom_payment_amount?.message && (
+                      <p role="alert" className="mt-1.5 text-xs text-[#f04c4c]">
+                        {errors.custom_payment_amount.message}
+                      </p>
+                    )}
                   </div>
-                  {errors.custom_payment_amount?.message && <p role="alert" className="mt-1.5 text-xs text-[#f04c4c]">{errors.custom_payment_amount.message}</p>}
-                </div>
-              )}
-            />
-          </div>
-        ) : (
-          <>
-            <p className="text-xs text-[#8B83A4] mt-3 mb-2">
-              {amountType === "full"
-                ? "The full amount will be paid on first payment."
-                : "First payment is calculated from contractor's start date to payment cycle end date"}
-            </p>
-            {amountType === "full" ? (
-              <div className="mt-3 rounded border border-[#DFDFEA] px-4 py-3 text-sm text-[#363146]">{payRateCurrency} {rateAmount.toLocaleString()}</div>
-            ) : summary.requiresHours ? (
-              <p className="mt-3 text-xs text-[#8B83A4]">Add working hours per week in Contract Details to calculate the hourly payment.</p>
-            ) : cycle && (
-              <AmountCard
-                label={`${workingDaysFromStart} Working Days`}
-                amount={`${payRateCurrency || "CAD"} ${calculatedAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
-                dateRange={dateRangeLabel}
+                )}
               />
-            )}
-          </>
-        )}
+            </div>
+          ) : (
+            <>
+              <p className="text-xs text-[#8B83A4] mt-3 mb-2">
+                {amountType === "full"
+                  ? "The full amount will be paid on first payment."
+                  : "First payment is calculated from contractor's start date to payment cycle end date"}
+              </p>
+              {amountType === "full" ? (
+                <div className="mt-3 rounded border border-[#DFDFEA] px-4 py-3 text-sm text-[#363146]">
+                  {payRateCurrency} {rateAmount.toLocaleString()}
+                </div>
+              ) : summary.requiresHours ? (
+                <p className="mt-3 text-xs text-[#8B83A4]">
+                  Add working hours per week in Contract Details to calculate
+                  the hourly payment.
+                </p>
+              ) : (
+                cycle && (
+                  <AmountCard
+                    label={`${workingDaysFromStart} Working Days`}
+                    amount={`${payRateCurrency || "CAD"} ${calculatedAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+                    dateRange={dateRangeLabel}
+                  />
+                )
+              )}
+            </>
+          )}
         </div>
       </div>
       <DevicesField />

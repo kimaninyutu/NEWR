@@ -5,7 +5,7 @@ import PhoneInput from "@/components/shared/form/phone-input";
 import { Country, State } from "country-state-city";
 import Select from "@/components/shared/form/select";
 import { useMemo } from "react";
-import type { ContractorType } from "./contractor-utils";
+import type { ContractorType } from "@/utils/lib/form-validation/contractor-validation";
 
 const PersonalDetailsStep = ({
   contractorType,

@@ -1,3 +1,4 @@
+import { teamRoutes, getTeamMemberPath } from "@/utils/lib/hiring-navigation";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Country } from "country-state-city";
@@ -12,7 +13,7 @@ import type { Hire } from "@/utils/lib/types/hiring.types";
 // Drafts are excluded from this roster's query today, but guard anyway in
 // case that filter is ever relaxed — a draft has no profile page to show.
 const getNavigatePath = (hire: Hire) =>
-  hire.status === "draft" ? getHireFormPath(hire) : `/teams/${hire.hire_id}`;
+  hire.status === "draft" ? getHireFormPath(hire) : getTeamMemberPath(hire.hire_id);
 
 interface TeamsTableProps {
   hires: Hire[];
@@ -137,7 +138,7 @@ export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
         <Button
           className="mt-5"
           size="SMALL"
-          onClick={() => navigate("/teams/create")}>
+          onClick={() => navigate(teamRoutes.create)}>
           Add New Hire
         </Button>
       </div>

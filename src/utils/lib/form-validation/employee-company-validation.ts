@@ -263,47 +263,6 @@ export const employeeCompanyFullSchema = employeeDetailsSchema
 
 export type EmployeeCompanyFullType = z.infer<typeof employeeCompanyFullSchema>;
 
-export const EMPLOYEE_STEP_FIELDS: (keyof EmployeeCompanyFullType)[][] = [
-  ["full_name", "email", "phone", "country", "state", "city"],
-  [
-    "job_title",
-    "department",
-    "manager",
-    "job_description",
-    "employment_type",
-    "start_date",
-    "work_type",
-    "employee_id",
-    "working_hours_per_week",
-    "working_days",
-    "daily_start_time",
-    "daily_end_time",
-  ],
-  [
-    "annual_salary",
-    "salary_currency",
-    "pay_frequency",
-    "sign_up_bonus_enabled",
-    "sign_up_bonus_amount",
-    "fixed_allowances",
-    "additional_allowances",
-    "time_off_policy",
-    "sick_leave",
-    "annual_leave",
-    "termination_notice",
-    "probation_period",
-    "compensation_type",
-    "personal_leave",
-    "maternity_paternity_leave",
-    "parental_leave",
-    "deductions",
-    "devices",
-    "dental_benefit_code",
-  ],
-  [], // Documentation — optional, nothing blocks Continue
-  [], // Review
-];
-
 // The option lists below mirror the keys returned by GET /hires/metadata —
 // keep them in sync with that endpoint's worker_types/employment_types/etc.
 export const EMPLOYMENT_TYPES = [

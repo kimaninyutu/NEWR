@@ -1,3 +1,4 @@
+import { teamRoutes } from "@/utils/lib/hiring-navigation";
 import InvoiceDetails from "@/pages/invoices/invoice/invoice-details";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import DashboardPage from "@/pages/dashboard/dashboard";
@@ -12,8 +13,8 @@ import Swap from "@/pages/swap/swap";
 import ProtectBusinessRoute from "./protect-business-route";
 import TeamsPage from "@/pages/teams/teams";
 import CreateTeams from "@/pages/teams/create-teams";
-import RollaEntityPage from "@/pages/teams/features/rolla-entity/rollaEntity-page";
-import CompanyEntityPage from "@/pages/teams/features/company-entity/companyEntity-page";
+import RollaEntityPage from "@/pages/teams/features/rolla-entity/rolla-entity-page";
+import CompanyEntityPage from "@/pages/teams/features/company-entity/company-entity-page";
 import ContractorPage from "@/pages/teams/features/contractor/contractor-page";
 import MemberDetails from "@/pages/teams/member/member-details";
 import TeamsOnboarding from "@/pages/teams-onboarding/teams-onboarding";
@@ -69,63 +70,63 @@ export const protectedRoutes = [
         element: <Swap />,
       },
       {
-        path: "/teams",
+        path: teamRoutes.list,
         element: <TeamsPage />,
       },
       {
-        path: "/teams/:id",
+        path: teamRoutes.member,
         element: <MemberDetails />,
       },
       {
-        path: "/teams/create",
+        path: teamRoutes.create,
         element: <CreateTeams />,
       },
       {
-        path: "/teams/create/entity",
+        path: teamRoutes.selectEntity,
         element: <CreateTeams />,
       },
       {
-        path: "/teams/contractor",
+        path: teamRoutes.selectContractor,
         element: <CreateTeams />,
       },
       {
-        path: "/teams/contractor/individual",
+        path: teamRoutes.individualContractor,
         element: <ContractorPage contractorType="individual" />,
       },
       {
-        path: "/teams/contractor/business",
+        path: teamRoutes.businessContractor,
         element: <ContractorPage contractorType="business" />,
       },
       {
-        path: "/teams/contractor/:id",
+        path: teamRoutes.contractorDraft,
         element: <ContractorPage />,
       },
       {
-        path: "/team/entity/rolla",
+        path: teamRoutes.rollaEntity,
         element: <RollaEntityPage />,
       },
       {
-        path: "/team/entity/rolla/:id",
+        path: teamRoutes.rollaDraft,
         element: <RollaEntityPage />,
       },
       {
-        path: "/teams/create/company",
+        path: teamRoutes.companyEntity,
         element: <CompanyEntityPage />,
       },
       {
-        path: "/teams/create/company/:id",
+        path: teamRoutes.companyDraft,
         element: <CompanyEntityPage />,
       },
       {
-        path: "/teams/rolla-entity",
+        path: teamRoutes.legacyRollaEntity,
         element: <RollaEntityPage />,
       },
       {
-        path: "/onboarding",
+        path: teamRoutes.onboarding,
         element: <TeamsOnboarding />,
       },
       {
-        path: "/onboarding/:id",
+        path: teamRoutes.onboardingDetails,
         element: <OnboardingDetails />,
       },
     ],

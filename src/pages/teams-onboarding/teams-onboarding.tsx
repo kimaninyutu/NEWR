@@ -1,12 +1,9 @@
-import { useEffect, useState } from "react";
+import { teamRoutes } from "@/utils/lib/hiring-navigation";
+import { useHires } from "../teams/hooks/use-hires";
+import { useState } from "react";
 import { useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
-import { hiringService } from "@/api/services/hiring.service";
-import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { useDebouncedValue } from "@/utils/hooks/useDebouncedValue";
-import { useToast } from "@/utils/hooks/useToast";
-import { getErrorMessage } from "@/utils/lib/error-utils";
 import Button from "@/components/shared/form/button";
 import { Pagination } from "@/components/shared/pagination";
 import { FilterIcon, SearchIcon } from "@/components/shared/icons";
@@ -18,11 +15,7 @@ import {
   ONBOARDING_OPTIONS,
   type HireFilterValues,
 } from "./components/hire-filter.constants";
-import type {
-  Hire,
-  HireCategory,
-  HiresCounts,
-} from "@/utils/lib/types/hiring.types";
+import type { HireCategory } from "@/utils/lib/types/hiring.types";
 
 const TABS: { label: string; value: HireCategory | "all" }[] = [
   { label: "All Hires", value: "all" },
@@ -44,81 +37,35 @@ const FilterChip = ({
       type="button"
       onClick={onRemove}
       aria-label={`Remove ${label} filter`}
-      className="flex items-center justify-center hover:opacity-70 transition-opacity"></button>
+      className="flex items-center justify-center hover:opacity-70 transition-opacity"
+    ></button>
   </span>
 );
 
 const TeamsOnboarding = () => {
   useDocumentTitle("Rolla Business - Onboarding");
   const navigate = useNavigate();
-  const { showError } = useToast();
-  const businessId = useSelector(selectBusinessId) as string;
 
   const [tab, setTab] = useState<HireCategory | "all">("all");
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<HireFilterValues>(EMPTY_HIRE_FILTERS);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [hires, setHires] = useState<Hire[]>([]);
-  const [counts, setCounts] = useState<HiresCounts | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refetchKey, setRefetchKey] = useState(0);
 
   const { status: statusFilter, onboarding: onboardingFilter } = filters;
   const hasActiveFilters = statusFilter !== "all" || onboardingFilter !== "all";
 
   const debouncedSearch = useDebouncedValue(search, 400);
 
-  useEffect(() => {
-    if (!businessId) return;
-    const signal = { ignore: false };
-    const fetchHires = async () => {
-      setLoading(true);
-      try {
-        const res = await hiringService.listHires(
-          {
-            category: tab === "all" ? undefined : tab,
-            status: statusFilter === "all" ? undefined : statusFilter,
-            onboarding_completed:
-              onboardingFilter === "all"
-                ? undefined
-                : onboardingFilter === "true",
-            search: debouncedSearch || undefined,
-            page: currentPage,
-            limit: 20,
-          },
-          businessId,
-        );
-        if (!signal.ignore) {
-          const { hires: list, counts: apiCounts, pagination } = res.data.data;
-          setHires(list);
-          setCounts(apiCounts);
-          setTotalPages(Math.ceil(pagination.total / pagination.limit) || 1);
-        }
-      } catch (err) {
-        if (!signal.ignore) {
-          console.error("Failed to fetch hires:", err);
-          showError(getErrorMessage(err));
-        }
-      } finally {
-        if (!signal.ignore) setLoading(false);
-      }
-    };
-    void fetchHires();
-    return () => {
-      signal.ignore = true;
-    };
-  }, [
-    businessId,
-    tab,
-    statusFilter,
-    onboardingFilter,
-    debouncedSearch,
-    currentPage,
-    refetchKey,
-    showError,
-  ]);
+  const { businessId, hires, counts, totalPages, loading, refetch } = useHires({
+    category: tab === "all" ? undefined : tab,
+    status: statusFilter === "all" ? undefined : statusFilter,
+    onboarding_completed:
+      onboardingFilter === "all" ? undefined : onboardingFilter === "true",
+    search: debouncedSearch || undefined,
+    page: currentPage,
+    limit: 20,
+  });
 
   const handleTabChange = (value: HireCategory | "all") => {
     setCurrentPage(1);
@@ -151,7 +98,8 @@ const TeamsOnboarding = () => {
               tab === t.value
                 ? "text-[#3C329D] border-[#3C329D]"
                 : "text-[#8B83A4] border-transparent"
-            }`}>
+            }`}
+          >
             {t.label}
             {counts && ` (${t.value === "all" ? counts.all : counts[t.value]})`}
           </button>
@@ -190,7 +138,8 @@ const TeamsOnboarding = () => {
           )}
           <button
             onClick={() => setIsFilterOpen(true)}
-            className="flex items-center gap-2 h-10 px-4 rounded text-sm font-medium text-[#514A68] bg-[#EEEEF4] hover:bg-[#E4E4EE] transition-colors">
+            className="flex items-center gap-2 h-10 px-4 rounded text-sm font-medium text-[#514A68] bg-[#EEEEF4] hover:bg-[#E4E4EE] transition-colors"
+          >
             <FilterIcon />
             Filter
           </button>
@@ -202,7 +151,9 @@ const TeamsOnboarding = () => {
             onApply={handleApplyFilters}
           />
         </div>
-        <Button onClick={() => navigate("/teams/create")}>Add New Hire</Button>
+        <Button onClick={() => navigate(teamRoutes.create)}>
+          Add New Hire
+        </Button>
       </div>
 
       <OnboardingTable
@@ -210,7 +161,7 @@ const TeamsOnboarding = () => {
         loading={loading}
         isFiltered={!!search.trim() || hasActiveFilters}
         businessId={businessId}
-        onActionComplete={() => setRefetchKey((k) => k + 1)}
+        onActionComplete={refetch}
       />
 
       <Pagination
