@@ -43,7 +43,10 @@ const PersonalDetailsStep = ({
     <div className="space-y-5 max-w-3xl">
       <Input
         label="Full Name"
-        placeholder="Enter Full Name"
+        placeholder={
+          contractorType === "individual" ? "John Doe" : "Enter Full Name"
+        }
+        optional={contractorType === "individual"}
         errorMessage={errors.full_name?.message}
         {...register("full_name")}
       />
@@ -51,7 +54,12 @@ const PersonalDetailsStep = ({
       <Input
         label="Email Address"
         type="email"
-        placeholder="Enter Email Address"
+        placeholder={
+          contractorType === "individual"
+            ? "Johndoe@gmail.com"
+            : "Enter Email Address"
+        }
+        optional={contractorType === "individual"}
         errorMessage={errors.email?.message}
         {...register("email")}
       />
@@ -61,7 +69,9 @@ const PersonalDetailsStep = ({
         control={control}
         render={({ field }) => (
           <PhoneInput
-            label={`${contractorType === "individual" ? "Phone number" : "Business number"}`}
+            label={`${contractorType === "individual" ? "Phone Number" : "Business number"}`}
+            optional={contractorType === "individual"}
+            defaultCountry={contractorType === "individual" ? "CA" : undefined}
             name="phone"
             value={field.value}
             onChange={field.onChange}
@@ -74,14 +84,31 @@ const PersonalDetailsStep = ({
       {contractorType === "individual" && (
         <>
           <Controller
+            name="nationality"
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="Nationality"
+                name={field.name}
+                options={countryOptions}
+                placeholder="Canada"
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                optional
+                errorMessage={errors.nationality?.message}
+              />
+            )}
+          />
+          <Controller
             name="country"
             control={control}
             render={({ field }) => (
               <Select
-                label="Country"
+                label="Country of Residence"
                 name="country"
                 options={countryOptions}
-                placeholder="Enter Country"
+                placeholder="Canada"
+                optional
                 value={field.value}
                 onChange={(e) => {
                   field.onChange(e);
@@ -103,7 +130,7 @@ const PersonalDetailsStep = ({
                 placeholder={
                   selectedCountry
                     ? stateOptions.length > 0
-                      ? "Enter State/Province"
+                      ? "Alberta"
                       : "No states available"
                     : "Select a country first"
                 }
@@ -114,14 +141,6 @@ const PersonalDetailsStep = ({
                 optional
               />
             )}
-          />
-
-          <Input
-            label="City"
-            placeholder="Enter City"
-            errorMessage={errors.city?.message}
-            optional
-            {...register("city")}
           />
         </>
       )}

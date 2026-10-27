@@ -8,6 +8,7 @@ export const teamRoutes = {
   selectContractor: "/teams/contractor",
   individualContractor: "/teams/contractor/individual",
   businessContractor: "/teams/contractor/business",
+  bulkContractors: "/teams/contractor/bulk",
   contractorDraft: "/teams/contractor/:id",
   rollaEntity: "/team/entity/rolla",
   rollaDraft: "/team/entity/rolla/:id",

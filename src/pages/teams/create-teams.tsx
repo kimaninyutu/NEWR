@@ -1,6 +1,6 @@
 import { hires, entities, stepCopy, type Step } from "./team-selection-options";
 import { teamRoutes } from "@/utils/lib/hiring-navigation";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import {
   useForm,
   useWatch,
@@ -9,7 +9,7 @@ import {
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Button from "@/components/shared/form/button";
-import { ArrowLeft } from "@/components/shared/icons";
+import { ArrowLeft, UploadIcon } from "@/components/shared/icons";
 import CreateTeamCard from "./common/create-team-card";
 import {
   teamRegistrationSchema,
@@ -158,6 +158,15 @@ const CreateTeams = () => {
                 ))}
           </div>
 
+          {step === "contractor" && (
+            <Link
+              to={teamRoutes.bulkContractors}
+              className="mt-12 flex items-center gap-3 body font-medium text-(--color-text-active) [&_svg]:size-5 [&_path]:stroke-current"
+            >
+              <UploadIcon />
+              Upload contractor in bulk
+            </Link>
+          )}
           {canContinue && (
             <div className="mt-12">
               <Button onClick={handleContinue} disabled={!canContinue}>

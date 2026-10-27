@@ -9,6 +9,7 @@ import {
 import {
   DOCUMENT_CATEGORIES,
   contractorPaymentSchema,
+  parseNoticePeriod,
   type ContractorFullType,
   type ExistingContractorFile,
 } from "@/utils/lib/form-validation/contractor-validation";
@@ -53,6 +54,10 @@ export const mapHireToFormValues = (hire: Hire): ContractorFullType => {
     job_description: hire.job_description ?? "",
     department: hire.department ?? "",
     manager_name: hire.manager_name ?? "",
+    notice_period:
+      hire.compensation?.termination_notice_days != null
+        ? `${hire.compensation.termination_notice_days} Days`
+        : "",
     working_hours_per_week: hire.working_hours_per_week?.toString() ?? "",
     working_days:
       hire.working_days?.length === 7
@@ -119,6 +124,8 @@ export const buildDraftPayload = (
     state_province: stateName,
     city: data.city || null,
     job_title: data.job_title || undefined,
+    department: data.department || null,
+    manager_name: data.manager_name || null,
     job_description: data.job_description || null,
     start_date: data.start_date || undefined,
     end_date: data.end_date || null,
@@ -131,6 +138,7 @@ export const buildDraftPayload = (
           currency: data.pay_rate_currency || undefined,
           pay_frequency: data.pay_frequency || undefined,
           rate_type: data.rate_type || undefined,
+          termination_notice_days: parseNoticePeriod(data.notice_period ?? ""),
           payment_terms: {
             payment_due: data.payment_due || null,
             first_payment_date: data.first_payment_date || null,
@@ -163,6 +171,8 @@ export const buildPayload = (
     state_province: stateName,
     city: data.city || null,
     job_title: data.job_title,
+    department: data.department || null,
+    manager_name: data.manager_name || null,
     job_description: data.job_description || null,
     start_date: data.start_date,
     end_date: data.end_date || null,
@@ -171,6 +181,7 @@ export const buildPayload = (
       currency: data.pay_rate_currency,
       pay_frequency: data.pay_frequency,
       rate_type: data.rate_type,
+      termination_notice_days: parseNoticePeriod(data.notice_period ?? ""),
       payment_terms: {
         payment_due: data.payment_due || null,
         first_payment_date: data.first_payment_date || null,

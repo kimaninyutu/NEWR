@@ -35,7 +35,9 @@ export const resolveDocuments = async (
   (
     await Promise.all([
       resolveDocument(
-        data.contract_agreement_file,
+        data.agreement_type === "standard"
+          ? null
+          : data.contract_agreement_file,
         DOCUMENT_CATEGORIES.CONTRACT_AGREEMENT,
         businessId,
       ),

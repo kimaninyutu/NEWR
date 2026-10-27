@@ -4,6 +4,7 @@ export const initialValues: ContractorFullType = {
   email: "",
   phone: "",
   country: "",
+  nationality: "",
   state: "",
   city: "",
 
@@ -14,6 +15,7 @@ export const initialValues: ContractorFullType = {
   engagement_type: "fixed_term",
   project_name: "",
   expected_completion_date: "",
+  notice_period: "",
   working_hours_per_week: "",
   working_days: "weekdays",
   daily_start_time: "",
@@ -24,6 +26,10 @@ export const initialValues: ContractorFullType = {
   end_date: "",
 
   rate_type: "hourly",
+  payment_contract_type: undefined,
+  invoice_cycle: "last_day",
+  client_can_submit_work: true,
+  contractor_can_submit_work: true,
   pay_rate: "",
   pay_rate_currency: "CAD",
   pay_frequency: "monthly",
@@ -33,6 +39,9 @@ export const initialValues: ContractorFullType = {
   custom_payment_amount: "",
 
   contract_agreement_file: null,
+  agreement_type: undefined,
+  contract_name: "",
+  special_clause: "",
   require_compliance_document: false,
   compliance_document_file: null,
   additional_documents_file: null,

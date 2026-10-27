@@ -5,9 +5,10 @@ import type {
 } from "@/utils/lib/form-validation/contractor-validation";
 import PersonalDetailsStep from "./components/personal-details-step";
 import ContractDetailsStep from "./components/contract-details-step";
-import PaymentStep from "./components/payment-step";
-import ComplianceStep from "./components/compliance-step";
 import ReviewStep from "./components/review-step";
+import ContractorPaymentStep from "./components/contractor-payment-step";
+import AgreementStep from "./components/agreement-step";
+import SignatureStep from "./components/signature-step";
 
 export const getContractorSteps = (
   contractorType: ContractorType,
@@ -15,17 +16,28 @@ export const getContractorSteps = (
   {
     id: "personal",
     label: "Personal Details",
-    title: "Personal Details",
+    title:
+      contractorType === "individual"
+        ? "Contractor Details"
+        : "Personal Details",
     sub: "Add basic information to create their profile",
     width: "max-w-[584px]",
-    fields: ["full_name", "email", "phone", "country", "state", "city"],
+    fields: [
+      "full_name",
+      "email",
+      "phone",
+      "nationality",
+      "country",
+      "state",
+      "city",
+    ],
     content: <PersonalDetailsStep contractorType={contractorType} />,
   },
   {
     id: "contract",
     label: "Contract Details",
     title: "Contract Details",
-    sub: "Enter the job-related information for this contractor.",
+    sub: "Enter the job-related information for this employee.",
     width: "max-w-[584px]",
     fields: [
       "job_title",
@@ -35,6 +47,7 @@ export const getContractorSteps = (
       "engagement_type",
       "project_name",
       "expected_completion_date",
+      "notice_period",
       "start_date",
       "end_date",
       "working_hours_per_week",
@@ -48,10 +61,12 @@ export const getContractorSteps = (
     id: "payment",
     label: "Payment",
     title: "Payment",
-    sub: "Manage contractor rates, stipends, and bonuses",
+    sub: "Manage contractor rates and payment cycle",
     width: "max-w-[584px]",
     fields: [
       "rate_type",
+      "payment_contract_type",
+      "invoice_cycle",
       "pay_rate",
       "pay_rate_currency",
       "pay_frequency",
@@ -60,20 +75,23 @@ export const getContractorSteps = (
       "custom_payment_amount",
       "devices",
     ],
-    content: <PaymentStep />,
+    content: <ContractorPaymentStep />,
   },
   {
     id: "compliance",
-    label: "Compliance",
-    title: "Compliance Documents",
+    label: "Agreement",
+    title: "Agreement",
     sub: "Ensure compliance by uploading contractor agreements, and other required documents.",
     width: "max-w-[584px]",
     fields: [
       "contract_agreement_file",
+      "agreement_type",
+      "contract_name",
+      "special_clause",
       "additional_documents",
       "additional_documents_file",
     ],
-    content: <ComplianceStep />,
+    content: <AgreementStep />,
   },
   {
     id: "review",
@@ -83,5 +101,14 @@ export const getContractorSteps = (
     width: "max-w-[700px]",
     fields: [],
     content: <ReviewStep contractorType={contractorType} />,
+  },
+  {
+    id: "signature",
+    label: "Signature",
+    title: "Contract Review",
+    sub: "Review contract terms and agreements to ensure accuracy",
+    width: "max-w-[700px]",
+    fields: ["agreement_signature"],
+    content: <SignatureStep contractorType={contractorType} />,
   },
 ];

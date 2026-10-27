@@ -11,6 +11,7 @@ import {
 import Input from "@/components/shared/form/input";
 import FileInput from "@/components/shared/form/file-input";
 import Button from "@/components/shared/form/button";
+import { UploadIcon } from "@/components/shared/icons";
 
 interface DraftDocument {
   name: string;
@@ -69,8 +70,13 @@ function RadioOption({
   );
 }
 
-const AdditionalDocuments = () => {
-  const { control, setValue, clearErrors, formState: { errors: formErrors } } = useFormContext<ContractorFullType>();
+const AdditionalDocuments = ({ compact = false }: { compact?: boolean }) => {
+  const {
+    control,
+    setValue,
+    clearErrors,
+    formState: { errors: formErrors },
+  } = useFormContext<ContractorFullType>();
   const { fields, append, remove } = useFieldArray({
     control,
     name: "additional_documents",
@@ -89,6 +95,24 @@ const AdditionalDocuments = () => {
     setErrors({});
   };
 
+  const changeDraft = (changes: Partial<DraftDocument>) => {
+    const next = { ...draft, ...changes };
+    setDraft(next);
+    const result = contractorDocumentSchema.safeParse(next);
+    setErrors((current) => {
+      const nextErrors = { ...current };
+      for (const field of ["name", "file", "link"] as const) {
+        if (current[field]) {
+          nextErrors[field] = result.success
+            ? undefined
+            : result.error.issues.find((issue) => issue.path[0] === field)
+                ?.message;
+        }
+      }
+      return nextErrors;
+    });
+  };
+
   const handleUpload = () => {
     if (atLimit) return;
     const parsed = contractorDocumentSchema.safeParse(draft);
@@ -96,7 +120,8 @@ const AdditionalDocuments = () => {
       const nextErrors: typeof errors = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0];
-        if (key === "name" || key === "file" || key === "link") nextErrors[key] = issue.message;
+        if (key === "name" || key === "file" || key === "link")
+          nextErrors[key] = issue.message;
       }
       setErrors(nextErrors);
       return;
@@ -124,22 +149,48 @@ const AdditionalDocuments = () => {
   };
 
   return (
-    <div className="flex flex-col gap-8 text-sm text-[#363146]">
-      <div><h3 className="font-medium">Additional Documents</h3><p className="mt-1 text-xs text-[#8B83A4]">Attach any additional document for the contract</p></div>
-      {formErrors.additional_documents?.message && <p role="alert" className="text-xs text-[#f04c4c]">{formErrors.additional_documents.message}</p>}
+    <div
+      className={
+        compact
+          ? "flex flex-col gap-5 body-sm text-(--color-text-body)"
+          : "flex flex-col gap-8 text-sm text-[#363146]"
+      }
+    >
+      <div>
+        <h3 className="font-medium">Additional Documents</h3>
+        <p className="mt-1 text-xs text-[#8B83A4]">
+          Attach any additional document for the contract
+        </p>
+      </div>
+      {formErrors.additional_documents?.message && (
+        <p role="alert" className="text-xs text-[#f04c4c]">
+          {formErrors.additional_documents.message}
+        </p>
+      )}
       {fields.length > 0 && (
         <section
-          aria-labelledby="uploaded-documents-title"
+          aria-label={compact ? "Uploaded documents" : undefined}
+          aria-labelledby={compact ? undefined : "uploaded-documents-title"}
         >
-          <h2 id="uploaded-documents-title" className="text-base font-medium">Uploaded document</h2>
-          <div className="mt-4 flex flex-col gap-4">
+          {!compact && (
+            <h2 id="uploaded-documents-title" className="text-base font-medium">
+              Uploaded document
+            </h2>
+          )}
+          <div className={`${compact ? "" : "mt-4 "}flex flex-col gap-4`}>
             {fields.map((field, index) => (
-              <div key={field.id} className="flex min-h-[72px] items-center justify-between gap-4 rounded-md bg-[#F7F8FF] p-4 text-[#514A68]">
+              <div
+                key={field.id}
+                className="flex min-h-[72px] items-center justify-between gap-4 rounded-md bg-[#F7F8FF] p-4 text-[#514A68]"
+              >
                 <div className="min-w-0">
                   <p className="truncate text-sm">{field.name}</p>
                   <p className="mt-1 truncate text-xs">
                     {field.type === "file"
-                      ? formatFileDetails(field.file?.size ?? field.file?.size_bytes, field.file?.name ?? field.file?.file_name)
+                      ? formatFileDetails(
+                          field.file?.size ?? field.file?.size_bytes,
+                          field.file?.name ?? field.file?.file_name,
+                        )
                       : field.link}
                   </p>
                 </div>
@@ -172,17 +223,24 @@ const AdditionalDocuments = () => {
       {isAdding && (
         <section
           className="flex flex-col gap-6"
-          aria-labelledby="upload-document-title"
+          aria-label={compact ? "Upload a new document" : undefined}
+          aria-labelledby={compact ? undefined : "upload-document-title"}
         >
-          <h2 id="upload-document-title" className="mb-1 text-base font-medium">Upload a new document</h2>
+          {!compact && (
+            <h2
+              id="upload-document-title"
+              className="mb-1 text-base font-medium"
+            >
+              Upload a new document
+            </h2>
+          )}
           <Input
             label="Document Name"
             name="document_name_draft"
             maxLength={150}
             value={draft.name}
             onChange={(event) => {
-              setDraft((current) => ({ ...current, name: event.target.value }));
-              setErrors((current) => ({ ...current, name: undefined }));
+              changeDraft({ name: event.target.value });
             }}
             errorMessage={errors.name}
             className="h-9 rounded-[3px]"
@@ -199,18 +257,14 @@ const AdditionalDocuments = () => {
                 value="file"
                 label="Upload file"
                 checked={draft.type === "file"}
-                onChange={() =>
-                  setDraft((current) => ({ ...current, type: "file" }))
-                }
+                onChange={() => changeDraft({ type: "file" })}
               />
               <RadioOption
                 name="document_type"
                 value="link"
                 label="Add a link"
                 checked={draft.type === "link"}
-                onChange={() =>
-                  setDraft((current) => ({ ...current, type: "link" }))
-                }
+                onChange={() => changeDraft({ type: "link" })}
               />
             </div>
           </fieldset>
@@ -226,8 +280,7 @@ const AdditionalDocuments = () => {
               errorMessage={errors.file}
               className="min-h-[132px] border"
               onChange={(files) => {
-                setDraft((current) => ({ ...current, file: files?.[0] ?? null }));
-                setErrors((current) => ({ ...current, file: undefined }));
+                changeDraft({ file: files?.[0] ?? null });
               }}
             />
           </div>
@@ -238,11 +291,7 @@ const AdditionalDocuments = () => {
               type="url"
               value={draft.link}
               onChange={(event) => {
-                setDraft((current) => ({
-                  ...current,
-                  link: event.target.value,
-                }));
-                setErrors((current) => ({ ...current, link: undefined }));
+                changeDraft({ link: event.target.value });
               }}
               errorMessage={errors.link}
               className="h-9 rounded-[3px]"
@@ -311,7 +360,11 @@ const AdditionalDocuments = () => {
 
       <button
         type="button"
-        className="flex min-h-[104px] w-full cursor-pointer items-center justify-center gap-1 rounded-[3px] border border-dashed border-[#8B83A4] text-sm text-[#514A68] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#3C329D] disabled:cursor-not-allowed disabled:border-[#DFDFEA] disabled:text-[#A8A3BC]"
+        className={
+          compact
+            ? `flex w-full cursor-pointer items-center justify-center gap-1 rounded-[3px] border border-dashed border-(--color-text-disabled) body-sm text-(--color-text-caption) focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-(--color-focus) disabled:cursor-not-allowed disabled:border-(--color-primary) disabled:text-(--color-text-disabled) ${!fields.length && !isAdding ? "min-h-[132px] flex-col gap-4" : "min-h-14"}`
+            : "flex min-h-[104px] w-full cursor-pointer items-center justify-center gap-1 rounded-[3px] border border-dashed border-[#8B83A4] text-sm text-[#514A68] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#3C329D] disabled:cursor-not-allowed disabled:border-[#DFDFEA] disabled:text-[#A8A3BC]"
+        }
         disabled={isAdding || atLimit}
         onClick={() => {
           resetForm();
@@ -319,16 +372,23 @@ const AdditionalDocuments = () => {
           setValue("document_editor_open", true);
         }}
       >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path d="M8 2v12M2 8h12" stroke="currentColor" />
-        </svg>
+        {compact && !fields.length && !isAdding ? (
+          <UploadIcon />
+        ) : (
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M8 2v12M2 8h12" stroke="currentColor" />
+          </svg>
+        )}
         <span>Upload Document</span>
+        {compact && !fields.length && !isAdding && (
+          <span className="body-xs">JPG, PNG or PDF (max 5MB)</span>
+        )}
       </button>
     </div>
   );

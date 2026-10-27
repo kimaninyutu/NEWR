@@ -1,0 +1,395 @@
+import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { format } from "date-fns";
+import Input from "@/components/shared/form/input";
+import Select from "@/components/shared/form/select";
+import Toggle from "@/components/shared/toggle";
+import { RevenueIcon } from "@/components/shared/icons";
+import {
+  CURRENCIES,
+  PAY_FREQUENCIES,
+  PAYMENT_DUE_OPTIONS,
+  type ContractorFullType,
+} from "@/utils/lib/form-validation/contractor-validation";
+import ChoiceCard from "./choice-card";
+import { getPaymentSummary } from "./payment-summary";
+
+const amountTabs = [
+  { label: "Calculated Amount", value: "calculated" },
+  { label: "Full Amount", value: "full" },
+  { label: "Custom Amount", value: "custom" },
+] as const;
+
+export default function ContractorPaymentStep() {
+  const {
+    control,
+    register,
+    setValue,
+    formState: { errors },
+  } = useFormContext<ContractorFullType>();
+  const data = useWatch({ control });
+  const summary = getPaymentSummary(data);
+  const selected = data.payment_contract_type;
+  const amountType = data.first_payment_amount_type ?? "calculated";
+  const currency = data.pay_rate_currency ?? "CAD";
+  return (
+    <div className="space-y-6">
+      <fieldset>
+        <legend className="mb-3 body-md-semibold text-(--color-text-body)">
+          Select contract type
+        </legend>
+        <div className="grid grid-cols-2 gap-5">
+          <ChoiceCard
+            title="Fixed rate"
+            description="Consistent monthly payments for ongoing work"
+            icon={<RevenueIcon />}
+            selected={selected === "fixed"}
+            onSelect={() => {
+              setValue("payment_contract_type", "fixed", {
+                shouldDirty: true,
+                shouldValidate: true,
+              });
+              setValue("rate_type", "monthly");
+            }}
+          />
+          <ChoiceCard
+            title="Pay as you go"
+            description="pay based on tasks, hours or days worked"
+            icon={
+              <svg
+                width="22"
+                height="20"
+                viewBox="0 0 22 20"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M20.7 11.5L18.7005 9.5L16.7 11.5M19 10C19 14.9706 14.9706 19 10 19C5.02944 19 1 14.9706 1 10C1 5.02944 5.02944 1 10 1C13.3019 1 16.1885 2.77814 17.7545 5.42909M10 5V10L13 12"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke="#514A68"
+                />
+              </svg>
+            }
+            selected={selected === "pay_as_you_go"}
+            onSelect={() => {
+              setValue("payment_contract_type", "pay_as_you_go", {
+                shouldDirty: true,
+                shouldValidate: true,
+              });
+              setValue("rate_type", "hourly");
+            }}
+          />
+        </div>
+        {errors.payment_contract_type?.message && (
+          <p role="alert" className="mt-2 body-xs text-(--color-text-error)">
+            {errors.payment_contract_type.message}
+          </p>
+        )}
+      </fieldset>
+      {selected && (
+        <div className="space-y-5">
+          <div>
+            <label
+              htmlFor="contractor-pay-rate"
+              className="mb-1 block body-sm-medium"
+            >
+              Pay Rate
+            </label>
+            <p className="mb-3 body-xs text-(--color-text-caption)">
+              Determine how much will be paid
+            </p>
+            <div
+              className={`relative flex rounded-[3px] border bg-(--color-surface-primary) ${errors.pay_rate ? "border-(--color-text-error)" : "border-(--color-primary)"}`}
+            >
+              <Controller
+                name="pay_rate_currency"
+                control={control}
+                render={({ field }) => (
+                  <select
+                    aria-label="Pay rate currency"
+                    className="w-15 py-2 rounded-l-[3px] bg-transparent px-2 body-xs text-(--color-text-body)"
+                    {...field}
+                  >
+                    {CURRENCIES.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.value}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              />
+              <span className="h-5 w-0.5 bg-[#DFDFEA] absolute left-[12%] top-[25%]" />
+              <input
+                id="contractor-pay-rate"
+                inputMode="decimal"
+                placeholder="120,000"
+                className="min-w-0 flex-1  px-3 py-2 outline-none placeholder:text-(--color-text-disabled)"
+                {...register("pay_rate")}
+              />
+            </div>
+            {errors.pay_rate?.message && (
+              <p
+                role="alert"
+                className="mt-1 body-xs text-(--color-text-error)"
+              >
+                {errors.pay_rate.message}
+              </p>
+            )}
+          </div>
+          <Controller
+            name="pay_frequency"
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="Pay Frequency"
+                options={PAY_FREQUENCIES}
+                optional
+                {...field}
+                errorMessage={errors.pay_frequency?.message}
+              />
+            )}
+          />
+          <div className="space-y-5">
+            <div>
+              <p className="body-sm-medium">Invoice Cycle</p>
+              <p className="mb-3 mt-1 body-sm text-(--color-text-caption)">
+                Determine when the invoice cycle ends
+              </p>
+              <Controller
+                name="invoice_cycle"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    aria-label="Invoice Cycle"
+                    options={[
+                      { label: "Last day of the month", value: "last_day" },
+                    ]}
+                    optional
+                    value={field.value ?? "last_day"}
+                    name={field.name}
+                    onChange={field.onChange}
+                    helperText="Cycle runs from 1st - last day of the month"
+                    labelClassName="mb-1"
+                    helperTextClassName="body-xs text-(--color-text-disabled)"
+                  />
+                )}
+              />
+            </div>
+
+            <Controller
+              name="payment_due"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  label="Payment Due"
+                  options={[
+                    ...PAYMENT_DUE_OPTIONS,
+                    { label: "5 days later", value: "5 days later" },
+                  ]}
+                  optional
+                  {...field}
+                  errorMessage={errors.payment_due?.message}
+                />
+              )}
+            />
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <p className="mb-1 body-sm-medium">First Payment Date</p>
+              <p className="mb-3 body-xs text-(--color-text-caption)">
+                Determine when contractor get first payment
+              </p>
+              <Input
+                aria-label="First Payment Date"
+                type="date"
+                optional
+                {...register("first_payment_date")}
+                errorMessage={errors.first_payment_date?.message}
+              />
+            </div>
+
+            <div className="space-y-3">
+              <PaymentInfo
+                label="Cycle start date"
+                value={
+                  summary.cycle
+                    ? format(summary.cycle.start, "do, MMM yyyy")
+                    : "—"
+                }
+              />
+              <PaymentInfo
+                label="Cycle end date"
+                value={
+                  summary.cycle
+                    ? format(summary.cycle.end, "do, MMM yyyy")
+                    : "—"
+                }
+              />
+              <PaymentInfo
+                label="Payment Due"
+                value={data.payment_due || "Same Day"}
+              />
+            </div>
+          </div>
+
+          {selected === "fixed" ? (
+            <section>
+              <h2 className="mb-4 body-sm-medium">First Payment Amount</h2>
+              <div
+                role="tablist"
+                aria-label="First payment amount"
+                className="flex border-b border-(--color-primary)"
+              >
+                {amountTabs.map((tab, index) => (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={amountType === tab.value}
+                    className={`flex-1 border-b-2 py-2 body-xs ${amountType === tab.value ? "border-(--color-text-active) text-(--color-text-active)" : "border-transparent"}`}
+                    onClick={() =>
+                      setValue("first_payment_amount_type", tab.value, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                    onKeyDown={(event) => {
+                      const next =
+                        event.key === "ArrowRight"
+                          ? (index + 1) % 3
+                          : event.key === "ArrowLeft"
+                            ? (index + 2) % 3
+                            : event.key === "Home"
+                              ? 0
+                              : event.key === "End"
+                                ? 2
+                                : -1;
+                      if (next < 0) return;
+                      event.preventDefault();
+                      setValue(
+                        "first_payment_amount_type",
+                        amountTabs[next].value,
+                        { shouldDirty: true, shouldValidate: true },
+                      );
+                      const tabs =
+                        event.currentTarget.parentElement?.querySelectorAll(
+                          "button",
+                        );
+                      tabs?.item(next)?.focus();
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              {amountType === "custom" ? (
+                <div className="mt-4">
+                  <Input
+                    label="Custom Amount"
+                    placeholder="120,000"
+                    inputMode="decimal"
+                    optional
+                    {...register("custom_payment_amount")}
+                    errorMessage={errors.custom_payment_amount?.message}
+                  />
+                </div>
+              ) : (
+                <>
+                  <p className="mb-3 mt-4 body-xs text-(--color-text-caption)">
+                    {amountType === "full"
+                      ? "The full amount will be paid on first payment."
+                      : "First payment is calculated from contractor's start date to Invoice cycle end date"}
+                  </p>
+                  <PaymentInfo
+                    label={`${summary.workingDays} Working Days`}
+                    value={`${currency} ${summary.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+                    caption={summary.dateRange}
+                  />
+                </>
+              )}
+            </section>
+          ) : (
+            <fieldset className="space-y-5">
+              <legend className="mb-4 body-sm-medium">
+                Who can submit work
+              </legend>
+              <Controller
+                name="client_can_submit_work"
+                control={control}
+                render={({ field }) => (
+                  <div className="flex items-center justify-between">
+                    <span>Client</span>
+                    <Toggle
+                      label="Client can submit work"
+                      checked={field.value ?? true}
+                      onChange={field.onChange}
+                    />
+                  </div>
+                )}
+              />
+              <Controller
+                name="contractor_can_submit_work"
+                control={control}
+                render={({ field }) => (
+                  <div className="flex items-center justify-between">
+                    <span>Contractor</span>
+                    <Toggle
+                      label="Contractor can submit work"
+                      checked={field.value ?? true}
+                      onChange={field.onChange}
+                    />
+                  </div>
+                )}
+              />
+            </fieldset>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PaymentInfo({
+  label,
+  value,
+  caption,
+}: {
+  label: string;
+  value: string;
+  caption?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-[3px] border border-(--color-primary) px-3 py-3 body-xs">
+      <div className="flex items-center  gap-2 text-(--color-text-caption) [&_svg]:size-4 ">
+        <div className="flex items-center">
+          <svg
+            width="19"
+            height="19"
+            viewBox="0 0 19 19"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M9.16634 12.5007V9.16732M9.16634 5.83398H9.17467M17.4997 9.16732C17.4997 13.7697 13.7687 17.5007 9.16634 17.5007C4.56397 17.5007 0.833008 13.7697 0.833008 9.16732C0.833008 4.56494 4.56397 0.833984 9.16634 0.833984C13.7687 0.833984 17.4997 4.56494 17.4997 9.16732Z"
+              stroke-width="1.66667"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke="#514A68"
+            />
+          </svg>
+        </div>
+        <p className="body-sm text-[#514A68]">{label}</p>
+      </div>
+      <span className="text-right">
+        <span className="block">{value}</span>
+        {caption && (
+          <span className="mt-1 block text-(--color-text-caption)">
+            {caption}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}

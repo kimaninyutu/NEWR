@@ -16,7 +16,7 @@ interface HireWizardProgressProps {
   steps: readonly { label: string }[];
   activeStep: number;
   onBack: () => void;
-  variant: "employee" | "contractor";
+  variant: "employee" | "contractor" | "contractor-updated";
 }
 
 export default function HireWizardProgress({
@@ -25,7 +25,8 @@ export default function HireWizardProgress({
   onBack,
   variant,
 }: HireWizardProgressProps) {
-  const contractor = variant === "contractor";
+  const contractor = variant !== "employee";
+  const updated = variant === "contractor-updated";
   return (
     <div
       className={`flex items-center justify-between gap-4 relative mx-auto mb-10${contractor ? " overflow-x-auto pb-2" : ""}`}
@@ -42,15 +43,21 @@ export default function HireWizardProgress({
         {steps.map(({ label }, index) => {
           const isCurrent = index === activeStep;
           const isCompleted = index < activeStep;
-          const labelClass = contractor
-            ? isCurrent || isCompleted
-              ? "font-semibold text-[#3C329D]"
-              : "text-[#8B83A4]"
-            : isCurrent
-              ? "font-semibold text-[#3C329D]"
+          const labelClass = updated
+            ? isCurrent
+              ? "font-medium text-(--color-text-active)"
               : isCompleted
-                ? "text-[#1D1A27]"
-                : "text-[#8B83A4]";
+                ? "text-(--color-text-body)"
+                : "text-(--color-text-caption)"
+            : contractor
+              ? isCurrent || isCompleted
+                ? "font-semibold text-[#3C329D]"
+                : "text-[#8B83A4]"
+              : isCurrent
+                ? "font-semibold text-[#3C329D]"
+                : isCompleted
+                  ? "text-[#1D1A27]"
+                  : "text-[#8B83A4]";
           return (
             <div
               key={label}

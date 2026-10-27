@@ -197,6 +197,8 @@ export interface CreateContractorHireRequest {
   state_province?: string | null;
   city?: string | null;
   job_title: string;
+  department?: string | null;
+  manager_name?: string | null;
   job_description?: string | null;
   start_date: string;
   end_date?: string | null;
@@ -205,14 +207,14 @@ export interface CreateContractorHireRequest {
     currency: string;
     pay_frequency: string;
     rate_type: string;
+    termination_notice_days?: number | null;
     payment_terms?: PaymentTermsInput | null;
   };
   documents?: HireDocumentInput[];
 }
 
 export type CreateHireRequest =
-  | CreateEmployeeHireRequest
-  | CreateContractorHireRequest;
+  CreateEmployeeHireRequest | CreateContractorHireRequest;
 
 // A draft may omit any form field — only worker_type is required by the API.
 // This same shape is reused for PATCH updates (see UpdateHireRequest below),

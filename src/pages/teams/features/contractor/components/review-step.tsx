@@ -5,7 +5,6 @@ import {
   CURRENCIES,
   PAYMENT_DUE_OPTIONS,
   PAY_FREQUENCIES,
-  ENGAGEMENT_TYPES,
   WORKING_DAY_OPTIONS,
   type ContractorType,
 } from "@/utils/lib/form-validation/contractor-validation";
@@ -13,8 +12,14 @@ import { Country, State } from "country-state-city";
 import { format, parseISO, isValid } from "date-fns";
 import { getPaymentSummary } from "./payment-summary";
 
-const displayDate = (value?: string) => value && isValid(parseISO(value)) ? format(parseISO(value), "do MMM yyyy") : undefined;
-const displayTime = (value?: string) => value && isValid(parseISO(`2000-01-01T${value}`)) ? format(parseISO(`2000-01-01T${value}`), "hh:mm a") : undefined;
+const displayDate = (value?: string) =>
+  value && isValid(parseISO(value))
+    ? format(parseISO(value), "do MMM yyyy")
+    : undefined;
+const displayTime = (value?: string) =>
+  value && isValid(parseISO(`2000-01-01T${value}`))
+    ? format(parseISO(`2000-01-01T${value}`), "hh:mm a")
+    : undefined;
 
 const ReviewField = ({
   label,
@@ -47,10 +52,8 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
   const countryName =
     Country.getCountryByCode(data.country ?? "")?.name ?? data.country;
   const stateName =
-    State.getStateByCodeAndCountry(
-      data.state ?? "",
-      data.country ?? "",
-    )?.name ?? data.state;
+    State.getStateByCodeAndCountry(data.state ?? "", data.country ?? "")
+      ?.name ?? data.state;
 
   const rateType = resolveLabel(RATE_TYPES, data.rate_type);
   const payFreq = resolveLabel(PAY_FREQUENCIES, data.pay_frequency);
@@ -69,11 +72,19 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
           <ReviewField label="Full Name" value={data.full_name} />
           <ReviewField label="Email Address" value={data.email} />
           <ReviewField label="Phone" value={data.phone} />
-          {contractorType === "individual" && <>
-          <ReviewField label="Country" value={countryName} />
-          <ReviewField label="State/Province" value={stateName} />
-          <ReviewField label="City" value={data.city} />
-          </>}
+          {contractorType === "individual" && (
+            <>
+              <ReviewField
+                label="Nationality"
+                value={
+                  Country.getCountryByCode(data.nationality ?? "")?.name ??
+                  data.nationality
+                }
+              />
+              <ReviewField label="Country" value={countryName} />
+              <ReviewField label="State/Province" value={stateName} />
+            </>
+          )}
         </div>
       </div>
 
@@ -86,17 +97,46 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
           <ReviewField label="Department" value={data.department} />
           <ReviewField label="Manager" value={data.manager_name} />
           <ReviewField label="Scope of Work" value={data.job_description} />
-          <ReviewField label="Start Date" value={displayDate(data.start_date)} />
-          {data.engagement_type === "fixed_term" && <ReviewField label="End Date" value={displayDate(data.end_date)} />}
-          {data.engagement_type === "project_based" && <>
-            <ReviewField label="Project Name or Deliverable" value={data.project_name} />
-            <ReviewField label="Expected Completion Date" value={displayDate(data.expected_completion_date)} />
-          </>}
-          <ReviewField label="Engagement Details" value={resolveLabel(ENGAGEMENT_TYPES, data.engagement_type)} />
-          <ReviewField label="Working Hours Per Week" value={data.working_hours_per_week ? `${data.working_hours_per_week} hours per week` : undefined} />
-          <ReviewField label="Work Days" value={resolveLabel(WORKING_DAY_OPTIONS, data.working_days)} />
-          <ReviewField label="Daily Start Time" value={displayTime(data.daily_start_time)} />
-          <ReviewField label="Daily End Time" value={displayTime(data.daily_end_time)} />
+          <ReviewField
+            label="Start Date"
+            value={displayDate(data.start_date)}
+          />
+          {data.engagement_type === "fixed_term" && (
+            <ReviewField label="End Date" value={displayDate(data.end_date)} />
+          )}
+          {(data.engagement_type === "project_based" ||
+            data.engagement_type === "ongoing") && (
+            <>
+              <ReviewField
+                label="Project Name or Deliverable"
+                value={data.project_name}
+              />
+              <ReviewField
+                label="Expected Completion Date"
+                value={displayDate(data.expected_completion_date)}
+              />
+            </>
+          )}
+          <ReviewField
+            label="Working Hours Per Week"
+            value={
+              data.working_hours_per_week
+                ? `${data.working_hours_per_week} hours per week`
+                : undefined
+            }
+          />
+          <ReviewField
+            label="Work Days"
+            value={resolveLabel(WORKING_DAY_OPTIONS, data.working_days)}
+          />
+          <ReviewField
+            label="Daily Start Time"
+            value={displayTime(data.daily_start_time)}
+          />
+          <ReviewField
+            label="Daily End Time"
+            value={displayTime(data.daily_end_time)}
+          />
           <ReviewField label="Contract Type" value={rateType} />
           <ReviewField label="Pay Frequency" value={payFreq} />
         </div>
@@ -112,27 +152,43 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
             value={data.pay_rate ? `${currency} ${data.pay_rate}` : undefined}
           />
           <ReviewField label="Payment Due" value={paymentDue} />
-          <ReviewField label="First Payment Date" value={displayDate(data.first_payment_date)} />
-          <ReviewField label="Recorded Cycle" value={summary.cycle ? `${format(summary.cycle.start, "d MMM yyyy")} – ${format(summary.cycle.end, "d MMM yyyy")}` : undefined} />
-          <ReviewField label="Working Days" value={`${summary.workingDays} Working Days`} />
+          <ReviewField
+            label="First Payment Date"
+            value={displayDate(data.first_payment_date)}
+          />
+          <ReviewField
+            label="Recorded Cycle"
+            value={
+              summary.cycle
+                ? `${format(summary.cycle.start, "d MMM yyyy")} – ${format(summary.cycle.end, "d MMM yyyy")}`
+                : undefined
+            }
+          />
+          <ReviewField
+            label="Working Days"
+            value={`${summary.workingDays} Working Days`}
+          />
           <ReviewField
             label="First Payment Amount"
-            value={summary.requiresHours && data.first_payment_amount_type === "calculated" ? "Working hours needed" : summary.currencyAmount}
+            value={
+              summary.requiresHours &&
+              data.first_payment_amount_type === "calculated"
+                ? "Working hours needed"
+                : summary.currencyAmount
+            }
           />
-          <ReviewField label="First Payment Method" value={data.first_payment_amount_type === "custom" ? "Custom Amount" : data.first_payment_amount_type === "full" ? "Full Amount" : "Calculated Amount"} />
-          <ReviewField label="Tools and Devices" value={data.devices?.length ? data.devices.map((device) => device.name).join(", ") : "No device assigned yet"} />
+          <ReviewField
+            label="First Payment Method"
+            value={
+              data.first_payment_amount_type === "custom"
+                ? "Custom Amount"
+                : data.first_payment_amount_type === "full"
+                  ? "Full Amount"
+                  : "Calculated Amount"
+            }
+          />
         </div>
       </div>
-      {!!data.additional_documents?.length && <>
-        <hr className="border-[#EEEEF4]" />
-        <section>
-          <SectionTitle title="Additional Documents" />
-          <div className="space-y-4">{data.additional_documents.map((document, index) => <div key={index} className="flex flex-wrap justify-between gap-2 text-sm text-[#514A68]">
-            <span>{document.name}</span>
-            <span>{document.action_required === "acknowledge" ? "Acknowledge" : "Upload signed copy"}</span>
-          </div>)}</div>
-        </section>
-      </>}
     </div>
   );
 };

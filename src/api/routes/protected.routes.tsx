@@ -16,6 +16,7 @@ import CreateTeams from "@/pages/teams/create-teams";
 import RollaEntityPage from "@/pages/teams/features/rolla-entity/rolla-entity-page";
 import CompanyEntityPage from "@/pages/teams/features/company-entity/company-entity-page";
 import ContractorPage from "@/pages/teams/features/contractor/contractor-page";
+import BulkContractorPage from "@/pages/teams/features/contractor/bulk-contractor-page";
 import MemberDetails from "@/pages/teams/member/member-details";
 import TeamsOnboarding from "@/pages/teams-onboarding/teams-onboarding";
 import OnboardingDetails from "@/pages/teams-onboarding/onboarding-details";
@@ -92,6 +93,10 @@ export const protectedRoutes = [
       {
         path: teamRoutes.individualContractor,
         element: <ContractorPage contractorType="individual" />,
+      },
+      {
+        path: teamRoutes.bulkContractors,
+        element: <BulkContractorPage />,
       },
       {
         path: teamRoutes.businessContractor,

@@ -33,6 +33,7 @@ export function useContractorOnboarding(contractorType: ContractorType) {
   const businessId = useSelector(selectBusinessId) as string;
 
   const [activeStep, setActiveStep] = useState(0);
+  const [isCoverage, setIsCoverage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -62,11 +63,26 @@ export function useContractorOnboarding(contractorType: ContractorType) {
   const isFirstStep = activeStep === 0;
 
   const handleNext = async () => {
+    if (isCoverage) {
+      setIsCoverage(false);
+      setActiveStep((prev) => prev + 1);
+      scrollToTop("dashboard-scroll-container");
+      return;
+    }
     const fieldsToValidate = steps[activeStep].fields;
     const isValid = await trigger(fieldsToValidate, { shouldFocus: true });
     if (!isValid) return;
 
     if (isLastStep) {
+      if (!methods.getValues("agreement_signature")) {
+        methods.setError("agreement_signature", {
+          type: "required",
+          message:
+            "Review and sign the agreement before sending the onboarding invite",
+        });
+        scrollToTop("dashboard-scroll-container");
+        return;
+      }
       await handleSubmit(onSubmit, (errors) => {
         const invalidStep = steps.findIndex(({ fields }) =>
           fields.some((field) => errors[field]),
@@ -75,12 +91,27 @@ export function useContractorOnboarding(contractorType: ContractorType) {
         scrollToTop("dashboard-scroll-container");
       })();
     } else {
-      setActiveStep((prev) => prev + 1);
+      if (steps[activeStep].id === "compliance") {
+        setIsCoverage(true);
+      } else {
+        setActiveStep((prev) => prev + 1);
+      }
       scrollToTop("dashboard-scroll-container");
     }
   };
 
   const handleBack = () => {
+    if (isCoverage) {
+      setIsCoverage(false);
+      scrollToTop("dashboard-scroll-container");
+      return;
+    }
+    if (steps[activeStep].id === "review") {
+      setActiveStep((prev) => prev - 1);
+      setIsCoverage(true);
+      scrollToTop("dashboard-scroll-container");
+      return;
+    }
     if (isFirstStep) {
       navigate(draftId ? teamRoutes.onboarding : teamRoutes.selectContractor);
       return;
@@ -131,6 +162,7 @@ export function useContractorOnboarding(contractorType: ContractorType) {
     methods,
     steps,
     activeStep,
+    isCoverage,
     isLastStep,
     isFirstStep,
     handleNext,
