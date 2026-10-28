@@ -1,13 +1,15 @@
-import { Controller, useFormContext, useWatch } from "react-hook-form";
 import {
-  ENGAGEMENT_TYPES,
-  type ContractorFullType,
-} from "@/utils/lib/form-validation/contractor-validation";
+  useHiringMetadata,
+  selectOptions,
+} from "../../../hooks/hiring-form-context";
+import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { type ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
 import Input from "@/components/shared/form/input";
 import Textarea from "@/components/shared/form/textarea";
 import Select from "@/components/shared/form/select";
 
 const ContractDetailsStep = () => {
+  const metadata = useHiringMetadata();
   const {
     register,
     control,
@@ -60,7 +62,7 @@ const ContractDetailsStep = () => {
             <Select
               label="Engagement Details"
               name={field.name}
-              options={ENGAGEMENT_TYPES}
+              options={selectOptions(metadata.engagement_types)}
               value={field.value || "fixed_term"}
               onChange={(event) => {
                 field.onChange(event);

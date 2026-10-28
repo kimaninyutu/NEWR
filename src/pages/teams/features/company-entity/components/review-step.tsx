@@ -2,11 +2,13 @@ import { useFormContext } from "react-hook-form";
 import { Country, State } from "country-state-city";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import {
-  EMPLOYMENT_TYPES,
-  WORK_TYPES,
   WEEKDAYS,
   type EmployeeCompanyFullType,
 } from "@/utils/lib/form-validation/employee-company-validation";
+import {
+  useHiringMetadata,
+  selectOptions,
+} from "../../../hooks/hiring-form-context";
 
 function ReviewField({
   label,
@@ -60,6 +62,7 @@ function displayWorkingDays(values: string[] = []) {
 const days = (value?: string) => (value ? `${value} Days` : undefined);
 
 const ReviewStep = () => {
+  const metadata = useHiringMetadata();
   const { watch } = useFormContext<EmployeeCompanyFullType>();
   const data = watch();
   const country =
@@ -72,9 +75,7 @@ const ReviewStep = () => {
       ? "Hourly"
       : data.compensation_type === "salary"
         ? "Salary"
-        : data.compensation_type === "commissions_only"
-          ? "Commissions only"
-          : undefined;
+        : undefined;
   const money = (value?: string) => {
     if (!value) return undefined;
     const number = Number(value.replace(/,/g, ""));
@@ -126,12 +127,18 @@ const ReviewStep = () => {
           <ReviewField label="Manager" value={data.manager} />
           <ReviewField
             label="Employment Type"
-            value={resolveLabel(EMPLOYMENT_TYPES, data.employment_type)}
+            value={resolveLabel(
+              selectOptions(metadata.employment_types),
+              data.employment_type,
+            )}
           />
           <ReviewField label="Employee ID" value={data.employee_id} />
           <ReviewField
             label="Work Type"
-            value={resolveLabel(WORK_TYPES, data.work_type)}
+            value={resolveLabel(
+              selectOptions(metadata.work_types),
+              data.work_type,
+            )}
           />
           <ReviewField
             label="Start Date"
@@ -176,11 +183,7 @@ const ReviewStep = () => {
                 ? "Hourly Rate"
                 : "Annual Salary"
             }
-            value={money(
-              data.compensation_type === "hourly"
-                ? data.hourly_rate
-                : data.annual_salary,
-            )}
+            value={money(data.annual_salary)}
           />
           <ReviewField
             label="Sign Up Bonus"
@@ -208,8 +211,12 @@ const ReviewStep = () => {
             value={days(data.personal_leave)}
           />
           <ReviewField
-            label="Maternity/Paternity Leave"
-            value={days(data.maternity_paternity_leave)}
+            label="Maternity Leave"
+            value={days(data.maternity_leave)}
+          />
+          <ReviewField
+            label="Paternity Leave"
+            value={days(data.paternity_leave)}
           />
           <ReviewField
             label="Parental Leave"
@@ -226,7 +233,7 @@ const ReviewStep = () => {
           <ReviewField
             label="Deductions and Contributions"
             value={
-              data.deductions?.map((item) => item.type).join(", ") ||
+              data.deductions?.map((item) => item.description).join(", ") ||
               "None added"
             }
           />

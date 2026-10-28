@@ -8,6 +8,7 @@ interface WeekdaysSelectProps {
   value: string[];
   onChange: (days: string[]) => void;
   optional?: boolean;
+  options?: { label: string; value: string }[];
 }
 
 export const WeekdaysSelect = ({
@@ -15,13 +16,17 @@ export const WeekdaysSelect = ({
   value,
   onChange,
   optional = true,
+  options = WEEKDAYS,
 }: WeekdaysSelectProps) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
         setOpen(false);
       }
     };
@@ -38,9 +43,10 @@ export const WeekdaysSelect = ({
   const summary =
     value.length === 0
       ? "Select Working Days"
-      : value.length === WEEKDAYS.length
+      : value.length === options.length
         ? "Every day"
-        : WEEKDAYS.filter((d) => value.includes(d.value))
+        : options
+            .filter((d) => value.includes(d.value))
             .map((d) => d.label.slice(0, 3))
             .join(", ");
 
@@ -59,17 +65,19 @@ export const WeekdaysSelect = ({
           onClick={() => setOpen((o) => !o)}
           className={`w-full flex items-center justify-between border border-[#DFDFEA] rounded px-[10px] py-[8px] bg-white text-left text-sm transition-colors ${
             value.length === 0 ? "text-[#A8A3BC]" : "text-[#363146]"
-          }`}>
+          }`}
+        >
           <span className="truncate">{summary}</span>
           <span
-            className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}>
+            className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          >
             <ChevronDownIcon />
           </span>
         </button>
 
         {open && (
           <div className="absolute z-20 mt-1 w-full bg-white border border-[#DFDFEA] rounded shadow-lg p-2 space-y-1">
-            {WEEKDAYS.map((day) => (
+            {options.map((day) => (
               <Checkbox
                 key={day.value}
                 label={day.label}

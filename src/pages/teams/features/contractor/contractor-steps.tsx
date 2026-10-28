@@ -24,6 +24,7 @@ export const getContractorSteps = (
     width: "max-w-[584px]",
     fields: [
       "full_name",
+      "business_name",
       "email",
       "phone",
       "nationality",
@@ -73,6 +74,8 @@ export const getContractorSteps = (
       "payment_due",
       "first_payment_date",
       "custom_payment_amount",
+      "client_can_submit_work",
+      "contractor_can_submit_work",
       "devices",
     ],
     content: <ContractorPaymentStep />,

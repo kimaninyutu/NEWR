@@ -21,6 +21,7 @@ export const initialValues: EmployeeCompanyFullType = {
   daily_end_time: "",
 
   annual_salary: "",
+  compensation_type: "salary",
   salary_currency: "CAD",
   pay_frequency: "monthly",
   sign_up_bonus_enabled: false,
@@ -32,6 +33,8 @@ export const initialValues: EmployeeCompanyFullType = {
   dental_benefit_code: "",
   personal_leave: "",
   maternity_paternity_leave: "",
+  maternity_leave: "",
+  paternity_leave: "",
   parental_leave: "",
   time_off_policy: "specific",
   sick_leave: "",

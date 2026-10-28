@@ -7,7 +7,15 @@ import {
 import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { useSelector } from "react-redux";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
+import {
+  useHiringMetadata,
+  useHireCountryConfiguration,
+} from "../../hooks/hiring-form-context";
+import {
+  applyHireFormErrors,
+  employeeErrorField,
+} from "../../common/hire-form-errors";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { scrollToTop } from "@/utils/utils";
 import { useToast } from "@/utils/hooks/useToast";
@@ -17,7 +25,7 @@ import {
   selectKybData,
 } from "@/utils/lib/store/business-store/businessSlice";
 import {
-  employeeCompanyFullSchema,
+  getEmployeeCompanyFullSchema,
   type EmployeeCompanyFullType,
 } from "@/utils/lib/form-validation/employee-company-validation";
 import { initialValues } from "./employee-defaults";
@@ -29,6 +37,7 @@ import {
 import { buildOnboardingDocuments } from "./employee-documents";
 import { getEmployeeSteps } from "./employee-steps";
 export function useEmployeeOnboarding() {
+  const metadata = useHiringMetadata();
   const navigate = useNavigate();
   const location = useLocation();
   const { id: draftId } = useParams<{ id?: string }>();
@@ -54,12 +63,14 @@ export function useEmployeeOnboarding() {
   const [hireId, setHireId] = useState<string | null>(draftId ?? null);
 
   const methods = useForm<EmployeeCompanyFullType>({
-    resolver: zodResolver(employeeCompanyFullSchema),
+    resolver: zodResolver(getEmployeeCompanyFullSchema(metadata)),
     defaultValues: initialValues,
     mode: "onChange",
   });
 
   const { trigger, handleSubmit, reset } = methods;
+  const country = useWatch({ control: methods.control, name: "country" });
+  const countryConfiguration = useHireCountryConfiguration(country);
   const steps = getEmployeeSteps(
     employmentEntity,
     businessDetails.business_name,
@@ -75,23 +86,48 @@ export function useEmployeeOnboarding() {
   const isCompanyDesignStep =
     isCompanyCompensation || isCompanyDocumentation || isCompanyReview;
 
-  const isLoadingDraft = useHireDraft(
-    draftId,
-    businessId,
-    reset,
-    mapHireToFormValues,
-  );
+  const draft = useHireDraft(draftId, businessId, reset, mapHireToFormValues);
 
   const isLastStep = activeStep === steps.length - 1;
   const isFirstStep = activeStep === 0;
+  const reportError = (error: unknown) => {
+    const paths = applyHireFormErrors(error, methods.setError, (field) =>
+      employeeErrorField(
+        field,
+        methods.getValues("fixed_allowances")?.length ?? 0,
+      ),
+    );
+    const index = steps.findIndex((step) =>
+      step.fields.some((field) =>
+        paths.some((path) => path === field || path.startsWith(`${field}.`)),
+      ),
+    );
+    if (index >= 0) setActiveStep(index);
+    showError(getErrorMessage(error));
+    scrollToTop("dashboard-scroll-container");
+  };
 
   const handleNext = async () => {
+    if (isSubmitting || isSavingDraft) return;
+    if (country && !countryConfiguration.data) {
+      showError(
+        countryConfiguration.error || "Wait for country settings to load",
+      );
+      setActiveStep(0);
+      return;
+    }
     const fieldsToValidate = step.fields;
     const isValid = await trigger(fieldsToValidate);
     if (!isValid) return;
 
     if (isLastStep) {
-      handleSubmit(onSubmit)();
+      await handleSubmit(onSubmit, (errors) => {
+        const index = steps.findIndex((step) =>
+          step.fields.some((field) => !!errors[field]),
+        );
+        if (index >= 0) setActiveStep(index);
+        scrollToTop("dashboard-scroll-container");
+      })();
     } else {
       setActiveStep((prev) => prev + 1);
       scrollToTop("dashboard-scroll-container");
@@ -108,10 +144,34 @@ export function useEmployeeOnboarding() {
   };
 
   const handleSaveDraft = async () => {
-    if (!businessId) return;
+    if (!businessId || isSavingDraft || isSubmitting) return;
+    methods.clearErrors("root.server");
     setIsSavingDraft(true);
     try {
       const data = methods.getValues();
+      if (data.devices?.length) {
+        methods.setError("devices", {
+          type: "server",
+          message:
+            "Device assignments cannot be saved yet. Remove them to continue.",
+        });
+        setActiveStep(2);
+        return;
+      }
+      if (
+        data.deductions?.some(
+          (item) =>
+            item.employee.calculation !== "fixed" ||
+            (item.company && item.company.calculation !== "fixed"),
+        )
+      ) {
+        methods.setError("deductions", {
+          type: "server",
+          message: "Only fixed deduction amounts can be saved",
+        });
+        setActiveStep(2);
+        return;
+      }
       const onboardingDocuments = await buildOnboardingDocuments(
         data,
         businessId,
@@ -126,7 +186,7 @@ export function useEmployeeOnboarding() {
       navigate(teamRoutes.onboarding);
     } catch (err) {
       console.error(err);
-      showError(getErrorMessage(err));
+      reportError(err);
     } finally {
       setIsSavingDraft(false);
     }
@@ -142,7 +202,7 @@ export function useEmployeeOnboarding() {
       setShowSuccess(true);
     } catch (err) {
       console.error(err);
-      showError(getErrorMessage(err));
+      reportError(err);
     } finally {
       setIsSubmitting(false);
     }
@@ -169,7 +229,10 @@ export function useEmployeeOnboarding() {
     isSubmitting,
     isSavingDraft,
     showSuccess,
-    isLoadingDraft,
+    isLoadingDraft: draft.loading,
+    draftError: draft.error,
+    retryDraft: draft.retry,
     closeSuccess,
+    countryConfiguration,
   };
 }

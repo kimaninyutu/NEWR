@@ -12,68 +12,97 @@ import type {
   CreateEmployeeHireRequest,
   OnboardingDocumentInput,
 } from "@/utils/lib/types/hiring.types";
-export const mapHireToFormValues = (hire: Hire): EmployeeCompanyFullType => {
-  const fixedAllowances =
-    hire.compensation?.allowances?.filter((a) => a.type === "fixed") ?? [];
-  const additionalAllowances =
-    hire.compensation?.allowances?.filter((a) => a.type !== "fixed") ?? [];
+import { initialValues } from "./employee-defaults";
 
+const numberText = (value?: number | null) =>
+  value == null ? "" : String(value);
+export const toNumber = (value?: string): number | null =>
+  value && Number.isFinite(Number(value)) ? Number(value) : null;
+
+export const mapHireToFormValues = (hire: Hire): EmployeeCompanyFullType => {
+  const compensation = hire.compensation;
+  const allowance = (
+    item: NonNullable<Hire["compensation"]>["allowances"][number],
+  ) => ({
+    name: item.name,
+    amount: formatDecimalForForm(item.amount),
+    frequency: item.frequency,
+    allowance_type: item.type,
+    effective_on: toDateInputValue(item.effective_date),
+    unassign_on: toDateInputValue(item.end_date),
+  });
   return {
+    ...initialValues,
     full_name: hire.full_name ?? "",
     email: hire.email ?? "",
     phone: hire.phone ?? "",
     country: hire.country ?? "",
+    nationality: hire.nationality ?? "",
     state: reverseStateLookup(hire.country, hire.state_province),
     city: hire.city ?? "",
-
     job_title: hire.job_title ?? "",
     department: hire.department ?? "",
     manager: hire.manager_name ?? "",
     job_description: hire.job_description ?? "",
-    employment_type: hire.employment_type || "full_time",
+    employment_type: hire.employment_type ?? "full_time",
     start_date: toDateInputValue(hire.start_date),
-    work_type: hire.work_type || "physical",
+    work_type: hire.work_type ?? "physical",
     employee_id: hire.employee_id ?? "",
-    working_hours_per_week: hire.working_hours_per_week
-      ? String(hire.working_hours_per_week)
-      : "",
+    working_hours_per_week:
+      hire.working_hours_per_week == null
+        ? ""
+        : String(hire.working_hours_per_week),
     working_days: hire.working_days ?? [],
-    daily_start_time: hire.daily_start_time ?? "",
-    daily_end_time: hire.daily_end_time ?? "",
-
-    annual_salary: formatDecimalForForm(hire.compensation?.amount),
-    compensation_type: "salary",
-    salary_currency: hire.compensation?.currency || "CAD",
-    pay_frequency: hire.compensation?.pay_frequency || "monthly",
-    sign_up_bonus_enabled: !!hire.compensation?.signup_bonus,
-    sign_up_bonus_amount: formatDecimalForForm(hire.compensation?.signup_bonus),
-    fixed_allowances: fixedAllowances.map((a) => ({
-      name: a.name,
-      amount: formatDecimalForForm(a.amount),
-      frequency: a.frequency,
-    })),
-    additional_allowances: additionalAllowances.map((a) => ({
-      name: a.name,
-      amount: formatDecimalForForm(a.amount),
-      frequency: a.frequency,
-    })),
+    daily_start_time: hire.daily_start_time?.slice(0, 5) ?? "",
+    daily_end_time: hire.daily_end_time?.slice(0, 5) ?? "",
+    annual_salary: formatDecimalForForm(compensation?.amount),
+    compensation_type: compensation?.type ?? "salary",
+    salary_currency: compensation?.currency ?? "CAD",
+    pay_frequency: compensation?.pay_frequency ?? "monthly",
+    sign_up_bonus_enabled: compensation?.signup_bonus != null,
+    sign_up_bonus_amount: formatDecimalForForm(compensation?.signup_bonus),
+    fixed_allowances:
+      compensation?.allowances
+        ?.filter((item) => item.type === "fixed")
+        .map(allowance) ?? [],
+    additional_allowances:
+      compensation?.allowances
+        ?.filter((item) => item.type === "additional")
+        .map(allowance) ?? [],
     time_off_policy:
-      hire.compensation?.time_off?.policy_type === "minimum_legal"
+      compensation?.time_off?.policy_type === "minimum_legal"
         ? "minimum_legal"
         : "specific",
-    sick_leave: hire.compensation?.time_off?.sick_leave_days
-      ? String(hire.compensation.time_off.sick_leave_days)
-      : "",
-    annual_leave: hire.compensation?.time_off?.annual_leave_days
-      ? String(hire.compensation.time_off.annual_leave_days)
-      : "",
-    termination_notice: hire.compensation?.termination_notice_days
-      ? String(hire.compensation.termination_notice_days)
-      : "",
-    probation_period: hire.compensation?.probation_period_days
-      ? String(hire.compensation.probation_period_days)
-      : "",
-
+    sick_leave: numberText(compensation?.time_off?.sick_leave_days),
+    annual_leave: numberText(compensation?.time_off?.annual_leave_days),
+    personal_leave: numberText(compensation?.time_off?.personal_leave_days),
+    maternity_leave: numberText(compensation?.time_off?.maternity_leave_days),
+    paternity_leave: numberText(compensation?.time_off?.paternity_leave_days),
+    parental_leave: numberText(compensation?.time_off?.parental_leave_days),
+    termination_notice: numberText(compensation?.termination_notice_days),
+    probation_period: numberText(compensation?.probation_period_days),
+    dental_benefit_code: (compensation?.t4_dental_code == null
+      ? ""
+      : String(
+          compensation.t4_dental_code,
+        )) as EmployeeCompanyFullType["dental_benefit_code"],
+    deductions:
+      compensation?.deductions?.map((item) => ({
+        category: item.type,
+        type: item.plan ?? "",
+        description: item.name,
+        provider: item.provider ?? "",
+        employee: {
+          calculation: "fixed",
+          amount: formatDecimalForForm(item.employee_amount ?? "0"),
+        },
+        company: {
+          calculation: "fixed",
+          amount: formatDecimalForForm(item.employer_amount ?? "0"),
+        },
+        effective_date: toDateInputValue(item.effective_date),
+        end_date: toDateInputValue(item.end_date),
+      })) ?? [],
     documents: (hire.onboarding_documents ?? []).map((doc) => ({
       name: doc.title,
       type: doc.source_type === "link" ? "link" : "file",
@@ -82,76 +111,8 @@ export const mapHireToFormValues = (hire: Hire): EmployeeCompanyFullType => {
       file_key: doc.file_key ?? undefined,
       size_bytes: doc.size_bytes ?? undefined,
       link: doc.url ?? undefined,
+      action_required: doc.action_required,
     })),
-  };
-};
-
-// null (not undefined) so a cleared numeric field is sent as an explicit
-// clear on a PATCH update rather than dropped from the JSON body, which
-// would leave the server's prior value untouched.
-export const toNumber = (value?: string): number | null => {
-  if (!value) return null;
-  const num = Number(value);
-  return isNaN(num) ? null : num;
-};
-
-// Monetary fields are comma-tolerant in the UI/validation but the API
-// expects a plain decimal string, so thousands separators must be stripped.
-
-export const buildPayload = (
-  data: EmployeeCompanyFullType,
-  employmentEntity: "business" | "rolla",
-  onboardingDocuments: OnboardingDocumentInput[],
-): CreateEmployeeHireRequest => {
-  const stateName = getStateName(data.country, data.state);
-
-  const allowances = buildAllowances(data);
-
-  return {
-    worker_type: "employee",
-    employment_entity: employmentEntity,
-    full_name: data.full_name,
-    email: data.email,
-    phone: data.phone,
-    country: data.country,
-    state_province: stateName,
-    city: data.city || null,
-    job_title: data.job_title,
-    department: data.department || null,
-    manager_name: data.manager || null,
-    employee_id: data.employee_id || null,
-    job_description: data.job_description || null,
-    employment_type: data.employment_type,
-    work_type: data.work_type,
-    start_date: data.start_date,
-    working_hours_per_week: toNumber(data.working_hours_per_week),
-    working_days: data.working_days,
-    daily_start_time: data.daily_start_time || null,
-    daily_end_time: data.daily_end_time || null,
-    compensation: {
-      amount: stripCommas(data.annual_salary),
-      currency: data.salary_currency,
-      pay_frequency: data.pay_frequency,
-      signup_bonus: data.sign_up_bonus_enabled
-        ? data.sign_up_bonus_amount
-          ? stripCommas(data.sign_up_bonus_amount)
-          : null
-        : null,
-      allowances,
-      time_off:
-        data.time_off_policy === "specific"
-          ? {
-              policy_type: "specific",
-              annual_leave_days: toNumber(data.annual_leave),
-              sick_leave_days: toNumber(data.sick_leave),
-            }
-          : data.time_off_policy === "minimum_legal"
-            ? { policy_type: "minimum_legal" }
-            : null,
-      termination_notice_days: toNumber(data.termination_notice),
-      probation_period_days: toNumber(data.probation_period),
-    },
-    onboarding_documents: onboardingDocuments,
   };
 };
 
@@ -159,81 +120,116 @@ export const buildDraftPayload = (
   data: EmployeeCompanyFullType,
   employmentEntity: "business" | "rolla",
   onboardingDocuments: OnboardingDocumentInput[],
-): HireDraftInput => {
-  const stateName = getStateName(data.country, data.state);
+): HireDraftInput => ({
+  worker_type: "employee",
+  employment_entity: employmentEntity,
+  full_name: data.full_name || undefined,
+  email: data.email || undefined,
+  phone: data.phone || undefined,
+  country: data.country || undefined,
+  nationality: data.nationality || null,
+  state_province: getStateName(data.country, data.state),
+  city: data.city || null,
+  job_title: data.job_title || undefined,
+  department: data.department || null,
+  manager_name: data.manager || null,
+  employee_id: data.employee_id || null,
+  job_description: data.job_description || null,
+  employment_type: data.employment_type || undefined,
+  work_type: data.work_type || undefined,
+  start_date: data.start_date || undefined,
+  working_hours_per_week: toNumber(data.working_hours_per_week),
+  working_days: data.working_days,
+  daily_start_time: data.daily_start_time || null,
+  daily_end_time: data.daily_end_time || null,
+  compensation: {
+    amount: data.annual_salary ? stripCommas(data.annual_salary) : undefined,
+    type: data.compensation_type,
+    currency: data.salary_currency || undefined,
+    pay_frequency: data.pay_frequency || undefined,
+    signup_bonus:
+      data.sign_up_bonus_enabled && data.sign_up_bonus_amount
+        ? stripCommas(data.sign_up_bonus_amount)
+        : null,
+    allowances: [
+      ...(data.fixed_allowances ?? []).map((item) => ({
+        ...item,
+        type: "fixed",
+      })),
+      ...(data.additional_allowances ?? []).map((item) => ({
+        ...item,
+        type: "additional",
+      })),
+    ]
+      .filter((item) => item.name && item.amount)
+      .map((item) => ({
+        type: item.type,
+        name: item.name,
+        amount: stripCommas(item.amount),
+        frequency: item.frequency || "monthly",
+        effective_date: item.effective_on || null,
+        end_date: item.unassign_on || null,
+      })),
+    deductions: (data.deductions ?? []).map((item) => ({
+      type: item.category,
+      name: item.description,
+      provider: item.provider || null,
+      plan: item.type || null,
+      employee_amount: stripCommas(item.employee.amount),
+      employer_amount: item.company?.amount
+        ? stripCommas(item.company.amount)
+        : null,
+      effective_date: item.effective_date || null,
+      end_date: item.end_date || null,
+    })),
+    t4_dental_code:
+      data.country === "CA" && data.dental_benefit_code
+        ? Number(data.dental_benefit_code)
+        : null,
+    time_off:
+      data.time_off_policy === "specific"
+        ? {
+            policy_type: "specific",
+            annual_leave_days: toNumber(data.annual_leave),
+            sick_leave_days: toNumber(data.sick_leave),
+            personal_leave_days: toNumber(data.personal_leave),
+            maternity_leave_days: toNumber(data.maternity_leave),
+            paternity_leave_days: toNumber(data.paternity_leave),
+            parental_leave_days: toNumber(data.parental_leave),
+          }
+        : data.time_off_policy === "minimum_legal"
+          ? { policy_type: "minimum_legal" }
+          : null,
+    termination_notice_days: toNumber(data.termination_notice),
+    probation_period_days: toNumber(data.probation_period),
+  },
+  onboarding_documents: onboardingDocuments,
+});
 
-  const allowances = buildAllowances(data);
-
-  const hasCompensation = !!data.annual_salary || !!data.salary_currency;
-
+export const buildPayload = (
+  data: EmployeeCompanyFullType,
+  employmentEntity: "business" | "rolla",
+  onboardingDocuments: OnboardingDocumentInput[],
+): CreateEmployeeHireRequest => {
+  const draft = buildDraftPayload(data, employmentEntity, onboardingDocuments);
   return {
+    ...draft,
     worker_type: "employee",
     employment_entity: employmentEntity,
-    full_name: data.full_name || undefined,
-    email: data.email || undefined,
-    phone: data.phone || undefined,
-    country: data.country || undefined,
-    state_province: stateName,
-    city: data.city || null,
-    job_title: data.job_title || undefined,
-    department: data.department || null,
-    manager_name: data.manager || null,
-    employee_id: data.employee_id || null,
-    job_description: data.job_description || null,
-    employment_type: data.employment_type || undefined,
-    work_type: data.work_type || undefined,
-    start_date: data.start_date || undefined,
-    working_hours_per_week: toNumber(data.working_hours_per_week),
-    working_days: data.working_days,
-    daily_start_time: data.daily_start_time || null,
-    daily_end_time: data.daily_end_time || null,
-    // amount/currency/pay_frequency are required once compensation is sent
-    // at all, so they still omit-if-blank rather than null — there's no
-    // documented way to "clear" a required field, only to leave it unset.
-    compensation: hasCompensation
-      ? {
-          amount: data.annual_salary
-            ? stripCommas(data.annual_salary)
-            : undefined,
-          currency: data.salary_currency || undefined,
-          pay_frequency: data.pay_frequency || undefined,
-          signup_bonus: data.sign_up_bonus_enabled
-            ? data.sign_up_bonus_amount
-              ? stripCommas(data.sign_up_bonus_amount)
-              : null
-            : null,
-          allowances,
-          time_off:
-            data.time_off_policy === "specific"
-              ? {
-                  policy_type: "specific",
-                  annual_leave_days: toNumber(data.annual_leave),
-                  sick_leave_days: toNumber(data.sick_leave),
-                }
-              : data.time_off_policy === "minimum_legal"
-                ? { policy_type: "minimum_legal" }
-                : null,
-          termination_notice_days: toNumber(data.termination_notice),
-          probation_period_days: toNumber(data.probation_period),
-        }
-      : undefined,
-    onboarding_documents: onboardingDocuments,
+    full_name: data.full_name,
+    email: data.email,
+    phone: data.phone,
+    country: data.country,
+    job_title: data.job_title,
+    employment_type: data.employment_type,
+    work_type: data.work_type,
+    start_date: data.start_date,
+    compensation: {
+      ...draft.compensation,
+      amount: stripCommas(data.annual_salary),
+      currency: data.salary_currency,
+      pay_frequency: data.pay_frequency,
+      type: data.compensation_type,
+    },
   };
 };
-
-function buildAllowances(data: EmployeeCompanyFullType) {
-  return [
-    ...(data.fixed_allowances ?? []).map((a) => ({
-      type: "fixed",
-      name: a.name,
-      amount: stripCommas(a.amount),
-      frequency: a.frequency || "monthly",
-    })),
-    ...(data.additional_allowances ?? []).map((a) => ({
-      type: "additional",
-      name: a.name,
-      amount: stripCommas(a.amount),
-      frequency: a.frequency || "monthly",
-    })),
-  ].filter((a) => a.name && a.amount);
-}

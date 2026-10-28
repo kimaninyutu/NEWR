@@ -1,17 +1,19 @@
+import {
+  useHiringMetadata,
+  selectOptions,
+} from "../../../hooks/hiring-form-context";
 import { useRef, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import Button from "@/components/shared/form/button";
 import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
-import {
-  EMPLOYMENT_TYPES,
-  WORK_TYPES,
-} from "@/utils/lib/form-validation/employee-company-validation";
+
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
 import Textarea from "@/components/shared/form/textarea";
 import { WeekdaysSelect } from "@/pages/teams/common/weekdays-select";
 
 const EmploymentDetailsStep = () => {
+  const metadata = useHiringMetadata();
   const {
     register,
     control,
@@ -115,7 +117,7 @@ const EmploymentDetailsStep = () => {
           <Select
             label="Employment Type"
             name="employment_type"
-            options={EMPLOYMENT_TYPES}
+            options={selectOptions(metadata.employment_types)}
             placeholder="Full Time"
             value={field.value}
             onChange={field.onChange}
@@ -139,7 +141,7 @@ const EmploymentDetailsStep = () => {
           <Select
             label="Work Type"
             name="work_type"
-            options={WORK_TYPES}
+            options={selectOptions(metadata.work_types)}
             placeholder="Physical"
             value={field.value}
             onChange={field.onChange}
@@ -166,6 +168,7 @@ const EmploymentDetailsStep = () => {
       />
 
       <WeekdaysSelect
+        options={selectOptions(metadata.weekdays)}
         value={workingDays}
         onChange={(days) =>
           setValue("working_days", days, { shouldDirty: true })

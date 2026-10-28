@@ -1,6 +1,7 @@
 import { apiService } from "@/utils/lib/api";
 import type {
   HireMetadataResponse,
+  HireCountryConfigurationResponse,
   HireDocumentPresignedUrlRequest,
   HireDocumentPresignedUrlResponse,
   HireDocumentInput,
@@ -35,6 +36,11 @@ export const hiringService = {
   getMetadata: (_: undefined, businessId: string) =>
     apiService.get<HireMetadataResponse>(`/${businessId}/hires/metadata`),
 
+  getCountryConfiguration: (country: string, businessId: string) =>
+    apiService.get<HireCountryConfigurationResponse>(
+      `/${businessId}/hires/metadata/countries/${encodeURIComponent(country)}`,
+    ),
+
   getDocumentPresignedUrl: (
     data: HireDocumentPresignedUrlRequest,
     businessId: string,
@@ -65,11 +71,7 @@ export const hiringService = {
 
   // Partially updates a draft or an incomplete submitted hire, and finalizes
   // a draft when `status: "submitted"` is included — same hire_id throughout.
-  updateHire: (
-    hireId: string,
-    data: UpdateHireRequest,
-    businessId: string,
-  ) =>
+  updateHire: (hireId: string, data: UpdateHireRequest, businessId: string) =>
     apiService.patch<CreateHireResponse>(
       `/${businessId}/hires/${hireId}`,
       data,

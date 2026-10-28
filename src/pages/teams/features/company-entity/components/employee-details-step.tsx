@@ -2,9 +2,13 @@ import { useFormContext, Controller } from "react-hook-form";
 import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
-import { Country, State } from "country-state-city";
+import { Country } from "country-state-city";
 import Select from "@/components/shared/form/select";
-import { useMemo } from "react";
+import {
+  useHiringMetadata,
+  useHiringCountry,
+  selectOptions,
+} from "../../../hooks/hiring-form-context";
 
 const EmployeeDetailsStep = () => {
   const {
@@ -17,43 +21,15 @@ const EmployeeDetailsStep = () => {
 
   const selectedCountry = watch("country");
 
-  const countryOptions = useMemo(
-    () =>
-      Country.getAllCountries().map((c) => ({
-        label: c.name,
-        value: c.isoCode,
-      })),
-    [],
+  const metadata = useHiringMetadata();
+  const configuration = useHiringCountry();
+  const countryOptions = selectOptions(metadata.supported_countries).map(
+    (item) => ({
+      ...item,
+      label: Country.getCountryByCode(item.value)?.name ?? item.label,
+    }),
   );
-
-  const stateOptions = useMemo(() => {
-    if (!selectedCountry) return [];
-    return State.getStatesOfCountry(selectedCountry).map((s) => ({
-      label: s.name,
-      value: s.isoCode,
-    }));
-  }, [selectedCountry]);
-
-  // const selectedState = watch("state");
-
-  
-  // const cityOptions = useMemo(() => {
-  //   if (!selectedCountry) return [];
-  //   const cities = selectedState
-  //     ? City.getCitiesOfState(selectedCountry, selectedState)
-  //     : (City.getCitiesOfCountry(selectedCountry) ?? []);
-
-  //   const seen = new Set<string>();
-  //   const options: { label: string; value: string }[] = [];
-  //   for (const c of cities) {
-  //     if (!seen.has(c.name)) {
-  //       seen.add(c.name);
-  //       options.push({ label: c.name, value: c.name });
-  //     }
-  //   }
-  //   return options;
-  // }, [selectedCountry, selectedState]);
-
+  const stateOptions = selectOptions(configuration?.data?.provinces ?? []);
   return (
     <div className="space-y-5">
       <Input
@@ -74,6 +50,10 @@ const EmployeeDetailsStep = () => {
         control={control}
         render={({ field }) => (
           <PhoneInput
+            allowedCountries={metadata.supported_countries.map(
+              (country) => country.key,
+            )}
+            defaultCountry={metadata.supported_countries[0]?.key}
             label="Phone Number"
             name="phone"
             value={field.value}
@@ -122,36 +102,28 @@ const EmployeeDetailsStep = () => {
               field.onChange(e);
               setValue("city", "", { shouldValidate: true });
             }}
-            disabled={!selectedCountry || stateOptions.length === 0}
+            disabled={
+              !selectedCountry ||
+              configuration?.loading ||
+              stateOptions.length === 0
+            }
             errorMessage={errors.state?.message}
             optional
           />
         )}
       />
-
-      {/* <Controller
-        name="city"
-        control={control}
-        render={({ field }) => (
-          <Select
-            label="City"
-            name="city"
-            options={cityOptions}
-            placeholder={
-              selectedCountry
-                ? cityOptions.length > 0
-                  ? "Enter City"
-                  : "No cities available"
-                : "Select a country first"
-            }
-            value={field.value}
-            onChange={field.onChange}
-            disabled={!selectedCountry || cityOptions.length === 0}
-            errorMessage={errors.city?.message}
-            optional
-          />
-        )}
-      /> */}
+      {configuration?.error && (
+        <div role="alert" className="body-xs text-(--color-text-error)">
+          {configuration.error}{" "}
+          <button
+            type="button"
+            className="underline"
+            onClick={configuration.retry}
+          >
+            Try again
+          </button>
+        </div>
+      )}
     </div>
   );
 };

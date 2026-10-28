@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { HireMetadata } from "../types/hiring.types";
+import { checkHireOption, checkHiringFile } from "./hiring-metadata-validation";
 import {
   CURRENCIES,
   isValidDateStr,
@@ -69,6 +71,7 @@ export const contractorDocumentSchema = z
     file: z.any().optional(),
     link: z.string().optional(),
     action_required: z.enum(["upload_signed_copy", "acknowledge"]),
+    business_document: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.type === "link") {
@@ -109,6 +112,7 @@ export const contractorPersonalDetailsSchema = z.object({
     .refine(isValidPhone, "Enter a valid phone number"),
   country: z.string().min(1, "Country is required"),
   nationality: z.string().optional(),
+  business_name: z.string().trim().max(150).optional(),
   state: z
     .string()
     .max(100, "State/Province must be at most 100 characters")
@@ -163,6 +167,7 @@ export const contractorContractDetailsSchema = z.object({
       "Working hours must be greater than 0 and at most 168",
     ),
   working_days: z.enum(["weekdays", "six_days", "every_day"]).optional(),
+  scheduled_working_days: z.array(z.string()).optional(),
   daily_start_time: optionalTime,
   daily_end_time: optionalTime,
   start_date: z
@@ -179,7 +184,7 @@ export const contractorContractDetailsSchema = z.object({
 // payment_due and first_payment_date are optional/nullable per the API.
 export const contractorPaymentSchema = z.object({
   payment_contract_type: z.enum(["fixed", "pay_as_you_go"]).optional(),
-  invoice_cycle: z.enum(["last_day"]).optional(),
+  invoice_cycle: z.string().optional(),
   client_can_submit_work: z.boolean().optional(),
   contractor_can_submit_work: z.boolean().optional(),
   rate_type: z.enum(["hourly", "daily", "weekly", "monthly", "fixed"], {
@@ -270,20 +275,106 @@ export const contractorComplianceSchema = z.object({
 // `custom_payment_amount` is required by the API when
 // `first_payment_amount_type` is "custom" (compensation.payment_terms.first_payment_amount).
 // `end_date` must be on/after `start_date` when both are set.
-export const getContractorFullSchema = (contractorType: ContractorType) =>
-  (contractorType === "business"
-    ? contractorPersonalDetailsSchema.extend({
-        // Address fields are hidden for business contractors.
-        country: z.string(),
-        state: z.string().optional(),
-        city: z.string().optional(),
-      })
-    : contractorPersonalDetailsSchema
-  )
+export const getContractorFullSchema = (
+  contractorType: ContractorType,
+  metadata?: HireMetadata,
+) =>
+  contractorPersonalDetailsSchema
     .merge(contractorContractDetailsSchema)
     .merge(contractorPaymentSchema)
     .merge(contractorComplianceSchema)
     .superRefine((data, ctx) => {
+      if (metadata) {
+        checkHireOption(
+          metadata.supported_countries,
+          data.country,
+          "country",
+          ctx,
+        );
+        checkHireOption(
+          metadata.currencies,
+          data.pay_rate_currency,
+          "pay_rate_currency",
+          ctx,
+        );
+        checkHireOption(
+          metadata.pay_frequencies,
+          data.pay_frequency,
+          "pay_frequency",
+          ctx,
+        );
+        checkHireOption(
+          metadata.engagement_types,
+          data.engagement_type,
+          "engagement_type",
+          ctx,
+        );
+        checkHireOption(
+          metadata.invoice_cycles,
+          data.invoice_cycle,
+          "invoice_cycle",
+          ctx,
+        );
+        const due = Number(data.payment_due);
+        if (
+          data.payment_due &&
+          (!Number.isInteger(due) ||
+            due < 0 ||
+            due > metadata.max_payment_due_days)
+        )
+          ctx.addIssue({
+            code: "custom",
+            path: ["payment_due"],
+            message: `Enter payment terms from 0 to ${metadata.max_payment_due_days} days`,
+          });
+        if (
+          (data.additional_documents?.length ?? 0) >
+          metadata.max_onboarding_documents
+        )
+          ctx.addIssue({
+            code: "custom",
+            path: ["additional_documents"],
+            message: `Add at most ${metadata.max_onboarding_documents} documents`,
+          });
+        for (const name of [
+          "contract_agreement_file",
+          "compliance_document_file",
+          "additional_documents_file",
+        ] as const)
+          checkHiringFile(data[name], metadata, [name], ctx);
+        data.additional_documents?.forEach((document, index) => {
+          if (document.type === "file")
+            checkHiringFile(
+              document.file,
+              metadata,
+              ["additional_documents", index, "file"],
+              ctx,
+            );
+        });
+      }
+      if (
+        data.payment_contract_type === "pay_as_you_go" &&
+        !data.client_can_submit_work &&
+        !data.contractor_can_submit_work
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["client_can_submit_work"],
+          message: "Choose at least one work submitter",
+        });
+      if (data.devices?.length)
+        ctx.addIssue({
+          code: "custom",
+          path: ["devices"],
+          message:
+            "Device assignment is not available yet. Remove the devices to continue.",
+        });
+      if (contractorType === "business" && !data.business_name?.trim())
+        ctx.addIssue({
+          code: "custom",
+          path: ["business_name"],
+          message: "Business name is required",
+        });
       if (!data.payment_contract_type)
         ctx.addIssue({
           code: "custom",
@@ -333,7 +424,7 @@ export const getContractorFullSchema = (contractorType: ContractorType) =>
           message: "End date is required for a fixed-term engagement",
         });
       }
-      if (engagement === "project_based" || engagement === "ongoing") {
+      if (engagement === "project_based") {
         if (!data.project_name?.trim())
           ctx.addIssue({
             code: "custom",
@@ -367,6 +458,7 @@ export const getContractorFullSchema = (contractorType: ContractorType) =>
     })
     .refine(
       (data) =>
+        data.payment_contract_type === "pay_as_you_go" ||
         data.first_payment_amount_type !== "custom" ||
         !!data.custom_payment_amount,
       {
@@ -401,10 +493,10 @@ export const RATE_TYPES = [
 ];
 
 export const PAYMENT_DUE_OPTIONS = [
-  { label: "Same Day", value: "Same Day" },
-  { label: "Net 7", value: "Net 7" },
-  { label: "Net 15", value: "Net 15" },
-  { label: "Net 30", value: "Net 30" },
+  { label: "Same Day", value: "0" },
+  { label: "Net 7", value: "7" },
+  { label: "Net 15", value: "15" },
+  { label: "Net 30", value: "30" },
 ];
 
 // Mirrors GET /hires/metadata's document_categories.

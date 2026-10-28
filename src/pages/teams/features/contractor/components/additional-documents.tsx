@@ -1,13 +1,12 @@
+import { useHiringMetadata } from "../../../hooks/hiring-form-context";
+import { hireFieldError } from "../../../common/hire-form-errors";
 import { useState } from "react";
 import { useFormContext, useFieldArray } from "react-hook-form";
 import {
   type ContractorFullType,
   contractorDocumentSchema,
 } from "@/utils/lib/form-validation/contractor-validation";
-import {
-  ACCEPTED_DOCUMENT_MIME_TYPES,
-  MAX_DOCUMENT_SIZE_BYTES,
-} from "@/utils/lib/form-validation/contractor-validation";
+import {} from "@/utils/lib/form-validation/contractor-validation";
 import Input from "@/components/shared/form/input";
 import FileInput from "@/components/shared/form/file-input";
 import Button from "@/components/shared/form/button";
@@ -71,6 +70,7 @@ function RadioOption({
 }
 
 const AdditionalDocuments = ({ compact = false }: { compact?: boolean }) => {
+  const metadata = useHiringMetadata();
   const {
     control,
     setValue,
@@ -88,7 +88,7 @@ const AdditionalDocuments = ({ compact = false }: { compact?: boolean }) => {
     file?: string;
     link?: string;
   }>({});
-  const atLimit = fields.length >= 5;
+  const atLimit = fields.length >= metadata.max_onboarding_documents;
 
   const resetForm = () => {
     setDraft(emptyDraft);
@@ -193,6 +193,14 @@ const AdditionalDocuments = ({ compact = false }: { compact?: boolean }) => {
                         )
                       : field.link}
                   </p>
+                  {hireFieldError(formErrors.additional_documents?.[index]) && (
+                    <p
+                      role="alert"
+                      className="mt-1 body-xs text-(--color-text-error)"
+                    >
+                      {hireFieldError(formErrors.additional_documents?.[index])}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -275,8 +283,8 @@ const AdditionalDocuments = ({ compact = false }: { compact?: boolean }) => {
               placeholder="Upload Document"
               formatHint="JPG, PNG or PDF (max 5MB)"
               accept=".jpg,.jpeg,.png,.pdf"
-              acceptedMimeTypes={ACCEPTED_DOCUMENT_MIME_TYPES}
-              maxSizeBytes={MAX_DOCUMENT_SIZE_BYTES}
+              acceptedMimeTypes={metadata.uploads.accepted_mime_types}
+              maxSizeBytes={metadata.uploads.max_size_bytes}
               errorMessage={errors.file}
               className="min-h-[132px] border"
               onChange={(files) => {

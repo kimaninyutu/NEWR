@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { HireMetadata } from "../types/hiring.types";
+import { checkHireOption, checkHiringFile } from "./hiring-metadata-validation";
 import { isValidPhoneNumber } from "libphonenumber-js";
 
 // --- Shared validation helpers (mirror business-hires-api.md's
@@ -114,43 +116,101 @@ export const employmentDetailsSchema = z.object({
 });
 
 // --- Step 3: Compensation ---
-const allowanceSchema = z.object({
-  name: z
-    .string()
-    .min(1, "Allowance name is required")
-    .max(100, "Allowance name must be at most 100 characters"),
-  amount: z
-    .string()
-    .refine((v) => !v || isPositiveDecimal(v), "Enter a valid positive amount"),
-  frequency: z
-    .string()
-    .max(30, "Frequency must be at most 30 characters")
-    .optional(),
-  allowance_type: z.string().optional(),
-  currency: z.string().optional(),
-  effective_on: z.string().optional().refine((value) => !value || isValidDateStr(value), "Enter a valid effective date"),
-  unassign_on: z.string().optional().refine((value) => !value || isValidDateStr(value), "Enter a valid unassign date"),
-}).refine((value) => !value.effective_on || !value.unassign_on || value.unassign_on >= value.effective_on, {
-  message: "Unassign date must be on or after the effective date",
-  path: ["unassign_on"],
-});
+const allowanceSchema = z
+  .object({
+    name: z
+      .string()
+      .min(1, "Allowance name is required")
+      .max(100, "Allowance name must be at most 100 characters"),
+    amount: z
+      .string()
+      .refine((v) => isPositiveDecimal(v), "Enter a valid positive amount"),
+    frequency: z
+      .string()
+      .max(30, "Frequency must be at most 30 characters")
+      .optional(),
+    allowance_type: z.string().optional(),
+    currency: z.string().optional(),
+    effective_on: z
+      .string()
+      .optional()
+      .refine(
+        (value) => !value || isValidDateStr(value),
+        "Enter a valid effective date",
+      ),
+    unassign_on: z
+      .string()
+      .optional()
+      .refine(
+        (value) => !value || isValidDateStr(value),
+        "Enter a valid unassign date",
+      ),
+  })
+  .refine(
+    (value) =>
+      !value.effective_on ||
+      !value.unassign_on ||
+      value.unassign_on >= value.effective_on,
+    {
+      message: "Unassign date must be on or after the effective date",
+      path: ["unassign_on"],
+    },
+  );
 
-const deductionAmountSchema = z.object({
-  calculation: z.enum(["fixed", "percentage"]),
-  amount: z.string().refine(isNonNegativeDecimal, "Enter a valid amount"),
-  annual_maximum: z.string().optional().refine((value) => !value || isNonNegativeDecimal(value), "Enter a valid annual maximum"),
-}).refine((value) => value.calculation !== "percentage" || Number(value.amount) <= 100, {
-  message: "Percentage must be at most 100",
-  path: ["amount"],
-});
+const deductionAmountSchema = z
+  .object({
+    calculation: z.enum(["fixed", "percentage"]),
+    amount: z.string().refine(isNonNegativeDecimal, "Enter a valid amount"),
+    annual_maximum: z
+      .string()
+      .optional()
+      .refine(
+        (value) => !value || isNonNegativeDecimal(value),
+        "Enter a valid annual maximum",
+      ),
+  })
+  .refine(
+    (value) =>
+      value.calculation !== "percentage" || Number(value.amount) <= 100,
+    {
+      message: "Percentage must be at most 100",
+      path: ["amount"],
+    },
+  );
 
-export const deductionSchema = z.object({
-  category: z.string().min(1),
-  type: z.string().min(1),
-  description: z.string().trim().min(1).max(150),
-  employee: deductionAmountSchema,
-  company: deductionAmountSchema.optional(),
-});
+export const deductionSchema = z
+  .object({
+    category: z.string().min(1),
+    type: z.string(),
+    description: z.string().trim().min(1).max(150),
+    employee: deductionAmountSchema,
+    company: deductionAmountSchema.optional(),
+    provider: z.string().optional(),
+    effective_date: z
+      .string()
+      .optional()
+      .refine(
+        (value) => !value || isValidDateStr(value),
+        "Enter a valid effective date",
+      ),
+    end_date: z
+      .string()
+      .optional()
+      .refine(
+        (value) => !value || isValidDateStr(value),
+        "Enter a valid end date",
+      ),
+  })
+  .refine(
+    (value) =>
+      !value.effective_date ||
+      !value.end_date ||
+      value.end_date >= value.effective_date,
+    {
+      message: "End date must be on or after the effective date",
+      path: ["end_date"],
+    },
+  );
 
 export const deviceSchema = z.object({
   name: z.string().trim().min(1).max(150),
@@ -162,11 +222,19 @@ export type CompensationDevice = z.infer<typeof deviceSchema>;
 export type CompensationAllowance = z.infer<typeof allowanceSchema>;
 
 export const compensationSchema = z.object({
-  hourly_rate: z.string().optional().refine((value) => !value || isPositiveDecimal(value), "Enter a valid positive amount"),
-  compensation_type: z.enum(["hourly", "salary", "commissions_only"]).optional(),
+  hourly_rate: z
+    .string()
+    .optional()
+    .refine(
+      (value) => !value || isPositiveDecimal(value),
+      "Enter a valid positive amount",
+    ),
+  compensation_type: z.enum(["hourly", "salary"], {
+    error: "Select a compensation type",
+  }),
   annual_salary: z
     .string()
-    .min(1, "Annual salary is required")
+    .min(1, "Compensation amount is required")
     .refine(isPositiveDecimal, "Enter a valid positive amount"),
   salary_currency: z.string().min(1, "Currency is required"),
   pay_frequency: z.string().min(1, "Pay frequency is required"),
@@ -190,9 +258,24 @@ export const compensationSchema = z.object({
   probation_period: optionalNumberRange(0, 3650, "Probation period days", {
     integer: true,
   }),
-  personal_leave: optionalNumberRange(0, 365, "Personal leave days", { integer: true }),
-  maternity_paternity_leave: optionalNumberRange(0, 365, "Maternity/Paternity leave days", { integer: true }),
-  parental_leave: optionalNumberRange(0, 365, "Parental leave days", { integer: true }),
+  personal_leave: optionalNumberRange(0, 365, "Personal leave days", {
+    integer: true,
+  }),
+  maternity_paternity_leave: optionalNumberRange(
+    0,
+    365,
+    "Maternity/Paternity leave days",
+    { integer: true },
+  ),
+  maternity_leave: optionalNumberRange(0, 365, "Maternity leave days", {
+    integer: true,
+  }),
+  paternity_leave: optionalNumberRange(0, 365, "Paternity leave days", {
+    integer: true,
+  }),
+  parental_leave: optionalNumberRange(0, 365, "Parental leave days", {
+    integer: true,
+  }),
   deductions: z.array(deductionSchema).optional(),
   devices: z.array(deviceSchema).optional(),
   dental_benefit_code: z.enum(["", "1", "2", "3", "4", "5"]).optional(),
@@ -218,14 +301,18 @@ export const employeeDocumentSchema = z.object({
   file_key: z.string().optional(),
   size_bytes: z.number().optional(),
   link: z
-     .string()
-     .url("Enter a valid document URL")
-     .refine((value) => value.startsWith("https://"), "Document URL must use HTTPS")
-     .optional(),
+    .string()
+    .url("Enter a valid document URL")
+    .refine(
+      (value) => value.startsWith("https://"),
+      "Document URL must use HTTPS",
+    )
+    .optional(),
 });
 
 const documentsSchema = z.object({
   documents: z.array(employeeDocumentSchema).optional(),
+  document_editor_open: z.boolean().optional(),
 });
 
 // --- Full Schema (union of all steps) ---
@@ -262,6 +349,115 @@ export const employeeCompanyFullSchema = employeeDetailsSchema
   );
 
 export type EmployeeCompanyFullType = z.infer<typeof employeeCompanyFullSchema>;
+
+export const getEmployeeCompanyFullSchema = (metadata: HireMetadata) =>
+  employeeCompanyFullSchema.superRefine((data, ctx) => {
+    if (data.sign_up_bonus_enabled && !data.sign_up_bonus_amount)
+      ctx.addIssue({
+        code: "custom",
+        path: ["sign_up_bonus_amount"],
+        message: "Enter the sign-up bonus amount or turn off the bonus",
+      });
+    if (data.document_editor_open)
+      ctx.addIssue({
+        code: "custom",
+        path: ["documents"],
+        message: "Upload or cancel the document before continuing",
+      });
+    for (const [options, value, path] of [
+      [metadata.supported_countries, data.country, "country"],
+      [metadata.currencies, data.salary_currency, "salary_currency"],
+      [metadata.pay_frequencies, data.pay_frequency, "pay_frequency"],
+      [
+        metadata.compensation_types,
+        data.compensation_type,
+        "compensation_type",
+      ],
+      [metadata.employment_types, data.employment_type, "employment_type"],
+      [metadata.work_types, data.work_type, "work_type"],
+      [metadata.time_off_policy_types, data.time_off_policy, "time_off_policy"],
+    ] as const)
+      checkHireOption(options, value, path, ctx);
+    if (data.devices?.length)
+      ctx.addIssue({
+        code: "custom",
+        path: ["devices"],
+        message:
+          "Device assignment is not available yet. Remove the devices to continue.",
+      });
+    for (const name of ["fixed_allowances", "additional_allowances"] as const)
+      data[name]?.forEach((allowance, index) => {
+        const type = name === "fixed_allowances" ? "fixed" : "additional";
+        if (
+          !metadata.allowance_types.some((option) => option.key === type) ||
+          (allowance.allowance_type && allowance.allowance_type !== type)
+        )
+          ctx.addIssue({
+            code: "custom",
+            path: [name, index, "allowance_type"],
+            message: "Select a supported allowance type",
+          });
+        if (allowance.currency && allowance.currency !== data.salary_currency)
+          ctx.addIssue({
+            code: "custom",
+            path: [name, index, "currency"],
+            message:
+              "Allowances must use the pay currency. Remove and re-add this allowance.",
+          });
+      });
+    data.deductions?.forEach((item, index) => {
+      if (!metadata.deduction_types.some((type) => type.key === item.category))
+        ctx.addIssue({
+          code: "custom",
+          path: ["deductions", index, "category"],
+          message: "Select a supported deduction type",
+        });
+      if (
+        item.employee.calculation !== "fixed" ||
+        (item.company && item.company.calculation !== "fixed") ||
+        item.employee.annual_maximum ||
+        item.company?.annual_maximum
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["deductions", index],
+          message: "Only fixed deduction amounts are available.",
+        });
+    });
+    if ((data.documents?.length ?? 0) > metadata.max_onboarding_documents)
+      ctx.addIssue({
+        code: "custom",
+        path: ["documents"],
+        message: `Add at most ${metadata.max_onboarding_documents} documents`,
+      });
+    data.documents?.forEach((document, index) => {
+      if (!document.name.trim())
+        ctx.addIssue({
+          code: "custom",
+          path: ["documents", index, "name"],
+          message: "Document name is required",
+        });
+      if (document.type === "file") {
+        if (!document.file && !document.file_key)
+          ctx.addIssue({
+            code: "custom",
+            path: ["documents", index, "file"],
+            message: "Choose a document",
+          });
+        checkHiringFile(
+          document.file ?? document,
+          metadata,
+          ["documents", index, "file"],
+          ctx,
+        );
+      } else if (!document.link)
+        ctx.addIssue({
+          code: "custom",
+          path: ["documents", index, "link"],
+          message: "Enter a document URL",
+        });
+    });
+  });
 
 // The option lists below mirror the keys returned by GET /hires/metadata —
 // keep them in sync with that endpoint's worker_types/employment_types/etc.

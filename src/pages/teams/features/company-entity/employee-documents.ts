@@ -8,19 +8,21 @@ export const buildOnboardingDocuments = async (
   const documents: OnboardingDocumentInput[] = [];
   for (const doc of data.documents ?? []) {
     if (doc.type === "file" && doc.file instanceof File) {
-      documents.push(
-        await hiringService.uploadOnboardingDocument(
+      documents.push({
+        ...(await hiringService.uploadOnboardingDocument(
           doc.file,
           doc.name,
           businessId,
-        ),
-      );
+        )),
+        action_required: "upload_signed_copy",
+      });
     } else if (doc.type === "file" && doc.file_key) {
       // Already uploaded on a previous save of this draft — pass the
       // existing reference through instead of re-uploading it.
       documents.push({
         title: doc.name,
         source_type: "upload",
+        action_required: "upload_signed_copy",
         file_key: doc.file_key,
         file_name: doc.file_name,
         content_type: doc.content_type,
@@ -30,6 +32,7 @@ export const buildOnboardingDocuments = async (
       documents.push({
         title: doc.name,
         source_type: "link",
+        action_required: "acknowledge",
         url: doc.link,
       });
     }

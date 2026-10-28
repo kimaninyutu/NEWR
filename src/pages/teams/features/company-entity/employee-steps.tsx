@@ -61,6 +61,8 @@ export const getEmployeeSteps = (
       "compensation_type",
       "personal_leave",
       "maternity_paternity_leave",
+      "maternity_leave",
+      "paternity_leave",
       "parental_leave",
       "deductions",
       "devices",
@@ -73,7 +75,7 @@ export const getEmployeeSteps = (
     label: "Documentation",
     title: "Documentation",
     sub: "Upload a document or add a link for the employee to download and sign.",
-    fields: [],
+    fields: ["documents"],
     content: <DocumentsStep />,
   },
   {

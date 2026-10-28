@@ -185,7 +185,7 @@ export default function ServiceEngagementAddendum({
                 : "Gross Base Salary Per Month",
               money(
                 data.compensation_type === "hourly"
-                  ? data.hourly_rate
+                  ? data.annual_salary
                   : monthlySalary,
               ),
               "Salary Frequency",
@@ -219,9 +219,7 @@ export default function ServiceEngagementAddendum({
             ],
             [
               "Commission Structure",
-              data.compensation_type === "commissions_only"
-                ? "Commissions only"
-                : undefined,
+              undefined,
               "Monthly Allowance",
               <>
                 {allowances || "N/A"}

@@ -1,13 +1,8 @@
-import { useState } from "react";
+import { useHiringMetadata } from "../../../hooks/hiring-form-context";
+import { hireFieldError } from "../../../common/hire-form-errors";
+import { useEffect, useState } from "react";
 import { useFormContext, useFieldArray } from "react-hook-form";
-import {
-  MAX_ONBOARDING_DOCUMENTS,
-  type EmployeeCompanyFullType,
-} from "@/utils/lib/form-validation/employee-company-validation";
-import {
-  ACCEPTED_DOCUMENT_MIME_TYPES,
-  MAX_DOCUMENT_SIZE_BYTES,
-} from "@/utils/lib/form-validation/contractor-validation";
+import { type EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import Input from "@/components/shared/form/input";
 import FileInput from "@/components/shared/form/file-input";
 import Button from "@/components/shared/form/button";
@@ -70,19 +65,28 @@ function RadioOption({
 }
 
 const DocumentsStep = () => {
-  const { control } = useFormContext<EmployeeCompanyFullType>();
+  const metadata = useHiringMetadata();
+  const {
+    control,
+    setValue,
+    formState: { errors: formErrors },
+  } = useFormContext<EmployeeCompanyFullType>();
   const { fields, append, remove } = useFieldArray({
     control,
     name: "documents",
   });
   const [isAdding, setIsAdding] = useState(false);
+  useEffect(() => {
+    setValue("document_editor_open", isAdding);
+    return () => setValue("document_editor_open", false);
+  }, [isAdding, setValue]);
   const [draft, setDraft] = useState<DraftDocument>(emptyDraft);
   const [errors, setErrors] = useState<{
     name?: string;
     file?: string;
     link?: string;
   }>({});
-  const atLimit = fields.length >= MAX_ONBOARDING_DOCUMENTS;
+  const atLimit = fields.length >= metadata.max_onboarding_documents;
 
   const resetForm = () => {
     setDraft(emptyDraft);
@@ -131,14 +135,22 @@ const DocumentsStep = () => {
 
   return (
     <div className="flex flex-col gap-8 text-sm text-[#363146]">
+      {formErrors.documents?.message && (
+        <p role="alert" className="body-xs text-(--color-text-error)">
+          {formErrors.documents.message}
+        </p>
+      )}
       {fields.length > 0 && (
-        <section
-          aria-labelledby="uploaded-documents-title"
-        >
-          <h2 id="uploaded-documents-title" className="text-base font-medium">Uploaded document</h2>
+        <section aria-labelledby="uploaded-documents-title">
+          <h2 id="uploaded-documents-title" className="text-base font-medium">
+            Uploaded document
+          </h2>
           <div className="mt-4 flex flex-col gap-4">
             {fields.map((field, index) => (
-              <div key={field.id} className="flex min-h-[72px] items-center justify-between gap-4 rounded-md bg-[#F7F8FF] p-4 text-[#514A68]">
+              <div
+                key={field.id}
+                className="flex min-h-[72px] items-center justify-between gap-4 rounded-md bg-[#F7F8FF] p-4 text-[#514A68]"
+              >
                 <div className="min-w-0">
                   <p className="truncate text-sm">{field.name}</p>
                   <p className="mt-1 truncate text-xs">
@@ -146,6 +158,14 @@ const DocumentsStep = () => {
                       ? formatFileDetails(field.size_bytes, field.file_name)
                       : field.link}
                   </p>
+                  {hireFieldError(formErrors.documents?.[index]) && (
+                    <p
+                      role="alert"
+                      className="mt-1 body-xs text-(--color-text-error)"
+                    >
+                      {hireFieldError(formErrors.documents?.[index])}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -178,7 +198,9 @@ const DocumentsStep = () => {
           className="flex flex-col gap-6"
           aria-labelledby="upload-document-title"
         >
-          <h2 id="upload-document-title" className="mb-1 text-base font-medium">Upload a new document</h2>
+          <h2 id="upload-document-title" className="mb-1 text-base font-medium">
+            Upload a new document
+          </h2>
           <Input
             label="Document Name"
             name="document_name_draft"
@@ -224,12 +246,15 @@ const DocumentsStep = () => {
               placeholder="Upload Document"
               formatHint="JPG, PNG or PDF (max 5MB)"
               accept=".jpg,.jpeg,.png,.pdf"
-              acceptedMimeTypes={ACCEPTED_DOCUMENT_MIME_TYPES}
-              maxSizeBytes={MAX_DOCUMENT_SIZE_BYTES}
+              acceptedMimeTypes={metadata.uploads.accepted_mime_types}
+              maxSizeBytes={metadata.uploads.max_size_bytes}
               errorMessage={errors.file}
               className="min-h-[132px] border"
               onChange={(files) => {
-                setDraft((current) => ({ ...current, file: files?.[0] ?? null }));
+                setDraft((current) => ({
+                  ...current,
+                  file: files?.[0] ?? null,
+                }));
                 setErrors((current) => ({ ...current, file: undefined }));
               }}
             />

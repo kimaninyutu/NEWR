@@ -146,10 +146,16 @@ export const TrashIcon = () => (
   </svg>
 );
 
-export const CloseIcon = ({ color = "#FF4B4B" }: { color?: string }) => (
+export const CloseIcon = ({
+  color = "#FF4B4B",
+  size = "16",
+}: {
+  color?: string;
+  size?: string;
+}) => (
   <svg
-    width="16"
-    height="16"
+    width={size}
+    height={size}
     viewBox="0 0 16 16"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
@@ -416,7 +422,7 @@ export const PaidIcon = () => (
     />
   </svg>
 );
-export const CheckIcon = ({color="#FFFFFF"}) => (
+export const CheckIcon = ({ color = "#FFFFFF" }) => (
   <svg
     width="15"
     height="11"
@@ -922,7 +928,7 @@ export const DocumentIcon = () => {
   );
 };
 
-export const EyeDocumentIcon =() => {
+export const EyeDocumentIcon = () => {
   return (
     <svg
       width="19"
@@ -940,8 +946,7 @@ export const EyeDocumentIcon =() => {
       />
     </svg>
   );
-}
-
+};
 
 export const DownloadDocsIcon = () => (
   <svg
