@@ -14,6 +14,12 @@ interface HireFilterModalProps {
   onClose: () => void;
   onApply: (values: HireFilterValues) => void;
   values: HireFilterValues;
+  statusOptions?: typeof STATUS_OPTIONS;
+  onboardingOptions?: typeof ONBOARDING_OPTIONS;
+  requiredActionOptions?: {
+    label: string;
+    value: HireFilterValues["requiredAction"];
+  }[];
 }
 
 const Pill = ({
@@ -32,7 +38,8 @@ const Pill = ({
       active
         ? "bg-[#3C329D] text-white"
         : "bg-[#EEEEF4] text-[#475569] hover:bg-[#E4E4EE]"
-    }`}>
+    }`}
+  >
     {label}
   </button>
 );
@@ -42,6 +49,9 @@ export const HireFilterModal = ({
   onClose,
   onApply,
   values,
+  statusOptions = STATUS_OPTIONS,
+  onboardingOptions = ONBOARDING_OPTIONS,
+  requiredActionOptions,
 }: HireFilterModalProps) => {
   const [draft, setDraft] = useState(values);
   const [wasOpen, setWasOpen] = useState(isOpen);
@@ -67,7 +77,8 @@ export const HireFilterModal = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 hover:opacity-70 transition-opacity">
+            className="p-1 hover:opacity-70 transition-opacity"
+          >
             <CloseIcon />
           </button>
         </div>
@@ -76,7 +87,7 @@ export const HireFilterModal = ({
           <div>
             <p className="text-sm font-semibold text-[#1D1A27] mb-3">Status</p>
             <div className="flex flex-wrap gap-2.5">
-              {STATUS_OPTIONS.map((opt) => (
+              {statusOptions.map((opt) => (
                 <Pill
                   key={opt.value}
                   label={opt.label}
@@ -92,7 +103,7 @@ export const HireFilterModal = ({
               Onboarding
             </p>
             <div className="flex flex-wrap gap-4 ">
-              {ONBOARDING_OPTIONS.map((opt) => (
+              {onboardingOptions.map((opt) => (
                 <Pill
                   key={opt.value}
                   label={opt.label}
@@ -106,11 +117,38 @@ export const HireFilterModal = ({
           </div>
         </div>
 
+        {requiredActionOptions && (
+          <div className="mt-6">
+            <p className="mb-3 text-sm font-semibold">Required Action</p>
+            <div className="flex flex-wrap gap-2.5">
+              {requiredActionOptions.map((option) => (
+                <Pill
+                  key={option.value}
+                  label={option.label}
+                  active={draft.requiredAction === option.value}
+                  onClick={() =>
+                    setDraft((current) => ({
+                      ...current,
+                      requiredAction: option.value,
+                    }))
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="flex items-center justify-center gap-3 mt-8">
-          <Button className="flex-1" onClick={() => setDraft(EMPTY_HIRE_FILTERS)} color="WHITE">
+          <Button
+            className="flex-1"
+            onClick={() => setDraft(EMPTY_HIRE_FILTERS)}
+            color="WHITE"
+          >
             Clear Filter
           </Button>
-          <Button className="flex-1" onClick={handleApply}>Apply</Button>
+          <Button className="flex-1" onClick={handleApply}>
+            Apply
+          </Button>
         </div>
       </div>
     </Modal>

@@ -13,6 +13,7 @@ export async function buildHireSignature(
   hireId: string,
   businessId: string,
   addendum = false,
+  importSignature = false,
 ): Promise<HireSignatureInput> {
   if (!details.full_name.trim() || !details.signature.trim())
     throw new Error("Enter your name and signature.");
@@ -31,11 +32,8 @@ export async function buildHireSignature(
     throw new Error("Draw your signature again.");
   const blob = await (await fetch(details.signature)).blob();
   const file = new File([blob], "signature.png", { type: "image/png" });
-  const upload = await hiringService.uploadSignature(
-    hireId,
-    file,
-    businessId,
-    addendum,
-  );
+  const upload = importSignature
+    ? await hiringService.uploadImportSignature(hireId, file, businessId)
+    : await hiringService.uploadSignature(hireId, file, businessId, addendum);
   return { ...signer, signature_type: "drawn", ...upload };
 }

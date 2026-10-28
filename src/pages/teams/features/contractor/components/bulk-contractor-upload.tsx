@@ -6,11 +6,17 @@ export default function BulkContractorUpload({
   onChange,
   onDownloadTemplate,
   error,
+  uploadedFileName,
+  downloading = false,
+  disabled = false,
 }: {
   file: File | null;
   onChange: (file: File | null) => void;
   onDownloadTemplate: () => void;
   error?: string;
+  uploadedFileName?: string;
+  downloading?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <section className="space-y-8 bg-(--color-surface-primary) p-6 body-sm text-(--color-text-body)">
@@ -25,8 +31,9 @@ export default function BulkContractorUpload({
             type="button"
             className="text-(--color-text-active)"
             onClick={onDownloadTemplate}
+            disabled={downloading || disabled}
           >
-            Download
+            {downloading ? "Downloading…" : "Download"}
           </button>
         </div>
       </div>
@@ -35,18 +42,19 @@ export default function BulkContractorUpload({
         <p className="mb-2 mt-1 body-xs text-(--color-text-caption)">
           Add your contractors file here
         </p>
-        {file ? (
+        {file || uploadedFileName ? (
           <div className="flex items-center justify-between gap-4 rounded-lg bg-(--color-secondary)/30 p-5">
             <div className="min-w-0">
-              <p className="truncate">{file.name}</p>
+              <p className="truncate">{file?.name ?? uploadedFileName}</p>
               <p className="mt-1 body-xs text-(--color-text-caption)">
-                {(file.size / 1024).toFixed(1)}KB CSV
+                {file ? `${(file.size / 1024).toFixed(1)}KB CSV` : "CSV"}
               </p>
             </div>
             <button
               type="button"
               aria-label="Remove CSV file"
               onClick={() => onChange(null)}
+              disabled={disabled}
             >
               <CloseIcon color="var(--color-text-error)" />
             </button>
@@ -54,6 +62,7 @@ export default function BulkContractorUpload({
         ) : (
           <FileInput
             name="contractor_csv"
+            disabled={disabled}
             accept=".csv"
             formatHint="CSV (max 1MB)"
             maxSizeBytes={1024 * 1024}
@@ -62,6 +71,11 @@ export default function BulkContractorUpload({
           />
         )}
       </div>
+      {(file || uploadedFileName) && error && (
+        <p role="alert" className="body-xs text-(--color-text-error)">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

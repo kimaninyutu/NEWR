@@ -23,7 +23,7 @@ export default function RollaAddendumStep(props: RollaAddendumStepProps) {
     !!hire &&
     ["invited", "onboarding", "pending_review", "active"].includes(hire.status);
   return (
-    <section className="mx-auto max-w-xl space-y-5 rounded bg-white p-8 text-(--color-text-body)">
+    <section className="mx-auto max-w-xl space-y-5 rounded bg-white p-8 text-(--color-text-body) text-center">
       <h2 className="body-lg-semibold">
         {invited ? "Onboarding invitation sent" : "Waiting for Rolla’s quote"}
       </h2>

@@ -10,8 +10,10 @@ import { SpinnerIcon } from "@/components/shared/icons";
 
 export default function HiringFormProvider({
   children,
+  loadingVariant = "spinner",
 }: {
   children: ReactNode;
+  loadingVariant?: "spinner" | "skeleton";
 }) {
   const businessId = useSelector(selectBusinessId) as string;
   const [result, setResult] = useState<{
@@ -55,6 +57,19 @@ export default function HiringFormProvider({
         </Button>
       </div>
     );
+  if (!current?.metadata)
+    if (loadingVariant === "skeleton")
+      return (
+        <div role="status" className="mt-8 space-y-3">
+          <span className="sr-only">Loading hiring options…</span>
+          {Array.from({ length: 5 }, (_, index) => (
+            <div
+              key={index}
+              className="h-12 animate-pulse rounded bg-(--color-secondary)"
+            />
+          ))}
+        </div>
+      );
   if (!current?.metadata)
     return (
       <div

@@ -43,7 +43,7 @@ export default function HirePdfPreview({
         )}
         {pdf.url && (
           <iframe
-            title="Contractor agreement"
+            title="Agreement document"
             src={pdf.url}
             className="h-[75vh] w-full"
           />

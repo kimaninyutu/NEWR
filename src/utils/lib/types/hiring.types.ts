@@ -10,6 +10,44 @@ export interface MetadataOption {
   label: string;
 }
 
+export interface HireLeaveRequest {
+  leave_id: string;
+  hire_id: string;
+  leave_type: string;
+  start_date: string;
+  end_date: string;
+  days: number;
+  notes: string | null;
+  status: string;
+  documents: {
+    file_name: string;
+    content_type: string;
+    size_bytes: number;
+    download_url: string;
+    download_url_expires_at: string;
+  }[];
+  decision_note: string | null;
+  decided_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+}
+
+export interface HireLeaveData {
+  requests: HireLeaveRequest[];
+  summary: {
+    year: number;
+    pending_requests: number;
+    entitlements: Record<string, number | null>;
+    used: Record<string, number>;
+    annual: {
+      entitlement: number | null;
+      used: number;
+      available: number | null;
+    };
+  };
+}
+export type HireLeaveResponse = BaseResponse<HireLeaveData>;
+
 export interface HireMetadata {
   worker_types: MetadataOption[];
   employment_entities: MetadataOption[];
@@ -324,6 +362,81 @@ export interface HireReview {
   };
 }
 
+export interface SubmittedHireDocument {
+  document_id: string;
+  kind: string;
+  document_key: string | null;
+  onboarding_document_id: string | null;
+  title: string;
+  file_name: string;
+  content_type: string;
+  size_bytes: number;
+  review_status: HireDocumentReviewStatus;
+  review_note: string | null;
+  reviewed_at: string | null;
+  download_url: string | null;
+  download_url_expires_at: string | null;
+  created_at: string;
+}
+
+export interface ReviewHireDocumentsInput {
+  document_ids: string[];
+  decision: "approved" | "rejected";
+  note?: string;
+}
+
+export interface HireImportRow {
+  row: number;
+  values: Record<string, string>;
+  errors: Record<string, string>;
+  status: "ready" | "has_error";
+  ready_to_invite: boolean;
+}
+
+export interface HireImport {
+  import_id: string;
+  status: "review" | "committed" | "cancelled";
+  file_name: string;
+  counts: {
+    total: number;
+    ready: number;
+    errors: number;
+    ready_to_invite: number;
+  };
+  agreement: {
+    type: "rolla_standard" | "upload";
+    contract_name: string | null;
+    special_clause: string | null;
+    document: HireDocumentInput | null;
+    signature: Pick<
+      HireSignature,
+      "signer_name" | "signer_title" | "signature_type"
+    > | null;
+  } | null;
+  rows: HireImportRow[];
+  hire_ids: string[];
+  committed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CommitHireImportInput {
+  agreement: {
+    type: "rolla_standard" | "upload";
+    contract_name?: string | null;
+    special_clause?: string | null;
+    document: HireDocumentInput | null;
+  };
+  signature: HireSignatureInput | null;
+  invite: boolean;
+}
+export type HireImportResponse = BaseResponse<{ import: HireImport }>;
+export type CommitHireImportResponse = BaseResponse<{
+  import: HireImport;
+  hires: Hire[];
+  invitations: { sent: number; skipped_draft: number; failed: string[] };
+}>;
+
 export interface CreateEmployeeHireRequest {
   status?: HireWriteStatus;
   worker_type: "employee";
@@ -558,6 +671,7 @@ export interface Hire {
   documents: HireDocument[];
   // Roster-list responses omit this field entirely.
   onboarding_documents?: OnboardingDocument[];
+  submitted_documents?: SubmittedHireDocument[];
   created_at: string;
   updated_at: string;
 }
@@ -567,6 +681,10 @@ export type CreateHireResponse = BaseResponse<{
   invitation_queued: boolean | null;
 }>;
 export type GetHireResponse = BaseResponse<{ hire: Hire }>;
+export type HireReminderResponse = BaseResponse<{
+  hire: Hire;
+  reminder: { type: "invitation" | "nudge" };
+}>;
 export type SendHireInvitationResponse = BaseResponse<{
   hire: Hire;
   invitation_queued: boolean;
