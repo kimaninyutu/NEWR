@@ -2,7 +2,7 @@ import { cn } from "@/utils/utils";
 import { type ReactNode } from "react";
 
 export interface Column<T> {
-  header: ReactNode;
+  header: string;
   accessor?: keyof T;
   render?: (item: T) => ReactNode;
   hideOnMobile?: boolean;
