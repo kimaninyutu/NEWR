@@ -1,9 +1,12 @@
 import { getInviteBlockedReason } from "./onboarding-status";
 import { useOnboardingDetails } from "./use-onboarding-details";
 import { getHireInitials } from "../teams/common/hire-display";
-import { teamRoutes } from "@/utils/lib/hiring-navigation";
+import {
+  teamRoutes,
+  getPendingHireFormPath,
+} from "@/utils/lib/hiring-navigation";
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Navigate, useNavigate, useParams } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
 import { ArrowLeft, CheckIcon } from "@/components/shared/icons";
 import { format, parseISO } from "date-fns";
@@ -66,6 +69,9 @@ const OnboardingDetails = () => {
       </div>
     );
   }
+
+  const pendingFormPath = getPendingHireFormPath(hire);
+  if (pendingFormPath) return <Navigate to={pendingFormPath} replace />;
 
   const badge =
     hire.status === "draft"

@@ -4,6 +4,7 @@ export const initialValues: EmployeeCompanyFullType = {
   email: "",
   phone: "",
   country: "",
+  nationality:"",
   state: "",
   city: "",
 

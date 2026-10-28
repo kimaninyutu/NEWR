@@ -1,6 +1,7 @@
 import { Table, type Column } from "@/components/shared/table";
 import { PenIcon } from "@/components/shared/icons";
 import { contractorErrors, type BulkContractor } from "../bulk-contractors";
+import { useHiringMetadata } from "../../../hooks/hiring-form-context";
 
 export default function BulkContractorReview({
   rows,
@@ -9,36 +10,39 @@ export default function BulkContractorReview({
   rows: BulkContractor[];
   onEdit: (row: BulkContractor) => void;
 }) {
+  const metadata = useHiringMetadata();
+  const problems = (row: BulkContractor) =>
+    contractorErrors(row, rows, metadata);
+  const label = (key: string) =>
+    metadata.import_columns.find((column) => column.key === key)?.label ?? key;
   const columns: Column<BulkContractor>[] = [
     {
       header: "Status",
       render: (row) => (
         <span
           className={
-            contractorErrors(row, rows).size
+            problems(row).size
               ? "text-(--color-text-error)"
               : "text-(--color-text-disabled)"
           }
         >
-          {contractorErrors(row, rows).size ? "Has error" : "Ready to upload"}
+          {problems(row).size ? "Has error" : "Ready to upload"}
         </span>
       ),
     },
-    { header: "Full Name", accessor: "full_name" },
+    { header: label("full_name"), accessor: "full_name" },
     {
-      header: "Email",
+      header: label("email"),
       render: (row) => (
         <span className="inline-flex items-center gap-3">
           <span
             className={
-              contractorErrors(row, rows).has("email")
-                ? "text-(--color-text-error)"
-                : ""
+              problems(row).has("email") ? "text-(--color-text-error)" : ""
             }
           >
             {row.email || "No Value"}
           </span>
-          {contractorErrors(row, rows).size > 0 && (
+          {problems(row).size > 0 && (
             <button
               type="button"
               aria-label={`Edit ${row.full_name || "contractor"}`}
@@ -51,7 +55,7 @@ export default function BulkContractorReview({
         </span>
       ),
     },
-    { header: "Phone Number", accessor: "phone" },
+    { header: label("phone"), accessor: "phone" },
   ];
   return (
     <section className="border border-(--color-secondary) bg-(--color-surface-primary) p-5">

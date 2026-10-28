@@ -8,18 +8,14 @@ import { DotsIcon } from "@/components/shared/icons";
 import { hiringService } from "@/api/services/hiring.service";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
-import { getHireFormPath } from "@/utils/lib/hiring-navigation";
+import { getPendingHireFormPath } from "@/utils/lib/hiring-navigation";
 import type { Hire } from "@/utils/lib/types/hiring.types";
 import { format, parseISO } from "date-fns";
 
 // Phase 1 of the hires API tracks no per-step onboarding progress, so this is
 // the most granular status we can honestly derive from the raw fields
 // (status, invited_at, invitation_expires_at, onboarding_completed).
-type OnboardingStatus =
-  | "Draft"
-  | "Pending Invite"
-  | "Invited"
-  | "Onboarded";
+type OnboardingStatus = "Draft" | "Pending Invite" | "Invited" | "Onboarded";
 
 const STATUS_COLOR: Record<OnboardingStatus, string> = {
   Draft: "text-[#8B83A4]",
@@ -45,6 +41,17 @@ const isInvitationExpired = (hire: Hire) =>
   new Date(hire.invitation_expires_at) < new Date();
 
 const getRequiredAction = (hire: Hire): RequiredAction => {
+  if (hire.required_action === "awaiting_quote")
+    return { label: "Awaiting Quote", actionable: false };
+  if (hire.required_action === "sign_addendum")
+    return { label: "Review and Sign", actionable: true };
+  if (
+    hire.status === "submitted" &&
+    hire.worker_type === "contractor" &&
+    hire.agreement?.type === "rolla_standard" &&
+    !hire.agreement.client_signature
+  )
+    return { label: "Review and Sign", actionable: true };
   if (hire.status === "draft") {
     return { label: "Finish and Invite", actionable: true };
   }
@@ -67,7 +74,7 @@ const getRequiredAction = (hire: Hire): RequiredAction => {
 // A draft has no real onboarding progress to view, so every click for one
 // goes back into the create wizard (pre-filled) instead of OnboardingDetails.
 const getNavigatePath = (hire: Hire) =>
-  hire.status === "draft" ? getHireFormPath(hire) : getOnboardingDetailsPath(hire.hire_id);
+  getPendingHireFormPath(hire) ?? getOnboardingDetailsPath(hire.hire_id);
 
 const getCategoryLabel = (item: Hire) => {
   if (item.category === "contractor") return "Contractor";
@@ -172,7 +179,8 @@ export const OnboardingTable = ({
                 navigate(getNavigatePath(item));
               }
             }}
-            className="text-[#3C329D] font-medium hover:underline disabled:opacity-50 disabled:cursor-not-allowed">
+            className="text-[#3C329D] font-medium hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             {isSending ? "Sending..." : action.label}
           </button>
         );
@@ -185,7 +193,8 @@ export const OnboardingTable = ({
         return (
           <div
             className="relative"
-            ref={openMenuId === item.hire_id ? menuRef : null}>
+            ref={openMenuId === item.hire_id ? menuRef : null}
+          >
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -193,7 +202,8 @@ export const OnboardingTable = ({
                   prev === item.hire_id ? null : item.hire_id,
                 );
               }}
-              className="text-gray-400 hover:text-[#3C329D] transition-colors p-2">
+              className="text-gray-400 hover:text-[#3C329D] transition-colors p-2"
+            >
               <DotsIcon />
             </button>
             {openMenuId === item.hire_id && (
@@ -204,7 +214,8 @@ export const OnboardingTable = ({
                     setOpenMenuId(null);
                     navigate(getNavigatePath(item));
                   }}
-                  className="w-full text-left px-4 py-2 text-sm text-[#363146] hover:bg-gray-50 transition-colors">
+                  className="w-full text-left px-4 py-2 text-sm text-[#363146] hover:bg-gray-50 transition-colors"
+                >
                   {item.status === "draft" ? "Continue Draft" : "View Progress"}
                 </button>
                 {action.actionable && item.status !== "draft" && (
@@ -219,7 +230,8 @@ export const OnboardingTable = ({
                         navigate(getNavigatePath(item));
                       }
                     }}
-                    className="w-full text-left px-4 py-2 text-sm text-[#3C329D] hover:bg-gray-50 transition-colors disabled:opacity-50">
+                    className="w-full text-left px-4 py-2 text-sm text-[#3C329D] hover:bg-gray-50 transition-colors disabled:opacity-50"
+                  >
                     {action.label}
                   </button>
                 )}
@@ -302,13 +314,15 @@ export const OnboardingTable = ({
               <span
                 className={`text-sm font-medium ${
                   action.actionable ? "text-[#3C329D]" : "text-[#8B83A4]"
-                }`}>
+                }`}
+              >
                 {action.label}
               </span>
             </div>
             <button
               onClick={() => navigate(getNavigatePath(item))}
-              className="w-full mt-1 py-2 border border-gray-200 rounded-lg text-sm text-[#363146] hover:bg-gray-50 transition-colors">
+              className="w-full mt-1 py-2 border border-gray-200 rounded-lg text-sm text-[#363146] hover:bg-gray-50 transition-colors"
+            >
               {item.status === "draft" ? "Continue Draft" : "View Progress"}
             </button>
           </div>

@@ -9,6 +9,7 @@ interface HireWizardActionsProps {
   onNext: () => void;
   onSaveDraft: () => void;
   compact?: boolean;
+  nextLabel?: string;
 }
 export default function HireWizardActions({
   isFirstStep,
@@ -19,32 +20,48 @@ export default function HireWizardActions({
   onNext,
   onSaveDraft,
   compact = false,
+  nextLabel,
 }: HireWizardActionsProps) {
   const reviewClass = compact
     ? "h-9 min-w-0 flex-1 px-3 py-0 text-xs whitespace-nowrap"
     : "flex-1";
   return isLastStep ? (
-    <>
+    <div className="flex w-full items-center gap-6">
       <Button
         onClick={onSaveDraft}
-        disabled={isSavingDraft}
+        disabled={isSavingDraft || isSubmitting}
         className={reviewClass}
         color="WHITE"
       >
         {isSavingDraft ? "Saving..." : "Save as Draft"}
       </Button>
-      <Button onClick={onNext} disabled={isSubmitting} className={reviewClass}>
-        {isSubmitting ? "Submitting..." : "Send Onboarding Invite"}
+      <Button
+        onClick={onNext}
+        disabled={isSubmitting || isSavingDraft}
+        className={reviewClass}
+      >
+        {isSubmitting
+          ? "Please wait…"
+          : (nextLabel ?? "Send Onboarding Invite")}
       </Button>
-    </>
+    </div>
   ) : (
-    <>
-      <Button onClick={onBack} className="flex-1" color="WHITE">
+    <div className="flex w-full items-center gap-6">
+      <Button
+        onClick={onBack}
+        disabled={isSubmitting || isSavingDraft}
+        className="flex-1"
+        color="WHITE"
+      >
         {isFirstStep ? "Cancel" : "Back"}
       </Button>
-      <Button onClick={onNext} className="flex-1">
-        Continue
+      <Button
+        onClick={onNext}
+        disabled={isSubmitting || isSavingDraft}
+        className="flex-1"
+      >
+        {isSubmitting ? "Please wait…" : (nextLabel ?? "Continue")}
       </Button>
-    </>
+    </div>
   );
 }

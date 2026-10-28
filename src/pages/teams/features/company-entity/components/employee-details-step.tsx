@@ -10,7 +10,11 @@ import {
   selectOptions,
 } from "../../../hooks/hiring-form-context";
 
-const EmployeeDetailsStep = () => {
+const EmployeeDetailsStep = ({
+  showNationality = false,
+}: {
+  showNationality?: boolean;
+}) => {
   const {
     register,
     control,
@@ -63,6 +67,26 @@ const EmployeeDetailsStep = () => {
           />
         )}
       />
+      {showNationality && (
+        <Controller
+          name="nationality"
+          control={control}
+          render={({ field }) => (
+            <Select
+              {...field}
+              label="Nationality"
+              value={field.value ?? ""}
+              placeholder="Select Nationality"
+              options={Country.getAllCountries().map((country) => ({
+                value: country.isoCode,
+                label: country.name,
+              }))}
+              errorMessage={errors.nationality?.message}
+              optional
+            />
+          )}
+        />
+      )}
       <Controller
         name="country"
         control={control}

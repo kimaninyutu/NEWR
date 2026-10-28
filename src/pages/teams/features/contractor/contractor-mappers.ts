@@ -108,6 +108,20 @@ export const mapHireToFormValues = (hire: Hire): ContractorFullType => {
           ? "standard"
           : undefined,
     contract_name: hire.agreement?.contract_name ?? "",
+    agreement_signature: hire.agreement?.client_signature
+      ? {
+          full_name: hire.agreement.client_signature.signer_name,
+          position: hire.agreement.client_signature.signer_title ?? "",
+          mode:
+            hire.agreement.client_signature.signature_type === "drawn"
+              ? "draw"
+              : "type",
+          signature:
+            hire.agreement.client_signature.typed_signature ??
+            hire.agreement.client_signature.download_url ??
+            "",
+        }
+      : undefined,
     special_clause: hire.agreement?.special_clause ?? "",
     coverage:
       hire.coverage_option === "full_coverage"

@@ -55,8 +55,8 @@ export default function BulkContractorUpload({
           <FileInput
             name="contractor_csv"
             accept=".csv"
-            formatHint="CSV (max 5MB)"
-            maxSizeBytes={5 * 1024 * 1024}
+            formatHint="CSV (max 1MB)"
+            maxSizeBytes={1024 * 1024}
             onChange={(files) => onChange(files?.[0] ?? null)}
             errorMessage={error}
           />

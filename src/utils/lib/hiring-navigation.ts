@@ -37,3 +37,14 @@ export const getHireFormPath = (hire: Hire): string => {
   }
   return teamRoutes.companyDraft.replace(":id", hire.hire_id);
 };
+
+export const getPendingHireFormPath = (hire: Hire): string | undefined => {
+  if (hire.status === "draft") return getHireFormPath(hire);
+  if (
+    hire.status === "submitted" &&
+    (hire.worker_type === "contractor" ||
+      (hire.employment_entity === "rolla" &&
+        ["awaiting_quote", "sign_addendum"].includes(hire.required_action)))
+  )
+    return getHireFormPath(hire);
+};

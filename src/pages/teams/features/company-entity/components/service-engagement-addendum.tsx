@@ -1,10 +1,8 @@
 import { useFormContext, useWatch } from "react-hook-form";
 import { type ReactNode, useState } from "react";
 import { Country, State } from "country-state-city";
-import {
-  PAY_FREQUENCIES,
-  type EmployeeCompanyFullType,
-} from "@/utils/lib/form-validation/employee-company-validation";
+import { type EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
+import { useHiringMetadata } from "../../../hooks/hiring-form-context";
 
 type Row = [string, ReactNode, string?, ReactNode?];
 
@@ -101,6 +99,7 @@ export default function ServiceEngagementAddendum({
       ?.name ?? data.state;
   const money = (value?: string) =>
     value ? `${value} ${data.salary_currency ?? ""}`.trim() : undefined;
+  const metadata = useHiringMetadata();
   const annualSalary = Number(data.annual_salary?.replace(/,/g, ""));
   const monthlySalary =
     Number.isFinite(annualSalary) && annualSalary > 0
@@ -190,8 +189,8 @@ export default function ServiceEngagementAddendum({
               ),
               "Salary Frequency",
               <>
-                {PAY_FREQUENCIES.find(
-                  (item) => item.value === data.pay_frequency,
+                {metadata.pay_frequencies.find(
+                  (item) => item.key === data.pay_frequency,
                 )?.label ??
                   data.pay_frequency ??
                   "N/A"}

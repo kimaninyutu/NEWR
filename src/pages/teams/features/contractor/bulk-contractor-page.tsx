@@ -12,6 +12,8 @@ import BulkContractorReview from "./components/bulk-contractor-review";
 import BulkContractorEditor from "./components/bulk-contractor-editor";
 import { downloadContractorTemplate } from "./bulk-contractors";
 import { useBulkContractorOnboarding } from "./use-bulk-contractor-onboarding";
+import HiringFormProvider from "../../common/hiring-form-provider";
+import { useHiringMetadata } from "../../hooks/hiring-form-context";
 
 const steps = [
   { label: "Upload" },
@@ -25,7 +27,8 @@ const descriptions = [
   "Ensure compliance by uploading contractor agreements, and other required documents.",
 ];
 
-export default function BulkContractorPage() {
+function BulkContractorContent() {
+  const metadata = useHiringMetadata();
   const {
     methods,
     agreement,
@@ -75,7 +78,7 @@ export default function BulkContractorPage() {
                 setError("");
                 setRows([]);
               }}
-              onDownloadTemplate={downloadContractorTemplate}
+              onDownloadTemplate={() => downloadContractorTemplate(metadata)}
               error={error}
             />
           </div>
@@ -104,7 +107,8 @@ export default function BulkContractorPage() {
                   name="bulk_agreement"
                   label="Contract Agreement"
                   accept=".jpg,.jpeg,.png,.pdf"
-                  maxSizeBytes={5 * 1024 * 1024}
+                  acceptedMimeTypes={metadata.uploads.accepted_mime_types}
+                  maxSizeBytes={metadata.uploads.max_size_bytes}
                   onChange={changeAgreementFile}
                 />
               )}
@@ -185,5 +189,13 @@ export default function BulkContractorPage() {
         </Modal>
       </div>
     </FormProvider>
+  );
+}
+
+export default function BulkContractorPage() {
+  return (
+    <HiringFormProvider>
+      <BulkContractorContent />
+    </HiringFormProvider>
   );
 }

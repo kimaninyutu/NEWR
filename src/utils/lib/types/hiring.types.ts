@@ -84,6 +84,72 @@ export interface HireCountryConfiguration {
 export type HireCountryConfigurationResponse =
   BaseResponse<HireCountryConfiguration>;
 
+export interface HireSignature {
+  signature_id: string;
+  party: string;
+  signer_name: string;
+  signer_title: string | null;
+  signature_type: "typed" | "drawn";
+  typed_signature: string | null;
+  download_url: string | null;
+  download_url_expires_at: string | null;
+  signed_at: string;
+}
+
+export type HireSignatureInput = {
+  signer_name: string;
+  signer_title?: string;
+  authorized: true;
+} & (
+  | { signature_type: "typed"; typed_signature: string }
+  | {
+      signature_type: "drawn";
+      file_key: string;
+      file_name: string;
+      content_type: "image/png";
+      size_bytes: number;
+    }
+);
+
+export interface HireSignatureUploadInput {
+  file_name: string;
+  content_type: "image/png";
+  size_bytes: number;
+}
+
+export interface HirePdf {
+  url: string;
+  expires_at: string;
+  kind?: "rolla_standard" | "rolla_employment";
+  stage: "draft" | "client_signed" | "fully_signed" | "issued" | "signed";
+}
+
+export interface HireAddendum {
+  quote: {
+    quote_id: string;
+    status: string;
+    currency: string;
+    line_items: {
+      label: string;
+      amount: string;
+      cadence: string;
+      category: string;
+    }[];
+    totals: {
+      once_off: string;
+      monthly_recurring: string;
+      annual_recurring: string;
+      rolla_fee_monthly: string;
+    };
+    addendum: Record<string, string | number | null>;
+    issued_at: string | null;
+    signed_at: string | null;
+    withdrawn_at: string | null;
+  } | null;
+  client_signature: HireSignature | null;
+  pdf_available: boolean;
+}
+
 // --- Document upload ---
 export interface HireDocumentPresignedUrlRequest {
   file_name: string;
@@ -444,7 +510,11 @@ export interface Hire {
     special_clause: string | null;
     document: HireDocument | null;
     pdf_available: boolean;
+    client_signature?: HireSignature | null;
+    contractor_signature?: HireSignature | null;
+    employee_signature?: HireSignature | null;
   } | null;
+  addendum?: HireAddendum | null;
   coverage_option: "full_coverage" | "limited_coverage" | null;
   state_province: string | null;
   city: string | null;

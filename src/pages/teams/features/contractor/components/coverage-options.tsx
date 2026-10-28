@@ -1,11 +1,11 @@
 import Button from "@/components/shared/form/button";
+import { useHiringMetadata } from "../../../hooks/hiring-form-context";
 
 export type ContractorCoverage = "full" | "limited";
 
 const plans = [
   {
     id: "full",
-    title: "Full coverage by Rolla",
     price: "$325.00",
     icon: (
       <svg
@@ -33,7 +33,6 @@ const plans = [
   },
   {
     id: "limited",
-    title: "Coverage up to $25k",
     price: "$50.00",
     icon: (
       <svg
@@ -68,11 +67,20 @@ export default function CoverageOptions({
   onAdd: (coverage: ContractorCoverage) => void;
   onViewDetails?: (coverage: ContractorCoverage) => void;
 }) {
+  const metadata = useHiringMetadata();
+  const availablePlans = plans.flatMap((plan) => {
+    const option = metadata.coverage_options.find(
+      (item) =>
+        item.key ===
+        (plan.id === "full" ? "full_coverage" : "limited_coverage"),
+    );
+    return option ? [{ ...plan, title: option.label }] : [];
+  });
   return (
     <section className="bg-(--color-surface-primary) p-6 text-(--color-text-body)">
       <h2 className="mb-4 body-md-semibold text-[#363146]">Coverage options</h2>
       <div className="grid gap-6 sm:grid-cols-2">
-        {plans.map((plan) => (
+        {availablePlans.map((plan) => (
           <article
             key={plan.id}
             className="flex flex-col rounded-md border border-(--color-primary) p-4"

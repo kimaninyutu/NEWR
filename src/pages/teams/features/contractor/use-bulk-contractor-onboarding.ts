@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
-import { State } from "country-state-city";
+import { useHiringMetadata } from "../../hooks/hiring-form-context";
 import { hiringService } from "@/api/services/hiring.service";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { teamRoutes } from "@/utils/lib/hiring-navigation";
@@ -14,12 +14,14 @@ import {
 } from "@/utils/lib/form-validation/contractor-validation";
 import {
   contractorErrors,
+  buildBulkDraft,
   readContractors,
   type BulkContractor,
 } from "./bulk-contractors";
 import { initialValues } from "./contractor-defaults";
 
 export function useBulkContractorOnboarding() {
+  const metadata = useHiringMetadata();
   const navigate = useNavigate();
   const businessId = useSelector(selectBusinessId);
   const { showError } = useToast();
@@ -60,13 +62,13 @@ export function useBulkContractorOnboarding() {
         return;
       }
       try {
-        if (!rows.length) setRows(readContractors(await file.text()));
+        if (!rows.length) setRows(readContractors(await file.text(), metadata));
         setStep(1);
       } catch (error) {
         setError(getErrorMessage(error));
       }
     } else if (step === 1) {
-      if (rows.some((row) => contractorErrors(row, rows).size)) {
+      if (rows.some((row) => contractorErrors(row, rows, metadata).size)) {
         setError("Correct the contractor details before continuing");
         return;
       }
@@ -74,7 +76,7 @@ export function useBulkContractorOnboarding() {
     }
   };
   const upload = async () => {
-    if (!businessId || busy) return;
+    if (!businessId || busy || !agreement) return;
     if (agreement === "standard" && !signature) {
       setError("Review and sign the agreement before uploading contractors");
       return;
@@ -95,19 +97,11 @@ export function useBulkContractorOnboarding() {
       for (const row of rows) {
         if (imported.current.has(row.id)) continue;
         const response = await hiringService.saveDraft(
-          {
-            worker_type: "contractor",
-            full_name: row.full_name,
-            email: row.email,
-            phone: row.phone,
-            country: row.country,
-            state_province:
-              State.getStateByCodeAndCountry(row.state ?? "", row.country)
-                ?.name ?? row.state,
-            documents: uploadedDocument.current
-              ? [uploadedDocument.current]
-              : [],
-          },
+          buildBulkDraft(
+            row,
+            agreement,
+            uploadedDocument.current ? [uploadedDocument.current] : [],
+          ),
           businessId,
         );
         imported.current.set(row.id, response.data.data.hire.hire_id);

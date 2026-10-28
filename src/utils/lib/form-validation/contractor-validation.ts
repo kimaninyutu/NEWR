@@ -315,6 +315,38 @@ export const getContractorFullSchema = (
           "invoice_cycle",
           ctx,
         );
+        if (data.payment_contract_type)
+          checkHireOption(
+            metadata.contract_types,
+            data.payment_contract_type === "fixed"
+              ? "fixed_rate"
+              : data.payment_contract_type,
+            "payment_contract_type",
+            ctx,
+          );
+        if (data.agreement_type)
+          checkHireOption(
+            metadata.agreement_types,
+            data.agreement_type === "standard"
+              ? "rolla_standard"
+              : data.agreement_type,
+            "agreement_type",
+            ctx,
+          );
+        if (data.payment_contract_type === "fixed")
+          checkHireOption(
+            metadata.first_payment_types,
+            data.first_payment_amount_type,
+            "first_payment_amount_type",
+            ctx,
+          );
+        if (data.coverage)
+          checkHireOption(
+            metadata.coverage_options,
+            data.coverage === "full" ? "full_coverage" : "limited_coverage",
+            "coverage",
+            ctx,
+          );
         const due = Number(data.payment_due);
         if (
           data.payment_due &&

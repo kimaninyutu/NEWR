@@ -16,6 +16,10 @@ import type {
   ListHiresResponse,
   GetHireResponse,
   SendHireInvitationResponse,
+  HireSignatureInput,
+  HireSignatureUploadInput,
+  HirePdf,
+  BaseResponse,
 } from "@/utils/lib/types/hiring.types";
 
 // Presigned uploads go straight to the storage provider (not our API), so a
@@ -33,6 +37,75 @@ const putFileToPresignedUrl = async (
 };
 
 export const hiringService = {
+  getSignaturePresignedUrl: (
+    hireId: string,
+    data: HireSignatureUploadInput,
+    businessId: string,
+    addendum = false,
+  ) =>
+    apiService.post<HireDocumentPresignedUrlResponse>(
+      `/${businessId}/hires/${hireId}/${addendum ? "addendum/" : ""}signature/presigned-url`,
+      data,
+    ),
+
+  uploadSignature: async (
+    hireId: string,
+    file: File,
+    businessId: string,
+    addendum = false,
+  ) => {
+    if (file.type !== "image/png" || file.size > 1024 * 1024)
+      throw new Error("Drawn signatures must be PNG files up to 1 MB.");
+    const response = await hiringService.getSignaturePresignedUrl(
+      hireId,
+      {
+        file_name: file.name,
+        content_type: "image/png",
+        size_bytes: file.size,
+      },
+      businessId,
+      addendum,
+    );
+    const { upload_url, file_key, method, headers } = response.data.data;
+    await putFileToPresignedUrl(upload_url, method, headers, file);
+    return {
+      file_key,
+      file_name: file.name,
+      content_type: "image/png" as const,
+      size_bytes: file.size,
+    };
+  },
+
+  signAgreement: (
+    hireId: string,
+    data: HireSignatureInput,
+    businessId: string,
+  ) =>
+    apiService.post<CreateHireResponse>(
+      `/${businessId}/hires/${hireId}/signature`,
+      data,
+    ),
+
+  getAgreementPdf: (hireId: string, businessId: string) =>
+    apiService.get<BaseResponse<HirePdf>>(
+      `/${businessId}/hires/${hireId}/agreement/pdf`,
+    ),
+
+  getAddendumPdf: (hireId: string, businessId: string) =>
+    apiService.get<BaseResponse<HirePdf>>(
+      `/${businessId}/hires/${hireId}/addendum/pdf`,
+    ),
+
+  signAddendum: (
+    hireId: string,
+    data: HireSignatureInput,
+    businessId: string,
+  ) =>
+    apiService.post<CreateHireResponse>(
+      `/${businessId}/hires/${hireId}/addendum/sign`,
+      data,
+    ),
+
   getMetadata: (_: undefined, businessId: string) =>
     apiService.get<HireMetadataResponse>(`/${businessId}/hires/metadata`),
 

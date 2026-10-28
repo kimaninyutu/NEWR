@@ -219,24 +219,23 @@ const DocumentsStep = () => {
               Document <span className="text-[#F04C4C]">*</span>
             </legend>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-4 min-[480px]:gap-x-14">
-              <RadioOption
-                name="document_type"
-                value="file"
-                label="Upload file"
-                checked={draft.type === "file"}
-                onChange={() =>
-                  setDraft((current) => ({ ...current, type: "file" }))
-                }
-              />
-              <RadioOption
-                name="document_type"
-                value="link"
-                label="Add a link"
-                checked={draft.type === "link"}
-                onChange={() =>
-                  setDraft((current) => ({ ...current, type: "link" }))
-                }
-              />
+              {metadata.onboarding_document_source_types.map((option) => {
+                if (option.key !== "upload" && option.key !== "link")
+                  return null;
+                const type = option.key === "upload" ? "file" : "link";
+                return (
+                  <RadioOption
+                    key={option.key}
+                    name="document_type"
+                    value={type}
+                    label={option.label}
+                    checked={draft.type === type}
+                    onChange={() =>
+                      setDraft((current) => ({ ...current, type }))
+                    }
+                  />
+                );
+              })}
             </div>
           </fieldset>
 
@@ -283,30 +282,25 @@ const DocumentsStep = () => {
               Action Required <span className="text-[#F04C4C]">*</span>
             </legend>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-4 min-[480px]:gap-x-14">
-              <RadioOption
-                name="document_action"
-                value="upload_signed_copy"
-                label="Upload signed copy"
-                checked={draft.action_required === "upload_signed_copy"}
-                onChange={() =>
-                  setDraft((current) => ({
-                    ...current,
-                    action_required: "upload_signed_copy",
-                  }))
-                }
-              />
-              <RadioOption
-                name="document_action"
-                value="acknowledge"
-                label="Acknowledge"
-                checked={draft.action_required === "acknowledge"}
-                onChange={() =>
-                  setDraft((current) => ({
-                    ...current,
-                    action_required: "acknowledge",
-                  }))
-                }
-              />
+              {metadata.onboarding_document_actions.map((option) =>
+                option.key === "upload_signed_copy" ||
+                option.key === "acknowledge" ? (
+                  <RadioOption
+                    key={option.key}
+                    name="document_action"
+                    value={option.key}
+                    label={option.label}
+                    checked={draft.action_required === option.key}
+                    onChange={() =>
+                      setDraft((current) => ({
+                        ...current,
+                        action_required: option.key as
+                          "upload_signed_copy" | "acknowledge",
+                      }))
+                    }
+                  />
+                ) : null,
+              )}
             </div>
           </fieldset>
 

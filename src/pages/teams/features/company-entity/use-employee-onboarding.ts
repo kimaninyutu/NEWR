@@ -3,8 +3,15 @@ import { useHireDraft } from "../../hooks/use-hire-draft";
 import {
   saveHireDraft,
   submitHireAndInvite,
+  submitHire,
 } from "../../common/hire-submission";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { hiringService } from "@/api/services/hiring.service";
+import type { Hire } from "@/utils/lib/types/hiring.types";
+import {
+  buildHireSignature,
+  type SigningDetails,
+} from "../../common/hire-signature";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { useSelector } from "react-redux";
 import { useForm, useWatch } from "react-hook-form";
@@ -56,6 +63,17 @@ export function useEmployeeOnboarding() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [serverHire, setServerHire] = useState<Hire | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const busy = useRef(false);
+  const onDraftLoaded = useCallback(
+    (hire: Hire) => {
+      setServerHire(hire);
+      if (employmentEntity === "rolla" && hire.status !== "draft")
+        setActiveStep(5);
+    },
+    [employmentEntity],
+  );
   // Tracks the hire this wizard is writing to — seeded from the route when
   // resuming a draft, or set once createHire succeeds so a retry after a
   // failed sendInvitation (e.g. a network blip) only retries the invitation
@@ -71,10 +89,7 @@ export function useEmployeeOnboarding() {
   const { trigger, handleSubmit, reset } = methods;
   const country = useWatch({ control: methods.control, name: "country" });
   const countryConfiguration = useHireCountryConfiguration(country);
-  const steps = getEmployeeSteps(
-    employmentEntity,
-    businessDetails.business_name,
-  );
+  const steps = getEmployeeSteps(employmentEntity);
   const step = steps[activeStep];
   const isCompanyCompensation =
     employmentEntity === "business" && step.id === "compensation";
@@ -82,11 +97,17 @@ export function useEmployeeOnboarding() {
     employmentEntity === "business" && step.id === "documents";
   const isCompanyReview =
     employmentEntity === "business" && step.id === "review";
-  const isRollaReview = employmentEntity === "rolla" && step.id === "review";
+  const isRollaReview = employmentEntity === "rolla" && step.id === "addendum";
   const isCompanyDesignStep =
     isCompanyCompensation || isCompanyDocumentation || isCompanyReview;
 
-  const draft = useHireDraft(draftId, businessId, reset, mapHireToFormValues);
+  const draft = useHireDraft(
+    draftId,
+    businessId,
+    reset,
+    mapHireToFormValues,
+    onDraftLoaded,
+  );
 
   const isLastStep = activeStep === steps.length - 1;
   const isFirstStep = activeStep === 0;
@@ -108,7 +129,7 @@ export function useEmployeeOnboarding() {
   };
 
   const handleNext = async () => {
-    if (isSubmitting || isSavingDraft) return;
+    if (isSubmitting || isSavingDraft || busy.current) return;
     if (country && !countryConfiguration.data) {
       showError(
         countryConfiguration.error || "Wait for country settings to load",
@@ -120,7 +141,7 @@ export function useEmployeeOnboarding() {
     const isValid = await trigger(fieldsToValidate);
     if (!isValid) return;
 
-    if (isLastStep) {
+    if (step.id === "review") {
       await handleSubmit(onSubmit, (errors) => {
         const index = steps.findIndex((step) =>
           step.fields.some((field) => !!errors[field]),
@@ -135,6 +156,11 @@ export function useEmployeeOnboarding() {
   };
 
   const handleBack = () => {
+    if (busy.current || isSubmitting || isSavingDraft) return;
+    if (step.id === "addendum") {
+      navigate(teamRoutes.onboarding);
+      return;
+    }
     if (isFirstStep) {
       navigate(draftId ? teamRoutes.onboarding : teamRoutes.selectEntity);
       return;
@@ -144,7 +170,7 @@ export function useEmployeeOnboarding() {
   };
 
   const handleSaveDraft = async () => {
-    if (!businessId || isSavingDraft || isSubmitting) return;
+    if (!businessId || isSavingDraft || isSubmitting || busy.current) return;
     methods.clearErrors("root.server");
     setIsSavingDraft(true);
     try {
@@ -193,20 +219,85 @@ export function useEmployeeOnboarding() {
   };
 
   const onSubmit = async (data: EmployeeCompanyFullType) => {
-    if (!businessId) return;
+    if (!businessId || busy.current) return;
+    busy.current = true;
     setIsSubmitting(true);
     try {
       const documents = await buildOnboardingDocuments(data, businessId);
       const payload = buildPayload(data, employmentEntity, documents);
-      await submitHireAndInvite(businessId, hireId, payload, setHireId);
-      setShowSuccess(true);
+      if (employmentEntity === "rolla") {
+        const hire = await submitHire(businessId, hireId, payload, setHireId);
+        setServerHire(hire);
+        setActiveStep(5);
+        scrollToTop("dashboard-scroll-container");
+      } else {
+        await submitHireAndInvite(businessId, hireId, payload, setHireId);
+        setShowSuccess(true);
+      }
     } catch (err) {
       console.error(err);
       reportError(err);
     } finally {
+      busy.current = false;
       setIsSubmitting(false);
     }
   };
+
+  async function refreshHire() {
+    if (!hireId || refreshing) return;
+    setRefreshing(true);
+    try {
+      const response = await hiringService.getHire(hireId, businessId);
+      setServerHire(response.data.data.hire);
+    } catch (error) {
+      showError(getErrorMessage(error));
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  async function signAddendum(details: SigningDetails) {
+    if (!hireId || busy.current) throw new Error("Please wait before signing.");
+    busy.current = true;
+    try {
+      const signature = await buildHireSignature(
+        details,
+        hireId,
+        businessId,
+        true,
+      );
+      const response = await hiringService.signAddendum(
+        hireId,
+        signature,
+        businessId,
+      );
+      // Signing the addendum sends the invitation; never call /invitation again.
+      if (
+        !["invited", "onboarding", "pending_review", "active"].includes(
+          response.data.data.hire.status,
+        )
+      )
+        throw new Error(
+          "The addendum was processed. Refresh the hire to confirm its invitation status.",
+        );
+    } catch (error) {
+      // Signing queues the invitation. Check server state after a lost response.
+      try {
+        const { data } = await hiringService.getHire(hireId, businessId);
+        if (
+          ["invited", "onboarding", "pending_review", "active"].includes(
+            data.data.hire.status,
+          )
+        )
+          return;
+      } catch {
+        /* Preserve the signing error. */
+      }
+      throw error;
+    } finally {
+      busy.current = false;
+    }
+  }
 
   const closeSuccess = () => {
     setShowSuccess(false);
@@ -234,5 +325,18 @@ export function useEmployeeOnboarding() {
     retryDraft: draft.retry,
     closeSuccess,
     countryConfiguration,
+    addendumProps: {
+      hire: serverHire,
+      businessId,
+      companyName: businessDetails.business_name,
+      refreshing,
+      onRefresh: refreshHire,
+      onSign: signAddendum,
+      onDone: () => navigate(teamRoutes.onboarding),
+    },
+    nextLabel:
+      employmentEntity === "rolla" && step.id === "review"
+        ? "Submit for Quote"
+        : undefined,
   };
 }

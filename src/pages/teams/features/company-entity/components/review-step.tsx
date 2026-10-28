@@ -1,10 +1,7 @@
 import { useFormContext } from "react-hook-form";
 import { Country, State } from "country-state-city";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
-import {
-  WEEKDAYS,
-  type EmployeeCompanyFullType,
-} from "@/utils/lib/form-validation/employee-company-validation";
+import { type EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import {
   useHiringMetadata,
   selectOptions,
@@ -47,10 +44,13 @@ function displayTime(value?: string) {
   return `${String(hour % 12 || 12).padStart(2, "0")}:${value.slice(3, 5)} ${hour >= 12 ? "PM" : "AM"}`;
 }
 
-function displayWorkingDays(values: string[] = []) {
-  const days = WEEKDAYS.filter((day) => values.includes(day.value));
+function displayWorkingDays(
+  values: string[] = [],
+  options: { value: string; label: string }[],
+) {
+  const days = options.filter((day) => values.includes(day.value));
   if (!days.length) return undefined;
-  const positions = days.map((day) => WEEKDAYS.indexOf(day));
+  const positions = days.map((day) => options.indexOf(day));
   const consecutive = positions.every(
     (position, index) => index === 0 || position === positions[index - 1] + 1,
   );
@@ -70,12 +70,10 @@ const ReviewStep = () => {
   const state =
     State.getStateByCodeAndCountry(data.state ?? "", data.country ?? "")
       ?.name ?? data.state;
-  const compensationType =
-    data.compensation_type === "hourly"
-      ? "Hourly"
-      : data.compensation_type === "salary"
-        ? "Salary"
-        : undefined;
+  const compensationType = resolveLabel(
+    selectOptions(metadata.compensation_types),
+    data.compensation_type,
+  );
   const money = (value?: string) => {
     if (!value) return undefined;
     const number = Number(value.replace(/,/g, ""));
@@ -154,7 +152,10 @@ const ReviewStep = () => {
           />
           <ReviewField
             label="Working Days"
-            value={displayWorkingDays(data.working_days)}
+            value={displayWorkingDays(
+              data.working_days,
+              selectOptions(metadata.weekdays),
+            )}
           />
           <ReviewField
             label="Daily Start Time"

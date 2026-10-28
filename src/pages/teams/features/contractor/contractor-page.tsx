@@ -6,6 +6,7 @@ import HireWizardActions from "../../common/hire-wizard-actions";
 import HireInviteSuccess from "../../common/hire-invite-success";
 import { useContractorOnboarding } from "./use-contractor-onboarding";
 import CoverageStep from "./components/coverage-step";
+import SignatureStep from "./components/signature-step";
 import HiringFormProvider from "../../common/hiring-form-provider";
 import { HireCountryContext } from "../../hooks/hiring-form-context";
 const ContractorPage = ({
@@ -31,8 +32,11 @@ const ContractorPage = ({
     countryConfiguration,
     draftError,
     retryDraft,
+    hireId,
+    signAgreement,
+    resolvedContractorType,
   } = useContractorOnboarding(contractorType);
-  const progressSteps = steps.filter(({ id }) => id !== "signature");
+  const progressSteps = steps;
   const step = isCoverage
     ? {
         ...steps[activeStep],
@@ -97,7 +101,16 @@ const ContractorPage = ({
           <div
             className={`${step.id === "signature" ? "" : `border border-(--color-secondary) bg-(--color-surface-primary) ${isCoverage ? "" : "p-6"}`} mx-auto ${step.width}`}
           >
-            {step.content}
+            {step.id === "signature" ? (
+              <SignatureStep
+                contractorType={resolvedContractorType}
+                hireId={hireId}
+                onSign={signAgreement}
+                busy={isSubmitting || isSavingDraft}
+              />
+            ) : (
+              step.content
+            )}
             {methods.formState.errors.root?.server?.message && (
               <p
                 role="alert"
@@ -121,6 +134,13 @@ const ContractorPage = ({
                 onNext={handleNext}
                 onSaveDraft={handleSaveDraft}
                 compact={false}
+                nextLabel={
+                  step.id === "review"
+                    ? agreementType === "standard"
+                      ? "Review and Sign"
+                      : "Review Agreement"
+                    : undefined
+                }
               />
             </div>
           )}

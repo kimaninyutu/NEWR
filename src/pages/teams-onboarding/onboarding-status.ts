@@ -2,8 +2,15 @@ import { format } from "date-fns";
 import type { Hire } from "@/utils/lib/types/hiring.types";
 export const getInviteBlockedReason = (hire: Hire): string | null => {
   if (hire.status === "draft") {
-    return "This hire is still a draft. Finishing and submitting a draft isn't supported yet.";
+    return "Finish and submit this hire before sending an invitation.";
   }
+  if (hire.employment_entity === "rolla")
+    return "Review and sign Rolla’s service addendum to send the invitation.";
+  if (
+    hire.agreement?.type === "rolla_standard" &&
+    !hire.agreement.client_signature
+  )
+    return "Sign the standard agreement before sending the invitation.";
   if (hire.onboarding_completed) {
     return "This hire has already completed onboarding.";
   }

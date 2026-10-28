@@ -6,6 +6,8 @@ import { CloseIcon } from "@/components/shared/icons";
 import { useSignature } from "@/utils/hooks/useSignature";
 import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
 import AgreementDocumentRow from "./agreement-document-row";
+import { getErrorMessage } from "@/utils/lib/error-utils";
+import { useHiringMetadata } from "../../../hooks/hiring-form-context";
 
 type Signature = NonNullable<ContractorFullType["agreement_signature"]>;
 
@@ -16,6 +18,8 @@ export default function AgreementSigning({
   onPreview,
   companyName,
   documentTitle,
+  onSign,
+  disabled = false,
 }: {
   value: Signature | undefined;
   onChange: (signature: Signature | undefined) => void;
@@ -23,11 +27,26 @@ export default function AgreementSigning({
   onPreview?: () => void;
   companyName?: string;
   documentTitle?: string;
+  onSign?: (signature: Signature) => Promise<void>;
+  disabled?: boolean;
 }) {
+  const metadata = useHiringMetadata();
+  const signatureMethods = metadata.signature_types.flatMap<{
+    mode: "draw" | "type";
+    label: string;
+  }>((option) =>
+    option.key === "drawn"
+      ? [{ mode: "draw" as const, label: option.label }]
+      : option.key === "typed"
+        ? [{ mode: "type" as const, label: option.label }]
+        : [],
+  );
   const signatureMethodName = useId();
   const [name, setName] = useState("");
   const [position, setPosition] = useState("");
   const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const {
     canvas,
     mode,
@@ -40,11 +59,13 @@ export default function AgreementSigning({
     stop,
     clear,
     value: getSignature,
-  } = useSignature();
+  } = useSignature(
+    signatureMethods.some((option) => option.mode === "draw") ? "draw" : "type",
+  );
   const ready =
     name.trim() &&
-    position.trim() &&
     consent &&
+    signatureMethods.some((option) => option.mode === mode) &&
     (mode === "draw" ? hasDrawing : typed.trim());
   return (
     <section className="space-y-7 rounded-[3px] bg-(--color-surface-primary) p-5 body-sm text-(--color-text-body)">
@@ -55,7 +76,7 @@ export default function AgreementSigning({
         <h2 className="body-md-medium">Review and sign</h2>
         <p className="mt-2 body-xs text-(--color-text-caption)">
           {value
-            ? `Complete the fields below to accept the Service Engagement Addendum${companyName ? ` on behalf of ${companyName}` : ""}`
+            ? `You have signed this agreement${companyName ? ` on behalf of ${companyName}` : ""}.`
             : documentTitle && documentTitle !== "Rolla Standard Agreement"
               ? "Complete the fields below to sign the agreement"
               : "Complete the fields below to sign the standard agreement"}
@@ -87,6 +108,7 @@ export default function AgreementSigning({
           <button
             type="button"
             aria-label="Remove signature"
+            disabled={busy || disabled}
             onClick={() => onChange(undefined)}
           >
             <CloseIcon color="var(--color-icon-error)" />
@@ -124,18 +146,18 @@ export default function AgreementSigning({
                 className="flex rounded bg-(--color-secondary) p-1"
                 aria-label="Signature method"
               >
-                {(["draw", "type"] as const).map((option) => (
-                  <label key={option} className="cursor-pointer">
+                {signatureMethods.map((option) => (
+                  <label key={option.mode} className="cursor-pointer">
                     <input
                       type="radio"
                       name={signatureMethodName}
-                      value={option}
-                      checked={mode === option}
-                      onChange={() => setMode(option)}
+                      value={option.mode}
+                      checked={mode === option.mode}
+                      onChange={() => setMode(option.mode)}
                       className="peer sr-only"
                     />
                     <span className="block rounded px-2 py-1 body-xs capitalize text-(--color-text-caption) peer-checked:bg-(--color-text-active) peer-checked:text-(--color-text-button-default) peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--color-text-active)">
-                      {option}
+                      {option.label}
                     </span>
                   </label>
                 ))}
@@ -185,19 +207,34 @@ export default function AgreementSigning({
           <Button
             size="SMALL"
             className="w-full"
-            disabled={!ready}
-            onClick={() => {
-              if (ready)
-                onChange({
-                  full_name: name.trim(),
-                  position: position.trim(),
-                  signature: getSignature(),
-                  mode: mode,
-                });
+            disabled={!ready || busy || disabled}
+            onClick={async () => {
+              if (!ready || busy || disabled) return;
+              const signature: Signature = {
+                full_name: name.trim(),
+                position: position.trim(),
+                signature: getSignature(),
+                mode: mode,
+              };
+              setBusy(true);
+              setError("");
+              try {
+                await onSign?.(signature);
+                onChange(signature);
+              } catch (error) {
+                setError(getErrorMessage(error));
+              } finally {
+                setBusy(false);
+              }
             }}
           >
-            Agree and Sign Document
+            {busy ? "Signing…" : "Agree and Sign Document"}
           </Button>
+          {error && (
+            <p role="alert" className="body-xs text-(--color-text-error)">
+              {error}
+            </p>
+          )}
         </>
       )}
     </section>

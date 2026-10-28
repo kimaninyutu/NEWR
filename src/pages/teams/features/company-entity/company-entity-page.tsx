@@ -6,6 +6,7 @@ import HireInviteSuccess from "../../common/hire-invite-success";
 import { useEmployeeOnboarding } from "./use-employee-onboarding";
 import HiringFormProvider from "../../common/hiring-form-provider";
 import { HireCountryContext } from "../../hooks/hiring-form-context";
+import RollaAddendumStep from "./components/rolla-addendum-step";
 const CompanyEntityPage = () => {
   const {
     methods,
@@ -29,19 +30,22 @@ const CompanyEntityPage = () => {
     countryConfiguration,
     draftError,
     retryDraft,
+    nextLabel,
+    addendumProps,
   } = useEmployeeOnboarding();
   const step = steps[activeStep];
   const { title, sub } = step;
   const footerButtons = (
     <HireWizardActions
       isFirstStep={isFirstStep}
-      isLastStep={isLastStep}
+      isLastStep={isLastStep || step.id === "review"}
       isSubmitting={isSubmitting}
       isSavingDraft={isSavingDraft}
       onBack={handleBack}
       onNext={handleNext}
       onSaveDraft={handleSaveDraft}
       compact={isCompanyReview}
+      nextLabel={nextLabel}
     />
   );
   if (draftError)
@@ -115,7 +119,11 @@ const CompanyEntityPage = () => {
                 : `bg-white border border-[#EBEBEF] rounded mx-auto ${isCompanyDesignStep ? "max-w-[600px] p-6" : "p-6 md:p-8 max-w-3xl"}`
             }
           >
-            {step.content}
+            {step.id === "addendum" ? (
+              <RollaAddendumStep {...addendumProps} />
+            ) : (
+              step.content
+            )}
             {methods.formState.errors.root?.server?.message && (
               <p
                 role="alert"

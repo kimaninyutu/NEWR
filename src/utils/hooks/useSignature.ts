@@ -1,10 +1,10 @@
 import { useRef, useState, type PointerEvent } from "react";
 
-export function useSignature() {
+export function useSignature(initialMode: "draw" | "type" = "draw") {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const [hasDrawing, setHasDrawing] = useState(false);
-  const [mode, setMode] = useState<"draw" | "type">("draw");
+  const [mode, setMode] = useState<"draw" | "type">(initialMode);
   const [typed, setTyped] = useState("");
   const point = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();

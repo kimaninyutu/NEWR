@@ -12,16 +12,23 @@ import {
   selectOptions,
 } from "../../../hooks/hiring-form-context";
 
-const amountTabs = [
-  { label: "Calculated Amount", value: "calculated" },
-  { label: "Full Amount", value: "full" },
-  { label: "Custom Amount", value: "custom" },
-] as const;
-
 export default function ContractorPaymentStep() {
   const metadata = useHiringMetadata();
-  const availableAmountTabs = amountTabs.filter((tab) =>
-    metadata.first_payment_types.some((option) => option.key === tab.value),
+  const availableAmountTabs: {
+    label: string;
+    value: NonNullable<ContractorFullType["first_payment_amount_type"]>;
+  }[] = metadata.first_payment_types.flatMap((option) =>
+    option.key === "calculated" ||
+    option.key === "full" ||
+    option.key === "custom"
+      ? [{ label: option.label, value: option.key }]
+      : [],
+  );
+  const fixed = metadata.contract_types.find(
+    (option) => option.key === "fixed_rate",
+  );
+  const payAsYouGo = metadata.contract_types.find(
+    (option) => option.key === "pay_as_you_go",
   );
   const {
     control,
@@ -42,48 +49,52 @@ export default function ContractorPaymentStep() {
           Select contract type
         </legend>
         <div className="grid grid-cols-2 gap-5">
-          <ChoiceCard
-            title="Fixed rate"
-            description="Consistent monthly payments for ongoing work"
-            icon={<RevenueIcon />}
-            selected={selected === "fixed"}
-            onSelect={() => {
-              setValue("payment_contract_type", "fixed", {
-                shouldDirty: true,
-                shouldValidate: true,
-              });
-              setValue("rate_type", "monthly");
-            }}
-          />
-          <ChoiceCard
-            title="Pay as you go"
-            description="pay based on tasks, hours or days worked"
-            icon={
-              <svg
-                width="22"
-                height="20"
-                viewBox="0 0 22 20"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M20.7 11.5L18.7005 9.5L16.7 11.5M19 10C19 14.9706 14.9706 19 10 19C5.02944 19 1 14.9706 1 10C1 5.02944 5.02944 1 10 1C13.3019 1 16.1885 2.77814 17.7545 5.42909M10 5V10L13 12"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke="#514A68"
-                />
-              </svg>
-            }
-            selected={selected === "pay_as_you_go"}
-            onSelect={() => {
-              setValue("payment_contract_type", "pay_as_you_go", {
-                shouldDirty: true,
-                shouldValidate: true,
-              });
-              setValue("rate_type", "hourly");
-            }}
-          />
+          {fixed && (
+            <ChoiceCard
+              title={fixed.label}
+              description="Consistent monthly payments for ongoing work"
+              icon={<RevenueIcon />}
+              selected={selected === "fixed"}
+              onSelect={() => {
+                setValue("payment_contract_type", "fixed", {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+                setValue("rate_type", "monthly");
+              }}
+            />
+          )}
+          {payAsYouGo && (
+            <ChoiceCard
+              title={payAsYouGo.label}
+              description="pay based on tasks, hours or days worked"
+              icon={
+                <svg
+                  width="22"
+                  height="20"
+                  viewBox="0 0 22 20"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M20.7 11.5L18.7005 9.5L16.7 11.5M19 10C19 14.9706 14.9706 19 10 19C5.02944 19 1 14.9706 1 10C1 5.02944 5.02944 1 10 1C13.3019 1 16.1885 2.77814 17.7545 5.42909M10 5V10L13 12"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke="#514A68"
+                  />
+                </svg>
+              }
+              selected={selected === "pay_as_you_go"}
+              onSelect={() => {
+                setValue("payment_contract_type", "pay_as_you_go", {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+                setValue("rate_type", "hourly");
+              }}
+            />
+          )}
         </div>
         {errors.payment_contract_type?.message && (
           <p role="alert" className="mt-2 body-xs text-(--color-text-error)">
@@ -335,46 +346,66 @@ export default function ContractorPaymentStep() {
               <legend className="mb-4 body-sm-medium">
                 Who can submit work
               </legend>
-              <Controller
-                name="client_can_submit_work"
-                control={control}
-                render={({ field }) => (
-                  <div className="flex items-center justify-between">
-                    <span>Client</span>
-                    <Toggle
-                      label="Client can submit work"
-                      checked={field.value ?? true}
-                      onChange={(value) => {
-                        field.onChange(value);
-                        void trigger([
-                          "client_can_submit_work",
-                          "contractor_can_submit_work",
-                        ]);
-                      }}
-                    />
-                  </div>
-                )}
-              />
-              <Controller
-                name="contractor_can_submit_work"
-                control={control}
-                render={({ field }) => (
-                  <div className="flex items-center justify-between">
-                    <span>Contractor</span>
-                    <Toggle
-                      label="Contractor can submit work"
-                      checked={field.value ?? true}
-                      onChange={(value) => {
-                        field.onChange(value);
-                        void trigger([
-                          "client_can_submit_work",
-                          "contractor_can_submit_work",
-                        ]);
-                      }}
-                    />
-                  </div>
-                )}
-              />
+              {metadata.work_submitters.some(
+                (option) => option.key === "client",
+              ) && (
+                <Controller
+                  name="client_can_submit_work"
+                  control={control}
+                  render={({ field }) => (
+                    <div className="flex items-center justify-between">
+                      <span>
+                        {
+                          metadata.work_submitters.find(
+                            (option) => option.key === "client",
+                          )?.label
+                        }
+                      </span>
+                      <Toggle
+                        label="Client can submit work"
+                        checked={field.value ?? true}
+                        onChange={(value) => {
+                          field.onChange(value);
+                          void trigger([
+                            "client_can_submit_work",
+                            "contractor_can_submit_work",
+                          ]);
+                        }}
+                      />
+                    </div>
+                  )}
+                />
+              )}
+              {metadata.work_submitters.some(
+                (option) => option.key === "contractor",
+              ) && (
+                <Controller
+                  name="contractor_can_submit_work"
+                  control={control}
+                  render={({ field }) => (
+                    <div className="flex items-center justify-between">
+                      <span>
+                        {
+                          metadata.work_submitters.find(
+                            (option) => option.key === "contractor",
+                          )?.label
+                        }
+                      </span>
+                      <Toggle
+                        label="Contractor can submit work"
+                        checked={field.value ?? true}
+                        onChange={(value) => {
+                          field.onChange(value);
+                          void trigger([
+                            "client_can_submit_work",
+                            "contractor_can_submit_work",
+                          ]);
+                        }}
+                      />
+                    </div>
+                  )}
+                />
+              )}
             </fieldset>
           )}
         </div>
