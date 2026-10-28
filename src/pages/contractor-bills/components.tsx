@@ -164,7 +164,11 @@ export function BillDialog({
     };
   }, [onClose, hidden]);
   return (
-    <Modal isOpen={!hidden} onClose={onClose} className="max-w-[440px] rounded-[3px]">
+    <Modal
+      isOpen={!hidden}
+      onClose={onClose}
+      className="max-w-[440px] rounded-[3px]"
+    >
       <div
         ref={container}
         role="dialog"

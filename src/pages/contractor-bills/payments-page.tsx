@@ -122,9 +122,29 @@ export function BillPaymentDetails() {
                   : "body-xs"
               }
             >
-              <Status
-                value={payment.status === "Completed" ? "Paid" : payment.status}
-              />
+              <span className="inline-flex items-center gap-2">
+                {payment.status === "Completed" && (
+                  <svg
+                    width="13"
+                    height="10"
+                    viewBox="0 0 13 10"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M11.5655 0.900391L4.2329 8.23319L0.899902 4.9001"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      stroke="#078900"
+                    />
+                  </svg>
+                )}
+                <Status
+                  value={
+                    payment.status === "Completed" ? "Paid" : payment.status
+                  }
+                />
+              </span>
             </span>
           </div>
           <div className="flex items-center justify-between gap-6 border-b border-(--color-secondary) py-6">
