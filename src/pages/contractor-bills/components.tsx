@@ -1,0 +1,248 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import Modal from "@/components/shared/modal";
+import { CloseIcon, DotsIcon, ArrowLeft } from "@/components/shared/icons";
+import type { Currency } from "./types";
+
+export function CurrencyFlag({ currency }: { currency: Currency }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-5 shrink-0 overflow-hidden rounded-full"
+      role="img"
+      aria-label={`${currency} flag`}
+    >
+      <rect width="24" height="24" fill="white" />
+      {currency === "CAD" && (
+        <g fill="#e52228">
+          <path d="M0 0h6v24H0zM18 0h6v24h-6z" />
+          <path d="m12 4-1.4 3.7-1.7-1 .5 4-2.2-1.4.5 2.3-1.5.4 4.6 4.1-.5 1.5 1.4-.3V21h.6v-3.7l1.4.3-.5-1.5 4.6-4.1-1.5-.4.5-2.3-2.2 1.4.5-4-1.7 1z" />
+        </g>
+      )}
+      {currency === "GBP" && (
+        <>
+          <rect width="24" height="24" fill="#21468b" />
+          <path d="m0 0 24 24m0-24L0 24" stroke="white" strokeWidth="5" />
+          <path d="m0 0 24 24m0-24L0 24" stroke="#c8102e" strokeWidth="2" />
+          <path d="M12 0v24M0 12h24" stroke="white" strokeWidth="8" />
+          <path d="M12 0v24M0 12h24" stroke="#c8102e" strokeWidth="4" />
+        </>
+      )}
+      {currency === "USD" && (
+        <>
+          {Array.from({ length: 7 }, (_, index) => (
+            <rect
+              key={index}
+              y={(index * 24) / 7}
+              width="24"
+              height={24 / 14}
+              fill="#b22234"
+            />
+          ))}
+          <rect width="12" height="13" fill="#3c3b6e" />
+          {Array.from({ length: 9 }, (_, index) => (
+            <circle
+              key={index}
+              cx={2 + (index % 3) * 4}
+              cy={2 + Math.floor(index / 3) * 4}
+              r=".7"
+              fill="white"
+            />
+          ))}
+        </>
+      )}
+      {currency === "NGN" && (
+        <path d="M0 0h8v24H0zM16 0h8v24h-8z" fill="#008751" />
+      )}
+    </svg>
+  );
+}
+
+export function Status({ value }: { value: string }) {
+  const color = ["Paid", "Completed", "Active", "Approved"].includes(value)
+    ? "text-(--color-text-success)"
+    : ["Failed", "Overdue", "Terminated", "Denied"].includes(value)
+      ? "text-(--color-text-error)"
+      : value === "Pending"
+        ? "text-(--color-text-warning)"
+        : "text-(--color-text-caption)";
+  return <span className={color}>{value}</span>;
+}
+
+export function BillPanel({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      className={`border border-(--color-secondary) bg-(--color-surface-primary) p-6 ${className}`}
+    >
+      {children}
+    </section>
+  );
+}
+export function BackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="mb-8 inline-flex items-center gap-3 body-sm"
+      onClick={onClick}
+    >
+      <ArrowLeft />
+      Back
+    </button>
+  );
+}
+export function TextAction({
+  children,
+  onClick,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="body-xs text-(--color-text-active) hover:underline"
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function BillDialog({
+  title,
+  onClose,
+  children,
+  hidden = false,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  hidden?: boolean;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    container.current
+      ?.querySelector<HTMLElement>("button,input,select,textarea")
+      ?.focus();
+    return () => previous?.focus();
+  }, [hidden]);
+  useEffect(() => {
+    const node = container.current;
+    const focusable = () =>
+      Array.from(
+        node?.querySelectorAll<HTMLElement>(
+          "button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href]",
+        ) ?? [],
+      ).filter((element) => element.getClientRects().length);
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+      if (event.key === "Tab") {
+        const elements = focusable();
+        const first = elements[0];
+        const last = elements.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    node?.addEventListener("keydown", key);
+    return () => {
+      node?.removeEventListener("keydown", key);
+    };
+  }, [onClose, hidden]);
+  return (
+    <Modal isOpen={!hidden} onClose={onClose} className="max-w-[440px] rounded-[3px]">
+      <div
+        ref={container}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="max-h-[90vh] overflow-y-auto p-6 body-sm text-(--color-text-body) [&_button]:normal-case [&_label]:normal-case"
+      >
+        <div className="mb-6 flex items-center justify-between gap-5">
+          <h2 className="body-md-semibold text-(--color-text-heading)">
+            {title}
+          </h2>
+          <button type="button" aria-label={`Close ${title}`} onClick={onClose}>
+            <CloseIcon color="var(--color-text-error)" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </Modal>
+  );
+}
+
+export function RowMenu({
+  label,
+  actions,
+}: {
+  label: string;
+  actions: { label: string; icon?: ReactNode; onClick: () => void }[];
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  return (
+    <div
+      ref={root}
+      className="relative inline-block text-left"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen(!open)}
+        className="p-1 text-(--color-text-caption)"
+      >
+        <DotsIcon />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-20 min-w-44 rounded border border-(--color-primary) bg-(--color-surface-primary) p-1 shadow-lg"
+        >
+          {actions.map((action) => (
+            <button
+              type="button"
+              role="menuitem"
+              key={action.label}
+              onClick={() => {
+                setOpen(false);
+                action.onClick();
+              }}
+              className="flex w-full items-center gap-2 rounded px-3 py-2 text-left body-xs hover:bg-(--color-secondary) [&_svg]:size-4"
+            >
+              {action.icon}
+              {action.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

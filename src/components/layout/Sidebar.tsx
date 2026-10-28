@@ -3,6 +3,7 @@ import { teamRoutes } from "@/utils/lib/hiring-navigation";
 import { NavItem, NavSection } from "./nav-link";
 import Modal from "@/components/shared/modal";
 import { useLogout } from "@/utils/hooks/useLogout";
+import { billsRoutes } from "@/pages/contractor-bills/routes";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -24,7 +25,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       <aside
         className={`fixed top-16 bottom-0 md:static md:top-auto md:bottom-auto left-0 z-50 w-64 bg-white border-r border-[#EEEEF4] flex flex-col h-full transition-transform duration-300 md:translate-x-0 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
-        }`}>
+        }`}
+      >
         <div className="h-16 flex items-center px-14 border-b border-[#EEEEF4]">
           <img src="/assets/Logo 1.svg" alt="Rolla Logo" />
         </div>
@@ -41,7 +43,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                   height="17"
                   viewBox="0 0 17 17"
                   fill="none"
-                  xmlns="http://www.w3.org/2000/svg">
+                  xmlns="http://www.w3.org/2000/svg"
+                >
                   <path
                     fill-rule="evenodd"
                     clip-rule="evenodd"
@@ -81,7 +84,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                   height="15"
                   viewBox="0 0 18 15"
                   fill="none"
-                  xmlns="http://www.w3.org/2000/svg">
+                  xmlns="http://www.w3.org/2000/svg"
+                >
                   <path
                     d="M17.3167 4.39844H0.650024M0.650024 7.73177H3.60559C4.05575 7.73177 4.28083 7.73177 4.49847 7.77057C4.69165 7.805 4.88011 7.86206 5.05995 7.94057C5.26256 8.02901 5.44983 8.15387 5.82439 8.40357L6.30899 8.72664C6.68355 8.97634 6.87082 9.10119 7.07344 9.18964C7.25327 9.26815 7.44173 9.32521 7.63491 9.35964C7.85256 9.39844 8.07763 9.39844 8.52779 9.39844H9.43892C9.88908 9.39844 10.1142 9.39844 10.3318 9.35964C10.525 9.32521 10.7134 9.26815 10.8933 9.18964C11.0959 9.10119 11.2832 8.97634 11.6577 8.72664L12.1423 8.40357C12.5169 8.15387 12.7042 8.02901 12.9068 7.94057C13.0866 7.86206 13.2751 7.805 13.4682 7.77057C13.6859 7.73177 13.911 7.73177 14.3611 7.73177H17.3167M0.650025 3.3151L0.650024 11.3151C0.650024 12.2485 0.650024 12.7152 0.83168 13.0718C0.991469 13.3854 1.24644 13.6403 1.56004 13.8001C1.91656 13.9818 2.38327 13.9818 3.31669 13.9818L14.65 13.9818C15.5834 13.9818 16.0502 13.9818 16.4067 13.8001C16.7203 13.6403 16.9752 13.3854 17.135 13.0718C17.3167 12.7152 17.3167 12.2485 17.3167 11.3151V3.31511C17.3167 2.38168 17.3167 1.91497 17.135 1.55845C16.9752 1.24485 16.7203 0.989884 16.4067 0.830095C16.0502 0.648439 15.5834 0.648439 14.65 0.648439L3.31669 0.648438C2.38327 0.648437 1.91656 0.648437 1.56004 0.830093C1.24644 0.989882 0.991469 1.24485 0.83168 1.55845C0.650025 1.91497 0.650025 2.38168 0.650025 3.3151Z"
                     stroke="currentColor"
@@ -122,7 +126,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                   height="18"
                   viewBox="0 0 18 18"
                   fill="none"
-                  xmlns="http://www.w3.org/2000/svg">
+                  xmlns="http://www.w3.org/2000/svg"
+                >
                   <path
                     d="M3.98336 0.648438L5.65002 2.3151L3.98336 3.98177M5.65002 2.3151H3.98336C2.14241 2.3151 0.650024 3.80749 0.650024 5.64844M13.9834 17.3151L12.3167 15.6484L13.9834 13.9818M12.3167 15.6484H13.9834C15.8243 15.6484 17.3167 14.1561 17.3167 12.3151M10.1643 10.1627C10.8162 10.4741 11.5461 10.6484 12.3167 10.6484C15.0781 10.6484 17.3167 8.40986 17.3167 5.64844C17.3167 2.88701 15.0781 0.648438 12.3167 0.648438C9.55527 0.648438 7.31669 2.88701 7.31669 5.64844C7.31669 6.41903 7.49102 7.14891 7.80238 7.8008M10.65 12.3151C10.65 15.0765 8.41145 17.3151 5.65002 17.3151C2.8886 17.3151 0.650024 15.0765 0.650024 12.3151C0.650024 9.55368 2.8886 7.3151 5.65002 7.3151C8.41145 7.3151 10.65 9.55368 10.65 12.3151Z"
                     stroke="currentColor"
@@ -142,7 +147,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                   height="19"
                   viewBox="0 0 15 19"
                   fill="none"
-                  xmlns="http://www.w3.org/2000/svg">
+                  xmlns="http://www.w3.org/2000/svg"
+                >
                   <path
                     d="M9.16671 1.05664V4.49876C9.16671 4.96547 9.16671 5.19882 9.25754 5.37708C9.33743 5.53388 9.46491 5.66137 9.62171 5.74126C9.79997 5.83209 10.0333 5.83209 10.5 5.83209H13.9422M10.8334 9.9987H4.16671M10.8334 13.332H4.16671M5.83337 6.66536H4.16671M9.16671 0.832031H4.83337C3.43324 0.832031 2.73318 0.832031 2.1984 1.10451C1.72799 1.3442 1.34554 1.72665 1.10586 2.19705C0.833374 2.73183 0.833374 3.4319 0.833374 4.83203V13.4987C0.833374 14.8988 0.833374 15.5989 1.10586 16.1337C1.34554 16.6041 1.72799 16.9865 2.1984 17.2262C2.73318 17.4987 3.43324 17.4987 4.83337 17.4987H10.1667C11.5668 17.4987 12.2669 17.4987 12.8017 17.2262C13.2721 16.9865 13.6545 16.6041 13.8942 16.1337C14.1667 15.5989 14.1667 14.8988 14.1667 13.4987V5.83203L9.16671 0.832031Z"
                     stroke="currentColor"
@@ -186,7 +192,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                   height="16"
                   viewBox="0 0 18 16"
                   fill="none"
-                  xmlns="http://www.w3.org/2000/svg">
+                  xmlns="http://www.w3.org/2000/svg"
+                >
                   <path
                     d="M12.3167 1.03824C13.5515 1.65186 14.4 2.92605 14.4 4.39844C14.4 5.87082 13.5515 7.14501 12.3167 7.75864M13.9834 12.1204C15.2429 12.6904 16.3771 13.6193 17.3167 14.8151M0.650024 14.8151C2.2721 12.7506 4.47434 11.4818 6.90002 11.4818C9.32571 11.4818 11.5279 12.7506 13.15 14.8151M10.65 4.39844C10.65 6.46951 8.97109 8.14844 6.90002 8.14844C4.82896 8.14844 3.15002 6.46951 3.15002 4.39844C3.15002 2.32737 4.82896 0.648438 6.90002 0.648438C8.97109 0.648438 10.65 2.32737 10.65 4.39844Z"
                     stroke="currentColor"
@@ -206,7 +213,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                   height="17"
                   viewBox="0 0 19 17"
                   fill="none"
-                  xmlns="http://www.w3.org/2000/svg">
+                  xmlns="http://www.w3.org/2000/svg"
+                >
                   <path
                     d="M14.9999 15.8333V10.8333M12.4999 13.3333H17.4999M9.16659 10.8333H5.83325C4.28011 10.8333 3.50354 10.8333 2.89097 11.0871C2.07421 11.4254 1.4253 12.0743 1.08699 12.8911C0.833252 13.5036 0.833252 14.2802 0.833252 15.8333M12.0833 1.07563C13.3048 1.57012 14.1666 2.76776 14.1666 4.16667C14.1666 5.56557 13.3048 6.76321 12.0833 7.2577M10.4166 4.16667C10.4166 6.00761 8.9242 7.5 7.08325 7.5C5.2423 7.5 3.74992 6.00761 3.74992 4.16667C3.74992 2.32572 5.2423 0.833332 7.08325 0.833332C8.9242 0.833332 10.4166 2.32572 10.4166 4.16667Z"
                     stroke="currentColor"
@@ -238,6 +246,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               </svg>
             }
           /> */}
+            <NavItem
+              to={billsRoutes.overview}
+              label="Contractor bills"
+              icon={
+                <svg
+                  width="19"
+                  height="14"
+                  viewBox="0 0 19 14"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M10.8333 4.16671H8.75C8.05965 4.16671 7.5 4.72635 7.5 5.41671C7.5 6.10706 8.05965 6.66671 8.75 6.66671H9.58334C10.2737 6.66671 10.8333 7.22635 10.8333 7.91671C10.8333 8.60706 10.2737 9.16671 9.58334 9.16671H7.5M9.16667 3.33337V4.16671M9.16667 9.16671V10M14.1667 6.66671H14.175M4.16667 6.66671H4.175M0.833336 3.50004L0.833336 9.83337C0.833336 10.7668 0.833336 11.2335 1.01499 11.59C1.17478 11.9036 1.42975 12.1586 1.74335 12.3184C2.09987 12.5 2.56658 12.5 3.5 12.5L14.8333 12.5C15.7668 12.5 16.2335 12.5 16.59 12.3184C16.9036 12.1586 17.1586 11.9036 17.3183 11.59C17.5 11.2335 17.5 10.7668 17.5 9.83337V3.50004C17.5 2.56662 17.5 2.09991 17.3183 1.74339C17.1586 1.42979 16.9036 1.17482 16.59 1.01503C16.2335 0.833375 15.7668 0.833375 14.8333 0.833375L3.5 0.833374C2.56658 0.833374 2.09987 0.833374 1.74335 1.01503C1.42975 1.17482 1.17478 1.42979 1.01499 1.74339C0.833336 2.09991 0.833336 2.56662 0.833336 3.50004ZM14.5833 6.66671C14.5833 6.89683 14.3968 7.08337 14.1667 7.08337C13.9366 7.08337 13.75 6.89683 13.75 6.66671C13.75 6.43659 13.9366 6.25004 14.1667 6.25004C14.3968 6.25004 14.5833 6.43659 14.5833 6.66671ZM4.58334 6.66671C4.58334 6.89683 4.39679 7.08337 4.16667 7.08337C3.93655 7.08337 3.75 6.89683 3.75 6.66671C3.75 6.43659 3.93655 6.25004 4.16667 6.25004C4.39679 6.25004 4.58334 6.43659 4.58334 6.66671Z"
+                    stroke-width="1.66667"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke="currentColor"
+                  />
+                </svg>
+              }
+            />
           </NavSection>
 
           {/* <NavSection title="Preference">
@@ -275,13 +304,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           <div className="px-7 mt-8 mb-2">
             <button
               onClick={() => setIsLogoutModalOpen(true)}
-              className="flex items-center gap-2 text-sm font-medium text-[#F04C4C] transition-colors w-full">
+              className="flex items-center gap-2 text-sm font-medium text-[#F04C4C] transition-colors w-full"
+            >
               <svg
                 width="17"
                 height="17"
                 viewBox="0 0 17 17"
                 fill="none"
-                xmlns="http://www.w3.org/2000/svg">
+                xmlns="http://www.w3.org/2000/svg"
+              >
                 <path
                   d="M11.4834 3.98177L15.65 8.14844L11.4834 12.3151M15.65 8.14844H5.65003M5.65003 0.648438H4.65002C3.24989 0.648438 2.54983 0.648438 2.01505 0.920921C1.54464 1.1606 1.16219 1.54306 0.922509 2.01346C0.650024 2.54824 0.650024 3.24831 0.650024 4.64844V11.6484C0.650024 13.0486 0.650024 13.7486 0.922508 14.2834C1.16219 14.7538 1.54464 15.1363 2.01505 15.376C2.54983 15.6484 3.24989 15.6484 4.65002 15.6484H5.65003"
                   stroke="#F04C4C"
@@ -297,7 +328,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
         <Modal
           isOpen={isLogoutModalOpen}
-          onClose={() => setIsLogoutModalOpen(false)}>
+          onClose={() => setIsLogoutModalOpen(false)}
+        >
           <div className="flex flex-col items-center justify-center p-6 text-center">
             <div className="flex items-center justify-center w-14 h-14 bg-red-50 rounded-full mb-4">
               <svg
@@ -305,7 +337,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 height="24"
                 viewBox="0 0 17 17"
                 fill="none"
-                xmlns="http://www.w3.org/2000/svg">
+                xmlns="http://www.w3.org/2000/svg"
+              >
                 <path
                   d="M11.4834 3.98177L15.65 8.14844L11.4834 12.3151M15.65 8.14844H5.65003M5.65003 0.648438H4.65002C3.24989 0.648438 2.54983 0.648438 2.01505 0.920921C1.54464 1.1606 1.16219 1.54306 0.922509 2.01346C0.650024 2.54824 0.650024 3.24831 0.650024 4.64844V11.6484C0.650024 13.0486 0.650024 13.7486 0.922508 14.2834C1.16219 14.7538 1.54464 15.1363 2.01505 15.376C2.54983 15.6484 3.24989 15.6484 4.65002 15.6484H5.65003"
                   stroke="#E02020"
@@ -325,13 +358,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               <button
                 onClick={() => setIsLogoutModalOpen(false)}
                 disabled={isLoading}
-                className="flex-1 py-2.5 px-4 border border-[#E4E4EB] rounded-lg text-sm font-semibold text-[#1F1F2C] hover:bg-gray-50 transition-colors">
+                className="flex-1 py-2.5 px-4 border border-[#E4E4EB] rounded-lg text-sm font-semibold text-[#1F1F2C] hover:bg-gray-50 transition-colors"
+              >
                 Cancel
               </button>
               <button
                 onClick={logout}
                 disabled={isLoading}
-                className="flex-1 py-2.5 px-4 bg-[#E02020] rounded-lg text-sm font-semibold text-white hover:bg-red-700 transition-colors flex justify-center items-center">
+                className="flex-1 py-2.5 px-4 bg-[#E02020] rounded-lg text-sm font-semibold text-white hover:bg-red-700 transition-colors flex justify-center items-center"
+              >
                 {isLoading ? "Logging out..." : "Log Out"}
               </button>
             </div>
