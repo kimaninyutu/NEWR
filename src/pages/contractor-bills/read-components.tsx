@@ -24,13 +24,18 @@ export function BillReadError({
 export function BillEmpty({
   title,
   description,
+  imageUrl,
 }: {
   title: string;
   description: string;
+  imageUrl?: string;
 }) {
   return (
-    <div className="py-10 text-center">
-      <p className="body-sm text-(--color-text-caption)">{title}</p>
+    <div className="py-10 flex flex-col items-center">
+      {imageUrl && (
+        <img src={imageUrl} alt={`${title}`} className="w-24 h-fit" />
+      )}
+      <p className="body-sm-semibold text-(--color-text-caption)">{title}</p>
       <p className="mt-1 body-xs text-(--color-text-disabled)">{description}</p>
     </div>
   );
@@ -106,7 +111,13 @@ export function BillReadTable<T>({
     );
   if (error) return <BillReadError error={error} onRetry={onRetry} />;
   if (!rows.length)
-    return <BillEmpty title={emptyTitle} description={emptyDescription} />;
+    return (
+      <BillEmpty
+        title={emptyTitle}
+        description={emptyDescription}
+        imageUrl="/assets/notransaction.png"
+      />
+    );
   return (
     <div className="[&>div]:mt-0 [&_table]:border-spacing-y-0 [&_td]:px-4 [&_td]:py-4 [&_th]:px-4 [&_th]:py-3">
       <ResponsiveList

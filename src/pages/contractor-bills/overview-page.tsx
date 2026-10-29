@@ -128,7 +128,7 @@ export default function BillsOverview() {
       ) : (
         <>
           <BillPanel className="flex flex-wrap items-center justify-between gap-6">
-            <div>
+            <div className={`${payment ? "" : "w-full"}`}>
               <h2 className="mb-3 body-sm-medium">Upcoming payment</h2>
               {read.loading ? (
                 <LoadingContent />
@@ -162,26 +162,29 @@ export default function BillsOverview() {
                 <BillEmpty
                   title="No upcoming payment"
                   description="Your next payment due will appear here."
+                  imageUrl="/assets/wallet-icon.svg"
                 />
               )}
             </div>
-            <Button
-              size="SMALL"
-              className="min-w-32"
-              disabled={!payment}
-              onClick={() =>
-                payment &&
-                navigate(billsRoutes.pay, {
-                  state: {
-                    invoiceIds: [payment.invoice_id],
-                    hireId: payment.hire_id,
-                    returnTo: billsRoutes.overview,
-                  },
-                })
-              }
-            >
-              Pay
-            </Button>
+            {payment && (
+              <Button
+                size="SMALL"
+                className="min-w-32"
+                disabled={!payment}
+                onClick={() =>
+                  payment &&
+                  navigate(billsRoutes.pay, {
+                    state: {
+                      invoiceIds: [payment.invoice_id],
+                      hireId: payment.hire_id,
+                      returnTo: billsRoutes.overview,
+                    },
+                  })
+                }
+              >
+                Pay
+              </Button>
+            )}
           </BillPanel>
           <div className="grid gap-6 lg:grid-cols-[minmax(0,2.1fr)_minmax(260px,1fr)]">
             <BillPanel className="min-w-0">
