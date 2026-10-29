@@ -47,6 +47,8 @@ export default function FileInput({
 }: FileInputProps) {
   const [previews, setPreviews] = useState<string[]>([]);
   const [files, setFiles] = useState<File[]>([]);
+  const [selectionError, setSelectionError] = useState<string | null>(null);
+  const displayError = errorMessage || selectionError;
 
   useEffect(() => {
     if (defaultPreview) {
@@ -85,6 +87,7 @@ export default function FileInput({
       );
       e.target.value = "";
       onChange?.(null);
+      setFiles([]);
       previews.forEach((url) => {
         if (url.startsWith("blob:")) URL.revokeObjectURL(url);
       });
