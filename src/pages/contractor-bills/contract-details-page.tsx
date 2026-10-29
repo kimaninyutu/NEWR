@@ -1,138 +1,232 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import Button from "@/components/shared/form/button";
 import Modal from "@/components/shared/modal";
 import SuccessModal from "@/components/shared/success-modal";
-import { Table, type Column } from "@/components/shared/table";
+import type { Column } from "@/components/shared/table";
 import {
   TrashIcon,
   EyeIcon,
   DownloadDocsIcon,
 } from "@/components/shared/icons";
 import { initials } from "@/utils/utils";
-import { useBills } from "./bills-context";
+import {
+  contractorBillsService,
+  billHireResource,
+} from "@/api/services/contractor-bills.service";
+import type {
+  ContractorDetail,
+  ContractorInvoice,
+  ContractorItem,
+} from "@/utils/lib/types/contractor-bills.types";
 import { BillPanel, RowMenu, Status, TextAction } from "./components";
-import { currencyAmount, date, dollars } from "./formatters";
+import { BillEmpty, BillReadError, BillReadTable } from "./read-components";
+import {
+  billDate,
+  billMoney,
+  billLabel,
+  contractorName,
+} from "./read-formatters";
+import { useContractorRead } from "./use-contractor-read";
+import { billError } from "./bill-error";
+import { useBillMutation } from "./use-bill-mutation";
 import BillItemForm, { type BillItemFormMode } from "./bill-item-form";
 import { InvoiceItemDialog, RejectInvoiceItem } from "./invoice-item-dialog";
 import BillInvoicePreview from "./invoice-preview";
-import { downloadBillInvoice } from "./invoice-document";
 import { billsRoutes, billContractPath } from "./routes";
-import type { BillInvoice, BillItem, ItemStatus } from "./types";
-import { paymentTotal } from "./payment-calculations";
 
 export default function BillContractDetails() {
-  const { id } = useParams();
+  const { id = "" } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
-  const { contracts, items, history, addItem, removeItem, reviewItem } =
-    useBills();
-  const contract = contracts.find((value) => value.id === id);
-  const contractItems = items.filter((item) => item.contractId === id);
+  const read = useContractorRead<ContractorDetail>(
+    billHireResource(id, "contract"),
+  );
+  const mutation = useBillMutation();
   const [form, setForm] = useState<BillItemFormMode>();
-  const [tab, setTab] = useState<ItemStatus>("Pending");
-  const [selectedItem, setSelectedItem] = useState<BillItem | undefined>(() =>
-    location.state?.showPendingItem
-      ? contractItems.find((item) => item.status === "Pending")
-      : undefined,
-  );
-  const [rejecting, setRejecting] = useState(false);
-  const [approved, setApproved] = useState(false);
-  const [preview, setPreview] = useState<BillInvoice>();
-  if (!contract)
-    return (
-      <BillPanel>
-        <p>Contract not found</p>
-        <Link
-          to={billsRoutes.contracts}
-          className="mt-4 inline-block text-(--color-text-active)"
-        >
-          Back to contracts
-        </Link>
-      </BillPanel>
-    );
-  const invoiceItems = contractItems.filter(
-    (item) =>
-      item.status === "Approved" &&
-      ["Bonus", "Pay as you go"].includes(item.type),
-  );
-  const oneoffs = contractItems.filter((item) => item.type === "One-off");
-  const total = paymentTotal([
-    { amount: contract.type === "fixed" ? contract.monthlyAmount : 0 },
-    ...invoiceItems,
-  ]);
-  const dueInvoice: BillInvoice = {
-    id: contract.id,
-    contractId: contract.id,
-    contractor: contract.contractor,
-    dueDate: "2026-10-30",
-    periodStart: "2026-10-01",
-    periodEnd: "2026-10-28",
-    amount: total,
-    currency: contract.currency,
-    status: "Unpaid",
-  };
+  const [tab, setTab] = useState("pending");
+  const [selected, setSelected] = useState<ContractorItem>();
+  const [decision, setDecision] = useState<"reject" | "remove">();
+  const [success, setSuccess] = useState("");
+  const [downloadError, setDownloadError] = useState("");
+  const [preview, setPreview] = useState<string>();
+  const contract = read.data;
+  const invoice = contract?.current_cycle;
+  const items = invoice?.items ?? [];
+  const canEdit = invoice?.status === "open";
+  const isTask =
+    contract?.details.compensation.contract_type === "pay_as_you_go";
+  const canAdd =
+    contract?.contract_status === "active" &&
+    canEdit &&
+    (!isTask || contract?.work_submitters.client);
   const closeItem = () => {
-    setSelectedItem(undefined);
-    setRejecting(false);
+    setSelected(undefined);
+    setDecision(undefined);
+    read.reload();
   };
-  const columns: Column<BillInvoice>[] = [
-    { header: "Invoice ID", accessor: "id" },
+  const post = async <T,>(resource: string, body: unknown = {}) => {
+    if (!read.businessId) throw new Error("Select a business first.");
+    return (
+      await contractorBillsService.post<T>(
+        billHireResource(id, resource),
+        body,
+        read.businessId,
+      )
+    ).data.data;
+  };
+  const decide = async (
+    item: ContractorItem,
+    value: "approved" | "rejected",
+    note?: string,
+  ) => {
+    await post(
+      `invoices/${encodeURIComponent(item.invoice_id)}/items/${encodeURIComponent(item.item_id)}/decide`,
+      { decision: value, ...(note ? { note } : {}) },
+    );
+    closeItem();
+    setSuccess(
+      value === "approved" ? "Invoice Item Approved" : "Invoice Item Rejected",
+    );
+  };
+  const pay = (value: ContractorInvoice) =>
+    navigate(billsRoutes.pay, {
+      state: {
+        invoiceIds: [value.invoice_id],
+        hireId: id,
+        returnTo: billContractPath(id),
+      },
+    });
+  const download = async (value: ContractorInvoice) => {
+    setDownloadError("");
+    try {
+      const response = await contractorBillsService.read<{ url: string }>(
+        billHireResource(
+          id,
+          `invoices/${encodeURIComponent(value.invoice_id)}/pdf`,
+        ),
+        read.businessId!,
+      );
+      const link = document.createElement("a");
+      link.href = response.data.data.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.click();
+    } catch (failure) {
+      setDownloadError(billError(failure));
+    }
+  };
+  const columns: Column<ContractorInvoice>[] = [
+    { header: "Invoice ID", render: (value) => value.number || "Not issued" },
     {
       header: "Payment Period",
-      render: (invoice) =>
-        `${date(invoice.periodStart, "MMM d")} - ${date(invoice.periodEnd, "MMM d")}`,
+      render: (value) =>
+        `${billDate(value.period_start)} - ${billDate(value.period_end)}`,
     },
     {
       header: "Status",
-      render: (invoice) => <Status value={invoice.status} />,
+      render: (value) => <Status value={billLabel(value.display_status)} />,
     },
     {
       header: "",
-      render: (invoice) => (
+      render: (value) => (
         <RowMenu
-          label={`Actions for ${invoice.id}`}
+          label={`Actions for ${value.number || "invoice"}`}
           actions={[
             {
               label: "View Invoice",
               icon: <EyeIcon />,
-              onClick: () => setPreview(invoice),
+              onClick: () => setPreview(value.invoice_id),
             },
             {
               label: "Download Invoice",
               icon: <DownloadDocsIcon />,
-              onClick: () => downloadBillInvoice(invoice, contract),
+              onClick: () => download(value),
             },
           ]}
         />
       ),
     },
   ];
+  if (read.loading)
+    return (
+      <BillPanel>
+        <div role="status" aria-busy="true" className="space-y-6">
+          <span className="sr-only">Loading contract</span>
+          {[0, 1, 2, 3].map((row) => (
+            <div
+              key={row}
+              className="h-16 animate-pulse rounded bg-[#EEEEF4]"
+            />
+          ))}
+        </div>
+      </BillPanel>
+    );
+  if (read.error || !contract)
+    return (
+      <BillPanel>
+        <BillReadError
+          error={read.error || "Contract not found"}
+          onRetry={read.reload}
+        />
+        <Link
+          to={billsRoutes.contracts}
+          className="body-sm text-(--color-text-active)"
+        >
+          Back to contracts
+        </Link>
+      </BillPanel>
+    );
   return (
     <>
       <div className="mb-9 flex items-center gap-5">
-        <span className="flex size-12 items-center justify-center rounded-full bg-(--color-secondary) body-md-medium">
-          {initials(contract.contact)}
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-(--color-secondary) body-md-medium">
+          {initials(contract.contractor.full_name)}
         </span>
         <div>
-          <h1 className="body-md-semibold">{contract.contact}</h1>
-          <p className="mt-1 body-xs">{contract.jobTitle}</p>
+          <h1 className="body-md-semibold">
+            {contractorName(contract.contractor)}
+          </h1>
+          <p className="mt-1 body-xs">{contract.contractor.job_title}</p>
         </div>
         <div className="ml-4">
           <p className="flex items-center gap-2 body-xs">
             <span
-              className={`size-2 rounded-full ${contract.status === "Active" ? "bg-(--color-success)" : "bg-(--color-text-disabled)"}`}
+              className={`size-2 rounded-full ${contract.contract_status === "active" ? "bg-(--color-success)" : "bg-(--color-text-disabled)"}`}
             />
-            {contract.status}
+            {billLabel(contract.contract_status)}
           </p>
           <p className="mt-2 body-xs">
-            {contract.type === "fixed" ? "Fixed Contract" : "Pay as you go"}
+            {isTask ? "Pay as you go" : "Fixed Contract"}
           </p>
         </div>
       </div>
+      {downloadError && (
+        <p role="alert" className="mb-4 body-xs text-(--color-text-error)">
+          {downloadError}
+        </p>
+      )}
+      {mutation.error && (
+        <BillPanel className="mb-6">
+          <p
+            role="alert"
+            className="whitespace-pre-line body-xs text-(--color-text-error)"
+          >
+            {mutation.error}
+          </p>
+          {mutation.uncertain && (
+            <Button
+              size="SMALL"
+              className="mt-4"
+              onClick={() => window.location.reload()}
+            >
+              Refresh status
+            </Button>
+          )}
+        </BillPanel>
+      )}
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <BillPanel>
-          {contract.type === "pay_as_you_go" && (
+          {isTask && (
             <div className="mb-6 flex items-start justify-between gap-4">
               <div>
                 <h2 className="body-sm-medium">Submit task</h2>
@@ -144,241 +238,331 @@ export default function BillContractDetails() {
                 size="SMALL"
                 color="WHITE"
                 className="shrink-0 px-2 py-1 body-xs"
+                disabled={!canAdd || mutation.busy}
                 onClick={() => setForm("task")}
               >
                 Add task
               </Button>
             </div>
           )}
-          <div className="border border-(--color-secondary) p-5">
-            <h2 className="body-sm">Total Amount</h2>
-            <p className="my-2 h5 text-(--color-text-active)">
-              {dollars(total)}
-            </p>
-            <p className="mb-4 body-xs text-(--color-text-caption)">
-              Payment Due on Oct 30th, 2026
-            </p>
-            <Button
-              size="SMALL"
-              className="w-full"
-              disabled={total <= 0 || contract.status !== "Active"}
-              onClick={() =>
-                navigate(billsRoutes.pay, {
-                  state: {
-                    invoices: [dueInvoice],
-                    returnTo: billContractPath(contract.id),
-                  },
-                })
-              }
-            >
-              Finalize invoice and pay
-            </Button>
-          </div>
-          <div className="mb-2 mt-5 flex items-center justify-between gap-4">
-            <h2 className="body-sm-medium">Invoice Details</h2>
-            <Button
-              size="SMALL"
-              color="WHITE"
-              className="px-2 py-1 body-xs"
-              onClick={() => setForm("adjustment")}
-            >
-              Adjust Invoice
-            </Button>
-          </div>
-          <p className="mb-4 body-xs text-(--color-text-caption)">
-            Add or remove extra items to the list
-          </p>
-          {(contract.type === "fixed" || invoiceItems.length > 0) && (
-            <div className="mb-5 flex items-center justify-between gap-4 rounded bg-(--color-secondary)/30 p-4 body-xs">
-              <div>
-                <p>Oct 1st - Oct 28th</p>
-                <p className="mt-2 text-(--color-text-caption)">
-                  {(contract.type === "fixed" ? 1 : 0) + invoiceItems.length}{" "}
-                  {invoiceItems.length ? "items" : "item"}
+          {invoice ? (
+            <>
+              <div className="border border-(--color-secondary) p-5">
+                <h2 className="body-sm">Total Amount</h2>
+                <p className="my-2 h5 text-(--color-text-active)">
+                  {billMoney(invoice.total, invoice.currency)}
                 </p>
-              </div>
-              <div className="text-right">
-                <TextAction onClick={() => setPreview(dueInvoice)}>
-                  View
-                </TextAction>
-                <p className="mt-2 body-xs text-(--color-text-caption)">
-                  Awaiting payment
+                <p className="mb-4 body-xs text-(--color-text-caption)">
+                  Payment Due on {billDate(invoice.due_date)}
                 </p>
-              </div>
-            </div>
-          )}
-          {contract.type === "fixed" && (
-            <div className="mb-4 flex items-center justify-between gap-4 rounded border border-(--color-primary) p-4 body-xs">
-              <div>
-                <p>Monthly payment</p>
-                <p className="mt-1 text-(--color-text-caption)">Fixed Rate</p>
-              </div>
-              <p>{dollars(contract.monthlyAmount, 0)}</p>
-            </div>
-          )}
-          {invoiceItems.map((item) => (
-            <div
-              key={item.id}
-              className="mb-4 flex items-center justify-between gap-4 rounded border border-(--color-primary) p-4 body-xs"
-            >
-              <div>
-                <p>{item.description}</p>
-                <p className="mt-1 text-(--color-text-caption)">{item.type}</p>
-              </div>
-              <div className="flex items-center gap-7">
-                <span>{dollars(item.amount, 0)}</span>
-                {item.type === "Bonus" && (
-                  <button
-                    type="button"
-                    aria-label={`Remove ${item.description}`}
-                    className="[&_svg]:size-4"
-                    onClick={() => removeItem(item.id)}
-                  >
-                    <TrashIcon />
-                  </button>
+                {contract.payment_channel === "payroll" && (
+                  <p className="mb-4 body-xs text-(--color-text-caption)">
+                    This invoice is settled through payroll.
+                  </p>
+                )}
+                <Button
+                  size="SMALL"
+                  className="w-full"
+                  disabled={
+                    !canEdit ||
+                    mutation.busy ||
+                    mutation.uncertain ||
+                    Number(invoice.total) <= 0 ||
+                    invoice.pending_items > 0
+                  }
+                  onClick={() =>
+                    void mutation.run(
+                      () =>
+                        post<{ invoice: ContractorInvoice }>(
+                          `invoices/${encodeURIComponent(invoice.invoice_id)}/finalize`,
+                        ),
+                      ({ invoice: finalized }) => {
+                        read.reload();
+                        if (
+                          finalized.payment_channel === "payroll" ||
+                          finalized.status === "settled_by_payroll"
+                        )
+                          setSuccess("Invoice Finalized");
+                        else pay(finalized);
+                      },
+                    )
+                  }
+                >
+                  {mutation.busy
+                    ? "Finalizing..."
+                    : contract.payment_channel === "payroll"
+                      ? "Finalize invoice"
+                      : "Finalize invoice and pay"}
+                </Button>
+                {invoice.pending_items > 0 && (
+                  <p className="mt-3 body-xs text-(--color-text-caption)">
+                    Review pending items before finalizing.
+                  </p>
                 )}
               </div>
-            </div>
-          ))}
-          <div
-            className="mb-4 mt-8 flex border-b border-(--color-primary)"
-            role="tablist"
-            aria-label="Invoice item approvals"
-          >
-            {(["Pending", "Approved", "Denied"] as const).map((status) => (
-              <button
-                key={status}
-                type="button"
-                role="tab"
-                aria-selected={tab === status}
-                className={`flex-1 border-b-2 py-3 body-xs ${tab === status ? "border-(--color-text-active)" : "border-transparent"}`}
-                onClick={() => setTab(status)}
-              >
-                {status}
-              </button>
-            ))}
-          </div>
-          <p className="mb-4 body-xs text-(--color-text-caption)">
-            Check all {tab.toLowerCase()} invoice items listed below
-          </p>
-          <div className="space-y-3">
-            {contractItems
-              .filter((item) => item.type === "Expense" && item.status === tab)
-              .map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between gap-4 rounded border border-(--color-primary) p-4 body-xs"
+              <div className="mb-2 mt-5 flex items-center justify-between gap-4">
+                <h2 className="body-sm-medium">Invoice Details</h2>
+                <Button
+                  size="SMALL"
+                  color="WHITE"
+                  className="px-2 py-1 body-xs"
+                  disabled={!canAdd || mutation.busy}
+                  onClick={() => setForm(isTask ? "task" : "adjustment")}
                 >
+                  Adjust Invoice
+                </Button>
+              </div>
+              <p className="mb-4 body-xs text-(--color-text-caption)">
+                Add or remove extra items to the list
+              </p>
+              <div className="mb-5 flex items-center justify-between gap-4 rounded bg-(--color-secondary)/30 p-4 body-xs">
+                <div>
+                  <p>
+                    {billDate(invoice.period_start)} -{" "}
+                    {billDate(invoice.period_end)}
+                  </p>
+                  <p className="mt-2 text-(--color-text-caption)">
+                    {items.filter((item) => item.status === "approved").length +
+                      (Number(invoice.base_amount) > 0 ? 1 : 0)}{" "}
+                    items
+                  </p>
+                </div>
+                <div className="text-right">
+                  <TextAction onClick={() => setPreview(invoice.invoice_id)}>
+                    View
+                  </TextAction>
+                  <p className="mt-2 body-xs text-(--color-text-caption)">
+                    {billLabel(invoice.display_status)}
+                  </p>
+                </div>
+              </div>
+              {Number(invoice.base_amount) > 0 && (
+                <div className="mb-4 flex items-center justify-between gap-4 rounded border border-(--color-primary) p-4 body-xs">
                   <div>
-                    <p>{item.description}</p>
+                    <p>
+                      {billLabel(contract.details.compensation.pay_frequency)}{" "}
+                      payment
+                    </p>
                     <p className="mt-1 text-(--color-text-caption)">
-                      {item.type}
+                      Fixed Rate
                     </p>
                   </div>
-                  <div className="flex items-center gap-6">
-                    <span>{dollars(item.amount, 0)}</span>
-                    <TextAction onClick={() => setSelectedItem(item)}>
-                      View
-                    </TextAction>
-                  </div>
+                  <p>{billMoney(invoice.base_amount, invoice.currency)}</p>
                 </div>
-              ))}
-          </div>
+              )}
+              {items
+                .filter((item) => item.status === "approved")
+                .map((item) => (
+                  <div
+                    key={item.item_id}
+                    className="mb-4 flex items-center justify-between gap-4 rounded border border-(--color-primary) p-4 body-xs"
+                  >
+                    <div>
+                      <p>{item.description || billLabel(item.type)}</p>
+                      <p className="mt-1 text-(--color-text-caption)">
+                        {billLabel(item.type)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-7">
+                      <span>{billMoney(item.amount, item.currency)}</span>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          aria-label={`Remove ${item.description || "item"}`}
+                          className="[&_svg]:size-4"
+                          onClick={() => {
+                            setSelected(item);
+                            setDecision("remove");
+                          }}
+                        >
+                          <TrashIcon />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              <div
+                className="mb-4 mt-8 flex border-b border-(--color-primary)"
+                role="tablist"
+                aria-label="Invoice item approvals"
+              >
+                {[
+                  ["pending", "Pending"],
+                  ["approved", "Approved"],
+                  ["rejected", "Denied"],
+                ].map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === value}
+                    className={`flex-1 border-b-2 py-3 body-xs ${tab === value ? "border-(--color-text-active)" : "border-transparent"}`}
+                    onClick={() => setTab(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="mb-4 body-xs text-(--color-text-caption)">
+                Check all {tab} invoice items listed below
+              </p>
+              <div className="space-y-3">
+                {items
+                  .filter((item) => item.status === tab)
+                  .map((item) => (
+                    <div
+                      key={item.item_id}
+                      className="flex items-center justify-between gap-4 rounded border border-(--color-primary) p-4 body-xs"
+                    >
+                      <div>
+                        <p>{item.description || billLabel(item.type)}</p>
+                        <p className="mt-1 text-(--color-text-caption)">
+                          {billLabel(item.type)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-6">
+                        <span>{billMoney(item.amount, item.currency)}</span>
+                        <TextAction
+                          onClick={() => {
+                            setSelected(item);
+                            setDecision(undefined);
+                          }}
+                        >
+                          View
+                        </TextAction>
+                      </div>
+                    </div>
+                  ))}
+                {!items.some((item) => item.status === tab) && (
+                  <BillEmpty
+                    title="No items found"
+                    description="Invoice items with this status will appear here."
+                  />
+                )}
+              </div>
+            </>
+          ) : (
+            <BillEmpty
+              title="No open invoice"
+              description="The current invoice cycle will appear here."
+            />
+          )}
         </BillPanel>
-        <div className="space-y-6">
+        <div className="space-y-6 min-w-0">
           <BillPanel>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="body-sm-medium">One-Off Payment</h2>
                 <p className="mt-2 body-xs text-(--color-text-caption)">
-                  Pay the contractor out of circle
+                  Pay the contractor out of cycle
                 </p>
               </div>
               <Button
                 size="SMALL"
                 color="WHITE"
                 className="shrink-0 px-2 py-1 body-xs"
+                disabled={
+                  contract.contract_status !== "active" || mutation.busy
+                }
                 onClick={() => setForm("oneoff")}
               >
                 Add one-off payment
               </Button>
             </div>
-            {oneoffs.map((item) => (
-              <div
-                key={item.id}
-                className="mt-5 flex items-center justify-between gap-4 rounded border border-(--color-primary) p-4 body-xs"
-              >
-                <div>
-                  <p>{item.description}</p>
-                  <p className="mt-1 text-(--color-text-caption)">One-off</p>
+            {items
+              .filter(
+                (item) => item.kind === "one_off" && item.status !== "removed",
+              )
+              .map((item) => (
+                <div
+                  key={item.item_id}
+                  className="mt-5 flex items-center justify-between gap-4 rounded border border-(--color-primary) p-4 body-xs"
+                >
+                  <div>
+                    <p>{item.description || "One-off"}</p>
+                    <p className="mt-1 text-(--color-text-caption)">One-off</p>
+                  </div>
+                  <p>{billMoney(item.amount, item.currency)}</p>
                 </div>
-                <p>{currencyAmount(item.amount, item.currency)}</p>
-              </div>
-            ))}
+              ))}
           </BillPanel>
           <BillPanel>
             <h2 className="mb-5 body-sm-medium">Invoice history</h2>
-            <Table
-              data={history}
+            <BillReadTable
+              rows={contract.history}
               columns={columns}
-              keyExtractor={(invoice) => invoice.id}
-              className="overflow-visible [&_table]:border-spacing-y-0 [&_td]:px-3 [&_td]:py-4 [&_th]:px-3 [&_th]:py-3"
+              loading={false}
+              onRetry={read.reload}
+              keyExtractor={(value) => value.invoice_id}
+              emptyTitle="No invoices yet"
+              emptyDescription="Previous invoices will appear here."
             />
           </BillPanel>
         </div>
       </div>
       {form && (
         <BillItemForm
-          currency={contract.currency}
+          hireId={id}
+          currency={contract.details.compensation.currency}
           mode={form}
-          onClose={() => setForm(undefined)}
-          onAdd={(item) => {
-            addItem({ ...item, contractId: contract.id });
+          onClose={() => {
             setForm(undefined);
+            read.reload();
+          }}
+          onSaved={(result) => {
+            setForm(undefined);
+            read.reload();
+            if (result.pay_now) pay(result.invoice);
           }}
         />
       )}
-      {selectedItem && !rejecting && (
+      {selected && !decision && (
         <InvoiceItemDialog
-          item={selectedItem}
+          item={selected}
+          canDecide={!!canEdit}
           onClose={closeItem}
-          onReject={() => setRejecting(true)}
-          onApprove={() => {
-            reviewItem(selectedItem.id, "Approved");
-            closeItem();
-            setApproved(true);
-          }}
+          onReject={() => setDecision("reject")}
+          onApprove={() => decide(selected, "approved")}
         />
       )}
-      {selectedItem && rejecting && (
+      {selected && decision && (
         <RejectInvoiceItem
-          onClose={() => setRejecting(false)}
-          onReject={(reason) => {
-            reviewItem(selectedItem.id, "Denied", reason);
-            closeItem();
+          removing={decision === "remove"}
+          onClose={closeItem}
+          onReject={async (reason) => {
+            if (decision === "remove") {
+              await contractorBillsService.remove(
+                billHireResource(
+                  id,
+                  `contract/items/${encodeURIComponent(selected.item_id)}`,
+                ),
+                { reason },
+                read.businessId!,
+              );
+              closeItem();
+            } else await decide(selected, "rejected", reason);
           }}
-        />
-      )}
-      {preview && (
-        <BillInvoicePreview
-          invoice={preview}
-          contract={contract}
-          onClose={() => setPreview(undefined)}
         />
       )}
       <Modal
-        isOpen={approved}
-        onClose={() => setApproved(false)}
-        className="max-w-[360px] rounded-[3px]"
+        isOpen={!!success}
+        onClose={() => setSuccess("")}
+        className="max-w-sm"
       >
         <SuccessModal
           isOpen
-          title="Invoice Item Approved"
+          title={success}
           message=""
-          onClose={() => setApproved(false)}
-          className="[&_.w-45]:size-36 [&_.w-35]:size-32 [&_.w-25]:size-28 [&_.w-15]:size-14 [&_.shadow-lg]:shadow-none [&_.shadow-lg]:border [&_.shadow-lg]:border-(--color-primary) [&_.shadow-sm]:shadow-none [&_svg]:size-7 [&_p:empty]:hidden"
+          onClose={() => setSuccess("")}
         />
       </Modal>
+      {preview && (
+        <BillInvoicePreview
+          hireId={id}
+          invoiceId={preview}
+          onClose={() => setPreview(undefined)}
+        />
+      )}
     </>
   );
 }

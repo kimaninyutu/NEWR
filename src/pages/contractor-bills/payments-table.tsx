@@ -1,59 +1,64 @@
 import { useNavigate } from "react-router";
-import { Table, type Column } from "@/components/shared/table";
+import type { Column } from "@/components/shared/table";
 import { EyeIcon } from "@/components/shared/icons";
-import type { BillPayment } from "./types";
+import type { ContractorPayment } from "@/utils/lib/types/contractor-bills.types";
 import { Status, RowMenu } from "./components";
-import { dollars } from "./formatters";
+import { billMoney, billLabel, contractorName } from "./read-formatters";
+import { BillReadTable } from "./read-components";
 import { billPaymentPath } from "./routes";
-
 export default function PaymentsTable({
   payments,
-  compact = false,
+  loading = false,
+  error,
+  onRetry,
 }: {
-  payments: BillPayment[];
-  compact?: boolean;
+  payments: ContractorPayment[];
+  loading?: boolean;
+  error?: string;
+  onRetry: () => void;
 }) {
   const navigate = useNavigate();
-  const columns: Column<BillPayment>[] = [
-    { header: "Contractor", accessor: "contractor" },
-    { header: "Amount", render: (payment) => dollars(payment.amount, 0) },
+  const columns: Column<ContractorPayment>[] = [
+    {
+      header: "Contractor",
+      render: (payment) => contractorName(payment.contractor),
+    },
+    {
+      header: "Amount",
+      render: (payment) => billMoney(payment.amount, payment.currency),
+    },
     { header: "Currency", accessor: "currency" },
-    ...(!compact ? [{ header: "Method", accessor: "method" as const }] : []),
+    { header: "Method", render: (payment) => payment.method_label || "-" },
     {
       header: "Status",
-      render: (payment) => <Status value={payment.status} />,
+      render: (payment) => <Status value={billLabel(payment.status)} />,
     },
     {
       header: "",
-      render: (payment) =>
-        compact ? (
-          <button
-            type="button"
-            onClick={() => navigate(billPaymentPath(payment.id))}
-            className="body-xs"
-          >
-            View
-          </button>
-        ) : (
-          <RowMenu
-            label={`Actions for ${payment.contractor}`}
-            actions={[
-              {
-                label: "View details",
-                icon: <EyeIcon />,
-                onClick: () => navigate(billPaymentPath(payment.id)),
-              },
-            ]}
-          />
-        ),
+      render: (payment) => (
+        <RowMenu
+          label={`Actions for ${contractorName(payment.contractor)}`}
+          actions={[
+            {
+              label: "View details",
+              icon: <EyeIcon />,
+              onClick: () => navigate(billPaymentPath(payment.invoice_id)),
+            },
+          ]}
+        />
+      ),
     },
   ];
   return (
-    <Table
-      data={payments}
+    <BillReadTable
+      rows={payments}
       columns={columns}
-      keyExtractor={(payment) => payment.id}
-      className="[&_table]:border-spacing-y-0 [&_td]:px-4 [&_td]:py-4 [&_th]:px-4 [&_th]:py-3"
+      loading={loading}
+      error={error}
+      onRetry={onRetry}
+      keyExtractor={(payment) => payment.invoice_id}
+      emptyTitle="No payments found"
+      emptyDescription="Your contractor payments will appear here."
     />
   );
 }

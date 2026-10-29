@@ -1,9 +1,10 @@
+import { cn } from "@/utils/utils";
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Modal from "@/components/shared/modal";
 import { CloseIcon, DotsIcon, ArrowLeft } from "@/components/shared/icons";
-import type { Currency } from "./types";
 
-export function CurrencyFlag({ currency }: { currency: Currency }) {
+export function CurrencyFlag({ currency }: { currency: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -60,7 +61,14 @@ export function CurrencyFlag({ currency }: { currency: Currency }) {
 export function Status({ value }: { value: string }) {
   const color = ["Paid", "Completed", "Active", "Approved"].includes(value)
     ? "text-(--color-text-success)"
-    : ["Failed", "Overdue", "Terminated", "Denied"].includes(value)
+    : [
+          "Failed",
+          "Overdue",
+          "Terminated",
+          "Denied",
+          "Rejected",
+          "Removed",
+        ].includes(value)
       ? "text-(--color-text-error)"
       : value === "Pending"
         ? "text-(--color-text-warning)"
@@ -118,11 +126,13 @@ export function BillDialog({
   onClose,
   children,
   hidden = false,
+  className,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   hidden?: boolean;
+  className?: string;
 }) {
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -167,7 +177,7 @@ export function BillDialog({
     <Modal
       isOpen={!hidden}
       onClose={onClose}
-      className="max-w-[440px] rounded-[3px]"
+      className={cn("max-w-[440px] rounded-[3px]", className)}
     >
       <div
         ref={container}
@@ -199,13 +209,26 @@ export function RowMenu({
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({ top: 0, left: 0 });
   useEffect(() => {
     if (!open) return;
     const close = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
+      if (
+        !root.current?.contains(event.target as Node) &&
+        !menu.current?.contains(event.target as Node)
+      )
+        setOpen(false);
     };
+    const closeOnScroll = () => setOpen(false);
     document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
+    window.addEventListener("scroll", closeOnScroll, true);
+    window.addEventListener("resize", closeOnScroll);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      window.removeEventListener("scroll", closeOnScroll, true);
+      window.removeEventListener("resize", closeOnScroll);
+    };
   }, [open]);
   return (
     <div
@@ -220,33 +243,47 @@ export function RowMenu({
         aria-label={label}
         aria-expanded={open}
         aria-haspopup="menu"
-        onClick={() => setOpen(!open)}
+        onClick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          setPosition({
+            top: Math.min(rect.bottom + 4, window.innerHeight - 120),
+            left: Math.max(8, rect.right - 190),
+          });
+          setOpen(!open);
+        }}
         className="p-1 text-(--color-text-caption)"
       >
         <DotsIcon />
       </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-20 min-w-44 rounded border border-(--color-primary) bg-(--color-surface-primary) p-1 shadow-lg"
-        >
-          {actions.map((action) => (
-            <button
-              type="button"
-              role="menuitem"
-              key={action.label}
-              onClick={() => {
-                setOpen(false);
-                action.onClick();
-              }}
-              className="flex w-full items-center gap-2 rounded px-3 py-2 text-left body-xs hover:bg-(--color-secondary) [&_svg]:size-4"
-            >
-              {action.icon}
-              {action.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={menu}
+            style={position}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setOpen(false);
+            }}
+            role="menu"
+            className="fixed z-[100] w-[190px] rounded border border-(--color-primary) bg-(--color-surface-primary) p-1 shadow-lg"
+          >
+            {actions.map((action) => (
+              <button
+                type="button"
+                role="menuitem"
+                key={action.label}
+                onClick={() => {
+                  setOpen(false);
+                  action.onClick();
+                }}
+                className="flex w-full items-center gap-2 rounded px-3 py-2 text-left body-xs hover:bg-(--color-secondary) [&_svg]:size-4"
+              >
+                {action.icon}
+                {action.label}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

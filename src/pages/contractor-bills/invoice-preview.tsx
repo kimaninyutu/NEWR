@@ -1,40 +1,56 @@
-import Modal from "@/components/shared/modal";
 import Button from "@/components/shared/form/button";
-import InvoiceTemplateOne from "@/pages/invoices/invoice/components/invoice-templates/invoice-template-one";
-import type { BillContract, BillInvoice } from "./types";
-import { invoiceData, downloadBillInvoice } from "./invoice-document";
+import { BillDialog } from "./components";
+import { BillReadError } from "./read-components";
+import { useContractorRead } from "./use-contractor-read";
+import { billHireResource } from "@/api/services/contractor-bills.service";
 
 export default function BillInvoicePreview({
-  invoice,
-  contract,
+  hireId,
+  invoiceId,
   onClose,
 }: {
-  invoice: BillInvoice;
-  contract: BillContract;
+  hireId: string;
+  invoiceId: string;
   onClose: () => void;
 }) {
+  const read = useContractorRead<{ url: string }>(
+    billHireResource(hireId, `invoices/${encodeURIComponent(invoiceId)}/pdf`),
+  );
   return (
-    <Modal isOpen onClose={onClose} className="max-w-[820px] rounded-[3px]">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Invoice ${invoice.id}`}
-        className="max-h-[90vh] overflow-y-auto"
-      >
-        <div className="flex justify-end gap-4 px-5 pt-4">
-          <Button
-            size="SMALL"
-            color="WHITE"
-            onClick={() => downloadBillInvoice(invoice, contract)}
-          >
-            Download Invoice
-          </Button>
-          <Button size="SMALL" color="TRANSPARENT" onClick={onClose}>
-            Close
-          </Button>
+    <BillDialog title="Invoice" onClose={onClose} className="max-w-[820px]">
+      {read.loading ? (
+        <div role="status" className="h-80 animate-pulse rounded bg-[#EEEEF4]">
+          <span className="sr-only">Loading invoice</span>
         </div>
-        <InvoiceTemplateOne data={invoiceData(invoice, contract)} />
-      </div>
-    </Modal>
+      ) : read.error ? (
+        <BillReadError error={read.error} onRetry={read.reload} />
+      ) : read.data?.url ? (
+        <>
+          <iframe
+            src={read.data.url}
+            title="Invoice PDF"
+            className="h-[55vh] w-full border-0"
+          />
+          <a
+            href={read.data.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 block body-sm text-(--color-text-active)"
+          >
+            Open or download invoice
+          </a>
+        </>
+      ) : (
+        <p className="body-sm">Invoice PDF is unavailable.</p>
+      )}
+      <Button
+        size="SMALL"
+        color="WHITE"
+        className="mt-6 w-full"
+        onClick={onClose}
+      >
+        Close
+      </Button>
+    </BillDialog>
   );
 }

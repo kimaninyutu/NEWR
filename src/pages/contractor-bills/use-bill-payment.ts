@@ -1,143 +1,337 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { getErrorMessage } from "@/utils/lib/error-utils";
-import { useBills } from "./bills-context";
+import axios from "axios";
+import {
+  contractorBillsService,
+  billHireResource,
+} from "@/api/services/contractor-bills.service";
+import { walletService } from "@/api/services/wallet.service";
+import type { WalletData } from "@/utils/lib/types/wallet.types";
+import type {
+  ContractorInvoice,
+  ContractorInvoices,
+  BillPaymentQuote,
+  BillPaymentResult,
+} from "@/utils/lib/types/contractor-bills.types";
+import { useContractorRead } from "./use-contractor-read";
+import { billError } from "./bill-error";
 import { billsRoutes } from "./routes";
-import type { BillInvoice } from "./types";
-import { paymentTotal, paymentSelectionError } from "./payment-calculations";
 
+export function canPayInvoice(invoice: ContractorInvoice) {
+  return (
+    invoice.status === "issued" &&
+    invoice.payment_channel === "invoice" &&
+    !invoice.pending_items &&
+    !invoice.payment.status
+  );
+}
 export function useBillPayment() {
-  const { invoices, wallets, paymentGateway } = useBills();
   const navigate = useNavigate();
   const location = useLocation();
   const origin = location.state as {
-    invoices?: BillInvoice[];
+    invoiceIds?: string[];
+    hireId?: string;
     returnTo?: string;
   } | null;
-  const available = origin?.invoices ?? invoices;
-  const [selectedIds, setSelectedIds] = useState(() =>
-    available
-      .filter((invoice) => invoice.status !== "Paid")
-      .map((invoice) => invoice.id),
+  const [page, setPage] = useState(1);
+  const read = useContractorRead<ContractorInvoices>("invoices", {
+    status: "issued",
+    page,
+    limit: 20,
+  });
+  const [selected, setSelected] = useState<Record<string, ContractorInvoice>>(
+    {},
   );
-  const [walletId, setWalletId] = useState("cad");
+  const [walletData, setWalletData] = useState<{
+    businessId: string;
+    wallets: WalletData[];
+    error?: string;
+  }>();
+  const [walletRevision, setWalletRevision] = useState(0);
+  const [walletId, setWalletId] = useState("");
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
-  const [token, setToken] = useState<string>();
+  const [quote, setQuote] = useState<BillPaymentQuote>();
+  const [otpOpen, setOtpOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [processing, setProcessing] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const inFlight = useRef(false);
-  const selectedInvoices = available.filter((invoice) =>
-    selectedIds.includes(invoice.id),
-  );
-  const total = paymentTotal(selectedInvoices);
-  const wallet = wallets.find((value) => value.id === walletId);
-  const currency = selectedInvoices[0]?.currency ?? "CAD";
-  const select = (id: string) => {
-    setSelectedIds((current) =>
-      current.includes(id)
-        ? current.filter((value) => value !== id)
-        : [...current, id],
+  const [result, setResult] = useState<BillPaymentResult>();
+  const [uncertain, setUncertain] = useState(false);
+  const writing = useRef(false);
+  const [presetResult, setPresetResult] = useState<string>();
+  const businessId = read.businessId;
+  useEffect(() => {
+    if (!businessId) return;
+    let cancelled = false;
+    walletService.listWallets(undefined, businessId).then(
+      ({ data }) => {
+        if (!cancelled) setWalletData({ businessId, wallets: data.data });
+      },
+      (failure) => {
+        if (!cancelled)
+          setWalletData({ businessId, wallets: [], error: billError(failure) });
+      },
     );
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId, walletRevision]);
+  const originIds = JSON.stringify({
+    ids: origin?.invoiceIds ?? [],
+    hireId: origin?.hireId,
+  });
+  useEffect(() => {
+    const { ids, hireId } = JSON.parse(originIds) as {
+      ids: string[];
+      hireId?: string;
+    };
+    if (!businessId || !ids.length || !hireId) return;
+    let cancelled = false;
+    Promise.all(
+      ids.map((invoiceId) =>
+        contractorBillsService.read<{ invoice: ContractorInvoice }>(
+          billHireResource(hireId, `invoices/${encodeURIComponent(invoiceId)}`),
+          businessId,
+        ),
+      ),
+    ).then(
+      (responses) => {
+        if (cancelled) return;
+        const invoices = responses
+          .map((response) => response.data.data.invoice)
+          .filter(
+            (invoice) =>
+              ids.includes(invoice.invoice_id) && canPayInvoice(invoice),
+          );
+        if (invoices.length)
+          setSelected(
+            Object.fromEntries(
+              invoices.map((invoice) => [invoice.invoice_id, invoice]),
+            ),
+          );
+        setPresetResult(originIds);
+        if (invoices.length !== ids.length)
+          setError(
+            "Some selected invoices are no longer available for payment. Check their status in Payments.",
+          );
+      },
+      (failure) => {
+        if (!cancelled) {
+          setPresetResult(originIds);
+          setError(billError(failure));
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId, originIds]);
+  const available = read.data?.invoices ?? [];
+  const selectedInvoices = Object.values(selected);
+  const currency = selectedInvoices[0]?.currency;
+  const wallets =
+    walletData?.businessId === businessId
+      ? walletData.wallets.filter(
+          (wallet) =>
+            wallet.currency === currency && wallet.status === "active",
+        )
+      : [];
+  const wallet = wallets.find((value) => value.account_id === walletId);
+  const select = (invoice: ContractorInvoice) => {
+    if (busy || !canPayInvoice(invoice)) return;
+    if (
+      !selected[invoice.invoice_id] &&
+      currency &&
+      currency !== invoice.currency
+    ) {
+      setError("Select invoices in one currency per payment.");
+      return;
+    }
+    if (!selected[invoice.invoice_id] && selectedInvoices.length >= 50) {
+      setError("Select at most 50 invoices per payment.");
+      return;
+    }
+    setSelected((current) => {
+      const next = { ...current };
+      if (next[invoice.invoice_id]) delete next[invoice.invoice_id];
+      else next[invoice.invoice_id] = invoice;
+      return next;
+    });
+    setQuote(undefined);
     setError("");
   };
   const selectAll = () => {
-    const ids = available
-      .filter((invoice) => invoice.status !== "Paid")
-      .map((invoice) => invoice.id);
-    setSelectedIds((current) =>
-      ids.every((id) => current.includes(id)) ? [] : ids,
+    const chosenCurrency = currency || available.find(canPayInvoice)?.currency;
+    const eligible = available.filter(
+      (invoice) =>
+        canPayInvoice(invoice) && invoice.currency === chosenCurrency,
     );
-    setError("");
-  };
-  const back = () => {
-    setError("");
-    if (step) setStep(step - 1);
-    else navigate(origin?.returnTo ?? billsRoutes.payments);
-  };
-  const next = () => {
-    if (!selectedInvoices.length) {
-      setError("Select at least one invoice");
-      return;
-    }
-    if (step === 1) {
-      const selectionError = paymentSelectionError(selectedInvoices, wallet);
-      if (selectionError) {
-        setError(selectionError);
-        return;
+    const all =
+      eligible.length > 0 &&
+      eligible.every((invoice) => selected[invoice.invoice_id]);
+    setSelected((current) => {
+      const next = { ...current };
+      for (const invoice of eligible) {
+        if (all) delete next[invoice.invoice_id];
+        else if (Object.keys(next).length < 50)
+          next[invoice.invoice_id] = invoice;
       }
-    }
+      return next;
+    });
+    setQuote(undefined);
     setError("");
-    setStep(step + 1);
   };
-  const requestOtp = async () => {
-    if (inFlight.current || !wallet || !selectedInvoices.length) return;
-    const selectionError = paymentSelectionError(selectedInvoices, wallet);
-    if (selectionError) {
-      setError(selectionError);
+  const next = async () => {
+    if (writing.current || uncertain) return;
+    if (!selectedInvoices.length) {
+      setError("Select at least one invoice.");
       return;
     }
-    if (!paymentGateway) {
-      setError("Payments are not available yet.");
+    if (step === 0) {
+      setStep(1);
+      setError("");
       return;
     }
-    inFlight.current = true;
+    if (!wallet || !businessId) {
+      setError("Choose an active wallet in the invoice currency.");
+      return;
+    }
+    writing.current = true;
     setBusy(true);
     setError("");
     try {
-      const response = await paymentGateway.requestOtp({
-        invoiceIds: selectedIds,
-        walletId: wallet.id,
-      });
-      setToken(response.token);
-    } catch (error) {
-      setError(getErrorMessage(error));
+      const response = await contractorBillsService.post<BillPaymentQuote>(
+        "invoices/pay",
+        {
+          invoice_ids: selectedInvoices.map((invoice) => invoice.invoice_id),
+          wallet_account_id: wallet.account_id,
+        },
+        businessId,
+      );
+      setQuote(response.data.data);
+      setStep(2);
+    } catch (failure) {
+      setError(billError(failure));
     } finally {
-      inFlight.current = false;
+      writing.current = false;
       setBusy(false);
     }
   };
   const confirm = async (code: string) => {
-    if (!paymentGateway || !token || inFlight.current) return;
-    inFlight.current = true;
+    if (writing.current || !quote || !businessId || uncertain) return;
+    writing.current = true;
     setProcessing(true);
     try {
-      await paymentGateway.confirm({ token, code });
-      setToken(undefined);
-      setSubmitted(true);
+      const response = await contractorBillsService.post<BillPaymentResult>(
+        "invoices/pay/confirm",
+        { batch_id: quote.batch_id, confirm_token: quote.confirm_token, code },
+        businessId,
+      );
+      setResult(response.data.data);
+      setOtpOpen(false);
+      setQuote(undefined);
+    } catch (failure) {
+      const status = axios.isAxiosError(failure)
+        ? failure.response?.status
+        : undefined;
+      if (
+        axios.isAxiosError(failure) &&
+        (!failure.response || status === 409 || (status && status >= 500))
+      ) {
+        setUncertain(true);
+        setOtpOpen(false);
+        setError(
+          "We could not confirm the payment result. Check Payments before making another payment.",
+        );
+      } else if (status === 410 || status === 429) {
+        setQuote(undefined);
+        setOtpOpen(false);
+        setStep(1);
+        setError(billError(failure));
+      } else throw new Error(billError(failure), { cause: failure });
     } finally {
-      inFlight.current = false;
+      writing.current = false;
       setProcessing(false);
     }
   };
   const resend = async () => {
-    if (paymentGateway && token) await paymentGateway.resendOtp(token);
+    if (!quote || !businessId || writing.current) return;
+    writing.current = true;
+    try {
+      await contractorBillsService.post(
+        "invoices/pay/resend-otp",
+        { batch_id: quote.batch_id, confirm_token: quote.confirm_token },
+        businessId,
+      );
+    } catch (failure) {
+      throw new Error(billError(failure), { cause: failure });
+    } finally {
+      writing.current = false;
+    }
   };
   return {
+    read,
+    page,
+    presetLoading:
+      !!origin?.hireId &&
+      !!origin?.invoiceIds?.length &&
+      presetResult !== originIds,
+    setPage,
     available,
-    selectedIds,
     selectedInvoices,
-    total,
-    wallet,
-    walletId,
-    wallets,
+    selectedIds: Object.keys(selected),
+    select,
+    selectAll,
     currency,
+    wallet,
+    wallets,
+    walletId,
+    setWalletId: (id: string) => {
+      setWalletId(id);
+      setQuote(undefined);
+    },
+    walletsLoading: !walletData || walletData.businessId !== businessId,
+    walletsError: walletData?.error,
+    reloadWallets: () => {
+      setWalletData(undefined);
+      setWalletRevision((value) => value + 1);
+    },
     step,
+    next,
+    back: () => {
+      if (busy || processing) return;
+      setError("");
+      setQuote(undefined);
+      if (step) setStep(step - 1);
+      else
+        navigate(
+          origin?.returnTo?.startsWith("/contractor-bills")
+            ? origin.returnTo
+            : billsRoutes.payments,
+        );
+    },
     error,
     busy,
     processing,
-    submitted,
-    token,
-    select,
-    selectAll,
-    back,
-    next,
-    setWalletId,
-    requestOtp,
+    quote,
+    otpOpen,
+    requestOtp: () => {
+      if (quote && Date.parse(quote.expires_at) > Date.now()) setOtpOpen(true);
+      else {
+        setQuote(undefined);
+        setStep(1);
+        setError(
+          "The payment code has expired. Continue to request a new code.",
+        );
+      }
+    },
     confirm,
     resend,
-    cancelOtp: () => setToken(undefined),
+    cancelOtp: () => {
+      if (!processing) setOtpOpen(false);
+    },
+    result,
+    uncertain,
     finish: () => navigate(billsRoutes.payments),
   };
 }

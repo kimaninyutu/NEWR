@@ -1,15 +1,17 @@
 import { NavLink, Outlet, useLocation } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
-import { BillsProvider } from "./bills-state";
+import { useSelector } from "react-redux";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { billsRoutes } from "./routes";
 
 export default function BillsLayout() {
   useDocumentTitle("Rolla Business - Contractors");
+  const businessId = useSelector(selectBusinessId);
   const { pathname } = useLocation();
   const paymentActive =
     pathname === billsRoutes.pay || pathname.startsWith(billsRoutes.payments);
   return (
-    <BillsProvider>
+    <div key={businessId}>
       <div className="mx-auto -mt-2 w-full max-w-[1440px] pb-10 body-sm text-(--color-text-body) md:-mt-8 [&_button]:normal-case [&_label]:normal-case">
         <nav
           aria-label="Contractor bills"
@@ -32,8 +34,8 @@ export default function BillsLayout() {
             </NavLink>
           ))}
         </nav>
-        <Outlet />
+        <Outlet key={pathname} />
       </div>
-    </BillsProvider>
+    </div>
   );
 }

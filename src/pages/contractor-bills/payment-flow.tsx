@@ -1,17 +1,23 @@
 import { ArrowLeft } from "@/components/shared/icons";
-import { createPortal } from "react-dom";
-import { balanceAfterPayment } from "./payment-calculations";
 import Button from "@/components/shared/form/button";
 import Modal from "@/components/shared/modal";
 import SuccessModal from "@/components/shared/success-modal";
 import ProcessingModal from "@/components/shared/processing-modal";
-import { Table, type Column } from "@/components/shared/table";
+import type { Column } from "@/components/shared/table";
+import { Pagination } from "@/components/shared/pagination";
 import HireWizardProgress from "@/pages/teams/common/hire-wizard-progress";
 import { BillPanel, CurrencyFlag, Status } from "./components";
-import { date, dollars, walletMoney } from "./formatters";
-import { useBillPayment } from "./use-bill-payment";
+import { BillReadTable, BillReadError, BillEmpty } from "./read-components";
+import {
+  billDate,
+  billMoney,
+  billLabel,
+  contractorName,
+} from "./read-formatters";
+import { useBillPayment, canPayInvoice } from "./use-bill-payment";
 import BillPaymentOtp from "./payment-otp-dialog";
-import type { BillInvoice, BillWallet } from "./types";
+import type { ContractorInvoice } from "@/utils/lib/types/contractor-bills.types";
+import type { WalletData } from "@/utils/lib/types/wallet.types";
 
 const steps = [
   { label: "Select Invoice" },
@@ -28,25 +34,27 @@ const descriptions = [
   "Select the wallet you want to use to make this payment",
   "Check your selected invoices and payment wallet before confirming this payment.",
 ];
-
 function WalletCard({
   wallet,
   selected,
   summary = false,
 }: {
-  wallet: BillWallet;
+  wallet: Pick<WalletData, "account_id" | "currency" | "balance">;
   selected: boolean;
   summary?: boolean;
 }) {
+  const name =
+    new Intl.DisplayNames(["en"], { type: "currency" }).of(wallet.currency) ||
+    wallet.currency;
   return (
     <div
       className={`rounded-[3px] border p-4 text-left ${selected ? "border-(--color-text-active)" : "border-(--color-primary)"}`}
     >
       <p className="flex flex-wrap items-center gap-2 body-sm">
         <CurrencyFlag currency={wallet.currency} />
-        {wallet.name} ({wallet.currency})
+        {name} ({wallet.currency})
         <span className="ml-2 rounded bg-(--color-surface-success) px-2 py-1 body-xs text-(--color-text-success)">
-          {wallet.active ? "Active" : "Inactive"}
+          Active
         </span>
       </p>
       <p
@@ -56,67 +64,82 @@ function WalletCard({
         <span
           className={`${summary ? "mt-2 block body-lg-semibold" : "ml-2 body-xs-medium"} text-(--color-text-active)`}
         >
-          {walletMoney(wallet.balance, wallet.currency)}
+          {billMoney(wallet.balance, wallet.currency)}
         </span>
       </p>
     </div>
   );
 }
-
 export default function BillPaymentFlow() {
   const payment = useBillPayment();
-  const columns: Column<BillInvoice>[] = [
-    { header: "Invoice ID", accessor: "id" },
-    { header: "Contractor", accessor: "contractor" },
-    { header: "Due Date", render: (invoice) => date(invoice.dueDate) },
-    { header: "Amount", render: (invoice) => dollars(invoice.amount, 0) },
+  const columns: Column<ContractorInvoice>[] = [
+    {
+      header: "Invoice ID",
+      render: (invoice) => invoice.number || "Not issued",
+    },
+    {
+      header: "Contractor",
+      render: (invoice) => contractorName(invoice.contractor),
+    },
+    { header: "Due Date", render: (invoice) => billDate(invoice.due_date) },
+    {
+      header: "Amount",
+      render: (invoice) => billMoney(invoice.total, invoice.currency),
+    },
     {
       header: "Status",
-      render: (invoice) => <Status value={invoice.status} />,
+      render: (invoice) => <Status value={billLabel(invoice.display_status)} />,
     },
   ];
-  const allSelectable = payment.available.filter(
-    (invoice) => invoice.status !== "Paid",
+  const eligible = payment.available.filter(
+    (invoice) =>
+      canPayInvoice(invoice) &&
+      (!payment.currency || invoice.currency === payment.currency),
   );
-  const selectionColumns: Column<BillInvoice>[] = [
+  const checkbox = (invoice: ContractorInvoice) => (
+    <input
+      type="checkbox"
+      aria-label={`Select ${invoice.number || "invoice"}`}
+      checked={payment.selectedIds.includes(invoice.invoice_id)}
+      disabled={
+        !canPayInvoice(invoice) ||
+        (!!payment.currency && invoice.currency !== payment.currency)
+      }
+      onChange={() => payment.select(invoice)}
+      className="mx-auto block size-4 shrink-0 cursor-pointer accent-(--color-text-active) disabled:cursor-not-allowed"
+    />
+  );
+  const selectionColumns: Column<ContractorInvoice>[] = [
     {
       header: (
         <input
           type="checkbox"
-          aria-label="Select all invoices"
+          aria-label="Select all eligible invoices on this page"
           checked={
-            allSelectable.length > 0 &&
-            allSelectable.every((invoice) =>
-              payment.selectedIds.includes(invoice.id),
+            eligible.length > 0 &&
+            eligible.every((invoice) =>
+              payment.selectedIds.includes(invoice.invoice_id),
             )
           }
           ref={(element) => {
             if (element)
               element.indeterminate =
-                allSelectable.some((invoice) =>
-                  payment.selectedIds.includes(invoice.id),
+                eligible.some((invoice) =>
+                  payment.selectedIds.includes(invoice.invoice_id),
                 ) &&
-                !allSelectable.every((invoice) =>
-                  payment.selectedIds.includes(invoice.id),
+                !eligible.every((invoice) =>
+                  payment.selectedIds.includes(invoice.invoice_id),
                 );
           }}
           onChange={payment.selectAll}
           className="mx-auto block size-4 cursor-pointer accent-(--color-text-active)"
         />
       ),
-      render: (invoice) => (
-        <input
-          type="checkbox"
-          aria-label={`Select ${invoice.id}`}
-          checked={payment.selectedIds.includes(invoice.id)}
-          disabled={invoice.status === "Paid"}
-          onChange={() => payment.select(invoice.id)}
-          className="mx-auto block size-4 cursor-pointer accent-(--color-text-active)"
-        />
-      ),
+      render: checkbox,
     },
     ...columns,
   ];
+  const quote = payment.quote;
   return (
     <div className="pt-4">
       <div className="relative mx-auto max-w-[1000px]">
@@ -124,6 +147,7 @@ export default function BillPaymentFlow() {
           type="button"
           aria-label="Go back"
           onClick={payment.back}
+          disabled={payment.busy || payment.processing}
           className="absolute left-0 top-0 z-10 p-2"
         >
           <ArrowLeft />
@@ -149,18 +173,62 @@ export default function BillPaymentFlow() {
       {payment.step === 0 && (
         <>
           <BillPanel>
-            <Table
-              data={payment.available}
+            <BillReadTable
+              rows={payment.available}
               columns={selectionColumns}
-              keyExtractor={(invoice) => invoice.id}
-              className="[&_table]:border-spacing-y-0 [&_td]:px-4 [&_td]:py-4 [&_th]:px-4 [&_th]:py-3 [&_th:first-child]:w-12 [&_td:first-child]:align-middle [&_th:first-child]:align-middle"
+              loading={payment.read.loading || payment.presetLoading}
+              error={payment.read.error}
+              onRetry={payment.read.reload}
+              keyExtractor={(invoice) => invoice.invoice_id}
+              emptyTitle="No invoices available"
+              emptyDescription="Issued invoices ready for payment will appear here."
+              renderMobileCard={(invoice) => (
+                <div className="space-y-3 py-4">
+                  <div className="flex items-center justify-between gap-4 body-sm">
+                    <span>{invoice.number || "Not issued"}</span>
+                    <span>{checkbox(invoice)}</span>
+                  </div>
+                  <dl className="space-y-3">
+                    {columns.slice(1).map((column, index) => (
+                      <div
+                        key={index}
+                        className="flex justify-between gap-4 body-sm"
+                      >
+                        <dt className="text-(--color-text-caption)">
+                          {column.header}
+                        </dt>
+                        <dd className="text-right">
+                          {column.render?.(invoice)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {invoice.payment_channel === "payroll" && (
+                    <p className="body-xs text-(--color-text-caption)">
+                      Settled through payroll
+                    </p>
+                  )}
+                </div>
+              )}
             />
+            {payment.read.data &&
+              payment.read.data.pagination.total_pages > 1 && (
+                <Pagination
+                  currentPage={payment.page}
+                  totalPages={payment.read.data.pagination.total_pages}
+                  onPageChange={payment.setPage}
+                />
+              )}
           </BillPanel>
           <Button
             size="SMALL"
             className="mx-auto mt-10 min-w-52"
-            disabled={!payment.selectedInvoices.length}
-            onClick={payment.next}
+            disabled={
+              !payment.selectedInvoices.length ||
+              payment.read.loading ||
+              payment.presetLoading
+            }
+            onClick={() => void payment.next()}
           >
             Continue
           </Button>
@@ -169,51 +237,87 @@ export default function BillPaymentFlow() {
       {payment.step === 1 && (
         <BillPanel className="mx-auto max-w-[560px]">
           <h2 className="mb-6 body-sm-semibold">Choose your payment wallet</h2>
-          <fieldset className="space-y-6" aria-label="Payment wallet">
-            {payment.wallets.map((wallet) => (
-              <label key={wallet.id} className="relative block cursor-pointer">
-                <input
-                  type="radio"
-                  name="bill_payment_wallet"
-                  value={wallet.id}
-                  checked={payment.walletId === wallet.id}
-                  onChange={() => payment.setWalletId(wallet.id)}
-                  className="peer sr-only"
+          {payment.walletsLoading ? (
+            <div role="status" className="space-y-6">
+              {[0, 1].map((row) => (
+                <div
+                  key={row}
+                  className="h-24 animate-pulse rounded bg-[#EEEEF4]"
                 />
-                <div className="peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--color-text-active)">
-                  <WalletCard
-                    wallet={wallet}
-                    selected={payment.walletId === wallet.id}
+              ))}
+            </div>
+          ) : payment.walletsError ? (
+            <BillReadError
+              error={payment.walletsError}
+              onRetry={payment.reloadWallets}
+            />
+          ) : payment.wallets.length ? (
+            <fieldset
+              className="space-y-6"
+              aria-label="Payment wallet"
+              disabled={payment.busy}
+            >
+              {payment.wallets.map((wallet) => (
+                <label
+                  key={wallet.account_id}
+                  className="relative block cursor-pointer"
+                >
+                  <input
+                    type="radio"
+                    name="bill_payment_wallet"
+                    value={wallet.account_id}
+                    checked={payment.walletId === wallet.account_id}
+                    onChange={() => payment.setWalletId(wallet.account_id)}
+                    className="peer sr-only"
                   />
-                </div>
-              </label>
-            ))}
-          </fieldset>
-          <Button size="SMALL" className="mt-8 w-full" onClick={payment.next}>
-            Continue
+                  <div className="peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--color-text-active)">
+                    <WalletCard
+                      wallet={wallet}
+                      selected={payment.walletId === wallet.account_id}
+                    />
+                  </div>
+                </label>
+              ))}
+            </fieldset>
+          ) : (
+            <BillEmpty
+              title="No eligible wallet"
+              description={`You need an active ${payment.currency || "matching currency"} wallet to pay these invoices.`}
+            />
+          )}
+          <Button
+            size="SMALL"
+            className="mt-8 w-full"
+            disabled={!payment.wallet || payment.busy || payment.uncertain}
+            onClick={() => void payment.next()}
+          >
+            {payment.busy ? "Checking payment..." : "Continue"}
           </Button>
         </BillPanel>
       )}
-      {payment.step === 2 && payment.wallet && (
+      {payment.step === 2 && quote && (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.9fr)_minmax(320px,1fr)]">
-          <BillPanel>
+          <BillPanel className="min-w-0">
             <div className="mb-6 flex items-center justify-between gap-4">
               <h2 className="body-md-medium">Selected invoices</h2>
               <p className="body-sm text-(--color-text-caption)">
-                {payment.selectedInvoices.length} invoices
+                {quote.invoices.length} invoices
               </p>
             </div>
-            <Table
-              data={payment.selectedInvoices}
+            <BillReadTable
+              rows={quote.invoices}
               columns={columns}
-              keyExtractor={(invoice) => invoice.id}
-              className="[&_table]:border-spacing-y-0 [&_td]:px-3 [&_td]:py-5 [&_th]:px-3 [&_th]:py-4"
+              loading={false}
+              onRetry={payment.read.reload}
+              keyExtractor={(invoice) => invoice.invoice_id}
+              emptyTitle="No invoices"
+              emptyDescription="Select invoices to continue."
             />
             <div className="mt-6 flex items-center justify-between gap-4 border-t border-(--color-secondary) pt-6 body-sm">
               <span className="text-(--color-text-caption)">
-                All amounts in {payment.currency}
+                All amounts in {quote.wallet.currency}
               </span>
-              <strong>{walletMoney(payment.total, payment.currency)}</strong>
+              <strong>{billMoney(quote.total, quote.wallet.currency)}</strong>
             </div>
           </BillPanel>
           <BillPanel>
@@ -221,42 +325,59 @@ export default function BillPaymentFlow() {
             <p className="mb-3 body-sm text-(--color-text-caption)">
               Paying from
             </p>
-            <WalletCard wallet={payment.wallet} selected summary />
+            <WalletCard wallet={quote.wallet} selected summary />
             <dl className="my-6 space-y-5 body-sm">
-              <div className="flex justify-between gap-4 border-b border-(--color-secondary) pb-5">
-                <dt className="text-(--color-text-caption)">
-                  Selected invoices
-                </dt>
-                <dd>{payment.selectedInvoices.length} invoices</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <dt className="font-medium">Total payment</dt>
-                <dd className="body-lg-semibold text-(--color-text-active)">
-                  {walletMoney(payment.total, payment.wallet.currency)}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-4 border-b border-(--color-secondary) pb-5">
-                <dt className="text-(--color-text-caption)">
-                  Balance after payment
-                </dt>
-                <dd>
-                  {walletMoney(
-                    balanceAfterPayment(payment.wallet.balance, payment.total),
-                    payment.wallet.currency,
-                  )}
-                </dd>
-              </div>
+              {[
+                ["Selected invoices", `${quote.invoices.length} invoices`],
+                [
+                  "Invoice total",
+                  billMoney(quote.total, quote.wallet.currency),
+                ],
+                ["Fees", billMoney(quote.fees, quote.wallet.currency)],
+                [
+                  "Total payment",
+                  billMoney(quote.total_debit, quote.wallet.currency),
+                ],
+                [
+                  "Balance after payment",
+                  billMoney(quote.balance_after, quote.wallet.currency),
+                ],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex justify-between gap-4 border-b border-(--color-secondary) pb-5"
+                >
+                  <dt
+                    className={
+                      label === "Total payment"
+                        ? "font-medium"
+                        : "text-(--color-text-caption)"
+                    }
+                  >
+                    {label}
+                  </dt>
+                  <dd
+                    className={
+                      label === "Total payment"
+                        ? "body-lg-semibold text-(--color-text-active)"
+                        : ""
+                    }
+                  >
+                    {value}
+                  </dd>
+                </div>
+              ))}
             </dl>
             <p className="mb-5 body-sm text-(--color-text-caption)">
               By confirming, you authorize a payment of{" "}
-              {walletMoney(payment.total, payment.wallet.currency)} from your{" "}
-              {payment.wallet.currency} wallet for these{" "}
-              {payment.selectedInvoices.length} invoices.
+              {billMoney(quote.total_debit, quote.wallet.currency)} from your{" "}
+              {quote.wallet.currency} wallet for these {quote.invoices.length}{" "}
+              invoices.
             </p>
             <Button
               size="SMALL"
               className="w-full"
-              disabled={payment.busy}
+              disabled={payment.busy || payment.uncertain}
               onClick={payment.requestOtp}
             >
               Confirm payment
@@ -276,12 +397,17 @@ export default function BillPaymentFlow() {
       {payment.error && (
         <p
           role="alert"
-          className="mx-auto mt-5 max-w-[560px] text-center body-sm text-(--color-text-error)"
+          className="mx-auto mt-5 max-w-[560px] whitespace-pre-line text-center body-sm text-(--color-text-error)"
         >
           {payment.error}
         </p>
       )}
-      {payment.token && (
+      {payment.uncertain && (
+        <Button size="SMALL" className="mx-auto mt-5" onClick={payment.finish}>
+          Check Payments
+        </Button>
+      )}
+      {payment.otpOpen && (
         <BillPaymentOtp
           processing={payment.processing}
           onCancel={payment.cancelOtp}
@@ -289,30 +415,53 @@ export default function BillPaymentFlow() {
           onResend={payment.resend}
         />
       )}
-      {payment.processing &&
-        createPortal(
-          <div className="[&>div]:backdrop-blur-sm">
-            <ProcessingModal
-              isOpen={payment.processing}
-              title="Processing Transaction"
-              message="Please wait while we process your transaction"
-            />
-          </div>,
-          document.body,
-        )}
+      <ProcessingModal
+        isOpen={payment.processing}
+        title="Processing Transaction"
+        message="Please wait while we process your transaction"
+      />
       <Modal
-        isOpen={payment.submitted}
+        isOpen={!!payment.result}
         onClose={payment.finish}
         closeOnOutsideClick={false}
-        className="max-w-[360px] rounded-[3px]"
+        className="max-w-sm"
       >
-        <SuccessModal
-          isOpen
-          title="Transaction Submitted"
-          message="Your transaction has been received and is being processed. You don't need to do anything else - We'll notify you once it's complete."
-          onClose={payment.finish}
-          className="[&_.w-45]:size-36 [&_.w-35]:size-32 [&_.w-25]:size-28 [&_.w-15]:size-14 [&_.shadow-lg]:shadow-none [&_.shadow-lg]:border [&_.shadow-lg]:border-(--color-primary) [&_.shadow-sm]:shadow-none [&_svg]:size-7"
-        />
+        {payment.result &&
+          (payment.result.failed_count ? (
+            <div className="p-8">
+              <h2 className="body-lg-semibold">
+                {payment.result.paid_count
+                  ? "Some payments could not be submitted"
+                  : "Payments could not be submitted"}
+              </h2>
+              <p className="my-5 body-sm">
+                {payment.result.paid_count} submitted,{" "}
+                {payment.result.failed_count} failed.
+              </p>
+              <ul className="mb-6 space-y-3 body-xs">
+                {payment.result.invoices
+                  .filter((invoice) => !invoice.outcome.ok)
+                  .map((invoice) => (
+                    <li key={invoice.invoice_id}>
+                      {invoice.number}:{" "}
+                      {invoice.outcome.reason ||
+                        invoice.payment.failure_reason ||
+                        "Payment failed"}
+                    </li>
+                  ))}
+              </ul>
+              <Button size="SMALL" className="w-full" onClick={payment.finish}>
+                View Payments
+              </Button>
+            </div>
+          ) : (
+            <SuccessModal
+              isOpen
+              title="Transaction Submitted"
+              message="Your transaction has been received and is being processed. We'll notify you once it's complete."
+              onClose={payment.finish}
+            />
+          ))}
       </Modal>
     </div>
   );

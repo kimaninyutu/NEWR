@@ -3,40 +3,62 @@ import { useNavigate, useParams } from "react-router";
 import Button from "@/components/shared/form/button";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
+import Modal from "@/components/shared/modal";
+import SuccessModal from "@/components/shared/success-modal";
+import { Pagination } from "@/components/shared/pagination";
 import { FilterIcon, SearchIcon } from "@/components/shared/icons";
+import { useDebouncedValue } from "@/utils/hooks/useDebouncedValue";
+import { contractorBillsService } from "@/api/services/contractor-bills.service";
+import type {
+  ContractorPayments,
+  ContractorPayment,
+} from "@/utils/lib/types/contractor-bills.types";
 import BillStats from "./bill-stats";
 import PaymentsTable from "./payments-table";
-import { useBills } from "./bills-context";
 import { BackButton, BillPanel, Status } from "./components";
-import { date, dollars } from "./formatters";
+import { BillReadError } from "./read-components";
+import {
+  billDate,
+  billMoney,
+  billLabel,
+  contractorName,
+} from "./read-formatters";
+import { useContractorRead } from "./use-contractor-read";
+import { useBillMutation } from "./use-bill-mutation";
 import { billsRoutes } from "./routes";
 
 export default function BillsPayments() {
-  const { payments } = useBills();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [filter, setFilter] = useState(false);
-  const filtered = payments.filter(
-    (payment) =>
-      payment.contractor.toLowerCase().includes(search.trim().toLowerCase()) &&
-      (!status || payment.status === status),
-  );
+  const [page, setPage] = useState(1);
+  const debounced = useDebouncedValue(search.trim());
+  const read = useContractorRead<ContractorPayments>("payments", {
+    search: debounced || undefined,
+    status: status || undefined,
+    page,
+    limit: 20,
+  });
   return (
     <div className="space-y-6">
-      <BillStats payments />
+      <BillStats summary={read.data?.summary} loading={read.loading} />
       <BillPanel className="flex flex-wrap items-center justify-between gap-6">
         <div>
           <h2 className="body-sm-medium">Payment Due</h2>
-          <p className="my-3 h6">3 Invoices</p>
+          <p className="my-3 h6">
+            {read.data ? `${read.data.summary.due.count} Invoices` : "-"}
+          </p>
           <p className="body-xs text-(--color-text-caption)">
-            Please make all necessary changes to the invoice before April 20th
-            Cut off period
+            {read.data?.summary.due.overdue
+              ? `${read.data.summary.due.overdue} overdue`
+              : "Review your invoices before making a payment."}
           </p>
         </div>
         <Button
           size="SMALL"
           className="min-w-32"
+          disabled={!read.data?.summary.due.count}
           onClick={() => navigate(billsRoutes.pay)}
         >
           Pay
@@ -48,13 +70,16 @@ export default function BillsPayments() {
           <div className="w-full max-w-[360px]">
             <Input
               name="payment_search"
-              aria-label="Search pay run"
+              aria-label="Search payments"
               placeholder="Search pay run"
               icon={<SearchIcon />}
               iconClassName="left-3 pointer-events-none [&_svg]:size-4"
               className="h-9 py-0 pl-9 pr-3 body-xs"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
             />
           </div>
           <div className="relative">
@@ -79,103 +104,208 @@ export default function BillsPayments() {
                   name="payment_status"
                   aria-label="Payment status"
                   placeholder="All Status"
-                  options={["", "Pending", "Failed", "Completed"].map(
-                    (value) => ({
-                      label: value || "All Status",
-                      value,
-                    }),
-                  )}
+                  options={[
+                    "",
+                    "pending",
+                    "processing",
+                    "failed",
+                    "completed",
+                  ].map((value) => ({
+                    value,
+                    label: value ? billLabel(value) : "All Status",
+                  }))}
                   value={status}
-                  onChange={(event) => setStatus(event.target.value)}
+                  onChange={(event) => {
+                    setStatus(event.target.value);
+                    setPage(1);
+                  }}
                 />
               </div>
             )}
           </div>
         </div>
-        <PaymentsTable payments={filtered} />
-        {!filtered.length && (
-          <p className="py-8 text-center text-(--color-text-caption)">
-            No payments found
-          </p>
+        <PaymentsTable
+          payments={read.data?.payments ?? []}
+          loading={read.loading || debounced !== search.trim()}
+          error={read.error}
+          onRetry={read.reload}
+        />
+        {read.data && read.data.pagination.total_pages > 1 && (
+          <Pagination
+            currentPage={read.data.pagination.page}
+            totalPages={read.data.pagination.total_pages}
+            onPageChange={setPage}
+          />
         )}
       </BillPanel>
     </div>
   );
 }
-
 export function BillPaymentDetails() {
-  const { id } = useParams();
-  const { payments } = useBills();
+  const { id = "" } = useParams();
   const navigate = useNavigate();
-  const payment = payments.find((value) => value.id === id);
+  const read = useContractorRead<{ payment: ContractorPayment }>(
+    `payments/${encodeURIComponent(id)}`,
+  );
+  const mutation = useBillMutation();
+  const [success, setSuccess] = useState(false);
+  const payment = read.data?.payment;
   return (
     <>
       <BackButton onClick={() => navigate(billsRoutes.payments)} />
-      {payment ? (
-        <BillPanel className="mx-auto max-w-[960px]">
-          <div className="flex items-center justify-between border-b border-(--color-secondary) pb-5">
-            <h1 className="body-md-medium">Payment details</h1>
-            <span
-              className={
-                payment.status === "Completed"
-                  ? "rounded bg-(--color-surface-success) px-3 py-1 body-xs"
-                  : "body-xs"
-              }
-            >
-              <span className="inline-flex items-center gap-2">
-                {payment.status === "Completed" && (
-                  <svg
-                    width="13"
-                    height="10"
-                    viewBox="0 0 13 10"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M11.5655 0.900391L4.2329 8.23319L0.899902 4.9001"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      stroke="#078900"
-                    />
-                  </svg>
-                )}
-                <Status
-                  value={
-                    payment.status === "Completed" ? "Paid" : payment.status
-                  }
-                />
-              </span>
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-6 border-b border-(--color-secondary) py-6">
-            <div>
-              <p className="body-xs text-(--color-text-caption)">Contractor</p>
-              <p className="mt-2 body-lg-semibold">{payment.contractor}</p>
-            </div>
-            <div className="text-right">
-              <p className="body-xs text-(--color-text-caption)">Amount paid</p>
-              <p className="mt-2 body-lg-semibold text-(--color-text-active)">
-                {dollars(payment.amount, 0)} {payment.currency}
-              </p>
-            </div>
-          </div>
-          <dl className="mt-6 grid grid-cols-1 gap-x-12 gap-y-6 sm:grid-cols-2">
-            {[
-              ["Invoice number", payment.invoiceId],
-              ["Payment date", date(payment.date, "MMMM d, yyyy")],
-              ["Payment method", payment.method],
-              ["Transaction reference", payment.reference],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="body-xs text-(--color-text-caption)">{label}</dt>
-                <dd className="mt-2 body-sm-medium">{value}</dd>
-              </div>
+      <BillPanel className="mx-auto max-w-[960px]">
+        {read.loading ? (
+          <div role="status" aria-busy="true" className="space-y-6">
+            <span className="sr-only">Loading payment</span>
+            {[0, 1, 2].map((row) => (
+              <div
+                key={row}
+                className="h-16 animate-pulse rounded bg-[#EEEEF4]"
+              />
             ))}
-          </dl>
-        </BillPanel>
-      ) : (
-        <p>Payment not found</p>
-      )}
+          </div>
+        ) : read.error || !payment ? (
+          <BillReadError
+            error={read.error || "Payment not found"}
+            onRetry={read.reload}
+          />
+        ) : (
+          <>
+            <div className="flex items-center justify-between border-b border-(--color-secondary) pb-5">
+              <h1 className="body-md-medium">Payment details</h1>
+              <span
+                className={
+                  payment.status === "completed"
+                    ? "rounded bg-(--color-surface-success) px-3 py-1 body-xs"
+                    : "body-xs"
+                }
+              >
+                <span className="inline-flex items-center gap-2">
+                  {payment.status === "completed" && (
+                    <svg
+                      width="13"
+                      height="10"
+                      viewBox="0 0 13 10"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M11.5655 0.900391L4.2329 8.23319L0.899902 4.9001"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        stroke="#078900"
+                      />
+                    </svg>
+                  )}
+                  <Status
+                    value={
+                      payment.status === "completed"
+                        ? "Paid"
+                        : billLabel(payment.status)
+                    }
+                  />
+                </span>
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-6 border-b border-(--color-secondary) py-6">
+              <div>
+                <p className="body-xs text-(--color-text-caption)">
+                  Contractor
+                </p>
+                <p className="mt-2 body-lg-semibold">
+                  {contractorName(payment.contractor)}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="body-xs text-(--color-text-caption)">
+                  {payment.status === "completed" ? "Amount paid" : "Amount"}
+                </p>
+                <p className="mt-2 body-lg-semibold text-(--color-text-active)">
+                  {billMoney(payment.amount, payment.currency)}
+                </p>
+              </div>
+            </div>
+            <dl className="mt-6 grid grid-cols-1 gap-x-12 gap-y-6 sm:grid-cols-2">
+              {[
+                ["Invoice number", payment.number],
+                ["Payment date", billDate(payment.paid_at)],
+                ["Payment method", payment.method_label || "-"],
+                ["Transaction ID", payment.transaction_id || "-"],
+                ["Provider reference", payment.provider_reference || "-"],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="body-xs text-(--color-text-caption)">
+                    {label}
+                  </dt>
+                  <dd className="mt-2 break-words body-sm-medium">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {payment.failure_reason && (
+              <p className="mt-6 body-sm text-(--color-text-error)">
+                {payment.failure_reason}
+              </p>
+            )}
+            {mutation.error && (
+              <p
+                role="alert"
+                className="mt-6 whitespace-pre-line body-xs text-(--color-text-error)"
+              >
+                {mutation.error}
+              </p>
+            )}
+            {payment.status === "failed" && (
+              <Button
+                size="SMALL"
+                className="mt-6"
+                disabled={mutation.busy || mutation.uncertain}
+                onClick={() =>
+                  void mutation.run(
+                    () =>
+                      contractorBillsService.post<{
+                        payment: ContractorPayment;
+                      }>(
+                        `payments/${encodeURIComponent(id)}/retry`,
+                        {},
+                        read.businessId!,
+                      ),
+                    () => {
+                      read.reload();
+                      setSuccess(true);
+                    },
+                  )
+                }
+              >
+                {mutation.busy ? "Retrying..." : "Retry payment"}
+              </Button>
+            )}
+            <Button
+              size="SMALL"
+              color="WHITE"
+              className="mt-6"
+              disabled={mutation.busy}
+              onClick={() => {
+                if (mutation.uncertain) window.location.reload();
+                else read.reload();
+              }}
+            >
+              Refresh status
+            </Button>
+          </>
+        )}
+      </BillPanel>
+      <Modal
+        isOpen={success}
+        onClose={() => setSuccess(false)}
+        className="max-w-sm"
+      >
+        <SuccessModal
+          isOpen
+          title="Payment Submitted"
+          message="Your payment retry was submitted for processing."
+          onClose={() => setSuccess(false)}
+        />
+      </Modal>
     </>
   );
 }
