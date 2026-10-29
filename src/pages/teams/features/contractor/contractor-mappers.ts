@@ -259,15 +259,16 @@ export const buildDraftPayload = (
           data.custom_payment_amount
             ? stripCommas(data.custom_payment_amount)
             : null,
-        work_submitters:
-          !fixed && data.payment_contract_type
-            ? [
+        ...(data.payment_contract_type === "pay_as_you_go"
+          ? {
+              work_submitters: [
                 ...(data.client_can_submit_work ? ["client" as const] : []),
                 ...(data.contractor_can_submit_work
                   ? ["contractor" as const]
                   : []),
-              ]
-            : [],
+              ],
+            }
+          : {}),
       },
     },
     documents,
