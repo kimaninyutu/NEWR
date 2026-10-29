@@ -21,16 +21,36 @@ export interface BusinessDetails {
   account_purpose: string;
   email: string;
   phone: string;
+  phone_country_code?: string | null;
   street: string;
   city: string;
   state: string;
   zip_code: string;
+  tin_label?: string | null;
+  tin_value?: string | null;
   kyc_status: "pending" | "approved" | "failed";
   kyc_started_at: string;
   kyc_completed_at: string | null;
   blaaiz_customer_id: string;
   blaaiz_kyc_status: "PENDING" | "PROCESSING" | "VERIFIED" | "REJECTED";
   blaaiz_admin_comments: string | null;
+  industry_code: string | null;
+  source_of_funds_description: string | null;
+  account_purpose_other: string | null;
+  website: string | null;
+  operating_street: string | null;
+  operating_city: string | null;
+  operating_state: string | null;
+  operating_zip_code: string | null;
+  operating_country: string | null;
+  high_risk_activities: string[] | null;
+  high_risk_activities_explanation: string | null;
+  operates_in_prohibited_countries: boolean | null;
+  conducts_money_services: boolean | null;
+  money_services_description: string | null;
+  money_services_through_platform: boolean | null;
+  has_material_intermediary_ownership: boolean | null;
+  ownership_attested_at: string | null;
   created_at: string;
 }
 
@@ -76,12 +96,15 @@ export interface OnboardingOwner {
   last_name: string;
   email: string;
   phone: string;
+  phone_country_code?: string | null;
   dob: string;
   nationality: string;
   ownership_percentage: number;
   is_beneficial_owner: boolean;
   is_signer: boolean;
   has_control: boolean;
+  title: string | null;
+  is_director: boolean | null;
   id_document_type: string;
   id_document_number: string | null;
   id_expiry_date: string | null;
@@ -132,6 +155,8 @@ export interface OnboardingMetadataData {
   account_purpose: OnboardingMetadataItem[];
   id_document_type: OnboardingMetadataItem[];
   kyb_document_type: OnboardingMetadataItem[];
+  industries: OnboardingMetadataItem[];
+  high_risk_activities: OnboardingMetadataItem[];
 }
 
 export type OnboardingMetadataResponse = BaseResponse<OnboardingMetadataData>;

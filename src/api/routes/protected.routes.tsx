@@ -29,6 +29,8 @@ import BillsPayments, {
 } from "@/pages/contractor-bills/payments-page";
 import BillPaymentFlow from "@/pages/contractor-bills/payment-flow";
 import { billsRoutes } from "@/pages/contractor-bills/routes";
+import Transactions from "@/pages/transactions/transactions";
+import SettingPage from "@/pages/settings/settings-page";
 
 export const protectedRoutes = [
   {
@@ -154,6 +156,15 @@ export const protectedRoutes = [
       {
         path: teamRoutes.onboardingDetails,
         element: <OnboardingDetails />,
+      },
+
+      {
+        path: "/transactions",
+        element: <Transactions />,
+      },
+      {
+        path: "/settings",
+        element: <SettingPage />,
       },
     ],
   },

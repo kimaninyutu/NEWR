@@ -6,6 +6,7 @@ import Select from "@/components/shared/form/select";
 import PhoneInput from "@/components/shared/form/phone-input";
 import { useLocation } from "@/hooks/use-location";
 import FileInput from "@/components/shared/form/file-input";
+import CityInput from "@/components/shared/form/city-input";
 import Button from "@/components/shared/form/button";
 import Toggle from "@/components/shared/toggle";
 import { PlusIcon, TrashIcon, PenIcon } from "@/components/shared/icons";
@@ -18,6 +19,8 @@ import {
 import type { OnboardingMetadataData } from "@/utils/lib/types/kyb.types";
 import { kybService } from "@/utils/lib/api";
 import { useToast } from "@/utils/hooks/useToast";
+import { getErrorMessage, handleServerValidationError } from "@/utils/lib/error-utils";
+import { saveOwner } from "../save-owner";
 
 interface BusinessOwnersFormProps {
   owners: BusinessOwnerType[];
@@ -33,6 +36,7 @@ const defaultOwnerValues: Partial<BusinessOwnerType> = {
   ownership_percentage: "",
   email: "",
   phone: "",
+  phone_country_code: "",
   dob: "",
   nationality: "",
   id_document_type: "",
@@ -43,8 +47,12 @@ const defaultOwnerValues: Partial<BusinessOwnerType> = {
   state: "",
   zip_code: "",
   country: "",
+  title: "",
+  is_director: false,
   idDocument: undefined,
   idDocumentBack: undefined,
+  proofOfAddress: undefined,
+  proof_of_address_file_id: null,
   id_document_front_url: null,
   id_document_back_url: null,
   is_beneficial_owner: true,
@@ -65,16 +73,16 @@ const BusinessOwnersForm = ({
     cities,
     handleCountryChange,
     handleStateChange,
-    handleCityChange,
     selectedCountry,
     selectedState,
-  } = useLocation();
+  } = useLocation({ providerSafe: true });
 
   const { showError, showSuccess } = useToast();
 
   const [isAdding, setIsAdding] = useState(owners.length === 0);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isDeletingIndex, setIsDeletingIndex] = useState<number | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const {
     register,
@@ -84,6 +92,7 @@ const BusinessOwnersForm = ({
     control,
     watch,
     setValue,
+    setError,
   } = useForm<BusinessOwnerType>({
     resolver: zodResolver(businessOwnerSchema),
     defaultValues: defaultOwnerValues,
@@ -91,9 +100,11 @@ const BusinessOwnersForm = ({
 
   const selectedDocType = watch("id_document_type");
   const selectedCountryVal = watch("country");
+  const phoneCountryCode = watch("phone_country_code");
   const selectedStateVal = watch("state");
   const idDocumentFrontUrl = watch("id_document_front_url");
   const idDocumentBackUrl = watch("id_document_back_url");
+  const hasControl = watch("has_control") ?? true;
 
   // Sync useLocation hook with owner's selected country and state
   useEffect(() => {
@@ -115,17 +126,40 @@ const BusinessOwnersForm = ({
     }));
   };
 
-  const onSubmit = (data: BusinessOwnerType) => {
-    if (editingIndex !== null) {
-      const updatedOwners = [...owners];
-      updatedOwners[editingIndex] = data;
-      setOwners(updatedOwners);
-      setEditingIndex(null);
-    } else {
-      setOwners([...owners, data]);
+  const placeOwner = (owner: BusinessOwnerType): number => {
+    const index = editingIndex ?? owners.length;
+    const updatedOwners = [...owners];
+    updatedOwners[index] = owner;
+    setOwners(updatedOwners);
+    return index;
+  };
+
+  // Each owner is saved (and its files uploaded) as soon as it's added or updated.
+  const onSubmit = async (data: BusinessOwnerType) => {
+    if (!businessId) {
+      showError("Save your business details first.");
+      return;
     }
-    reset(defaultOwnerValues);
-    setIsAdding(false);
+    const owner = { ...data };
+    const isNew = !owner.owner_id;
+    setIsSaving(true);
+    try {
+      await saveOwner(businessId, owner);
+      placeOwner(owner);
+      setEditingIndex(null);
+      reset(defaultOwnerValues);
+      setIsAdding(false);
+      showSuccess(isNew ? "Owner added." : "Owner updated.");
+    } catch (error) {
+      // The owner was created before a file upload failed: keep it so a retry updates it.
+      if (isNew && owner.owner_id) {
+        setEditingIndex(placeOwner(owner));
+        setValue("owner_id", owner.owner_id);
+      }
+      if (!handleServerValidationError(error, setError, showError)) showError(getErrorMessage(error));
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const removeOwner = async (index: number) => {
@@ -167,6 +201,7 @@ const BusinessOwnersForm = ({
       ownership_percentage: owner.ownership_percentage,
       email: owner.email,
       phone: owner.phone ?? "",
+      phone_country_code: owner.phone_country_code ?? "",
       dob: owner.dob,
       nationality: owner.nationality,
       id_document_type: owner.id_document_type,
@@ -180,13 +215,18 @@ const BusinessOwnersForm = ({
       is_beneficial_owner: owner.is_beneficial_owner ?? true,
       is_signer: owner.is_signer ?? true,
       has_control: owner.has_control ?? true,
+      is_director: owner.is_director ?? false,
+      title: owner.title ?? "",
       owner_id: owner.owner_id,
       id_document_front_file_id: owner.id_document_front_file_id ?? null,
       id_document_back_file_id: owner.id_document_back_file_id ?? null,
+      proof_of_address_file_id: owner.proof_of_address_file_id ?? null,
       id_document_front_url: owner.id_document_front_url ?? null,
       id_document_back_url: owner.id_document_back_url ?? null,
-      idDocument: undefined,
-      idDocumentBack: undefined,
+      // Files picked but not yet uploaded stay attached; the inputs can't show them again.
+      idDocument: owner.idDocument ?? undefined,
+      idDocumentBack: owner.idDocumentBack ?? undefined,
+      proofOfAddress: owner.proofOfAddress ?? undefined,
     });
     setEditingIndex(index);
     setIsAdding(true);
@@ -199,8 +239,7 @@ const BusinessOwnersForm = ({
         {owners.map((owner, index) => (
           <div
             key={index}
-            className="p-8 h-[124px] rounded bg-[#F7F8FF] flex items-center justify-between"
-          >
+            className="p-8 h-[124px] rounded bg-[#F7F8FF] flex items-center justify-between">
             <div className="flex flex-col space-y-1">
               <div className="flex items-center gap-3">
                 <span className="body-md-medium text-[#1D1A27]">
@@ -225,8 +264,7 @@ const BusinessOwnersForm = ({
                 onClick={() => editOwner(index)}
                 className="text-[#3C329D] hover:text-[#2a2270] transition-colors p-2"
                 title="Edit owner"
-                aria-label="Edit owner"
-              >
+                aria-label="Edit owner">
                 <PenIcon />
               </button>
               <button
@@ -234,28 +272,24 @@ const BusinessOwnersForm = ({
                 onClick={() => removeOwner(index)}
                 disabled={isDeletingIndex === index}
                 className="text-red-500 hover:text-red-700 transition-colors p-2 disabled:opacity-50"
-                aria-label="Remove owner"
-              >
+                aria-label="Remove owner">
                 {isDeletingIndex === index ? (
                   <svg
                     className="animate-spin h-5 w-5 text-red-500"
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
-                    viewBox="0 0 24 24"
-                  >
+                    viewBox="0 0 24 24">
                     <circle
                       className="opacity-25"
                       cx="12"
                       cy="12"
                       r="10"
                       stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
+                      strokeWidth="4"></circle>
                     <path
                       className="opacity-75"
                       fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
                 ) : (
                   <TrashIcon />
@@ -295,8 +329,9 @@ const BusinessOwnersForm = ({
               control={control}
               render={({ field }) => (
                 <PhoneInput
+                  key={editingIndex ?? "new-owner"}
                   label="Business Phone Number"
-                  placeholder="7010203040"
+                  placeholder="Enter Phone Number"
                   optional={true}
                   name={field.name}
                   onChange={field.onChange}
@@ -305,6 +340,7 @@ const BusinessOwnersForm = ({
                   disabled={field.disabled}
                   ref={field.ref}
                   errorMessage={errors.phone?.message}
+                  defaultCountry={phoneCountryCode || ""}
                 />
               )}
             />
@@ -329,11 +365,18 @@ const BusinessOwnersForm = ({
               {...register("ownership_percentage")}
               errorMessage={errors.ownership_percentage?.message}
             />
+            <Input
+              label="Job Title"
+              placeholder="e.g. CEO, Director"
+              optional={!hasControl}
+              {...register("title")}
+              errorMessage={errors.title?.message}
+              containerClassName="md:col-span-2"
+            />
           </div>
           <Input
             label="Residential Address"
             placeholder="Enter Residential Address"
-            optional={true}
             {...register("street")}
             errorMessage={errors.street?.message}
           />
@@ -367,7 +410,6 @@ const BusinessOwnersForm = ({
             <Input
               label="ID Number"
               placeholder="Enter ID Document Number"
-              optional={true}
               {...register("id_document_number")}
               errorMessage={errors.id_document_number?.message}
             />
@@ -387,7 +429,6 @@ const BusinessOwnersForm = ({
                   label="Country of Residence"
                   options={countries}
                   placeholder="Select Country"
-                  optional={true}
                   name={field.name}
                   onChange={(e) => {
                     field.onChange(e);
@@ -426,31 +467,13 @@ const BusinessOwnersForm = ({
                 />
               )}
             />
-            <Controller
-              name="city"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  label="City"
-                  options={cities}
-                  placeholder="Select City"
-                  optional={true}
-                  name={field.name}
-                  onChange={(e) => {
-                    field.onChange(e);
-                    handleCityChange(e.target.value);
-                  }}
-                  onBlur={field.onBlur}
-                  value={field.value ?? ""}
-                  disabled={
-                    !selectedCountryVal ||
-                    (!selectedStateVal && states.length > 0) ||
-                    cities.length === 0
-                  }
-                  ref={field.ref}
-                  errorMessage={errors.city?.message}
-                />
-              )}
+            <CityInput
+              label="City"
+              options={cities}
+              placeholder="Type or select a city"
+              {...register("city")}
+              disabled={!selectedCountryVal}
+              errorMessage={errors.city?.message}
             />
             <Input
               label="Zip Code / Postal Code"
@@ -489,6 +512,18 @@ const BusinessOwnersForm = ({
                     checked={Boolean(field.value ?? true)}
                     onChange={field.onChange}
                   />
+                )}
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="body-sm-medium text-[#1D1A27]">
+                Is Beneficiary a Director?
+              </span>
+              <Controller
+                name="is_director"
+                control={control}
+                render={({ field }) => (
+                  <Toggle checked={Boolean(field.value)} onChange={field.onChange} />
                 )}
               />
             </div>
@@ -557,6 +592,26 @@ const BusinessOwnersForm = ({
                 />
               </div>
             )}
+
+            <div className="space-y-2">
+              <h2 className="body-sm-semibold text-[#1D1A27]">Proof of Address (optional)</h2>
+              <p className="text-[10px] text-[#514A68]">
+                A utility bill or bank statement from the last 90 days. Some banking partners ask for it.
+              </p>
+              <Controller
+                name="proofOfAddress"
+                control={control}
+                render={({ field: { onChange } }) => (
+                  <FileInput
+                    name="owner-proof-of-address"
+                    errorMessage={errors.proofOfAddress?.message as string}
+                    onChange={(files) =>
+                      onChange(files && files.length > 0 ? files[0] : null)
+                    }
+                  />
+                )}
+              />
+            </div>
           </div>
 
           <div className="flex items-center justify-start gap-4 pt-4">
@@ -569,12 +624,11 @@ const BusinessOwnersForm = ({
                 setIsAdding(false);
                 setEditingIndex(null);
                 reset(defaultOwnerValues);
-              }}
-            >
+              }}>
               Cancel
             </Button>
-            <Button size="SMALL" type="submit">
-              {editingIndex !== null ? "Update Owner" : "Add Owner"}
+            <Button size="SMALL" type="submit" disabled={isSaving}>
+              {isSaving ? "Saving…" : editingIndex !== null ? "Update Owner" : "Add Owner"}
             </Button>
           </div>
         </form>
@@ -586,8 +640,7 @@ const BusinessOwnersForm = ({
               reset(defaultOwnerValues);
               setIsAdding(true);
             }}
-            className="w-full h-16 flex items-center justify-center gap-2 border-[#514A68] border border-dashed rounded text-[#514A68] hover:bg-gray-50 transition-all font-medium"
-          >
+            className="w-full h-16 flex items-center justify-center gap-2 border-[#514A68] border border-dashed rounded text-[#514A68] hover:bg-gray-50 transition-all font-medium">
             <PlusIcon />
             Add Another Owner
           </button>
