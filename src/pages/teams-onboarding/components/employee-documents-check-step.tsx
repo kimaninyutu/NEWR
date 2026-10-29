@@ -255,7 +255,6 @@ export function EmployeeDocumentsCheckStep({
       {canActivate && (
         <div className="mt-12 flex justify-center">
           <Button
-            size="SMALL"
             className="min-w-[210px] text-xs"
             onClick={onActivate}
             disabled={!onActivate || isSubmitting}
