@@ -93,7 +93,7 @@ export const initials = (name: string) =>
   name
     .split(" ")
     .filter(Boolean)
-    .slice(0, 2)
+    .slice(0, 3)
     .map((w) => w[0]?.toUpperCase())
     .join("");
 

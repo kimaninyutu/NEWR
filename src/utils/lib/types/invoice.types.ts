@@ -168,6 +168,7 @@ export interface Invoice {
   payment_link: string | null;
   pdf_key: string | null;
   pdf_generated_at: string | null;
+  issued_at?: string | null;
   sent_at: string | null;
   paid_at: string | null;
   voided_at: string | null;

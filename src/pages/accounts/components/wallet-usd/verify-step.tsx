@@ -11,10 +11,9 @@ interface VerifyStepProps {
 }
 
 const REQUIREMENTS = [
-  "Confirm your business information",
-  "Provide information about your business owners",
-  "Verify identities",
-  "Upload additional documents",
+  "Answer a few questions about your business",
+  "Accept our banking partner's terms",
+  "Occasionally, complete an extra identity check with our partner",
 ];
 
 const VerifyStep = ({
@@ -40,8 +39,8 @@ const VerifyStep = ({
 
       <div className="px-6 pb-6 flex flex-col gap-5">
         <p className="body-sm text-(--color-text-body)">
-          We'll now take you to our verification partner to complete the
-          required business verification.
+          We'll send the business details you've already given us to our
+          banking partner for verification.
         </p>
 
         <div className="flex flex-col gap-2">
@@ -58,7 +57,7 @@ const VerifyStep = ({
         </div>
 
         <p className="body-sm text-(--color-text-body)">
-          You'll return to Rolla automatically when you're finished.
+          If anything is missing, we'll ask for it here.
         </p>
       </div>
 

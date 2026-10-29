@@ -20,6 +20,8 @@ import BulkContractorPage from "@/pages/teams/features/contractor/bulk-contracto
 import MemberDetails from "@/pages/teams/member/member-details";
 import TeamsOnboarding from "@/pages/teams-onboarding/teams-onboarding";
 import OnboardingDetails from "@/pages/teams-onboarding/onboarding-details";
+import Transactions from "@/pages/transactions/transactions";
+import SettingPage from "@/pages/settings/settings-page";
 
 export const protectedRoutes = [
   {
@@ -133,6 +135,15 @@ export const protectedRoutes = [
       {
         path: teamRoutes.onboardingDetails,
         element: <OnboardingDetails />,
+      },
+
+      {
+        path: "/transactions",
+        element: <Transactions />,
+      },
+      {
+        path: "/settings",
+        element: <SettingPage />,
       },
     ],
   },

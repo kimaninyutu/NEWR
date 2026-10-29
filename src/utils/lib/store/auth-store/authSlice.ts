@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { UserAccount } from "../../types/user.types";
+import type { TwoFaMethod } from "../../types/two-fa.types";
 
 export interface AuthState {
   user: UserAccount | null;
@@ -34,10 +35,21 @@ const authSlice = createSlice({
     clearAuthUser: (state) => {
       Object.assign(state, initialState);
     },
+    setTwoFaState: (
+      state,
+      action: PayloadAction<{
+        two_fa_enabled: boolean;
+        two_fa_method: TwoFaMethod | null;
+      }>,
+    ) => {
+      if (!state.user) return;
+      state.user.two_fa_enabled = action.payload.two_fa_enabled;
+      state.user.two_fa_method = action.payload.two_fa_method;
+    },
   },
 });
 
-export const { setAuthUser, clearAuthUser } = authSlice.actions;
+export const { setAuthUser, clearAuthUser, setTwoFaState } = authSlice.actions;
 
 export const selectAuthUser = (state: { auth: AuthState }) => state.auth.user;
 

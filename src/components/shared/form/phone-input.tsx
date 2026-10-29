@@ -77,7 +77,7 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
       className = "",
       labelClassName = "",
       containerClassName = "",
-      defaultCountry = "NG",
+      defaultCountry = "",
       allowedCountries,
       value,
       onChange,
@@ -86,6 +86,8 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
     ref,
   ) => {
     const [selectedCountryCode, setSelectedCountryCode] =
+      useState(defaultCountry);
+    const [prevDefaultCountry, setPrevDefaultCountry] =
       useState(defaultCountry);
     const [prevValue, setPrevValue] = useState(value);
 
@@ -98,16 +100,29 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
       [allowedCountries],
     );
 
-    let currentSelectedCountry =
-      countries.find((c) => c.isoCode === selectedCountryCode) || countries[0];
+    let currentSelectedCountry = countries.find(
+      (c) => c.isoCode === selectedCountryCode,
+    );
+
+    if (defaultCountry !== prevDefaultCountry) {
+      setPrevDefaultCountry(defaultCountry);
+      setSelectedCountryCode(defaultCountry);
+      setPrevValue(value);
+      currentSelectedCountry = countries.find(
+        (c) => c.isoCode === defaultCountry,
+      );
+    }
 
     // Follows React docs: "Adjusting state when a prop changes"
     // Updates state during render so React skips the extra layout/paint pass.
-    if (value !== prevValue && currentSelectedCountry) {
+    else if (value !== prevValue) {
       setPrevValue(value);
       if (value) {
         const valStr = String(value);
-        if (!valStr.startsWith(`+${currentSelectedCountry.phonecode}`)) {
+        if (
+          !currentSelectedCountry ||
+          !valStr.startsWith(`+${currentSelectedCountry.phonecode}`)
+        ) {
           const sortedCountries = [...countries].sort(
             (a, b) => b.phonecode.length - a.phonecode.length,
           );
@@ -139,17 +154,22 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
     const handleCountryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
       const newIso = e.target.value;
       setSelectedCountryCode(newIso);
-      const newCountry =
-        countries.find((c) => c.isoCode === newIso) || countries[0];
-      if (onChange && newCountry) {
-        onChange(`+${newCountry.phonecode}${localValue}`);
+      const newCountry = countries.find((c) => c.isoCode === newIso);
+      if (onChange) {
+        onChange(
+          newCountry ? `+${newCountry.phonecode}${localValue}` : localValue,
+        );
       }
     };
 
     const handleLocalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const newLocal = e.target.value.replace(/[^0-9]/g, ""); // Only allow numbers
-      if (onChange && selectedCountry) {
-        onChange(`+${selectedCountry.phonecode}${newLocal}`);
+      if (onChange) {
+        onChange(
+          selectedCountry
+            ? `+${selectedCountry.phonecode}${newLocal}`
+            : newLocal,
+        );
       }
     };
 
@@ -180,12 +200,13 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
           {/* Prefix Section (Flag + Dropdown) */}
           <div className="relative flex items-center h-full px-3 hover:bg-gray-50 transition-colors">
             <select
-              aria-label="Phone country"
+              aria-label="Phone country code"
               value={selectedCountry?.isoCode ?? ""}
               onChange={handleCountryChange}
-              disabled={disabled || !selectedCountry}
+              disabled={disabled || countries.length === 0}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
             >
+              <option value="">Select country</option>
               {countries.map((c) => (
                 <option key={c.isoCode} value={c.isoCode}>
                   {c.name} (+{c.phonecode})
@@ -194,7 +215,9 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
             </select>
 
             <span className="text-lg pointer-events-none">
-              {selectedCountry?.flag}
+              {selectedCountry?.flag ?? (
+                <span className="text-xs">Country</span>
+              )}
             </span>
             <span className="pointer-events-none ml-2 flex items-center justify-center">
               <CaretDown />
