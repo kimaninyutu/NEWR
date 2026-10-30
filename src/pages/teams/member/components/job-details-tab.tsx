@@ -26,6 +26,17 @@ const getAllowances = (hire: Hire) =>
         .join(", ")
     : undefined;
 
+const getContractorRatePeriod = (hire: Hire) => {
+  if (hire.compensation?.contract_type === "pay_as_you_go") return "hour";
+  const periodByFrequency: Record<string, string> = {
+    weekly: "week",
+    biweekly: "two weeks",
+    semimonthly: "half-month",
+    monthly: "month",
+  };
+  return periodByFrequency[hire.compensation?.pay_frequency ?? ""] ?? "pay period";
+};
+
 const getTimeOff = (
   hire: Hire,
   key: "annual_leave_days" | "sick_leave_days",
@@ -112,7 +123,11 @@ export const JobDetailsTab = ({
       >
         <DetailGrid>
           <DetailField
-            label="Pay Rate"
+            label={
+              hire.worker_type === "contractor"
+                ? `Pay Rate per ${getContractorRatePeriod(hire)}`
+                : "Pay Rate"
+            }
             value={
               hire.compensation
                 ? `${hire.compensation.currency} ${hire.compensation.amount}`

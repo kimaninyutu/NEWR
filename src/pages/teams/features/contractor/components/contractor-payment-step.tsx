@@ -93,6 +93,7 @@ export default function ContractorPaymentStep() {
                   shouldValidate: true,
                 });
                 setValue("rate_type", "hourly");
+                setValue("first_payment_date", "");
               }}
             />
           )}
@@ -139,7 +140,7 @@ export default function ContractorPaymentStep() {
               <input
                 id="contractor-pay-rate"
                 inputMode="decimal"
-                placeholder={selected === "fixed" ? "10,000" : "1,500"}
+                placeholder={selected === "fixed" ? "10,000" : "50"}
                 className="min-w-0 flex-1  px-3 py-2 outline-none placeholder:text-(--color-text-disabled)"
                 {...register("pay_rate")}
               />
@@ -218,19 +219,21 @@ export default function ContractorPaymentStep() {
           </div>
 
           <div className="space-y-4">
-            <div>
-              <p className="mb-1 body-sm-medium">First Payment Date</p>
-              <p className="mb-3 body-xs text-(--color-text-caption)">
-                Determine when contractor get first payment
-              </p>
-              <Input
-                aria-label="First Payment Date"
-                type="date"
-                optional
-                {...register("first_payment_date")}
-                errorMessage={errors.first_payment_date?.message}
-              />
-            </div>
+            {selected === "fixed" && (
+              <div>
+                <p className="mb-1 body-sm-medium">First Payment Date</p>
+                <p className="mb-3 body-xs text-(--color-text-caption)">
+                  Determine when contractor get first payment
+                </p>
+                <Input
+                  aria-label="First Payment Date"
+                  type="date"
+                  optional
+                  {...register("first_payment_date")}
+                  errorMessage={errors.first_payment_date?.message}
+                />
+              </div>
+            )}
 
             <div className="space-y-3">
               <PaymentInfo

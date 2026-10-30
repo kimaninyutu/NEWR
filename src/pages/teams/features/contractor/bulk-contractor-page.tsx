@@ -58,7 +58,6 @@ function BulkContractorContent() {
     back,
     next,
     upload,
-    invite,
     removing,
     setRemoving,
     removeRow,
@@ -74,6 +73,7 @@ function BulkContractorContent() {
     retryLoad,
     needsRecovery,
     skippedCount,
+    skippedInvitedCount,
     failedInvites,
   } = useBulkContractorOnboarding();
   if (loadingImport)
@@ -222,18 +222,19 @@ function BulkContractorContent() {
           <section className="mx-auto max-w-[584px] space-y-5 bg-white p-6">
             <h2 className="body-lg-semibold">Contractors Uploaded</h2>
             <p>{record.hire_ids.length} contractors created.</p>
+            <p>
+              Send any remaining invitations individually from the Onboarding
+              board.
+            </p>
             <div className="flex flex-wrap gap-4">
-              <Button disabled={busy} onClick={() => void invite()}>
-                {busy ? "Sending…" : "Send Invitations"}
+              <Button onClick={finish}>
+                Open Onboarding
               </Button>
               {record.hire_ids.length > 0 && (
                 <Button color="WHITE" onClick={() => setPreview(true)}>
                   Preview First Agreement
                 </Button>
               )}
-              <Button color="WHITE" onClick={finish}>
-                Done
-              </Button>
             </div>
           </section>
         )}
@@ -299,36 +300,48 @@ function BulkContractorContent() {
             }
           >
             {dialog === "confirm" ? (
-              <SuccessModal
-                isOpen
-                className="w-full rounded-lg bg-white shadow-xl"
-                title="Upload Contractors"
-                message="Would you like to send onboarding invitations now?"
-                buttonText="Upload and invite"
-                busy={busy}
-                onClose={() => void upload(true)}
-                secondaryAction={{
-                  label: "Upload, send later",
-                  onClick: () => void upload(false),
-                }}
-              />
+              <div className="w-full max-w-lg space-y-5 rounded-lg bg-white p-6 shadow-xl">
+                <h2 className="body-lg-semibold">Upload Contractors</h2>
+                <p>Would you like to send onboarding invitations now?</p>
+                {error && (
+                  <p role="alert" className="body-xs text-(--color-text-error)">
+                    {error}
+                  </p>
+                )}
+                <div className="flex flex-wrap justify-end gap-3">
+                  <Button
+                    color="WHITE"
+                    disabled={busy}
+                    onClick={() => setDialog(undefined)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    color="WHITE"
+                    disabled={busy}
+                    onClick={() => void upload(false)}
+                  >
+                    Upload, send later
+                  </Button>
+                  <Button disabled={busy} onClick={() => void upload(true)}>
+                    Upload and invite
+                  </Button>
+                </div>
+              </div>
             ) : dialog === "uploaded" ? (
               <SuccessModal
                 isOpen
                 className="w-full rounded-lg bg-white shadow-xl"
                 title="Contractors Uploaded"
                 message={
-                  error ||
-                  (failedInvites.length
-                    ? `${invitedCount} invitations sent, ${skippedCount} skipped, and ${failedInvites.length} failed.`
-                    : "Would you like to send onboarding invitations to the contractors now?")
+                  failedInvites.length
+                    ? `${invitedCount} invitations sent, ${skippedCount} need finishing, ${skippedInvitedCount} were already invited, and ${failedInvites.length} failed. Handle remaining invitations individually from Onboarding.`
+                    : skippedCount > 0 && invitedCount === 0
+                      ? `No invitations were sent. ${skippedCount} contractors need finishing before they can be invited. Open Onboarding to continue.`
+                      : "Contractors uploaded. You can send invitations individually from Onboarding."
                 }
-                buttonText={
-                  failedInvites.length ? "Retry Invitations" : "Invite"
-                }
-                busy={busy}
-                onClose={invite}
-                secondaryAction={{ label: "Send later", onClick: finish }}
+                buttonText="Open Onboarding"
+                onClose={finish}
               />
             ) : dialog === "invited" ? (
               <SuccessModal
@@ -339,8 +352,7 @@ function BulkContractorContent() {
                     ? "Onboarding Invite Sent"
                     : "Contractors Uploaded"
                 }
-                message={`${invitedCount} invitations sent, ${skippedCount} skipped, and ${failedInvites.length} failed.${skippedCount ? " Skipped contractors need completion or are no longer available for invitation." : ""}`}
-                buttonText={failedInvites.length ? "Done" : undefined}
+                message={`${invitedCount} invitations sent, ${skippedCount} need finishing, and ${skippedInvitedCount} were already invited.`}
                 onClose={finish}
               />
             ) : null}

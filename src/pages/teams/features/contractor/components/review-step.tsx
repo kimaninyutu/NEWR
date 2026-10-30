@@ -66,6 +66,10 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
     selectOptions(metadata.pay_frequencies),
     data.pay_frequency,
   );
+  const invoiceCycle = resolveLabel(
+    selectOptions(metadata.invoice_cycles),
+    data.invoice_cycle,
+  );
   const paymentDue =
     Number(data.payment_due) === 0
       ? "Same Day"
@@ -166,6 +170,10 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
             value={data.pay_rate ? `${currency} ${data.pay_rate}` : undefined}
           />
           <ReviewField label="Payment Due" value={paymentDue} />
+          {data.payment_contract_type === "pay_as_you_go" ? (
+            <ReviewField label="Invoice Cycle" value={invoiceCycle} />
+          ) : (
+            <>
           <ReviewField
             label="First Payment Date"
             value={displayDate(data.first_payment_date)}
@@ -201,6 +209,8 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
                   : "Calculated Amount"
             }
           />
+            </>
+          )}
         </div>
       </div>
     </div>

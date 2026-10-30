@@ -12,7 +12,6 @@ import {
   type ContractorFullType,
 } from "@/utils/lib/form-validation/contractor-validation";
 import type {
-  Hire,
   HireImport,
   HireSignatureInput,
   HireDocumentInput,
@@ -21,12 +20,9 @@ import {
   buildHireSignature,
   type SigningDetails,
 } from "../../common/hire-signature";
-import { sendHireInvitation } from "../../common/hire-submission";
 import type { BulkContractor } from "./bulk-contractors";
 import { initialValues } from "./contractor-defaults";
 
-const hasInvitation = (hire: Hire) =>
-  ["invited", "onboarding", "pending_review", "active"].includes(hire.status);
 const fingerprint = (record: HireImport) =>
   JSON.stringify(
     record.rows.map((row) => [
@@ -64,6 +60,7 @@ export function useBulkContractorOnboarding() {
   const [needsRecovery, setNeedsRecovery] = useState(false);
   const [invitedCount, setInvitedCount] = useState(0);
   const [skippedCount, setSkippedCount] = useState(0);
+  const [skippedInvitedCount, setSkippedInvitedCount] = useState(0);
   const [failedInvites, setFailedInvites] = useState<string[]>([]);
   const [dialog, setDialog] = useState<"confirm" | "uploaded" | "invited">();
   const [agreementFile, setAgreementFile] = useState<File | null>(null);
@@ -103,7 +100,6 @@ export function useBulkContractorOnboarding() {
         setFailedInvites([]);
         setRecord(saved);
         setStep(saved.status === "review" ? 1 : 2);
-        if (saved.status === "committed") setDialog("uploaded");
         if (saved.status === "cancelled") {
           setStep(0);
           setError(
@@ -149,6 +145,7 @@ export function useBulkContractorOnboarding() {
     methods.setValue("agreement_type", undefined);
     setInvitedCount(0);
     setSkippedCount(0);
+    setSkippedInvitedCount(0);
     setFailedInvites([]);
   }
   const back = () => {
@@ -348,20 +345,30 @@ export function useBulkContractorOnboarding() {
   }
   function committed(
     saved: HireImport,
-    hires: Hire[] = [],
-    invitations?: { sent: number; skipped_draft: number; failed: string[] } | null,
+    invitations?: {
+      sent: number;
+      skipped_draft: number;
+      skipped_invited?: number;
+      failed: string[];
+    } | null,
+    inviteRequested = false,
   ) {
     setRecord(saved);
     setNeedsRecovery(false);
     setStep(2);
-    setInvitedCount(invitations?.sent ?? hires.filter(hasInvitation).length);
-    setSkippedCount(
-      invitations?.skipped_draft ??
-        hires.filter((hire) => hire.status === "draft").length,
+    setInvitedCount(inviteRequested ? (invitations?.sent ?? 0) : 0);
+    setSkippedCount(inviteRequested ? (invitations?.skipped_draft ?? 0) : 0);
+    setSkippedInvitedCount(
+      inviteRequested ? (invitations?.skipped_invited ?? 0) : 0,
     );
-    setFailedInvites(invitations?.failed ?? []);
+    setFailedInvites(inviteRequested ? (invitations?.failed ?? []) : []);
     setDialog(
-      invitations && invitations.failed.length === 0 ? "invited" : "uploaded",
+      inviteRequested &&
+        invitations &&
+        invitations.failed.length === 0 &&
+        (invitations.sent > 0 || invitations.skipped_draft === 0)
+        ? "invited"
+        : "uploaded",
     );
   }
   async function upload(inviteContractors = false) {
@@ -385,6 +392,7 @@ export function useBulkContractorOnboarding() {
         throw new Error("This import has been discarded. Upload a new CSV.");
       if (needsRecovery) {
         setNeedsRecovery(false);
+        setDialog(undefined);
         setError(
           "No contractors were created. Review the import, then click Upload Contractors to retry.",
         );
@@ -443,7 +451,7 @@ export function useBulkContractorOnboarding() {
         },
         businessId,
       );
-      committed(data.data.import, data.data.hires, data.data.invitations);
+      committed(data.data.import, data.data.invitations, inviteContractors);
     } catch (failure) {
       try {
         const { data } = await hiringService.getImport(
@@ -461,60 +469,8 @@ export function useBulkContractorOnboarding() {
       } catch {
         setNeedsRecovery(true);
       }
+      setDialog(undefined);
       setError(getErrorMessage(failure));
-    } finally {
-      writing.current = false;
-      setBusy(false);
-    }
-  }
-  async function invite() {
-    if (!record || record.status !== "committed" || writing.current) return;
-    writing.current = true;
-    setBusy(true);
-    setError("");
-    let sent = 0;
-    let skipped = 0;
-    const failed: string[] = [];
-    try {
-      const hireIds = failedInvites.length ? failedInvites : record.hire_ids;
-      for (const id of hireIds) {
-        try {
-          const { data } = await hiringService.getHire(id, businessId);
-          const hire = data.data.hire;
-          if (hasInvitation(hire)) {
-            sent++;
-            continue;
-          }
-          if (
-            hire.status === "draft" ||
-            hire.status === "cancelled" ||
-            hire.status === "terminated"
-          ) {
-            skipped++;
-            continue;
-          }
-          if (
-            hire.status !== "submitted" ||
-            hire.required_action !== "finish_and_invite"
-          ) {
-            failed.push(id);
-            continue;
-          }
-          await sendHireInvitation(id, businessId);
-          sent++;
-        } catch {
-          failed.push(id);
-        }
-      }
-      setInvitedCount((count) => count + sent);
-      setSkippedCount((count) => count + skipped);
-      setFailedInvites(failed);
-      if (failed.length) {
-        setError(
-          `${sent} invitations sent. ${failed.length} could not be confirmed. Retry checks each hire before sending.`,
-        );
-        setDialog("uploaded");
-      } else setDialog("invited");
     } finally {
       writing.current = false;
       setBusy(false);
@@ -552,6 +508,7 @@ export function useBulkContractorOnboarding() {
     setDialog,
     invitedCount,
     skippedCount,
+    skippedInvitedCount,
     failedInvites,
     needsRecovery,
     agreementFile,
@@ -583,7 +540,6 @@ export function useBulkContractorOnboarding() {
     back,
     next,
     upload,
-    invite,
     saveRow,
     removeRow,
     discard,
