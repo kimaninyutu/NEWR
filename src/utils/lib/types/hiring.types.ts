@@ -434,7 +434,7 @@ export type HireImportResponse = BaseResponse<{ import: HireImport }>;
 export type CommitHireImportResponse = BaseResponse<{
   import: HireImport;
   hires: Hire[];
-  invitations: { sent: number; skipped_draft: number; failed: string[] };
+  invitations?: { sent: number; skipped_draft: number; failed: string[] } | null;
 }>;
 
 export interface CreateEmployeeHireRequest {

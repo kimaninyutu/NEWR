@@ -49,6 +49,7 @@ function BulkContractorContent() {
     setError,
     busy,
     dialog,
+    setDialog,
     invitedCount,
     agreementFile,
     changeAgreementFile,
@@ -250,7 +251,7 @@ function BulkContractorContent() {
               size="SMALL"
               className="mx-auto mt-12"
               disabled={busy}
-              onClick={step === 2 ? upload : next}
+              onClick={step === 2 ? () => setDialog("confirm") : next}
             >
               {busy
                 ? "Please wait…"
@@ -292,17 +293,35 @@ function BulkContractorContent() {
             aria-label={
               dialog === "uploaded"
                 ? "Contractors Uploaded"
-                : "Onboarding Invite Sent"
+                : dialog === "confirm"
+                  ? "Confirm Contractor Upload"
+                  : "Onboarding Invite Sent"
             }
           >
-            {dialog === "uploaded" ? (
+            {dialog === "confirm" ? (
+              <SuccessModal
+                isOpen
+                className="w-full rounded-lg bg-white shadow-xl"
+                title="Upload Contractors"
+                message="Would you like to send onboarding invitations now?"
+                buttonText="Upload and invite"
+                busy={busy}
+                onClose={() => void upload(true)}
+                secondaryAction={{
+                  label: "Upload, send later",
+                  onClick: () => void upload(false),
+                }}
+              />
+            ) : dialog === "uploaded" ? (
               <SuccessModal
                 isOpen
                 className="w-full rounded-lg bg-white shadow-xl"
                 title="Contractors Uploaded"
                 message={
                   error ||
-                  "Would you like to send onboarding invitations to the contractors now?"
+                  (failedInvites.length
+                    ? `${invitedCount} invitations sent, ${skippedCount} skipped, and ${failedInvites.length} failed.`
+                    : "Would you like to send onboarding invitations to the contractors now?")
                 }
                 buttonText={
                   failedInvites.length ? "Retry Invitations" : "Invite"
@@ -320,7 +339,8 @@ function BulkContractorContent() {
                     ? "Onboarding Invite Sent"
                     : "Contractors Uploaded"
                 }
-                message={`${invitedCount} contractors invited.${skippedCount ? ` ${skippedCount} contractors need completion or are no longer available for invitation. Open Onboarding to continue.` : ""}`}
+                message={`${invitedCount} invitations sent, ${skippedCount} skipped, and ${failedInvites.length} failed.${skippedCount ? " Skipped contractors need completion or are no longer available for invitation." : ""}`}
+                buttonText={failedInvites.length ? "Done" : undefined}
                 onClose={finish}
               />
             ) : null}

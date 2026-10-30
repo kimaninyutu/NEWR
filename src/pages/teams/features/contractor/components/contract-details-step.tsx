@@ -7,6 +7,7 @@ import { type ContractorFullType } from "@/utils/lib/form-validation/contractor-
 import Input from "@/components/shared/form/input";
 import Textarea from "@/components/shared/form/textarea";
 import Select from "@/components/shared/form/select";
+import { WORKING_DAY_OPTIONS } from "@/utils/lib/form-validation/contractor-validation";
 
 const ContractDetailsStep = () => {
   const metadata = useHiringMetadata();
@@ -124,6 +125,51 @@ const ContractDetailsStep = () => {
         errorMessage={errors.notice_period?.message}
         {...register("notice_period")}
       />
+      <Input
+        label="Working Hours Per Week"
+        type="number"
+        min="1"
+        max="168"
+        step="0.25"
+        placeholder="40"
+        optional
+        errorMessage={errors.working_hours_per_week?.message}
+        {...register("working_hours_per_week")}
+      />
+      <Controller
+        name="working_days"
+        control={control}
+        render={({ field }) => (
+          <Select
+            label="Working Days"
+            name={field.name}
+            value={field.value ?? ""}
+            onChange={(event) => {
+              field.onChange(event.target.value || undefined);
+              setValue("scheduled_working_days", undefined);
+            }}
+            options={WORKING_DAY_OPTIONS}
+            optional
+            errorMessage={errors.working_days?.message}
+          />
+        )}
+      />
+      <div className="grid grid-cols-2 gap-4">
+        <Input
+          label="Daily Start Time"
+          type="time"
+          optional
+          errorMessage={errors.daily_start_time?.message}
+          {...register("daily_start_time")}
+        />
+        <Input
+          label="Daily End Time"
+          type="time"
+          optional
+          errorMessage={errors.daily_end_time?.message}
+          {...register("daily_end_time")}
+        />
+      </div>
     </div>
   );
 };

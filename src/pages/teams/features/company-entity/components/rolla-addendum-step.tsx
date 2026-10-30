@@ -61,7 +61,7 @@ function IssuedAddendum({
         <span className="sr-only">Loading service addendum</span>
       </div>
     );
-  if (pdf.error)
+  if (pdf.error && !pdf.url)
     return (
       <div role="alert" className="space-y-4 bg-white p-6">
         <p>{pdf.error}</p>
@@ -70,7 +70,7 @@ function IssuedAddendum({
     );
   return (
     <ContractSigningStep
-      documentUrl={pdf.url}
+      documentUrl={pdf.url!}
       companyName={companyName}
       onSign={(details) =>
         onSign({

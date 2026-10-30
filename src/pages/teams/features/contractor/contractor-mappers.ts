@@ -210,14 +210,16 @@ export const buildDraftPayload = (
       : null,
     working_days:
       data.scheduled_working_days ??
-      days.slice(
-        0,
-        data.working_days === "every_day"
-          ? 7
-          : data.working_days === "six_days"
-            ? 6
-            : 5,
-      ),
+      (data.working_days
+        ? days.slice(
+            0,
+            data.working_days === "every_day"
+              ? 7
+              : data.working_days === "six_days"
+                ? 6
+                : 5,
+          )
+        : undefined),
     daily_start_time: data.daily_start_time || null,
     daily_end_time: data.daily_end_time || null,
     agreement_type:

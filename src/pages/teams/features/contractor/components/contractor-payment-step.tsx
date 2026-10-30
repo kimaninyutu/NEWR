@@ -6,7 +6,7 @@ import Toggle from "@/components/shared/toggle";
 import { RevenueIcon } from "@/components/shared/icons";
 import { type ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
 import ChoiceCard from "./choice-card";
-import { getPaymentSummary } from "./payment-summary";
+import { getPaymentSummary, getPayRatePeriodLabel } from "./payment-summary";
 import {
   useHiringMetadata,
   selectOptions,
@@ -42,6 +42,7 @@ export default function ContractorPaymentStep() {
   const selected = data.payment_contract_type;
   const amountType = data.first_payment_amount_type ?? "calculated";
   const currency = data.pay_rate_currency ?? "CAD";
+  const ratePeriod = getPayRatePeriodLabel(data);
   return (
     <div className="space-y-6">
       <fieldset>
@@ -109,10 +110,10 @@ export default function ContractorPaymentStep() {
               htmlFor="contractor-pay-rate"
               className="mb-1 block body-sm-medium"
             >
-              Pay Rate
+              Pay Rate per {ratePeriod}
             </label>
             <p className="mb-3 body-xs text-(--color-text-caption)">
-              Determine how much will be paid
+              Enter the amount for one {ratePeriod}.
             </p>
             <div
               className={`relative flex rounded-[3px] border bg-(--color-surface-primary) ${errors.pay_rate ? "border-(--color-text-error)" : "border-(--color-primary)"}`}
@@ -138,7 +139,7 @@ export default function ContractorPaymentStep() {
               <input
                 id="contractor-pay-rate"
                 inputMode="decimal"
-                placeholder="120,000"
+                placeholder={selected === "fixed" ? "10,000" : "1,500"}
                 className="min-w-0 flex-1  px-3 py-2 outline-none placeholder:text-(--color-text-disabled)"
                 {...register("pay_rate")}
               />

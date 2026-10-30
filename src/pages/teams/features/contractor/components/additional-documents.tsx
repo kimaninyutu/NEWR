@@ -6,7 +6,6 @@ import {
   type ContractorFullType,
   contractorDocumentSchema,
 } from "@/utils/lib/form-validation/contractor-validation";
-import {} from "@/utils/lib/form-validation/contractor-validation";
 import Input from "@/components/shared/form/input";
 import FileInput from "@/components/shared/form/file-input";
 import Button from "@/components/shared/form/button";

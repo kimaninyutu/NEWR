@@ -6,7 +6,7 @@ import {
 } from "@/utils/lib/form-validation/contractor-validation";
 import { Country, State } from "country-state-city";
 import { format, parseISO, isValid } from "date-fns";
-import { getPaymentSummary } from "./payment-summary";
+import { getPaymentSummary, getPayRatePeriodLabel } from "./payment-summary";
 import {
   useHiringMetadata,
   selectOptions,
@@ -73,6 +73,7 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
   const currency = data.pay_rate_currency;
 
   const summary = getPaymentSummary(data);
+  const payRatePeriod = getPayRatePeriodLabel(data);
 
   return (
     <div className="space-y-8 max-w-3xl">
@@ -161,7 +162,7 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
         <SectionTitle title="Payment Details" />
         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5">
           <ReviewField
-            label="Pay Rate"
+            label={`Pay Rate per ${payRatePeriod}`}
             value={data.pay_rate ? `${currency} ${data.pay_rate}` : undefined}
           />
           <ReviewField label="Payment Due" value={paymentDue} />
@@ -186,7 +187,7 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
             value={
               summary.requiresHours &&
               data.first_payment_amount_type === "calculated"
-                ? "Working hours needed"
+                ? "Working hours and days needed"
                 : summary.currencyAmount
             }
           />

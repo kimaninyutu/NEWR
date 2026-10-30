@@ -11,6 +11,32 @@ import {
 } from "date-fns";
 import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
 
+export function getPayRatePeriodLabel(
+  data: Partial<
+    Pick<
+      ContractorFullType,
+      "payment_contract_type" | "pay_frequency" | "rate_type"
+    >
+  >,
+) {
+  const frequencyUnit: Record<string, string> = {
+    weekly: "week",
+    biweekly: "two weeks",
+    semimonthly: "half-month",
+    monthly: "month",
+  };
+  const rateUnit: Record<string, string> = {
+    hourly: "hour",
+    daily: "day",
+    weekly: "week",
+    monthly: "month",
+    fixed: "contract",
+  };
+  return data.payment_contract_type === "fixed"
+    ? frequencyUnit[data.pay_frequency ?? ""] ?? "pay period"
+    : rateUnit[data.rate_type ?? ""] ?? "hour";
+}
+
 export function getPaymentSummary(
   data: Partial<
     Omit<
@@ -101,7 +127,8 @@ export function getPaymentSummary(
     totalDays,
     amount,
     calculated,
-    requiresHours: data.rate_type === "hourly" && !hoursPerDay,
+    requiresHours:
+      data.rate_type === "hourly" && (!hoursPerDay || !data.working_days),
     dateRange:
       rangeStart && rangeEnd && rangeStart <= rangeEnd
         ? `${format(rangeStart, "do MMM")} – ${format(rangeEnd, "do MMM yyyy")}`

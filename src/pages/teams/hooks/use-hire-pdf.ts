@@ -8,9 +8,11 @@ export function useHirePdf(
   kind: "agreement" | "addendum" | "upload",
 ) {
   const [revision, setRevision] = useState(0);
-  const key = JSON.stringify([hireId, businessId, kind, revision]);
+  const resourceKey = JSON.stringify([hireId, businessId, kind]);
+  const key = JSON.stringify([resourceKey, revision]);
   const [result, setResult] = useState<{
     key: string;
+    resourceKey: string;
     url?: string;
     error?: string;
   }>();
@@ -39,7 +41,7 @@ export function useHirePdf(
         }
         if (!url) throw new Error("The agreement is not available yet.");
         if (cancelled) return;
-        setResult({ key, url });
+        setResult({ key, resourceKey, url });
         const delay = expires
           ? new Date(expires).getTime() - Date.now() - 5000
           : 0;
@@ -49,7 +51,16 @@ export function useHirePdf(
             delay,
           );
       } catch (error) {
-        if (!cancelled) setResult({ key, error: getErrorMessage(error) });
+        if (!cancelled)
+          setResult((previous) => ({
+            key,
+            resourceKey,
+            url:
+              previous?.resourceKey === resourceKey
+                ? previous.url
+                : undefined,
+            error: getErrorMessage(error),
+          }));
       }
     }
     void load();
@@ -58,11 +69,16 @@ export function useHirePdf(
       clearTimeout(expiryTimer);
     };
   }, [hireId, businessId, kind, key]);
-  const current = result?.key === key ? result : undefined;
+  const current =
+    result?.key === key
+      ? result
+      : result?.resourceKey === resourceKey
+        ? result
+        : undefined;
   return {
     url: current?.url,
     error: current?.error,
-    loading: !current,
+    loading: !current?.url && !current?.error,
     retry: () => setRevision((value) => value + 1),
   };
 }

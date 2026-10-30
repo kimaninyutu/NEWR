@@ -65,7 +65,7 @@ export function useBulkContractorOnboarding() {
   const [invitedCount, setInvitedCount] = useState(0);
   const [skippedCount, setSkippedCount] = useState(0);
   const [failedInvites, setFailedInvites] = useState<string[]>([]);
-  const [dialog, setDialog] = useState<"uploaded" | "invited">();
+  const [dialog, setDialog] = useState<"confirm" | "uploaded" | "invited">();
   const [agreementFile, setAgreementFile] = useState<File | null>(null);
   const writing = useRef(false);
   const uploadedFile = useRef<File | null>(null);
@@ -346,15 +346,25 @@ export function useBulkContractorOnboarding() {
       setBusy(false);
     }
   }
-  function committed(saved: HireImport, hires: Hire[] = []) {
+  function committed(
+    saved: HireImport,
+    hires: Hire[] = [],
+    invitations?: { sent: number; skipped_draft: number; failed: string[] } | null,
+  ) {
     setRecord(saved);
     setNeedsRecovery(false);
     setStep(2);
-    setDialog("uploaded");
-    setInvitedCount(hires.filter(hasInvitation).length);
-    setSkippedCount(hires.filter((hire) => hire.status === "draft").length);
+    setInvitedCount(invitations?.sent ?? hires.filter(hasInvitation).length);
+    setSkippedCount(
+      invitations?.skipped_draft ??
+        hires.filter((hire) => hire.status === "draft").length,
+    );
+    setFailedInvites(invitations?.failed ?? []);
+    setDialog(
+      invitations && invitations.failed.length === 0 ? "invited" : "uploaded",
+    );
   }
-  async function upload() {
+  async function upload(inviteContractors = false) {
     if (!record || writing.current) return;
     writing.current = true;
     setBusy(true);
@@ -429,12 +439,11 @@ export function useBulkContractorOnboarding() {
             document: agreement === "upload" ? uploadedDocument.current : null,
           },
           signature: signed,
-          invite: false,
+          invite: inviteContractors,
         },
         businessId,
       );
-      committed(data.data.import, data.data.hires);
-      setFailedInvites(data.data.invitations.failed);
+      committed(data.data.import, data.data.hires, data.data.invitations);
     } catch (failure) {
       try {
         const { data } = await hiringService.getImport(
@@ -467,7 +476,8 @@ export function useBulkContractorOnboarding() {
     let skipped = 0;
     const failed: string[] = [];
     try {
-      for (const id of record.hire_ids) {
+      const hireIds = failedInvites.length ? failedInvites : record.hire_ids;
+      for (const id of hireIds) {
         try {
           const { data } = await hiringService.getHire(id, businessId);
           const hire = data.data.hire;
@@ -496,8 +506,8 @@ export function useBulkContractorOnboarding() {
           failed.push(id);
         }
       }
-      setInvitedCount(sent);
-      setSkippedCount(skipped);
+      setInvitedCount((count) => count + sent);
+      setSkippedCount((count) => count + skipped);
       setFailedInvites(failed);
       if (failed.length) {
         setError(

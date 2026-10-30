@@ -18,7 +18,7 @@ export const initialValues: ContractorFullType = {
   expected_completion_date: "",
   notice_period: "",
   working_hours_per_week: "",
-  working_days: "weekdays",
+  working_days: undefined,
   daily_start_time: "",
   daily_end_time: "",
   devices: [],

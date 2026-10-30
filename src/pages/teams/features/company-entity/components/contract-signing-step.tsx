@@ -5,7 +5,6 @@ import Input from "@/components/shared/form/input";
 import Button from "@/components/shared/form/button";
 import Checkbox from "@/components/shared/form/checkbox";
 import Modal from "@/components/shared/modal";
-import ServiceEngagementAddendum from "./service-engagement-addendum";
 
 interface SignatureDetails {
   fullName: string;
@@ -15,7 +14,7 @@ interface SignatureDetails {
 }
 
 interface ContractSigningStepProps {
-  documentUrl?: string;
+  documentUrl: string;
   companyName?: string;
   onSign?: (details: SignatureDetails) => Promise<void>;
   onDone?: () => void;
@@ -95,22 +94,17 @@ export default function ContractSigningStep({
     }
   };
 
-  const document = (expanded = false) =>
-    documentUrl ? (
-      <iframe
-        title="Service Engagement Addendum"
-        src={`${documentUrl}#toolbar=0&navpanes=0`}
-        className={
-          expanded
-            ? "h-[78vh] w-full bg-[#EBEAF2]"
-            : "h-[570px] w-full bg-[#EBEAF2]"
-        }
-      />
-    ) : (
-      <div className={expanded ? "max-h-[78vh] overflow-y-auto" : "w-full"}>
-        <ServiceEngagementAddendum companyName={companyName} />
-      </div>
-    );
+  const document = (expanded = false) => (
+    <iframe
+      title="Service Engagement Addendum"
+      src={`${documentUrl}#toolbar=0&navpanes=0`}
+      className={
+        expanded
+          ? "h-[78vh] w-full bg-[#EBEAF2]"
+          : "h-[570px] w-full bg-[#EBEAF2]"
+      }
+    />
+  );
 
   return (
     <div className="grid items-start gap-8 text-[#363146] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
