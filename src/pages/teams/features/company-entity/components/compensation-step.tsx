@@ -100,9 +100,9 @@ const CompensationStep = () => {
     remove: removeDeduction,
   } = useFieldArray({ control, name: "deductions" });
   const {
-    fields: devices,
+    // fields: devices,
     append: appendDevice,
-    remove: removeDevice,
+    // remove: removeDevice,
   } = useFieldArray({ control, name: "devices" });
   const money = (amount: string, selectedCurrency = currency) => {
     const value = Number(amount.replace(/,/g, ""));
@@ -488,7 +488,7 @@ const CompensationStep = () => {
           </button>
         </section>
       )}
-      <section>
+      {/* <section>
         <SectionHeaderBtn
           title="Tools and Devices"
           subtitle="Assign devices"
@@ -515,7 +515,7 @@ const CompensationStep = () => {
             </SavedEntry>
           ))}
         </div>
-      </section>
+      </section> */}
 
       {dialog === "allowance" && (
         <AllowanceDialog

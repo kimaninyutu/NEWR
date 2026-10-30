@@ -246,12 +246,12 @@ const ReviewStep = () => {
                 : undefined
             }
           />
-          <ReviewField
+          {/* <ReviewField
             label="Tools and Devices"
             value={
               data.devices?.map((item) => item.name).join(", ") || "None added"
             }
-          />
+          /> */}
         </dl>
       </section>
     </div>
