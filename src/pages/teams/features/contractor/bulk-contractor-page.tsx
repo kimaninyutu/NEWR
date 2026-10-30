@@ -58,6 +58,8 @@ function BulkContractorContent() {
     back,
     next,
     upload,
+    confirmUpload,
+    invite,
     removing,
     setRemoving,
     removeRow,
@@ -73,8 +75,8 @@ function BulkContractorContent() {
     retryLoad,
     needsRecovery,
     skippedCount,
-    skippedInvitedCount,
     failedInvites,
+    inviteUnavailable,
   } = useBulkContractorOnboarding();
   if (loadingImport)
     return (
@@ -222,12 +224,23 @@ function BulkContractorContent() {
           <section className="mx-auto max-w-[584px] space-y-5 bg-white p-6">
             <h2 className="body-lg-semibold">Contractors Uploaded</h2>
             <p>{record.hire_ids.length} contractors created.</p>
+            {skippedCount > 0 && (
+              <p>
+                {skippedCount} need finishing on the Onboarding board before
+                they can be invited.
+              </p>
+            )}
             <p>
-              Send any remaining invitations individually from the Onboarding
-              board.
+              Send invitations to everyone who is ready. Anyone already invited
+              won't get a second email.
             </p>
             <div className="flex flex-wrap gap-4">
-              <Button onClick={finish}>
+              {!inviteUnavailable && (
+                <Button disabled={busy} onClick={() => void invite()}>
+                  {busy ? "Sending…" : "Send Invitations"}
+                </Button>
+              )}
+              <Button color="WHITE" disabled={busy} onClick={finish}>
                 Open Onboarding
               </Button>
               {record.hire_ids.length > 0 && (
@@ -252,7 +265,7 @@ function BulkContractorContent() {
               size="SMALL"
               className="mx-auto mt-12"
               disabled={busy}
-              onClick={step === 2 ? () => setDialog("confirm") : next}
+              onClick={step === 2 ? confirmUpload : next}
             >
               {busy
                 ? "Please wait…"
@@ -334,14 +347,21 @@ function BulkContractorContent() {
                 className="w-full rounded-lg bg-white shadow-xl"
                 title="Contractors Uploaded"
                 message={
-                  failedInvites.length
-                    ? `${invitedCount} invitations sent, ${skippedCount} need finishing, ${skippedInvitedCount} were already invited, and ${failedInvites.length} failed. Handle remaining invitations individually from Onboarding.`
-                    : skippedCount > 0 && invitedCount === 0
-                      ? `No invitations were sent. ${skippedCount} contractors need finishing before they can be invited. Open Onboarding to continue.`
-                      : "Contractors uploaded. You can send invitations individually from Onboarding."
+                  error ||
+                  (failedInvites.length
+                    ? `${invitedCount} invited, ${skippedCount} need finishing, and ${failedInvites.length} failed.`
+                    : `No invitations were sent. ${skippedCount} contractors need finishing before they can be invited.`)
                 }
-                buttonText="Open Onboarding"
-                onClose={finish}
+                buttonText={
+                  failedInvites.length ? "Retry Invitations" : "Open Onboarding"
+                }
+                busy={busy}
+                onClose={failedInvites.length ? () => void invite() : finish}
+                secondaryAction={
+                  failedInvites.length
+                    ? { label: "Open Onboarding", onClick: finish }
+                    : undefined
+                }
               />
             ) : dialog === "invited" ? (
               <SuccessModal
@@ -352,7 +372,7 @@ function BulkContractorContent() {
                     ? "Onboarding Invite Sent"
                     : "Contractors Uploaded"
                 }
-                message={`${invitedCount} invitations sent, ${skippedCount} need finishing, and ${skippedInvitedCount} were already invited.`}
+                message={`${invitedCount} contractors invited.${skippedCount ? ` ${skippedCount} need finishing on the Onboarding board.` : ""}`}
                 onClose={finish}
               />
             ) : null}

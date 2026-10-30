@@ -10,31 +10,17 @@ import {
   startOfWeek,
 } from "date-fns";
 import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
+import { getContractorRatePeriod } from "../../../common/hire-display";
 
 export function getPayRatePeriodLabel(
   data: Partial<
-    Pick<
-      ContractorFullType,
-      "payment_contract_type" | "pay_frequency" | "rate_type"
-    >
+    Pick<ContractorFullType, "payment_contract_type" | "pay_frequency">
   >,
 ) {
-  const frequencyUnit: Record<string, string> = {
-    weekly: "week",
-    biweekly: "two weeks",
-    semimonthly: "half-month",
-    monthly: "month",
-  };
-  const rateUnit: Record<string, string> = {
-    hourly: "hour",
-    daily: "day",
-    weekly: "week",
-    monthly: "month",
-    fixed: "contract",
-  };
-  return data.payment_contract_type === "fixed"
-    ? frequencyUnit[data.pay_frequency ?? ""] ?? "pay period"
-    : rateUnit[data.rate_type ?? ""] ?? "hour";
+  return getContractorRatePeriod(
+    data.payment_contract_type === "fixed" ? "fixed_rate" : "pay_as_you_go",
+    data.pay_frequency,
+  );
 }
 
 export function getPaymentSummary(

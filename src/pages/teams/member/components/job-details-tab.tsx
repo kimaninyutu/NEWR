@@ -5,6 +5,7 @@ import { DetailCard, DetailField, DetailGrid } from "./detail-card";
 import { useState } from "react";
 import EditJobDialog from "./edit-job-dialog";
 import { useHiringMetadata } from "../../hooks/hiring-form-context";
+import { getContractorRatePeriod } from "../../common/hire-display";
 
 const formatDate = (value?: string | null) =>
   value ? format(parseISO(value), "dd/MM/yyyy") : undefined;
@@ -25,17 +26,6 @@ const getAllowances = (hire: Hire) =>
         .map((a) => `${a.name} (${hire.compensation?.currency} ${a.amount})`)
         .join(", ")
     : undefined;
-
-const getContractorRatePeriod = (hire: Hire) => {
-  if (hire.compensation?.contract_type === "pay_as_you_go") return "hour";
-  const periodByFrequency: Record<string, string> = {
-    weekly: "week",
-    biweekly: "two weeks",
-    semimonthly: "half-month",
-    monthly: "month",
-  };
-  return periodByFrequency[hire.compensation?.pay_frequency ?? ""] ?? "pay period";
-};
 
 const getTimeOff = (
   hire: Hire,
@@ -125,7 +115,7 @@ export const JobDetailsTab = ({
           <DetailField
             label={
               hire.worker_type === "contractor"
-                ? `Pay Rate per ${getContractorRatePeriod(hire)}`
+                ? `Pay Rate per ${getContractorRatePeriod(hire.compensation?.contract_type, hire.compensation?.pay_frequency)}`
                 : "Pay Rate"
             }
             value={
@@ -134,14 +124,16 @@ export const JobDetailsTab = ({
                 : undefined
             }
           />
-          <DetailField
-            label="Pay Frequency"
-            value={
-              metadata.pay_frequencies.find(
-                (option) => option.key === hire.compensation?.pay_frequency,
-              )?.label ?? humanizeKey(hire.compensation?.pay_frequency)
-            }
-          />
+          {hire.compensation?.contract_type !== "pay_as_you_go" && (
+            <DetailField
+              label="Pay Frequency"
+              value={
+                metadata.pay_frequencies.find(
+                  (option) => option.key === hire.compensation?.pay_frequency,
+                )?.label ?? humanizeKey(hire.compensation?.pay_frequency)
+              }
+            />
+          )}
           <DetailField
             label="Sign Up Bonus"
             value={hire.compensation?.signup_bonus}

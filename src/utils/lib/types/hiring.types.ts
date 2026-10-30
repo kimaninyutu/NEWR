@@ -431,15 +431,22 @@ export interface CommitHireImportInput {
   invite: boolean;
 }
 export type HireImportResponse = BaseResponse<{ import: HireImport }>;
+export interface HireImportInvitations {
+  sent: number;
+  skipped_draft: number;
+  skipped_invited: number;
+  failed: string[];
+}
+// invitations is null with invite: false and on a repeat commit.
 export type CommitHireImportResponse = BaseResponse<{
   import: HireImport;
   hires: Hire[];
-  invitations?: {
-    sent: number;
-    skipped_draft: number;
-    skipped_invited?: number;
-    failed: string[];
-  } | null;
+  invitations: HireImportInvitations | null;
+}>;
+export type InviteHireImportResponse = BaseResponse<{
+  import: HireImport;
+  hires: Hire[];
+  invitations: HireImportInvitations;
 }>;
 
 export interface CreateEmployeeHireRequest {

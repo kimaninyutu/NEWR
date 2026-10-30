@@ -20,6 +20,7 @@ import {
   selectOptions,
   useHiringMetadata,
 } from "../../hooks/hiring-form-context";
+import { getContractorRatePeriod } from "../../common/hire-display";
 import CompensationEntries from "./compensation-entries";
 
 interface Field {
@@ -368,7 +369,11 @@ export default function EditJobDialog({
               <Input
                 key={field.key}
                 name={field.key}
-                label={field.label}
+                label={
+                  field.key === "amount" && hire.worker_type === "contractor"
+                    ? `Pay Rate per ${getContractorRatePeriod(values.contract_type, values.pay_frequency)}`
+                    : field.label
+                }
                 type={field.type ?? "text"}
                 min={field.type === "number" ? 0 : undefined}
                 step={field.type === "number" ? "any" : undefined}

@@ -4,6 +4,7 @@ import type { Hire } from "@/utils/lib/types/hiring.types";
 import { humanizeKey } from "@/utils/utils";
 import Button from "@/components/shared/form/button";
 import { useHiringMetadata } from "../../teams/hooks/hiring-form-context";
+import { getContractorRatePeriod } from "../../teams/common/hire-display";
 
 const ReviewField = ({
   label,
@@ -133,20 +134,26 @@ export const AddInviteStep = ({
               }
             />
             <ReviewField
-              label="Pay Rate"
+              label={
+                hire.worker_type === "contractor"
+                  ? `Pay Rate per ${getContractorRatePeriod(hire.compensation?.contract_type, hire.compensation?.pay_frequency)}`
+                  : "Pay Rate"
+              }
               value={
                 hire.compensation
                   ? `${hire.compensation.currency} ${hire.compensation.amount}`
                   : undefined
               }
             />
-            <ReviewField
-              label="Pay Frequency"
-              value={labelFor(
-                metadata.pay_frequencies,
-                hire.compensation?.pay_frequency,
-              )}
-            />
+            {hire.compensation?.contract_type !== "pay_as_you_go" && (
+              <ReviewField
+                label="Pay Frequency"
+                value={labelFor(
+                  metadata.pay_frequencies,
+                  hire.compensation?.pay_frequency,
+                )}
+              />
+            )}
             <ReviewField
               label="Payment Due"
               value={

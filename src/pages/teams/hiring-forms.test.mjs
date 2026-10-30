@@ -34,6 +34,9 @@ const { getContractorFullSchema } =
   await import("../../utils/lib/form-validation/contractor-validation.ts");
 const { employeeErrorField, contractorErrorField, applyHireFormErrors } =
   await import("./common/hire-form-errors.ts");
+const { getInvitationOutcome, getInvitationDialog } =
+  await import("./features/contractor/import-invitations.ts");
+const { getContractorRatePeriod } = await import("./common/hire-display.ts");
 const options = (values) => values.map((key) => ({ key, label: key }));
 const metadata = {
   supported_countries: options(["CA", "US"]),
@@ -305,6 +308,70 @@ test("business contractor draft restores its engagement, agreement and pay-as-yo
     contractor.buildDraftPayload(restored, [], "business").working_days,
     ["tuesday", "thursday"],
   );
+});
+
+test("a contractor draft saved without working days restores and saves none", () => {
+  const restored = contractor.mapHireToFormValues({
+    worker_type: "contractor",
+    working_days: [],
+    documents: [],
+    onboarding_documents: [],
+  });
+  assert.equal(restored.working_days, undefined);
+  assert.equal(restored.scheduled_working_days, undefined);
+  assert.equal(
+    contractor.buildDraftPayload(restored, [], "individual").working_days,
+    undefined,
+  );
+});
+
+test("a retried import invite counts everyone invited once", () => {
+  const first = getInvitationOutcome({
+    sent: 8,
+    skipped_draft: 1,
+    skipped_invited: 0,
+    failed: ["hire_09", "hire_10"],
+  });
+  assert.equal(first.invited, 8);
+  assert.equal(getInvitationDialog(first), "uploaded");
+  const retry = getInvitationOutcome({
+    sent: 2,
+    skipped_draft: 1,
+    skipped_invited: 8,
+    failed: [],
+  });
+  assert.equal(retry.invited, 10);
+  assert.equal(getInvitationDialog(retry), "invited");
+  const lostResponse = getInvitationOutcome({
+    sent: 0,
+    skipped_draft: 0,
+    skipped_invited: 8,
+    failed: [],
+  });
+  assert.equal(lostResponse.invited, 8);
+  assert.equal(getInvitationDialog(lostResponse), "invited");
+});
+
+test("null invitations fall back to hire statuses", () => {
+  const sendLater = getInvitationOutcome(null, [
+    { status: "submitted" },
+    { status: "draft" },
+  ]);
+  assert.deepEqual(sendLater, { invited: 0, needsFinishing: 1, failed: [] });
+  const repeatCommit = getInvitationOutcome(null, [
+    { status: "invited" },
+    { status: "onboarding" },
+  ]);
+  assert.equal(repeatCommit.invited, 2);
+  assert.equal(getInvitationDialog(repeatCommit), "invited");
+  assert.equal(getInvitationDialog(getInvitationOutcome(null)), undefined);
+});
+
+test("pay-as-you-go rates are per hour and fixed rates follow pay frequency", () => {
+  assert.equal(getContractorRatePeriod("pay_as_you_go", "biweekly"), "hour");
+  assert.equal(getContractorRatePeriod("fixed_rate", "biweekly"), "two weeks");
+  assert.equal(getContractorRatePeriod("fixed_rate", "monthly"), "month");
+  assert.equal(getContractorRatePeriod("fixed_rate", null), "pay period");
 });
 
 test("ongoing contractors do not require project fields and business contractors require country/name", () => {

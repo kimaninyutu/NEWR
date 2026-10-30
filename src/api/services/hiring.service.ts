@@ -25,6 +25,7 @@ import type {
   HireImportResponse,
   CommitHireImportInput,
   CommitHireImportResponse,
+  InviteHireImportResponse,
   HireLeaveResponse,
 } from "@/utils/lib/types/hiring.types";
 
@@ -122,6 +123,13 @@ export const hiringService = {
     apiService.post<CommitHireImportResponse>(
       `/${businessId}/hires/imports/${importId}/commit`,
       data,
+    ),
+
+  // Invites every submitted hire from a committed import. Safe to retry.
+  inviteImport: (importId: string, businessId: string) =>
+    apiService.post<InviteHireImportResponse>(
+      `/${businessId}/hires/imports/${importId}/invite`,
+      undefined,
     ),
 
   cancelImport: (importId: string, businessId: string) =>

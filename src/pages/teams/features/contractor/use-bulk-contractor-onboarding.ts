@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import axios from "axios";
 import { useForm, useWatch } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router";
 import { useSelector } from "react-redux";
@@ -12,7 +13,9 @@ import {
   type ContractorFullType,
 } from "@/utils/lib/form-validation/contractor-validation";
 import type {
+  Hire,
   HireImport,
+  HireImportInvitations,
   HireSignatureInput,
   HireDocumentInput,
 } from "@/utils/lib/types/hiring.types";
@@ -22,6 +25,7 @@ import {
 } from "../../common/hire-signature";
 import type { BulkContractor } from "./bulk-contractors";
 import { initialValues } from "./contractor-defaults";
+import { getInvitationDialog, getInvitationOutcome } from "./import-invitations";
 
 const fingerprint = (record: HireImport) =>
   JSON.stringify(
@@ -60,8 +64,8 @@ export function useBulkContractorOnboarding() {
   const [needsRecovery, setNeedsRecovery] = useState(false);
   const [invitedCount, setInvitedCount] = useState(0);
   const [skippedCount, setSkippedCount] = useState(0);
-  const [skippedInvitedCount, setSkippedInvitedCount] = useState(0);
   const [failedInvites, setFailedInvites] = useState<string[]>([]);
+  const [inviteUnavailable, setInviteUnavailable] = useState(false);
   const [dialog, setDialog] = useState<"confirm" | "uploaded" | "invited">();
   const [agreementFile, setAgreementFile] = useState<File | null>(null);
   const writing = useRef(false);
@@ -98,6 +102,7 @@ export function useBulkContractorOnboarding() {
         setFile(null);
         setNeedsRecovery(false);
         setFailedInvites([]);
+        setInviteUnavailable(false);
         setRecord(saved);
         setStep(saved.status === "review" ? 1 : 2);
         if (saved.status === "cancelled") {
@@ -145,8 +150,8 @@ export function useBulkContractorOnboarding() {
     methods.setValue("agreement_type", undefined);
     setInvitedCount(0);
     setSkippedCount(0);
-    setSkippedInvitedCount(0);
     setFailedInvites([]);
+    setInviteUnavailable(false);
   }
   const back = () => {
     if (writing.current) return;
@@ -343,33 +348,44 @@ export function useBulkContractorOnboarding() {
       setBusy(false);
     }
   }
+  function applyInvitations(
+    invitations: HireImportInvitations | null,
+    hires: Hire[] = [],
+  ) {
+    const outcome = getInvitationOutcome(invitations, hires);
+    setInvitedCount(outcome.invited);
+    setSkippedCount(outcome.needsFinishing);
+    setFailedInvites(outcome.failed);
+    return outcome;
+  }
   function committed(
     saved: HireImport,
-    invitations?: {
-      sent: number;
-      skipped_draft: number;
-      skipped_invited?: number;
-      failed: string[];
-    } | null,
+    invitations: HireImportInvitations | null = null,
+    hires: Hire[] = [],
     inviteRequested = false,
   ) {
     setRecord(saved);
     setNeedsRecovery(false);
     setStep(2);
-    setInvitedCount(inviteRequested ? (invitations?.sent ?? 0) : 0);
-    setSkippedCount(inviteRequested ? (invitations?.skipped_draft ?? 0) : 0);
-    setSkippedInvitedCount(
-      inviteRequested ? (invitations?.skipped_invited ?? 0) : 0,
-    );
-    setFailedInvites(inviteRequested ? (invitations?.failed ?? []) : []);
-    setDialog(
-      inviteRequested &&
-        invitations &&
-        invitations.failed.length === 0 &&
-        (invitations.sent > 0 || invitations.skipped_draft === 0)
-        ? "invited"
-        : "uploaded",
-    );
+    const outcome = applyInvitations(invitations, hires);
+    // "Send later" lands on the uploaded section without asking again.
+    setDialog(inviteRequested ? getInvitationDialog(outcome) : undefined);
+  }
+  function confirmUpload() {
+    if (needsRecovery) {
+      void upload();
+      return;
+    }
+    if (agreement === "standard" && !signature) {
+      setError("Review and sign the agreement before uploading contractors.");
+      return;
+    }
+    if (agreement === "upload" && !agreementFile) {
+      setError("Upload your signed contract agreement.");
+      return;
+    }
+    setError("");
+    setDialog("confirm");
   }
   async function upload(inviteContractors = false) {
     if (!record || writing.current) return;
@@ -451,7 +467,12 @@ export function useBulkContractorOnboarding() {
         },
         businessId,
       );
-      committed(data.data.import, data.data.invitations, inviteContractors);
+      committed(
+        data.data.import,
+        data.data.invitations,
+        data.data.hires,
+        inviteContractors,
+      );
     } catch (failure) {
       try {
         const { data } = await hiringService.getImport(
@@ -471,6 +492,54 @@ export function useBulkContractorOnboarding() {
       }
       setDialog(undefined);
       setError(getErrorMessage(failure));
+    } finally {
+      writing.current = false;
+      setBusy(false);
+    }
+  }
+  async function invite() {
+    if (!record || record.status !== "committed" || writing.current) return;
+    writing.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await hiringService.inviteImport(
+        record.import_id,
+        businessId,
+      );
+      setRecord(data.data.import);
+      const outcome = applyInvitations(data.data.invitations, data.data.hires);
+      setDialog(getInvitationDialog(outcome) ?? "invited");
+    } catch (failure) {
+      const status = axios.isAxiosError(failure)
+        ? failure.response?.status
+        : undefined;
+      let message = getErrorMessage(failure);
+      if (status === 404) {
+        setInviteUnavailable(true);
+        setDialog(undefined);
+      }
+      if (status === 409) {
+        setDialog(undefined);
+        try {
+          const { data } = await hiringService.getImport(
+            record.import_id,
+            businessId,
+          );
+          const fresh = data.data.import;
+          setRecord(fresh);
+          if (fresh.status === "review") setStep(1);
+          if (fresh.status === "cancelled") {
+            setStep(0);
+            message =
+              "This import has been discarded. Upload a new CSV to continue.";
+          }
+        } catch {
+          /* Keep the invite error. */
+        }
+      }
+      // A 429 or lost response keeps Retry: nothing is sent twice.
+      setError(message);
     } finally {
       writing.current = false;
       setBusy(false);
@@ -508,8 +577,8 @@ export function useBulkContractorOnboarding() {
     setDialog,
     invitedCount,
     skippedCount,
-    skippedInvitedCount,
     failedInvites,
+    inviteUnavailable,
     needsRecovery,
     agreementFile,
     loadingImport: !!importId && recordId !== importId && !loadError,
@@ -540,6 +609,8 @@ export function useBulkContractorOnboarding() {
     back,
     next,
     upload,
+    confirmUpload,
+    invite,
     saveRow,
     removeRow,
     discard,
