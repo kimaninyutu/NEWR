@@ -19,6 +19,11 @@ interface FileInputProps {
   accept?: string;
   placeholder?: string;
   formatHint?: string;
+  // When set, a selected file failing either check is rejected at selection
+  // time (never reaches onChange) instead of only surfacing once the server
+  // rejects it later.
+  maxSizeBytes?: number;
+  acceptedMimeTypes?: string[];
 }
 
 export default function FileInput({
@@ -37,9 +42,13 @@ export default function FileInput({
   accept = ".jpg,.jpeg,.png,.csv,.pdf",
   placeholder = "Upload Document",
   formatHint = "JPG, PNG or PDF (max 5MB)",
+  maxSizeBytes,
+  acceptedMimeTypes,
 }: FileInputProps) {
   const [previews, setPreviews] = useState<string[]>([]);
   const [files, setFiles] = useState<File[]>([]);
+  const [selectionError, setSelectionError] = useState<string | null>(null);
+  const displayError = errorMessage || selectionError;
 
   useEffect(() => {
     if (defaultPreview) {
@@ -64,6 +73,28 @@ export default function FileInput({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files) return;
+
+    const invalidFile = Array.from(files).find(
+      (file) =>
+        (acceptedMimeTypes && !acceptedMimeTypes.includes(file.type)) ||
+        (maxSizeBytes !== undefined && file.size > maxSizeBytes),
+    );
+    if (invalidFile) {
+      setSelectionError(
+        acceptedMimeTypes && !acceptedMimeTypes.includes(invalidFile.type)
+          ? "Unsupported file type."
+          : `File exceeds the ${Math.floor((maxSizeBytes as number) / (1024 * 1024))}MB limit.`,
+      );
+      e.target.value = "";
+      onChange?.(null);
+      setFiles([]);
+      previews.forEach((url) => {
+        if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+      });
+      setPreviews([]);
+      return;
+    }
+    setSelectionError(null);
     onChange?.(files);
     setFiles(Array.from(files));
 
@@ -122,11 +153,11 @@ export default function FileInput({
 
       <div
         className={cn(
-          "border border-dashed rounded p-6 text-center transition-all duration-200",
+          "border-3 border-dashed rounded p-6 text-center transition-all duration-200",
           disabled
             ? "bg-[#E3E5E8] cursor-not-allowed"
             : "cursor-pointer hover:bg-gray-50",
-          errorMessage ? "border-[#f04c4c]" : "border-[#8B83A4]",
+          displayError ? "border-[#f04c4c]" : "border-[#8B83A4]",
           className,
         )}
       >
@@ -173,14 +204,14 @@ export default function FileInput({
         )}
       </div>
 
-      {(errorMessage || helperText) && (
+      {(displayError || helperText) && (
         <p
           className={cn(
             "text-xs mt-1.5",
-            errorMessage ? "text-[#990000]" : "text-gray-500",
+            displayError ? "text-[#990000]" : "text-gray-500",
           )}
         >
-          {errorMessage || helperText}
+          {displayError || helperText}
         </p>
       )}
     </div>

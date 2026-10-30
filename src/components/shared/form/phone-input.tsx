@@ -26,7 +26,8 @@ const CaretDown = () => (
 const WRAPPER_VARIANTS = {
   PRIMARY: "border border-[#DFDFEA] rounded bg-white",
   SECONDARY: "border-2 border-primary rounded-lg bg-white",
-  OUTLINE: "border border-gray-300 focus-within:border-primary rounded-md bg-white",
+  OUTLINE:
+    "border border-gray-300 focus-within:border-primary rounded-md bg-white",
   LINE: "border-b-2 border-gray-300 focus-within:border-primary rounded-none bg-white",
 };
 
@@ -39,8 +40,10 @@ const SIZE_VARIANTS = {
 type Variant = keyof typeof WRAPPER_VARIANTS;
 type Size = keyof typeof SIZE_VARIANTS;
 
-export interface PhoneInputProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size" | "onChange" | "value"> {
+export interface PhoneInputProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "size" | "onChange" | "value"
+> {
   label?: string;
   name: string;
   value?: string;
@@ -56,6 +59,7 @@ export interface PhoneInputProps
   labelClassName?: string;
   containerClassName?: string;
   defaultCountry?: string; // isoCode, e.g. "NG"
+  allowedCountries?: string[];
 }
 
 const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
@@ -74,25 +78,39 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
       labelClassName = "",
       containerClassName = "",
       defaultCountry = "",
+      allowedCountries,
       value,
       onChange,
       ...rest
     },
     ref,
   ) => {
-    const [selectedCountryCode, setSelectedCountryCode] = useState(defaultCountry);
-    const [prevDefaultCountry, setPrevDefaultCountry] = useState(defaultCountry);
+    const [selectedCountryCode, setSelectedCountryCode] =
+      useState(defaultCountry);
+    const [prevDefaultCountry, setPrevDefaultCountry] =
+      useState(defaultCountry);
     const [prevValue, setPrevValue] = useState(value);
 
-    const countries = useMemo(() => Country.getAllCountries(), []);
+    const countries = useMemo(
+      () =>
+        Country.getAllCountries().filter(
+          (country) =>
+            !allowedCountries || allowedCountries.includes(country.isoCode),
+        ),
+      [allowedCountries],
+    );
 
-    let currentSelectedCountry = countries.find((c) => c.isoCode === selectedCountryCode);
+    let currentSelectedCountry = countries.find(
+      (c) => c.isoCode === selectedCountryCode,
+    );
 
     if (defaultCountry !== prevDefaultCountry) {
       setPrevDefaultCountry(defaultCountry);
       setSelectedCountryCode(defaultCountry);
       setPrevValue(value);
-      currentSelectedCountry = countries.find((c) => c.isoCode === defaultCountry);
+      currentSelectedCountry = countries.find(
+        (c) => c.isoCode === defaultCountry,
+      );
     }
 
     // Follows React docs: "Adjusting state when a prop changes"
@@ -101,9 +119,16 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
       setPrevValue(value);
       if (value) {
         const valStr = String(value);
-        if (!currentSelectedCountry || !valStr.startsWith(`+${currentSelectedCountry.phonecode}`)) {
-          const sortedCountries = [...countries].sort((a, b) => b.phonecode.length - a.phonecode.length);
-          const match = sortedCountries.find(c => valStr.startsWith(`+${c.phonecode}`));
+        if (
+          !currentSelectedCountry ||
+          !valStr.startsWith(`+${currentSelectedCountry.phonecode}`)
+        ) {
+          const sortedCountries = [...countries].sort(
+            (a, b) => b.phonecode.length - a.phonecode.length,
+          );
+          const match = sortedCountries.find((c) =>
+            valStr.startsWith(`+${c.phonecode}`),
+          );
           if (match && match.isoCode !== selectedCountryCode) {
             setSelectedCountryCode(match.isoCode);
             currentSelectedCountry = match;
@@ -117,7 +142,10 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
     const localValue = useMemo(() => {
       if (!value) return "";
       const valStr = String(value);
-      if (selectedCountry && valStr.startsWith(`+${selectedCountry.phonecode}`)) {
+      if (
+        selectedCountry &&
+        valStr.startsWith(`+${selectedCountry.phonecode}`)
+      ) {
         return valStr.slice(selectedCountry.phonecode.length + 1);
       }
       return valStr;
@@ -128,14 +156,20 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
       setSelectedCountryCode(newIso);
       const newCountry = countries.find((c) => c.isoCode === newIso);
       if (onChange) {
-        onChange(newCountry ? `+${newCountry.phonecode}${localValue}` : localValue);
+        onChange(
+          newCountry ? `+${newCountry.phonecode}${localValue}` : localValue,
+        );
       }
     };
 
     const handleLocalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const newLocal = e.target.value.replace(/[^0-9]/g, ""); // Only allow numbers
       if (onChange) {
-        onChange(selectedCountry ? `+${selectedCountry.phonecode}${newLocal}` : newLocal);
+        onChange(
+          selectedCountry
+            ? `+${selectedCountry.phonecode}${newLocal}`
+            : newLocal,
+        );
       }
     };
 
@@ -167,9 +201,9 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
           <div className="relative flex items-center h-full px-3 hover:bg-gray-50 transition-colors">
             <select
               aria-label="Phone country code"
-              value={selectedCountryCode}
+              value={selectedCountry?.isoCode ?? ""}
               onChange={handleCountryChange}
-              disabled={disabled}
+              disabled={disabled || countries.length === 0}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
             >
               <option value="">Select country</option>
@@ -181,7 +215,9 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
             </select>
 
             <span className="text-lg pointer-events-none">
-              {selectedCountry?.flag ?? <span className="text-xs">Country</span>}
+              {selectedCountry?.flag ?? (
+                <span className="text-xs">Country</span>
+              )}
             </span>
             <span className="pointer-events-none ml-2 flex items-center justify-center">
               <CaretDown />
@@ -202,7 +238,7 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
             ref={ref}
             name={name}
             type="text"
-            disabled={disabled}
+            disabled={disabled || (!!allowedCountries && !selectedCountry)}
             value={localValue}
             onChange={handleLocalChange}
             className="flex-1 w-full h-full outline-none bg-transparent px-2 placeholder:text-[#A8A3BC] placeholder:text-xs text-sm"

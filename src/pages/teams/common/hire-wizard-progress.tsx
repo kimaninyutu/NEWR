@@ -1,0 +1,91 @@
+import { ArrowLeft, CheckIcon } from "@/components/shared/icons";
+import type { ReactNode } from "react";
+import type { FieldPath, FieldValues } from "react-hook-form";
+
+export interface HireWizardStep<T extends FieldValues> {
+  id: string;
+  label: string;
+  title: string;
+  sub: string;
+  width?: string;
+  fields: (keyof T & FieldPath<T>)[];
+  content: ReactNode;
+}
+
+interface HireWizardProgressProps {
+  steps: readonly { label: string }[];
+  activeStep: number;
+  onBack: () => void;
+  variant: "employee" | "contractor" | "contractor-updated";
+}
+
+export default function HireWizardProgress({
+  steps,
+  activeStep,
+  onBack,
+  variant,
+}: HireWizardProgressProps) {
+  const contractor = variant !== "employee";
+  const updated = variant === "contractor-updated";
+  return (
+    <div
+      className={`flex items-center justify-between gap-4 relative mx-auto mb-10${contractor ? " overflow-x-auto pb-2" : ""}`}
+    >
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label="Go back"
+        className=" p-2 text-[#363146] hover:bg-gray-200 rounded-full transition-colors cursor-pointer"
+      >
+        <ArrowLeft />
+      </button>
+      <div className="flex items-center justify-between w-full">
+        {steps.map(({ label }, index) => {
+          const isCurrent = index === activeStep;
+          const isCompleted = index < activeStep;
+          const labelClass = updated
+            ? isCurrent
+              ? "font-medium text-(--color-text-active)"
+              : isCompleted
+                ? "text-(--color-text-body)"
+                : "text-(--color-text-caption)"
+            : contractor
+              ? isCurrent || isCompleted
+                ? "font-semibold text-[#3C329D]"
+                : "text-[#8B83A4]"
+              : isCurrent
+                ? "font-semibold text-[#3C329D]"
+                : isCompleted
+                  ? "text-[#1D1A27]"
+                  : "text-[#8B83A4]";
+          return (
+            <div
+              key={label}
+              className="flex items-center justify-between gap-2 md:gap-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${isCompleted || isCurrent ? "bg-[#3C329D] text-white" : "bg-[#EAEAF2] text-[#8B83A4]"}`}
+                >
+                  {isCompleted ? <CheckIcon /> : index + 1}
+                </div>
+                <span
+                  className={`text-xs md:text-sm whitespace-nowrap ${labelClass}`}
+                >
+                  {label}
+                </span>
+              </div>
+              {index < steps.length - 1 && (
+                <div className="flex items-center justify-center px-1 md:px-2">
+                  <div
+                    className={`h-[1.5px] w-6 ${contractor ? "md:w-8 " : ""}${isCompleted ? "bg-[#3C329D]" : "bg-[#DFDFEA]"}`}
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
