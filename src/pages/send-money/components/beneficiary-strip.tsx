@@ -18,8 +18,10 @@ const BeneficiaryStrip = ({
   beneficiaries,
   onSelect,
 }: BeneficiaryStripProps) => {
+  const [showAll, setShowAll] = useState(false);
+  const visibleBeneficiaries = showAll ? beneficiaries : beneficiaries.slice(0, 6);
   return (
-    <div className="mt-4 block px-5 pt-5">
+    <div className="mt-4 block pt-5">
       <div className="body-sm font-semibold text-(--color-text-body)">
         Beneficiaries
       </div>
@@ -37,7 +39,7 @@ const BeneficiaryStrip = ({
         </div>
       ) : (
         <div className="mt-4 flex items-center gap-4 overflow-x-auto">
-          {beneficiaries.map((b) => {
+          {visibleBeneficiaries.map((b) => {
             const label = getBeneficiaryDisplayName(b) || "Unknown";
             return (
               <button
@@ -56,8 +58,18 @@ const BeneficiaryStrip = ({
           })}
         </div>
       )}
+      {beneficiaries.length > 6 && (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((previous) => !previous)}
+          className="mx-auto mt-4 block cursor-pointer body-xs font-semibold text-(--color-focus)">
+          {showAll ? "Show less" : "View all"}
+        </button>
+      )}
     </div>
   );
 };
 
 export default BeneficiaryStrip;
+import { useState } from "react";

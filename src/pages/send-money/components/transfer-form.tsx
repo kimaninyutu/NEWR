@@ -27,6 +27,7 @@ interface TransferFormProps {
 
 const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }: TransferFormProps) => {
   const fields = capability.fields;
+  const hasAccountOwnership = fields.some((field) => field.name === "account_owner_type");
   const amountField = useMemo(
     () => fields.find((f) => f.type === "decimal" || f.type === "dual_decimal"),
     [fields],
@@ -43,6 +44,7 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
   const [banks, setBanks] = useState<Bank[]>([]);
   const [lookupStatus, setLookupStatus] = useState<LookupStatus>("idle");
   const [lookupErrorMessage, setLookupErrorMessage] = useState("");
+  const [selectedBeneficiaryName, setSelectedBeneficiaryName] = useState("");
 
   useEffect(() => {
     let ignore = false;
@@ -60,6 +62,11 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
   }, [wallet.currency, capability.transfer_method, businessId]);
 
   const needsBankSelect = fields.some((f) => f.type === "select" && f.name === "bank_id");
+  const lookup = capability.lookup;
+  const lookupRequires = useMemo(
+    () => lookup ? (lookup.requires?.length ? lookup.requires : (needsBankSelect ? ["bank_id", lookup.by] : [lookup.by])) : [],
+    [lookup, needsBankSelect],
+  );
   useEffect(() => {
     if (!needsBankSelect) return;
     let ignore = false;
@@ -79,7 +86,25 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
   const bankOptions: SelectOption[] = banks.map((b) => ({ label: b.name, value: String(b.id) }));
 
   const handleFieldChange = (name: string, value: string) => {
-    setValues((prev) => ({ ...prev, [name]: value }));
+    if (lookupRequires.includes(name)) {
+      setSelectedBeneficiaryName("");
+      setLookupStatus("idle");
+      setLookupErrorMessage("");
+    }
+    const destinationChanged = name === "to_currency" && value !== values.to_currency;
+    setValues((prev) => {
+      const next = { ...prev, [name]: value };
+      if (destinationChanged && amountField) {
+        next[amountField.name] = "";
+        if (amountField.pair) next[amountField.pair.name] = "";
+      }
+      return next;
+    });
+    if (destinationChanged) {
+      setBreakdown(null);
+      setIsBreakingDown(false);
+      setLastEditedSide("from");
+    }
     setErrors((prev) => ({ ...prev, [name]: "" }));
     if (amountField?.pair && name === amountField.pair.name) setLastEditedSide("to");
     else if (amountField && name === amountField.name) setLastEditedSide("from");
@@ -93,14 +118,23 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
   useEffect(() => {
     if (!amountField) return;
 
+    // Invalidate the previous quote immediately, before the debounce settles.
+    if (drivingRaw !== debouncedDriving) {
+      setBreakdown(null);
+      setIsBreakingDown(false);
+      return;
+    }
+
     const clean = debouncedDriving.replace(/,/g, "");
     if (!clean || Number.isNaN(Number(clean))) {
       setBreakdown(null);
+      setIsBreakingDown(false);
       return;
     }
 
     if (activeTab === "other_wallet_transfer" && !values.to_currency) {
       setBreakdown(null);
+      setIsBreakingDown(false);
       return;
     }
 
@@ -140,10 +174,9 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
     return () => {
       ignore = true;
     };
-  }, [debouncedDriving, lastEditedSide, wallet.currency, capability.payout_type, amountField, activeTab, values.to_currency, values.payment_rail, businessId]);
+  }, [drivingRaw, debouncedDriving, lastEditedSide, wallet.currency, capability.payout_type, amountField, activeTab, values.to_currency, values.payment_rail, businessId]);
 
-  const lookup = capability.lookup;
-  const requiredJoined = (lookup?.requires ?? []).map((r) => values[r] ?? "").join("|");
+  const requiredJoined = lookupRequires.map((r) => values[r] ?? "").join("|");
   const debouncedRequired = useDebouncedValue(requiredJoined, 500);
 
   const valuesRef = useRef(values);
@@ -157,8 +190,23 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
       return;
     }
     const currentValues = valuesRef.current;
-    const allFilled = (lookup.requires ?? []).every((r) => (currentValues[r] ?? "").trim() !== "");
+    if (currentValues.beneficiary_id) {
+      setLookupStatus("success");
+      return;
+    }
+    if (requiredJoined !== debouncedRequired) {
+      setLookupStatus("idle");
+      return;
+    }
+    const allFilled = lookupRequires.every((r) => (currentValues[r] ?? "").trim() !== "");
     if (!allFilled) {
+      setValues((prev) => {
+        const next = { ...prev };
+        (lookup.populates ?? []).forEach((field) => {
+          next[field] = ["name", "full_name", "account_name"].includes(field) ? selectedBeneficiaryName : "";
+        });
+        return next;
+      });
       setLookupStatus("idle");
       return;
     }
@@ -193,12 +241,12 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
       .then((res) => {
         if (ignore) return;
         const source = res.data.data as Record<string, unknown>;
-        const resolvedName = (source.name as string) || (source.account_name as string) || "";
+        const resolvedName = (source.full_name as string) || (source.name as string) || (source.account_name as string) || "";
 
         setValues((prev) => {
           const next = { ...prev };
           (lookup.populates ?? []).forEach((field) => {
-            next[field] = resolvedName;
+            next[field] = typeof source[field] === "string" ? source[field] as string : resolvedName;
           });
           return next;
         });
@@ -209,7 +257,7 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
         setValues((prev) => {
           const next = { ...prev };
           (lookup.populates ?? []).forEach((field) => {
-            next[field] = "";
+            next[field] = ["name", "full_name", "account_name"].includes(field) ? selectedBeneficiaryName : "";
           });
           return next;
         });
@@ -223,15 +271,23 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
     // Only re-run when the debounced required-field values actually change —
     // `values` itself isn't a dep because this effect's own setValues() calls
     // (populating the resolved name) would otherwise re-trigger it in a loop.
-  }, [debouncedRequired, lookup, businessId, wallet.currency, values.to_currency, fields]);
+  }, [requiredJoined, debouncedRequired, lookup, businessId, wallet.currency, values.to_currency, values.beneficiary_id, fields, lookupRequires, needsBankSelect, selectedBeneficiaryName]);
 
   const selectBeneficiary = (b: Beneficiary) => {
     const beneficiaryValues = getBeneficiaryFieldValues(b);
+    setSelectedBeneficiaryName(getBeneficiaryDisplayName(b) || "");
     setValues((prev) => ({
       ...(prev.amount ? { amount: prev.amount } : {}),
       ...(prev.amount_to ? { amount_to: prev.amount_to } : {}),
+      ...(prev.description ? { description: prev.description } : {}),
+      ...(activeTab === "other_wallet_transfer"
+        ? { to_currency: prev.to_currency ?? "" }
+        : {}),
       ...beneficiaryValues,
     }));
+    setErrors({});
+    setLookupErrorMessage("");
+    setLookupStatus("idle");
 
     const populates = lookup?.populates ?? [];
     const nameAlreadyKnown = getBeneficiaryDisplayName(b);
@@ -243,7 +299,6 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
         });
         return next;
       });
-      setLookupStatus("success");
     }
   };
 
@@ -251,10 +306,10 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
     if (values.beneficiary_id) {
       return field.type === "decimal" || field.type === "dual_decimal";
     }
-    if ((field.name === "first_name" || field.name === "last_name") && values.account_owner_type !== "individual") {
+    if (hasAccountOwnership && (field.name === "first_name" || field.name === "last_name") && values.account_owner_type !== "individual") {
       return false;
     }
-    if (field.name === "business_name" && values.account_owner_type !== "business") {
+    if (hasAccountOwnership && field.name === "business_name" && values.account_owner_type !== "business") {
       return false;
     }
     if (activeTab !== "other_wallet_transfer") return true;
@@ -274,9 +329,13 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
   const insufficientFunds = Boolean(breakdown?.insufficient_funds);
   const isContinueDisabled =
     !amountField ||
+    !breakdown ||
+    drivingRaw !== debouncedDriving ||
     isBreakingDown ||
     insufficientFunds ||
     Boolean(limitError) ||
+    Boolean(breakdown?.limit_exceeded) ||
+    (Boolean(lookup) && !values.beneficiary_id && lookupRequires.some((field) => !(values[field] ?? "").trim())) ||
     (Boolean(lookup) && lookupStatus !== "success");
 
   const validateFields = (): boolean => {
@@ -320,7 +379,16 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
   };
 
   const isFieldLookingUp = (field: CapabilityField) =>
-    Boolean(field.readonly && lookup?.populates.includes(field.name) && lookupStatus === "loading");
+    Boolean(field.readonly && lookup?.populates?.includes(field.name) && lookupStatus === "loading");
+
+  const isOtherWallet = activeTab === "other_wallet_transfer";
+  const visibleFields = fields.filter(shouldRenderField);
+  const orderedFields = isOtherWallet
+    ? [...visibleFields].sort((a, b) => {
+        const order = (field: CapabilityField) => field.name === "to_currency" ? 0 : field === amountField ? 1 : field.name === "save_as_beneficiary" ? 3 : 2;
+        return order(a) - order(b);
+      })
+    : visibleFields;
 
   return (
     <>
@@ -343,19 +411,38 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
       <hr className="border-gray-100 my-8" />
 
       <div className="space-y-4">
-        {fields.filter(shouldRenderField).map((field) => (
-          <DynamicField
-            key={field.name}
-            field={field}
-            value={values[field.name] ?? ""}
-            onChange={handleFieldChange}
-            error={errors[field.name]}
-            currencyCode={wallet.currency}
-            pairValue={field.pair ? (values[field.pair.name] ?? "") : undefined}
-            pairCurrencyCode={field.pair ? (values[field.pair.currency] || field.pair.currency) : undefined}
-            bankOptions={bankOptions}
-            isLookingUp={isFieldLookingUp(field)}
-          />
+        {orderedFields.map((field) => (
+          <div key={field.name}>
+            {isOtherWallet && field.readonly && !field.required && lookup?.populates?.includes(field.name) ? (
+              <div className="body-xs text-(--color-text-caption)" aria-live="polite">
+                {isFieldLookingUp(field) ? (
+                  <span className="inline-flex items-center gap-2">
+                    <SpinnerIcon className="h-3 w-3" />Verifying recipient...
+                  </span>
+                ) : values[field.name]}
+              </div>
+            ) : (
+              <DynamicField
+                field={field}
+                value={values[field.name] ?? ""}
+                onChange={handleFieldChange}
+                error={errors[field.name]}
+                currencyCode={wallet.currency}
+                pairValue={field.pair ? (values[field.pair.name] ?? "") : undefined}
+                pairCurrencyCode={field.pair ? (values.to_currency || values[field.pair.currency] || field.pair.currency) : undefined}
+                bankOptions={bankOptions}
+                isLookingUp={isFieldLookingUp(field)}
+              />
+            )}
+            {isOtherWallet && field === amountField && (
+              <div className="mt-6 rounded-[4px] bg-[#F0F4F8] px-4 py-3 text-center body-xs font-semibold text-(--color-text-body)" aria-live="polite">
+                {isBreakingDown ? "Calculating exchange rate..." : breakdown?.rate_display
+                  ? `Exchange Rate: ${breakdown.rate_display}`
+                  : breakdown?.exchange_rate ? `Exchange Rate: ${breakdown.exchange_rate}`
+                  : "Enter an amount to see the exchange rate"}
+              </div>
+            )}
+          </div>
         ))}
 
         {activeTab === "other_wallet_transfer" && !values.to_currency && (
@@ -374,14 +461,14 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
         )}
       </div>
 
-      {capability.payout_type === "external" && ["USD", "EUR", "GBP"].includes(wallet.currency) && !values.beneficiary_id && (
+      {(isOtherWallet || (capability.payout_type === "external" && ["USD", "EUR", "GBP"].includes(wallet.currency))) && !values.beneficiary_id && !fields.some((field) => field.name === "save_as_beneficiary") && (!isOtherWallet || Boolean(values.to_currency)) && (
         <label className="mt-5 flex cursor-pointer items-center gap-2 body-xs text-(--color-text-body)">
           <input
             type="checkbox"
             checked={values.save_as_beneficiary === "true"}
             onChange={(event) => handleFieldChange("save_as_beneficiary", event.target.checked ? "true" : "")}
           />
-          Save this bank account as a beneficiary
+          {isOtherWallet ? "Save as Beneficiary" : "Save this bank account as a beneficiary"}
         </label>
       )}
 
@@ -392,10 +479,10 @@ const TransferForm = ({ wallet, businessId, capability, activeTab, onContinue }:
         </div>
       )}
 
-      {!isBreakingDown && breakdown && (
+      {capability.show_breakdown && !isBreakingDown && breakdown && (
         <p className="body-xs font-semibold text-(--color-text-body) mt-4">
-          {breakdown.rate_display && <>{breakdown.rate_display} · </>}
           Fee: <FormatCurrency amount={breakdown.fee_amount} code={wallet.currency} />
+          {" · Total debit: "}<FormatCurrency amount={breakdown.total_debit} code={wallet.currency} />
         </p>
       )}
 

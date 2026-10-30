@@ -12,7 +12,7 @@ export const getBeneficiaryFieldValues = (b: Beneficiary): Record<string, string
       recipient: b.recipient.rolla_tag
         ? `@${b.recipient.rolla_tag.replace(/^@/, "")}`
         : "",
-      name: b.recipient.name,
+      name: b.recipient.name || b.name,
     };
   }
   if (b.type === "bank_transfer" && b.bridge_external_account_id) {
