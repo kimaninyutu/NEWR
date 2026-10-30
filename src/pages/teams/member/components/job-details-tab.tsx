@@ -5,7 +5,7 @@ import { DetailCard, DetailField, DetailGrid } from "./detail-card";
 import { useState } from "react";
 import EditJobDialog from "./edit-job-dialog";
 import { useHiringMetadata } from "../../hooks/hiring-form-context";
-import { getContractorRatePeriod } from "../../common/hire-display";
+import { getHireRateLabel } from "../../common/hire-display";
 
 const formatDate = (value?: string | null) =>
   value ? format(parseISO(value), "dd/MM/yyyy") : undefined;
@@ -113,11 +113,7 @@ export const JobDetailsTab = ({
       >
         <DetailGrid>
           <DetailField
-            label={
-              hire.worker_type === "contractor"
-                ? `Pay Rate per ${getContractorRatePeriod(hire.compensation?.contract_type, hire.compensation?.pay_frequency)}`
-                : "Pay Rate"
-            }
+            label={getHireRateLabel(hire.worker_type, hire.compensation)}
             value={
               hire.compensation
                 ? `${hire.compensation.currency} ${hire.compensation.amount}`

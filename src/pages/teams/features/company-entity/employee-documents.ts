@@ -14,7 +14,7 @@ export const buildOnboardingDocuments = async (
           doc.name,
           businessId,
         )),
-        action_required: "upload_signed_copy",
+        action_required: doc.action_required ?? "upload_signed_copy",
       });
     } else if (doc.type === "file" && doc.file_key) {
       // Already uploaded on a previous save of this draft — pass the
@@ -22,7 +22,7 @@ export const buildOnboardingDocuments = async (
       documents.push({
         title: doc.name,
         source_type: "upload",
-        action_required: "upload_signed_copy",
+        action_required: doc.action_required ?? "upload_signed_copy",
         file_key: doc.file_key,
         file_name: doc.file_name,
         content_type: doc.content_type,
@@ -32,7 +32,7 @@ export const buildOnboardingDocuments = async (
       documents.push({
         title: doc.name,
         source_type: "link",
-        action_required: "acknowledge",
+        action_required: doc.action_required ?? "acknowledge",
         url: doc.link,
       });
     }

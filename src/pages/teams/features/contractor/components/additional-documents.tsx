@@ -1,6 +1,6 @@
 import { useHiringMetadata } from "../../../hooks/hiring-form-context";
 import { hireFieldError } from "../../../common/hire-form-errors";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useFormContext, useFieldArray } from "react-hook-form";
 import {
   type ContractorFullType,
@@ -81,6 +81,11 @@ const AdditionalDocuments = ({ compact = false }: { compact?: boolean }) => {
     name: "additional_documents",
   });
   const [isAdding, setIsAdding] = useState(false);
+  // Leaving the step closes the editor, so it must not keep blocking Continue.
+  useEffect(
+    () => () => setValue("document_editor_open", false),
+    [setValue],
+  );
   const [draft, setDraft] = useState<DraftDocument>(emptyDraft);
   const [errors, setErrors] = useState<{
     name?: string;

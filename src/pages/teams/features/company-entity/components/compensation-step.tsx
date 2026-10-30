@@ -156,7 +156,7 @@ const CompensationStep = () => {
               htmlFor="annual_salary"
               className="mb-2 block text-sm font-semibold text-[#363146]"
             >
-              {compensationType === "hourly" ? "Hourly Rate" : "Salary Amount"}
+              {compensationType === "hourly" ? "Hourly Rate" : "Annual Salary"}
               <span className="text-[#F04C4C]">*</span>
             </label>
             <div className="flex gap-2">

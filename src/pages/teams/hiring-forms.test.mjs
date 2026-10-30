@@ -36,7 +36,8 @@ const { employeeErrorField, contractorErrorField, applyHireFormErrors } =
   await import("./common/hire-form-errors.ts");
 const { getInvitationOutcome, getInvitationDialog } =
   await import("./features/contractor/import-invitations.ts");
-const { getContractorRatePeriod } = await import("./common/hire-display.ts");
+const { getContractorRatePeriod, getHireRateLabel } =
+  await import("./common/hire-display.ts");
 const options = (values) => values.map((key) => ({ key, label: key }));
 const metadata = {
   supported_countries: options(["CA", "US"]),
@@ -372,6 +373,15 @@ test("pay-as-you-go rates are per hour and fixed rates follow pay frequency", ()
   assert.equal(getContractorRatePeriod("fixed_rate", "biweekly"), "two weeks");
   assert.equal(getContractorRatePeriod("fixed_rate", "monthly"), "month");
   assert.equal(getContractorRatePeriod("fixed_rate", null), "pay period");
+  assert.equal(
+    getHireRateLabel("contractor", { contract_type: "pay_as_you_go" }),
+    "Pay Rate per hour",
+  );
+  assert.equal(
+    getHireRateLabel("employee", { type: "salary", pay_frequency: "monthly" }),
+    "Annual Salary",
+  );
+  assert.equal(getHireRateLabel("employee", { type: "hourly" }), "Hourly Rate");
 });
 
 test("ongoing contractors do not require project fields and business contractors require country/name", () => {

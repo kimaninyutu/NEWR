@@ -80,7 +80,7 @@ export async function resolveOnboardingDocuments(
         title: document.name,
         source_type: "link",
         url: document.link,
-        action_required: "acknowledge",
+        action_required: document.action_required ?? "acknowledge",
       });
     else if (document.file instanceof File)
       documents.push({
@@ -89,7 +89,7 @@ export async function resolveOnboardingDocuments(
           document.name,
           businessId,
         )),
-        action_required: "upload_signed_copy",
+        action_required: document.action_required ?? "upload_signed_copy",
       });
     else if (isExistingContractorFile(document.file)) {
       const { file_key, file_name, content_type, size_bytes } = document.file;
@@ -100,7 +100,7 @@ export async function resolveOnboardingDocuments(
         file_name,
         content_type,
         size_bytes,
-        action_required: "upload_signed_copy",
+        action_required: document.action_required ?? "upload_signed_copy",
       });
     }
   }
