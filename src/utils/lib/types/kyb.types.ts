@@ -31,8 +31,8 @@ export interface BusinessDetails {
   kyc_status: "pending" | "approved" | "failed";
   kyc_started_at: string;
   kyc_completed_at: string | null;
-  blaaiz_customer_id: string;
-  blaaiz_kyc_status: "PENDING" | "PROCESSING" | "VERIFIED" | "REJECTED";
+  blaaiz_customer_id: string | null;
+  blaaiz_kyc_status: "PENDING" | "PROCESSING" | "VERIFIED" | "REJECTED" | null;
   blaaiz_admin_comments: string | null;
   industry_code: string | null;
   source_of_funds_description: string | null;
@@ -58,9 +58,8 @@ export type SubmitBusinessResponse = BaseResponse<{
   business: BusinessDetails;
 }>;
 
-export type AddOwnerResponse = BaseResponse<{
-  owner_id: string;
-  blaaiz_owner_id: string;
+export type UpdateOwnerResponse = BaseResponse<{
+  owner: OnboardingOwner;
 }>;
 
 export type PresignedUrlResponse = BaseResponse<{
@@ -74,10 +73,12 @@ export type RegisterFilesResponse = BaseResponse<undefined>;
 
 export type RegisterDocumentResponse = BaseResponse<{
   document_id: string;
-  blaaiz_file_id: string;
 }>;
 
-export type SubmitReviewResponse = BaseResponse<undefined>;
+// Didit's hosted verification, where documents, owners and their identity checks are collected.
+export type SubmitReviewResponse = BaseResponse<{
+  session_url: string;
+}>;
 
 interface DocumentFiles {
   id_document_front_url: string | null;
@@ -121,22 +122,27 @@ export interface OnboardingDocument {
   document_id: string;
   business_id: string;
   file_id: string;
-  blaaiz_file_id: string;
+  blaaiz_file_id: string | null;
   type: string;
   name: string;
   description: string | null;
   created_at: string;
 }
 
+export type OnboardingStep = "business" | "verify" | "submitted" | "approved" | "failed";
+
+export interface OnboardingKyb {
+  status: "not_started" | "action_required" | "under_review" | "approved" | "rejected";
+  // Set only while the business still has something to do in Didit's flow.
+  session_url: string | null;
+  // Didit is waiting on owners to finish the identity checks it emailed them.
+  awaiting_key_people: boolean;
+}
+
 export interface OnboardingProgressData {
-  current_step:
-    | "business"
-    | "owners"
-    | "owner_files"
-    | "documents"
-    | "submit"
-    | "submitted";
+  current_step: OnboardingStep;
   business: BusinessDetails | null;
+  kyb: OnboardingKyb | null;
   owners: OnboardingOwner[];
   documents: OnboardingDocument[];
 }

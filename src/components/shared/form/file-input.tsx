@@ -1,5 +1,4 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useState, useEffect } from "react";
 import { cn } from "@/utils/utils";
 import { CloseIcon, PreviewFile, UploadIcon } from "../icons";
@@ -47,8 +46,7 @@ export default function FileInput({
   acceptedMimeTypes,
 }: FileInputProps) {
   const [previews, setPreviews] = useState<string[]>([]);
-  const [selectionError, setSelectionError] = useState<string | null>(null);
-  const displayError = errorMessage || selectionError;
+  const [files, setFiles] = useState<File[]>([]);
 
   useEffect(() => {
     if (defaultPreview) {
@@ -95,6 +93,7 @@ export default function FileInput({
     }
     setSelectionError(null);
     onChange?.(files);
+    setFiles(Array.from(files));
 
     previews.forEach((u) => {
       if (u.startsWith("blob:")) {
@@ -107,8 +106,16 @@ export default function FileInput({
   };
 
   const removeImage = (url: string, index: number) => {
-    onChange?.(null);
-    console.log(index);
+    // With several files, removing one must keep the rest selected.
+    const remaining = files.filter((_, i) => i !== index);
+    setFiles(remaining);
+    if (remaining.length === 0) {
+      onChange?.(null);
+    } else {
+      const transfer = new DataTransfer();
+      remaining.forEach((file) => transfer.items.add(file));
+      onChange?.(transfer.files);
+    }
     setPreviews((prev) => {
       if (url.startsWith("blob:")) {
         URL.revokeObjectURL(url);

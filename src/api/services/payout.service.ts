@@ -44,8 +44,9 @@ export const payoutService = {
       params: query,
     }),
 
+  // `currency` picks the provider: NGN accounts resolve through Paga.
   resolveAccount: (
-    data: { bank_id: string; account_number: string },
+    data: { bank_id: string; account_number: string; currency: string },
     businessId: string,
   ) =>
     apiService.post<ApiResponse<Record<string, unknown>>>(
