@@ -1,3 +1,4 @@
+import Button from "@/components/shared/form/button";
 import FileInput from "@/components/shared/form/file-input";
 import { CloseIcon } from "@/components/shared/icons";
 
@@ -26,21 +27,21 @@ export default function BulkContractorUpload({
           Download the template and fill it then upload it below
         </p>
         <div className="flex items-center justify-between gap-4 rounded-lg bg-(--color-secondary)/30 p-5">
-          <span>Contracts Templates</span>
-          <button
+          <Button
             type="button"
-            className="text-(--color-text-active)"
+            size="SMALL"
             onClick={onDownloadTemplate}
             disabled={downloading || disabled}
+            className="w-full"
           >
-            {downloading ? "Downloading…" : "Download"}
-          </button>
+            {downloading ? "Downloading…" : "Download CSV template"}
+          </Button>
         </div>
       </div>
       <div>
-        <h2 className="body-sm-semibold">Upload CSV</h2>
+        <h2 className="body-sm-semibold">Import CSV</h2>
         <p className="mb-2 mt-1 body-xs text-(--color-text-caption)">
-          Add your contractors file here
+          Add your contractors CSV file here
         </p>
         {file || uploadedFileName ? (
           <div className="flex items-center justify-between gap-4 rounded-lg bg-(--color-secondary)/30 p-5">

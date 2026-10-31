@@ -23,7 +23,7 @@ const steps = [
   { label: "Review" },
   { label: "Agreement" },
 ];
-const titles = ["Upload Contractors", "Review", "Agreement"];
+const titles = ["Import Contractors", "Review", "Agreement"];
 const descriptions = [
   "Upload a CSV file containing your contractors' details",
   "Verify that all contractor information has been imported without errors",
@@ -314,7 +314,7 @@ function BulkContractorContent() {
           >
             {dialog === "confirm" ? (
               <div className="w-full max-w-lg space-y-5 rounded-lg bg-white p-6 shadow-xl">
-                <h2 className="body-lg-semibold">Upload Contractors</h2>
+                <h2 className="body-lg-semibold">Import Contractors</h2>
                 <p>Would you like to send onboarding invitations now?</p>
                 {error && (
                   <p role="alert" className="body-xs text-(--color-text-error)">
@@ -431,19 +431,17 @@ function BulkContractorContent() {
               {error}
             </p>
           )}
-          <div className="mt-6 flex gap-6">
+          <div className="mt-6 flex gap-6 justify-between w-full">
             <Button
               color="WHITE"
               disabled={busy}
               onClick={() => setDiscardOpen(false)}
-              className="flex-1"
             >
               Keep Import
             </Button>
             <Button
               disabled={busy}
               onClick={() => void discard()}
-              className="flex-1"
             >
               {busy ? "Discarding…" : "Discard"}
             </Button>

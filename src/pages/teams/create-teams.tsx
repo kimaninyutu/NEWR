@@ -164,7 +164,7 @@ const CreateTeams = () => {
               className="mt-12 flex items-center gap-3 body font-medium text-(--color-text-active) [&_svg]:size-5 [&_path]:stroke-current"
             >
               <UploadIcon />
-              Upload contractor in bulk
+              Import contractors in bulk
             </Link>
           )}
           {canContinue && (
