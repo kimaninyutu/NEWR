@@ -26,13 +26,13 @@ export default function BulkContractorUpload({
         <p className="mb-3 mt-1 body-xs text-(--color-text-caption)">
           Download the template and fill it then upload it below
         </p>
-        <div className="flex items-center justify-between gap-4 rounded-lg bg-(--color-secondary)/30 p-5">
+        <div className="flex items-center justify-center gap-4 rounded-lg bg-(--color-secondary)/30 p-5">
           <Button
             type="button"
             size="SMALL"
             onClick={onDownloadTemplate}
             disabled={downloading || disabled}
-            className="w-full"
+            className="flex items-center justify-center"
           >
             {downloading ? "Downloading…" : "Download CSV template"}
           </Button>
