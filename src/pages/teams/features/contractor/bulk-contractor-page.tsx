@@ -321,7 +321,7 @@ function BulkContractorContent() {
                     {error}
                   </p>
                 )}
-                <div className="flex flex-wrap justify-end gap-3">
+                <div className="flex flex-wrap  gap-3">
                   <Button
                     color="WHITE"
                     disabled={busy}

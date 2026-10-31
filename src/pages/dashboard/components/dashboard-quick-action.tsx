@@ -9,12 +9,10 @@ interface QuickAction {
 }
 
 const QUICK_ACTIONS: QuickAction[] = [
-  // TODO: Uncomment when the /staff route is implemented.
-  // { label: "Add Staff", icon: "staff", to: "/staff" },
-  { label: "Create Invoice", icon: "invoice", to: "/invoices" },
+  { label: "Transfer Funds", icon: "transfer", to: "/accounts" },
   { label: "Swap", icon: "swap", to: "/swap" },
-  // TODO: Uncomment when the /transfer route is implemented.
-  // { label: "Transfer Funds", icon: "transfer", to: "/transfer" },
+  { label: "Create Invoice", icon: "invoice", to: "/invoices" },
+  { label: "Add Team", icon: "staff", to: "/teams" },
 ];
 
 const ActionIcon = ({ icon }: { icon: QuickActionIcon }) => {
