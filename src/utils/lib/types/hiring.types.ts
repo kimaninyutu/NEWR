@@ -62,6 +62,7 @@ export interface HireMetadata {
   compensation_types: MetadataOption[];
   deduction_types: MetadataOption[];
   supported_countries: MetadataOption[];
+  contractor_countries: MetadataOption[];
   submitted_document_kinds: MetadataOption[];
   document_review_statuses: MetadataOption[];
   sin_statuses: MetadataOption[];
@@ -109,7 +110,7 @@ export interface HireCountryDocument extends MetadataOption {
 export interface HireCountryConfiguration {
   country: string;
   provinces: MetadataOption[];
-  tax_number: { label: string; format: "sin" | "ssn" };
+  tax_number: { label: string; format: "sin" | "ssn" } | null;
   t4_dental_codes: { key: number; label: string }[];
   statutory_documents: HireCountryDocument[];
   contractor_documents: {

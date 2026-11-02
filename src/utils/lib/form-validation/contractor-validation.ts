@@ -286,6 +286,12 @@ export const getContractorFullSchema = (
     .superRefine((data, ctx) => {
       if (metadata) {
         checkHireOption(
+          metadata.contractor_countries,
+          data.country,
+          "country",
+          ctx,
+        );
+        checkHireOption(
           metadata.currencies,
           data.pay_rate_currency,
           "pay_rate_currency",

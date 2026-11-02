@@ -5,9 +5,9 @@ import PhoneInput from "@/components/shared/form/phone-input";
 import { Country } from "country-state-city";
 import Select from "@/components/shared/form/select";
 import {
+  useHiringMetadata,
   useHiringCountry,
   selectOptions,
-  ALL_COUNTRIES,
 } from "../../../hooks/hiring-form-context";
 
 const EmployeeDetailsStep = ({
@@ -25,8 +25,14 @@ const EmployeeDetailsStep = ({
 
   const selectedCountry = watch("country");
 
+  const metadata = useHiringMetadata();
   const configuration = useHiringCountry();
-  const countryOptions = selectOptions(ALL_COUNTRIES);
+  const countryOptions = selectOptions(metadata.supported_countries).map(
+    (item) => ({
+      ...item,
+      label: Country.getCountryByCode(item.value)?.name ?? item.label,
+    }),
+  );
   const stateOptions = selectOptions(configuration?.data?.provinces ?? []);
   return (
     <div className="space-y-5">
@@ -48,6 +54,10 @@ const EmployeeDetailsStep = ({
         control={control}
         render={({ field }) => (
           <PhoneInput
+            allowedCountries={metadata.supported_countries.map(
+              (country) => country.key,
+            )}
+            defaultCountry={metadata.supported_countries[0]?.key}
             label="Phone Number"
             name="phone"
             value={field.value}
@@ -67,10 +77,7 @@ const EmployeeDetailsStep = ({
               label="Nationality"
               value={field.value ?? ""}
               placeholder="Select Nationality"
-              options={Country.getAllCountries().map((country) => ({
-                value: country.isoCode,
-                label: country.name,
-              }))}
+              options={selectOptions(metadata.contractor_countries)}
               errorMessage={errors.nationality?.message}
               optional
             />

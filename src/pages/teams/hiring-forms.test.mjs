@@ -41,6 +41,7 @@ const { getContractorRatePeriod, getHireRateLabel } =
 const options = (values) => values.map((key) => ({ key, label: key }));
 const metadata = {
   supported_countries: options(["CA", "US"]),
+  contractor_countries: options(["CA", "US", "NG"]),
   currencies: options(["CAD", "USD"]),
   pay_frequencies: options(["monthly", "weekly"]),
   compensation_types: options(["salary", "hourly"]),
@@ -439,6 +440,46 @@ test("metadata restricts unsupported options and payment terms without blocking 
   assert.equal(draft.full_name, undefined);
   assert.equal(draft.compensation.amount, undefined);
   assert.equal(draft.compensation.contract_type, undefined);
+});
+
+test("contractors can be in any contractor country, employees only in a supported one", () => {
+  const countryIssue = (result) =>
+    result.error?.issues.some((issue) => issue.path[0] === "country") ?? false;
+  const contractorData = {
+    ...contractorDefaults,
+    ...personal,
+    engagement_type: "ongoing",
+    pay_rate: "1000",
+    payment_contract_type: "fixed",
+    agreement_type: "standard",
+  };
+  const contractorSchema = getContractorFullSchema("individual", metadata);
+  assert.equal(
+    countryIssue(
+      contractorSchema.safeParse({ ...contractorData, country: "NG" }),
+    ),
+    false,
+  );
+  assert.equal(
+    countryIssue(
+      contractorSchema.safeParse({ ...contractorData, country: "XK" }),
+    ),
+    true,
+  );
+  const employeeData = {
+    ...employeeDefaults,
+    ...personal,
+    annual_salary: "120000",
+  };
+  const employeeSchema = getEmployeeCompanyFullSchema(metadata);
+  assert.equal(
+    countryIssue(employeeSchema.safeParse({ ...employeeData, country: "US" })),
+    false,
+  );
+  assert.equal(
+    countryIssue(employeeSchema.safeParse({ ...employeeData, country: "NG" })),
+    true,
+  );
 });
 
 test("employee schema rejects unsupported pay types and decimal deduction conversions", () => {
