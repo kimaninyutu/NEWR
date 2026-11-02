@@ -1,2 +1,0 @@
-full_name,email,phone,country,contractor_type,business_name,nationality,state_province,job_title,department,manager_name,scope_of_work,engagement_type,start_date,end_date,project_name,expected_completion_date,notice_days,contract_type,pay_rate,currency,pay_frequency,invoice_cycle,payment_due_days
-Maya Chen,maya.chen@example.com,+14035550147,CA,individual,,CA,Alberta,Product Designer,Design,Jordan Lee,Lead product design for the contractor onboarding flow,fixed_term,2026-05-01,2026-08-30,,,10,fixed_rate,120000,CAD,monthly,last_day_of_month,0

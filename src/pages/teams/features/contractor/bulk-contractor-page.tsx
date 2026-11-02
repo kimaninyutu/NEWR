@@ -431,17 +431,19 @@ function BulkContractorContent() {
               {error}
             </p>
           )}
-          <div className="mt-6 flex gap-6 justify-between w-full">
+          <div className="mt-6 grid w-full grid-cols-2 gap-6">
             <Button
               color="WHITE"
               disabled={busy}
               onClick={() => setDiscardOpen(false)}
+              className="min-w-0 px-4 whitespace-nowrap"
             >
               Keep Import
             </Button>
             <Button
               disabled={busy}
               onClick={() => void discard()}
+              className="min-w-0 px-4 whitespace-nowrap"
             >
               {busy ? "Discarding…" : "Discard"}
             </Button>
