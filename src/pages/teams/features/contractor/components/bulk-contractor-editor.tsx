@@ -10,7 +10,11 @@ import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
 import PhoneInput from "@/components/shared/form/phone-input";
 import { CloseIcon } from "@/components/shared/icons";
-import { importFieldOptions, type BulkContractor } from "../bulk-contractors";
+import {
+  importFieldOptions,
+  normalizeImportValues,
+  type BulkContractor,
+} from "../bulk-contractors";
 import {
   useHiringMetadata,
   useHireCountryConfiguration,
@@ -35,7 +39,7 @@ export default function BulkContractorEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const methods = useForm<Record<string, string>>({
-    defaultValues: row.values,
+    defaultValues: normalizeImportValues(row.values, metadata),
     mode: "onChange",
     resolver: (values) => {
       const errors: FieldErrors<Record<string, string>> = {};
@@ -119,10 +123,6 @@ export default function BulkContractorEditor({
                       {...field}
                       label={column.label}
                       optional={!column.required}
-                      allowedCountries={metadata.supported_countries.map(
-                        (item) => item.key,
-                      )}
-                      defaultCountry={metadata.supported_countries[0]?.key}
                       errorMessage={errorMessage}
                     />
                   );

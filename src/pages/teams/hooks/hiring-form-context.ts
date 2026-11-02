@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import { Country } from "country-state-city";
 import { hiringService } from "@/api/services/hiring.service";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { getErrorMessage } from "@/utils/lib/error-utils";
@@ -17,6 +18,12 @@ export const useHiringMetadata = () => {
 };
 export const selectOptions = (items: MetadataOption[]) =>
   items.map(({ key, label }) => ({ value: key, label }));
+
+// Every country, not just metadata.supported_countries; the backend decides
+// which ones it accepts.
+export const ALL_COUNTRIES: MetadataOption[] = Country.getAllCountries().map(
+  (country) => ({ key: country.isoCode, label: country.name }),
+);
 
 export function useHireCountryConfiguration(country: string) {
   const businessId = useSelector(selectBusinessId) as string;

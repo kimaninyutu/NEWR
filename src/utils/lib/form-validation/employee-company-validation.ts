@@ -365,7 +365,6 @@ export const getEmployeeCompanyFullSchema = (metadata: HireMetadata) =>
         message: "Upload or cancel the document before continuing",
       });
     for (const [options, value, path] of [
-      [metadata.supported_countries, data.country, "country"],
       [metadata.currencies, data.salary_currency, "salary_currency"],
       [metadata.pay_frequencies, data.pay_frequency, "pay_frequency"],
       [

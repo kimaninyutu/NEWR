@@ -85,12 +85,6 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
     },
     ref,
   ) => {
-    const [selectedCountryCode, setSelectedCountryCode] =
-      useState(defaultCountry);
-    const [prevDefaultCountry, setPrevDefaultCountry] =
-      useState(defaultCountry);
-    const [prevValue, setPrevValue] = useState(value);
-
     const countries = useMemo(
       () =>
         Country.getAllCountries().filter(
@@ -99,6 +93,22 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
         ),
       [allowedCountries],
     );
+
+    // A prefilled number (e.g. a draft or an imported row) picks its own
+    // country from the calling code; otherwise fall back to defaultCountry.
+    const [selectedCountryCode, setSelectedCountryCode] = useState(() => {
+      const valStr = value ? String(value) : "";
+      const preferred = countries.find((c) => c.isoCode === defaultCountry);
+      if (!valStr || valStr.startsWith(`+${preferred?.phonecode ?? "-"}`))
+        return defaultCountry;
+      const match = [...countries]
+        .sort((a, b) => b.phonecode.length - a.phonecode.length)
+        .find((c) => valStr.startsWith(`+${c.phonecode}`));
+      return match?.isoCode ?? defaultCountry;
+    });
+    const [prevDefaultCountry, setPrevDefaultCountry] =
+      useState(defaultCountry);
+    const [prevValue, setPrevValue] = useState(value);
 
     let currentSelectedCountry = countries.find(
       (c) => c.isoCode === selectedCountryCode,
