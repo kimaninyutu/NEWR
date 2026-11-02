@@ -41,6 +41,7 @@ const { getContractorRatePeriod, getHireRateLabel } =
 const options = (values) => values.map((key) => ({ key, label: key }));
 const metadata = {
   supported_countries: options(["CA", "US"]),
+  contractor_countries: options(["CA", "US", "NG"]),
   currencies: options(["CAD", "USD"]),
   pay_frequencies: options(["monthly", "weekly"]),
   compensation_types: options(["salary", "hourly"]),

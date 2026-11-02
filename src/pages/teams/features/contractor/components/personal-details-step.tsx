@@ -8,9 +8,9 @@ import PhoneInput from "@/components/shared/form/phone-input";
 import Select from "@/components/shared/form/select";
 import { Country } from "country-state-city";
 import {
+  useHiringMetadata,
   useHiringCountry,
   selectOptions,
-  ALL_COUNTRIES,
 } from "../../../hooks/hiring-form-context";
 
 export default function PersonalDetailsStep({
@@ -25,9 +25,10 @@ export default function PersonalDetailsStep({
     setValue,
     formState: { errors },
   } = useFormContext<ContractorFullType>();
+  const metadata = useHiringMetadata();
   const country = useHiringCountry();
   const selectedCountry = watch("country");
-  const countryOptions = selectOptions(ALL_COUNTRIES);
+  const countryOptions = selectOptions(metadata.contractor_countries);
   const stateOptions = selectOptions(country?.data?.provinces ?? []);
   return (
     <div className="space-y-5 max-w-3xl">

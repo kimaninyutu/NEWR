@@ -3,7 +3,6 @@ import type {
   HireMetadata,
   MetadataOption,
 } from "@/utils/lib/types/hiring.types";
-import { ALL_COUNTRIES } from "../../hooks/hiring-form-context";
 
 export type BulkContractor = HireImportRow;
 
@@ -15,7 +14,7 @@ export function importFieldOptions(
   switch (key) {
     case "country":
     case "nationality":
-      return ALL_COUNTRIES;
+      return metadata.contractor_countries;
     case "contractor_type":
       return metadata.contractor_types;
     case "engagement_type":

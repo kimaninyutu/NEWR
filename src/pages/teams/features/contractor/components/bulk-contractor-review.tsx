@@ -3,10 +3,7 @@ import { Table, type Column } from "@/components/shared/table";
 import { PenIcon, CloseIcon } from "@/components/shared/icons";
 import Modal from "@/components/shared/modal";
 import type { BulkContractor } from "../bulk-contractors";
-import {
-  useHiringMetadata,
-  ALL_COUNTRIES,
-} from "../../../hooks/hiring-form-context";
+import { useHiringMetadata } from "../../../hooks/hiring-form-context";
 
 export default function BulkContractorReview({
   rows,
@@ -31,7 +28,7 @@ export default function BulkContractorReview({
     const value = String(row.values[valueKey as keyof typeof row.values] ?? "");
 
     if (/must be a valid ISO 3166-1 alpha-2 code/i.test(message)) {
-      const country = ALL_COUNTRIES.find(
+      const country = metadata.contractor_countries.find(
         (option) => option.label.toLowerCase() === value.toLowerCase(),
       );
       return country
@@ -40,7 +37,7 @@ export default function BulkContractorReview({
     }
 
     if (/valid E\.164 phone number/i.test(message)) {
-      const countryName = ALL_COUNTRIES.find(
+      const countryName = metadata.contractor_countries.find(
         (option) => option.key === row.values.country,
       )?.label;
       return countryName
