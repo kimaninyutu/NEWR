@@ -2,6 +2,7 @@ import { cn } from "@/utils/utils";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Modal from "@/components/shared/modal";
+import Button from "@/components/shared/form/button";
 import { CloseIcon, DotsIcon, ArrowLeft } from "@/components/shared/icons";
 
 export function CurrencyFlag({ currency }: { currency: string }) {
@@ -285,5 +286,60 @@ export function RowMenu({
           document.body,
         )}
     </div>
+  );
+}
+
+// A second step before an action that moves money or can't be undone.
+export function BillConfirm({
+  title,
+  details,
+  children,
+  confirmLabel,
+  busyLabel,
+  busy,
+  error,
+  onConfirm,
+  onClose,
+}: {
+  title: string;
+  details: [string, ReactNode][];
+  children?: ReactNode;
+  confirmLabel: string;
+  busyLabel: string;
+  busy: boolean;
+  error?: string;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <BillDialog
+      title={title}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+    >
+      <dl className="space-y-3 rounded bg-(--color-secondary)/30 p-4 body-xs">
+        {details.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4">
+            <dt className="text-(--color-text-caption)">{label}</dt>
+            <dd className="text-right body-xs-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {children && <div className="mt-4 body-xs">{children}</div>}
+      {error && (
+        <p role="alert" className="mt-4 body-xs text-(--color-text-error)">
+          {error}
+        </p>
+      )}
+      <div className="mt-6 grid grid-cols-2 gap-6">
+        <Button size="SMALL" color="WHITE" disabled={busy} onClick={onClose}>
+          Cancel
+        </Button>
+        <Button size="SMALL" disabled={busy} onClick={onConfirm}>
+          {busy ? busyLabel : confirmLabel}
+        </Button>
+      </div>
+    </BillDialog>
   );
 }

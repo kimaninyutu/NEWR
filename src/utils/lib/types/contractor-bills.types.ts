@@ -100,7 +100,8 @@ export interface ContractorOverview {
     hire_id: string;
     contract_number?: string;
     contractor: string | ContractorParty;
-    kind: string;
+    type: string;
+    title: string | null;
     description?: string | null;
     amount: string;
     currency: string;
@@ -212,6 +213,8 @@ export interface ContractorPayment {
   status: string;
   invoice_status: string;
   failure_reason: string | null;
+  /** Human-readable payment ID, TXN-YYYYMMDD-NNNNN. */
+  reference: string | null;
   transaction_id: string | null;
   provider_reference: string | null;
   paid_at: string | null;

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
 import Textarea from "@/components/shared/form/textarea";
@@ -15,6 +15,7 @@ import { BillDialog } from "./components";
 import { BillReadError } from "./read-components";
 import { useContractorRead } from "./use-contractor-read";
 import { useBillMutation } from "./use-bill-mutation";
+import { localDate } from "./read-formatters";
 import {
   contractorBillsService,
   billHireResource,
@@ -103,11 +104,17 @@ export default function BillItemForm({
       type: mode === "task" ? "other" : "",
       currency,
       amount: "",
-      item_date: new Date().toISOString().slice(0, 10),
+      item_date: localDate(),
       description: "",
       recurring: false,
     },
   });
+  // Off: a one-off is issued as its own invoice and the pay flow opens.
+  const addToNextInvoice = useWatch({ control, name: "recurring" });
+  const toggleLabel =
+    mode === "adjustment"
+      ? "Make this a recurring item"
+      : "Add this to the next invoice";
   const title =
     mode === "adjustment"
       ? "Add item to Invoice"
@@ -153,7 +160,7 @@ export default function BillItemForm({
                   mode === "oneoff"
                     ? {
                         amount: values.amount.replaceAll(",", ""),
-                        currency: values.currency,
+                        currency,
                         description: values.description,
                         attachments,
                         add_to_next_invoice: values.recurring,
@@ -204,24 +211,17 @@ export default function BillItemForm({
                 )}
               />
             )}
+            {/* Locked to the contract currency: payouts only cover some
+                currencies, and an issued one-off can't be cancelled. */}
             <Controller
               name="currency"
               control={control}
-              rules={{ required: "Choose a currency" }}
               render={({ field }) => (
                 <Select
                   {...field}
                   label="Currency"
-                  disabled={mode !== "oneoff"}
-                  options={
-                    mode === "oneoff"
-                      ? (metadata.data?.currencies ?? []).map((item) => ({
-                          value: item.key,
-                          label: item.label,
-                        }))
-                      : [{ value: currency, label: currency }]
-                  }
-                  errorMessage={errors.currency?.message}
+                  disabled
+                  options={[{ value: currency, label: currency }]}
                 />
               )}
             />
@@ -281,19 +281,11 @@ export default function BillItemForm({
                 control={control}
                 render={({ field }) => (
                   <div className="flex items-center justify-between gap-4 body-xs">
-                    <span>
-                      {mode === "adjustment"
-                        ? "Make this a recurring item"
-                        : "Add this to my next mass payment"}
-                    </span>
+                    <span>{toggleLabel}</span>
                     <Toggle
                       checked={field.value}
                       onChange={field.onChange}
-                      label={
-                        mode === "adjustment"
-                          ? "Make this a recurring item"
-                          : "Add this to my next mass payment"
-                      }
+                      label={toggleLabel}
                     />
                   </div>
                 )}
@@ -326,7 +318,9 @@ export default function BillItemForm({
                 ? "Submitting..."
                 : mode === "task"
                   ? "Submit task"
-                  : "Add Item"}
+                  : mode === "oneoff" && !addToNextInvoice
+                    ? "Add and pay now"
+                    : "Add Item"}
             </Button>
           </div>
         </form>

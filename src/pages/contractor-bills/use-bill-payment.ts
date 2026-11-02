@@ -17,13 +17,55 @@ import { useContractorRead } from "./use-contractor-read";
 import { billError } from "./bill-error";
 import { billsRoutes } from "./routes";
 
+// A failed payment can be paid again; only one in flight blocks it.
 export function canPayInvoice(invoice: ContractorInvoice) {
   return (
     invoice.status === "issued" &&
     invoice.payment_channel === "invoice" &&
     !invoice.pending_items &&
-    !invoice.payment.status
+    (!invoice.payment.status || invoice.payment.status === "failed")
   );
+}
+
+// The list filters on display_status, which turns an issued invoice past its
+// due date into "overdue", and takes one status at a time. Read both and
+// merge each page, soonest due first.
+function usePayableInvoices(page: number) {
+  const params = { page, limit: 20 };
+  const issued = useContractorRead<ContractorInvoices>("invoices", {
+    ...params,
+    status: "issued",
+  });
+  const overdue = useContractorRead<ContractorInvoices>("invoices", {
+    ...params,
+    status: "overdue",
+  });
+  const data =
+    issued.data && overdue.data
+      ? {
+          invoices: [...overdue.data.invoices, ...issued.data.invoices].sort(
+            (a, b) => a.due_date.localeCompare(b.due_date),
+          ),
+          pagination: {
+            ...issued.data.pagination,
+            total: issued.data.pagination.total + overdue.data.pagination.total,
+            total_pages: Math.max(
+              issued.data.pagination.total_pages,
+              overdue.data.pagination.total_pages,
+            ),
+          },
+        }
+      : undefined;
+  return {
+    businessId: issued.businessId,
+    data,
+    error: issued.error || overdue.error,
+    loading: issued.loading || overdue.loading,
+    reload: () => {
+      issued.reload();
+      overdue.reload();
+    },
+  };
 }
 export function useBillPayment() {
   const navigate = useNavigate();
@@ -34,11 +76,7 @@ export function useBillPayment() {
     returnTo?: string;
   } | null;
   const [page, setPage] = useState(1);
-  const read = useContractorRead<ContractorInvoices>("invoices", {
-    status: "issued",
-    page,
-    limit: 20,
-  });
+  const read = usePayableInvoices(page);
   const [selected, setSelected] = useState<Record<string, ContractorInvoice>>(
     {},
   );

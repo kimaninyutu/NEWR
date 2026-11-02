@@ -19,7 +19,13 @@ import type {
   ContractorInvoice,
   ContractorItem,
 } from "@/utils/lib/types/contractor-bills.types";
-import { BillPanel, RowMenu, Status, TextAction } from "./components";
+import {
+  BillConfirm,
+  BillPanel,
+  RowMenu,
+  Status,
+  TextAction,
+} from "./components";
 import { BillEmpty, BillReadError, BillReadTable } from "./read-components";
 import {
   billDate,
@@ -49,6 +55,7 @@ export default function BillContractDetails() {
   const [success, setSuccess] = useState("");
   const [downloadError, setDownloadError] = useState("");
   const [preview, setPreview] = useState<string>();
+  const [confirmFinalize, setConfirmFinalize] = useState(false);
   const contract = read.data;
   const invoice = contract?.current_cycle;
   const items = invoice?.items ?? [];
@@ -270,23 +277,10 @@ export default function BillContractDetails() {
                     Number(invoice.total) <= 0 ||
                     invoice.pending_items > 0
                   }
-                  onClick={() =>
-                    void mutation.run(
-                      () =>
-                        post<{ invoice: ContractorInvoice }>(
-                          `invoices/${encodeURIComponent(invoice.invoice_id)}/finalize`,
-                        ),
-                      ({ invoice: finalized }) => {
-                        read.reload();
-                        if (
-                          finalized.payment_channel === "payroll" ||
-                          finalized.status === "settled_by_payroll"
-                        )
-                          setSuccess("Invoice Finalized");
-                        else pay(finalized);
-                      },
-                    )
-                  }
+                  onClick={() => {
+                    mutation.setError("");
+                    setConfirmFinalize(true);
+                  }}
                 >
                   {mutation.busy
                     ? "Finalizing..."
@@ -328,9 +322,12 @@ export default function BillContractDetails() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <TextAction onClick={() => setPreview(invoice.invoice_id)}>
-                    View
-                  </TextAction>
+                  {/* The PDF only exists once the cycle ends (409 while open). */}
+                  {invoice.status !== "open" && (
+                    <TextAction onClick={() => setPreview(invoice.invoice_id)}>
+                      View
+                    </TextAction>
+                  )}
                   <p className="mt-2 body-xs text-(--color-text-caption)">
                     {billLabel(invoice.display_status)}
                   </p>
@@ -515,6 +512,50 @@ export default function BillContractDetails() {
             if (result.pay_now) pay(result.invoice);
           }}
         />
+      )}
+      {confirmFinalize && invoice && contract && (
+        <BillConfirm
+          title="Finalize invoice"
+          details={[
+            ["Contractor", contractorName(contract.contractor)],
+            [
+              "Period",
+              `${billDate(invoice.period_start)} - ${billDate(invoice.period_end)}`,
+            ],
+            ["Amount", billMoney(invoice.total, invoice.currency)],
+          ]}
+          confirmLabel={
+            contract.payment_channel === "payroll"
+              ? "Finalize invoice"
+              : "Finalize and pay"
+          }
+          busyLabel="Finalizing..."
+          busy={mutation.busy}
+          error={mutation.error}
+          onClose={() => setConfirmFinalize(false)}
+          onConfirm={() =>
+            void mutation.run(
+              () =>
+                post<{ invoice: ContractorInvoice }>(
+                  `invoices/${encodeURIComponent(invoice.invoice_id)}/finalize`,
+                ),
+              ({ invoice: finalized }) => {
+                setConfirmFinalize(false);
+                read.reload();
+                if (
+                  finalized.payment_channel === "payroll" ||
+                  finalized.status === "settled_by_payroll"
+                )
+                  setSuccess("Invoice Finalized");
+                else pay(finalized);
+              },
+            )
+          }
+        >
+          This closes the current cycle now and issues an invoice for the full
+          cycle fee, due today. The fee is not pro-rated and this can&apos;t be
+          undone. The next cycle still starts on its usual date.
+        </BillConfirm>
       )}
       {selected && !decision && (
         <InvoiceItemDialog

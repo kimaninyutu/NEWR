@@ -212,7 +212,7 @@ export default function BillsOverview() {
                     className="border-b border-(--color-secondary) py-4 last:border-b-0 last:pb-0"
                   >
                     <h3 className="body-xs-medium">
-                      {action.description || billLabel(action.kind)}
+                      {action.title || action.description || billLabel(action.type)}
                     </h3>
                     <p className="mt-2 body-xs text-(--color-text-caption)">
                       {contractorName(action.contractor)}

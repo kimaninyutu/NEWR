@@ -15,7 +15,7 @@ import type {
 } from "@/utils/lib/types/contractor-bills.types";
 import BillStats from "./bill-stats";
 import PaymentsTable from "./payments-table";
-import { BackButton, BillPanel, Status } from "./components";
+import { BackButton, BillConfirm, BillPanel, Status } from "./components";
 import { BillReadError } from "./read-components";
 import {
   billDate,
@@ -26,6 +26,7 @@ import {
 import { useContractorRead } from "./use-contractor-read";
 import { useBillMutation } from "./use-bill-mutation";
 import { billsRoutes } from "./routes";
+import { billError } from "./bill-error";
 
 export default function BillsPayments() {
   const navigate = useNavigate();
@@ -149,7 +150,42 @@ export function BillPaymentDetails() {
   );
   const mutation = useBillMutation();
   const [success, setSuccess] = useState(false);
+  const [confirmRetry, setConfirmRetry] = useState(false);
+  const [receiptBusy, setReceiptBusy] = useState(false);
+  const [receiptError, setReceiptError] = useState("");
   const payment = read.data?.payment;
+  const retry = () =>
+    void mutation.run(
+      () =>
+        contractorBillsService.post<{
+          payment: ContractorPayment;
+        }>(`payments/${encodeURIComponent(id)}/retry`, {}, read.businessId!),
+      () => {
+        setConfirmRetry(false);
+        read.reload();
+        setSuccess(true);
+      },
+    );
+  const downloadReceipt = async () => {
+    if (receiptBusy || !read.businessId) return;
+    setReceiptBusy(true);
+    setReceiptError("");
+    try {
+      const response = await contractorBillsService.read<{ url: string }>(
+        `payments/${encodeURIComponent(id)}/receipt`,
+        read.businessId,
+      );
+      const link = document.createElement("a");
+      link.href = response.data.data.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.click();
+    } catch (failure) {
+      setReceiptError(billError(failure));
+    } finally {
+      setReceiptBusy(false);
+    }
+  };
   return (
     <>
       <BackButton onClick={() => navigate(billsRoutes.payments)} />
@@ -227,6 +263,7 @@ export function BillPaymentDetails() {
             </div>
             <dl className="mt-6 grid grid-cols-1 gap-x-12 gap-y-6 sm:grid-cols-2">
               {[
+                ["Reference", payment.reference || "-"],
                 ["Invoice number", payment.number],
                 ["Payment date", billDate(payment.paid_at)],
                 ["Payment method", payment.method_label || "-"],
@@ -254,29 +291,35 @@ export function BillPaymentDetails() {
                 {mutation.error}
               </p>
             )}
+            {receiptError && (
+              <p
+                role="alert"
+                className="mt-6 body-xs text-(--color-text-error)"
+              >
+                {receiptError}
+              </p>
+            )}
+            {payment.status === "completed" && (
+              <Button
+                size="SMALL"
+                className="mt-6 mr-4"
+                disabled={receiptBusy}
+                onClick={() => void downloadReceipt()}
+              >
+                {receiptBusy ? "Preparing..." : "Download receipt"}
+              </Button>
+            )}
             {payment.status === "failed" && (
               <Button
                 size="SMALL"
-                className="mt-6"
+                className="mt-6 mr-4"
                 disabled={mutation.busy || mutation.uncertain}
-                onClick={() =>
-                  void mutation.run(
-                    () =>
-                      contractorBillsService.post<{
-                        payment: ContractorPayment;
-                      }>(
-                        `payments/${encodeURIComponent(id)}/retry`,
-                        {},
-                        read.businessId!,
-                      ),
-                    () => {
-                      read.reload();
-                      setSuccess(true);
-                    },
-                  )
-                }
+                onClick={() => {
+                  mutation.setError("");
+                  setConfirmRetry(true);
+                }}
               >
-                {mutation.busy ? "Retrying..." : "Retry payment"}
+                Retry payment
               </Button>
             )}
             <Button
@@ -294,6 +337,25 @@ export function BillPaymentDetails() {
           </>
         )}
       </BillPanel>
+      {confirmRetry && payment && (
+        <BillConfirm
+          title="Retry payment"
+          details={[
+            ["Contractor", contractorName(payment.contractor)],
+            ["Invoice number", payment.number],
+            ["Amount", billMoney(payment.amount, payment.currency)],
+          ]}
+          confirmLabel="Retry payment"
+          busyLabel="Retrying..."
+          busy={mutation.busy}
+          error={mutation.error}
+          onClose={() => setConfirmRetry(false)}
+          onConfirm={retry}
+        >
+          The payment is sent again from the wallet used for the original
+          payment, without a new code.
+        </BillConfirm>
+      )}
       <Modal
         isOpen={success}
         onClose={() => setSuccess(false)}
