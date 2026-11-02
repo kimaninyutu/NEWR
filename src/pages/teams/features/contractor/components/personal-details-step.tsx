@@ -6,7 +6,6 @@ import type {
 import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
 import Select from "@/components/shared/form/select";
-import { Country } from "country-state-city";
 import {
   useHiringMetadata,
   useHiringCountry,
@@ -83,10 +82,7 @@ export default function PersonalDetailsStep({
               label="Nationality"
               {...field}
               value={field.value ?? ""}
-              options={Country.getAllCountries().map((item) => ({
-                label: item.name,
-                value: item.isoCode,
-              }))}
+              options={countryOptions}
               optional
               errorMessage={errors.nationality?.message}
             />
