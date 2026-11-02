@@ -1,16 +1,16 @@
 import { useFormContext } from "react-hook-form";
 import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
 import {
-  RATE_TYPES,
-  CURRENCIES,
-  PAYMENT_DUE_OPTIONS,
-  PAY_FREQUENCIES,
   WORKING_DAY_OPTIONS,
   type ContractorType,
 } from "@/utils/lib/form-validation/contractor-validation";
 import { Country, State } from "country-state-city";
 import { format, parseISO, isValid } from "date-fns";
-import { getPaymentSummary } from "./payment-summary";
+import { getPaymentSummary, getPayRatePeriodLabel } from "./payment-summary";
+import {
+  useHiringMetadata,
+  selectOptions,
+} from "../../../hooks/hiring-form-context";
 
 const displayDate = (value?: string) =>
   value && isValid(parseISO(value))
@@ -46,6 +46,7 @@ const resolveLabel = (
 ) => options.find((o) => o.value === value)?.label ?? value ?? "Nil";
 
 const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
+  const metadata = useHiringMetadata();
   const { watch } = useFormContext<ContractorFullType>();
   const data = watch();
 
@@ -55,14 +56,28 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
     State.getStateByCodeAndCountry(data.state ?? "", data.country ?? "")
       ?.name ?? data.state;
 
-  const rateType = resolveLabel(RATE_TYPES, data.rate_type);
-  const payFreq = resolveLabel(PAY_FREQUENCIES, data.pay_frequency);
-  const paymentDue = resolveLabel(PAYMENT_DUE_OPTIONS, data.payment_due);
-  const currency = resolveLabel(CURRENCIES, data.pay_rate_currency).split(
-    " ",
-  )[0];
+  const rateType = resolveLabel(
+    selectOptions(metadata.contract_types),
+    data.payment_contract_type === "fixed"
+      ? "fixed_rate"
+      : data.payment_contract_type,
+  );
+  const payFreq = resolveLabel(
+    selectOptions(metadata.pay_frequencies),
+    data.pay_frequency,
+  );
+  const invoiceCycle = resolveLabel(
+    selectOptions(metadata.invoice_cycles),
+    data.invoice_cycle,
+  );
+  const paymentDue =
+    Number(data.payment_due) === 0
+      ? "Same Day"
+      : `${data.payment_due} days later`;
+  const currency = data.pay_rate_currency;
 
   const summary = getPaymentSummary(data);
+  const payRatePeriod = getPayRatePeriodLabel(data);
 
   return (
     <div className="space-y-8 max-w-3xl">
@@ -70,6 +85,9 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
         <SectionTitle title="Personal Information" />
         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5">
           <ReviewField label="Full Name" value={data.full_name} />
+          {contractorType === "business" && (
+            <ReviewField label="Business Name" value={data.business_name} />
+          )}
           <ReviewField label="Email Address" value={data.email} />
           <ReviewField label="Phone" value={data.phone} />
           {contractorType === "individual" && (
@@ -148,10 +166,14 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
         <SectionTitle title="Payment Details" />
         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5">
           <ReviewField
-            label="Pay Rate"
+            label={`Pay Rate per ${payRatePeriod}`}
             value={data.pay_rate ? `${currency} ${data.pay_rate}` : undefined}
           />
           <ReviewField label="Payment Due" value={paymentDue} />
+          {data.payment_contract_type === "pay_as_you_go" ? (
+            <ReviewField label="Invoice Cycle" value={invoiceCycle} />
+          ) : (
+            <>
           <ReviewField
             label="First Payment Date"
             value={displayDate(data.first_payment_date)}
@@ -173,7 +195,7 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
             value={
               summary.requiresHours &&
               data.first_payment_amount_type === "calculated"
-                ? "Working hours needed"
+                ? "Working hours and days needed"
                 : summary.currencyAmount
             }
           />
@@ -187,6 +209,8 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
                   : "Calculated Amount"
             }
           />
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -4,26 +4,37 @@ import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
 import Toggle from "@/components/shared/toggle";
 import { RevenueIcon } from "@/components/shared/icons";
-import {
-  CURRENCIES,
-  PAY_FREQUENCIES,
-  PAYMENT_DUE_OPTIONS,
-  type ContractorFullType,
-} from "@/utils/lib/form-validation/contractor-validation";
+import { type ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
 import ChoiceCard from "./choice-card";
-import { getPaymentSummary } from "./payment-summary";
-
-const amountTabs = [
-  { label: "Calculated Amount", value: "calculated" },
-  { label: "Full Amount", value: "full" },
-  { label: "Custom Amount", value: "custom" },
-] as const;
+import { getPaymentSummary, getPayRatePeriodLabel } from "./payment-summary";
+import {
+  useHiringMetadata,
+  selectOptions,
+} from "../../../hooks/hiring-form-context";
 
 export default function ContractorPaymentStep() {
+  const metadata = useHiringMetadata();
+  const availableAmountTabs: {
+    label: string;
+    value: NonNullable<ContractorFullType["first_payment_amount_type"]>;
+  }[] = metadata.first_payment_types.flatMap((option) =>
+    option.key === "calculated" ||
+    option.key === "full" ||
+    option.key === "custom"
+      ? [{ label: option.label, value: option.key }]
+      : [],
+  );
+  const fixed = metadata.contract_types.find(
+    (option) => option.key === "fixed_rate",
+  );
+  const payAsYouGo = metadata.contract_types.find(
+    (option) => option.key === "pay_as_you_go",
+  );
   const {
     control,
     register,
     setValue,
+    trigger,
     formState: { errors },
   } = useFormContext<ContractorFullType>();
   const data = useWatch({ control });
@@ -31,6 +42,7 @@ export default function ContractorPaymentStep() {
   const selected = data.payment_contract_type;
   const amountType = data.first_payment_amount_type ?? "calculated";
   const currency = data.pay_rate_currency ?? "CAD";
+  const ratePeriod = getPayRatePeriodLabel(data);
   return (
     <div className="space-y-6">
       <fieldset>
@@ -38,48 +50,53 @@ export default function ContractorPaymentStep() {
           Select contract type
         </legend>
         <div className="grid grid-cols-2 gap-5">
-          <ChoiceCard
-            title="Fixed rate"
-            description="Consistent monthly payments for ongoing work"
-            icon={<RevenueIcon />}
-            selected={selected === "fixed"}
-            onSelect={() => {
-              setValue("payment_contract_type", "fixed", {
-                shouldDirty: true,
-                shouldValidate: true,
-              });
-              setValue("rate_type", "monthly");
-            }}
-          />
-          <ChoiceCard
-            title="Pay as you go"
-            description="pay based on tasks, hours or days worked"
-            icon={
-              <svg
-                width="22"
-                height="20"
-                viewBox="0 0 22 20"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M20.7 11.5L18.7005 9.5L16.7 11.5M19 10C19 14.9706 14.9706 19 10 19C5.02944 19 1 14.9706 1 10C1 5.02944 5.02944 1 10 1C13.3019 1 16.1885 2.77814 17.7545 5.42909M10 5V10L13 12"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke="#514A68"
-                />
-              </svg>
-            }
-            selected={selected === "pay_as_you_go"}
-            onSelect={() => {
-              setValue("payment_contract_type", "pay_as_you_go", {
-                shouldDirty: true,
-                shouldValidate: true,
-              });
-              setValue("rate_type", "hourly");
-            }}
-          />
+          {fixed && (
+            <ChoiceCard
+              title={fixed.label}
+              description="Consistent monthly payments for ongoing work"
+              icon={<RevenueIcon />}
+              selected={selected === "fixed"}
+              onSelect={() => {
+                setValue("payment_contract_type", "fixed", {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+                setValue("rate_type", "monthly");
+              }}
+            />
+          )}
+          {payAsYouGo && (
+            <ChoiceCard
+              title={payAsYouGo.label}
+              description="pay based on tasks, hours or days worked"
+              icon={
+                <svg
+                  width="22"
+                  height="20"
+                  viewBox="0 0 22 20"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M20.7 11.5L18.7005 9.5L16.7 11.5M19 10C19 14.9706 14.9706 19 10 19C5.02944 19 1 14.9706 1 10C1 5.02944 5.02944 1 10 1C13.3019 1 16.1885 2.77814 17.7545 5.42909M10 5V10L13 12"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke="#514A68"
+                  />
+                </svg>
+              }
+              selected={selected === "pay_as_you_go"}
+              onSelect={() => {
+                setValue("payment_contract_type", "pay_as_you_go", {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+                setValue("rate_type", "hourly");
+                setValue("first_payment_date", "");
+              }}
+            />
+          )}
         </div>
         {errors.payment_contract_type?.message && (
           <p role="alert" className="mt-2 body-xs text-(--color-text-error)">
@@ -94,10 +111,10 @@ export default function ContractorPaymentStep() {
               htmlFor="contractor-pay-rate"
               className="mb-1 block body-sm-medium"
             >
-              Pay Rate
+              Pay Rate per {ratePeriod}
             </label>
             <p className="mb-3 body-xs text-(--color-text-caption)">
-              Determine how much will be paid
+              Enter the amount for one {ratePeriod}.
             </p>
             <div
               className={`relative flex rounded-[3px] border bg-(--color-surface-primary) ${errors.pay_rate ? "border-(--color-text-error)" : "border-(--color-primary)"}`}
@@ -111,7 +128,7 @@ export default function ContractorPaymentStep() {
                     className="w-15 py-2 rounded-l-[3px] bg-transparent px-2 body-xs text-(--color-text-body)"
                     {...field}
                   >
-                    {CURRENCIES.map((option) => (
+                    {selectOptions(metadata.currencies).map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.value}
                       </option>
@@ -123,7 +140,7 @@ export default function ContractorPaymentStep() {
               <input
                 id="contractor-pay-rate"
                 inputMode="decimal"
-                placeholder="120,000"
+                placeholder={selected === "fixed" ? "10,000" : "50"}
                 className="min-w-0 flex-1  px-3 py-2 outline-none placeholder:text-(--color-text-disabled)"
                 {...register("pay_rate")}
               />
@@ -143,7 +160,7 @@ export default function ContractorPaymentStep() {
             render={({ field }) => (
               <Select
                 label="Pay Frequency"
-                options={PAY_FREQUENCIES}
+                options={selectOptions(metadata.pay_frequencies)}
                 optional
                 {...field}
                 errorMessage={errors.pay_frequency?.message}
@@ -162,14 +179,17 @@ export default function ContractorPaymentStep() {
                 render={({ field }) => (
                   <Select
                     aria-label="Invoice Cycle"
-                    options={[
-                      { label: "Last day of the month", value: "last_day" },
-                    ]}
+                    options={selectOptions(metadata.invoice_cycles)}
                     optional
-                    value={field.value ?? "last_day"}
+                    value={field.value ?? "last_day_of_month"}
                     name={field.name}
                     onChange={field.onChange}
-                    helperText="Cycle runs from 1st - last day of the month"
+                    errorMessage={errors.invoice_cycle?.message}
+                    helperText={
+                      field.value === "last_day_of_month"
+                        ? "Cycle runs from 1st - last day of the month"
+                        : undefined
+                    }
                     labelClassName="mb-1"
                     helperTextClassName="body-xs text-(--color-text-disabled)"
                   />
@@ -183,10 +203,13 @@ export default function ContractorPaymentStep() {
               render={({ field }) => (
                 <Select
                   label="Payment Due"
-                  options={[
-                    ...PAYMENT_DUE_OPTIONS,
-                    { label: "5 days later", value: "5 days later" },
-                  ]}
+                  options={Array.from(
+                    { length: metadata.max_payment_due_days + 1 },
+                    (_, days) => ({
+                      value: String(days),
+                      label: days === 0 ? "Same Day" : `${days} days later`,
+                    }),
+                  )}
                   optional
                   {...field}
                   errorMessage={errors.payment_due?.message}
@@ -196,19 +219,21 @@ export default function ContractorPaymentStep() {
           </div>
 
           <div className="space-y-4">
-            <div>
-              <p className="mb-1 body-sm-medium">First Payment Date</p>
-              <p className="mb-3 body-xs text-(--color-text-caption)">
-                Determine when contractor get first payment
-              </p>
-              <Input
-                aria-label="First Payment Date"
-                type="date"
-                optional
-                {...register("first_payment_date")}
-                errorMessage={errors.first_payment_date?.message}
-              />
-            </div>
+            {selected === "fixed" && (
+              <div>
+                <p className="mb-1 body-sm-medium">First Payment Date</p>
+                <p className="mb-3 body-xs text-(--color-text-caption)">
+                  Determine when contractor get first payment
+                </p>
+                <Input
+                  aria-label="First Payment Date"
+                  type="date"
+                  optional
+                  {...register("first_payment_date")}
+                  errorMessage={errors.first_payment_date?.message}
+                />
+              </div>
+            )}
 
             <div className="space-y-3">
               <PaymentInfo
@@ -229,7 +254,11 @@ export default function ContractorPaymentStep() {
               />
               <PaymentInfo
                 label="Payment Due"
-                value={data.payment_due || "Same Day"}
+                value={
+                  Number(data.payment_due) === 0
+                    ? "Same Day"
+                    : `${data.payment_due} days later`
+                }
               />
             </div>
           </div>
@@ -242,7 +271,7 @@ export default function ContractorPaymentStep() {
                 aria-label="First payment amount"
                 className="flex border-b border-(--color-primary)"
               >
-                {amountTabs.map((tab, index) => (
+                {availableAmountTabs.map((tab, index) => (
                   <button
                     key={tab.value}
                     type="button"
@@ -258,19 +287,20 @@ export default function ContractorPaymentStep() {
                     onKeyDown={(event) => {
                       const next =
                         event.key === "ArrowRight"
-                          ? (index + 1) % 3
+                          ? (index + 1) % availableAmountTabs.length
                           : event.key === "ArrowLeft"
-                            ? (index + 2) % 3
+                            ? (index + availableAmountTabs.length - 1) %
+                              availableAmountTabs.length
                             : event.key === "Home"
                               ? 0
                               : event.key === "End"
-                                ? 2
+                                ? availableAmountTabs.length - 1
                                 : -1;
                       if (next < 0) return;
                       event.preventDefault();
                       setValue(
                         "first_payment_amount_type",
-                        amountTabs[next].value,
+                        availableAmountTabs[next].value,
                         { shouldDirty: true, shouldValidate: true },
                       );
                       const tabs =
@@ -312,37 +342,74 @@ export default function ContractorPaymentStep() {
             </section>
           ) : (
             <fieldset className="space-y-5">
+              {errors.client_can_submit_work?.message && (
+                <p role="alert" className="body-xs text-(--color-text-error)">
+                  {errors.client_can_submit_work.message}
+                </p>
+              )}
               <legend className="mb-4 body-sm-medium">
                 Who can submit work
               </legend>
-              <Controller
-                name="client_can_submit_work"
-                control={control}
-                render={({ field }) => (
-                  <div className="flex items-center justify-between">
-                    <span>Client</span>
-                    <Toggle
-                      label="Client can submit work"
-                      checked={field.value ?? true}
-                      onChange={field.onChange}
-                    />
-                  </div>
-                )}
-              />
-              <Controller
-                name="contractor_can_submit_work"
-                control={control}
-                render={({ field }) => (
-                  <div className="flex items-center justify-between">
-                    <span>Contractor</span>
-                    <Toggle
-                      label="Contractor can submit work"
-                      checked={field.value ?? true}
-                      onChange={field.onChange}
-                    />
-                  </div>
-                )}
-              />
+              {metadata.work_submitters.some(
+                (option) => option.key === "client",
+              ) && (
+                <Controller
+                  name="client_can_submit_work"
+                  control={control}
+                  render={({ field }) => (
+                    <div className="flex items-center justify-between">
+                      <span>
+                        {
+                          metadata.work_submitters.find(
+                            (option) => option.key === "client",
+                          )?.label
+                        }
+                      </span>
+                      <Toggle
+                        label="Client can submit work"
+                        checked={field.value ?? true}
+                        onChange={(value) => {
+                          field.onChange(value);
+                          void trigger([
+                            "client_can_submit_work",
+                            "contractor_can_submit_work",
+                          ]);
+                        }}
+                      />
+                    </div>
+                  )}
+                />
+              )}
+              {metadata.work_submitters.some(
+                (option) => option.key === "contractor",
+              ) && (
+                <Controller
+                  name="contractor_can_submit_work"
+                  control={control}
+                  render={({ field }) => (
+                    <div className="flex items-center justify-between">
+                      <span>
+                        {
+                          metadata.work_submitters.find(
+                            (option) => option.key === "contractor",
+                          )?.label
+                        }
+                      </span>
+                      <Toggle
+                        label="Contractor can submit work"
+                        checked={field.value ?? true}
+                        onChange={(value) => {
+                          field.onChange(value);
+                          void trigger([
+                            "client_can_submit_work",
+                            "contractor_can_submit_work",
+                          ]);
+                        }}
+                      />
+                    </div>
+                  )}
+                />
+              )}
             </fieldset>
           )}
         </div>

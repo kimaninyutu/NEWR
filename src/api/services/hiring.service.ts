@@ -1,6 +1,7 @@
 import { apiService } from "@/utils/lib/api";
 import type {
   HireMetadataResponse,
+  HireCountryConfigurationResponse,
   HireDocumentPresignedUrlRequest,
   HireDocumentPresignedUrlResponse,
   HireDocumentInput,
@@ -15,6 +16,17 @@ import type {
   ListHiresResponse,
   GetHireResponse,
   SendHireInvitationResponse,
+  HireSignatureInput,
+  HireSignatureUploadInput,
+  HirePdf,
+  BaseResponse,
+  ReviewHireDocumentsInput,
+  HireReminderResponse,
+  HireImportResponse,
+  CommitHireImportInput,
+  CommitHireImportResponse,
+  InviteHireImportResponse,
+  HireLeaveResponse,
 } from "@/utils/lib/types/hiring.types";
 
 // Presigned uploads go straight to the storage provider (not our API), so a
@@ -32,8 +44,238 @@ const putFileToPresignedUrl = async (
 };
 
 export const hiringService = {
+  addHireDocument: (
+    hireId: string,
+    document: HireDocumentInput,
+    businessId: string,
+  ) =>
+    apiService.post<GetHireResponse>(
+      `/${businessId}/hires/${hireId}/documents`,
+      document,
+    ),
+  removeHireDocument: (
+    hireId: string,
+    documentId: string,
+    businessId: string,
+  ) =>
+    apiService.delete<GetHireResponse>(
+      `/${businessId}/hires/${hireId}/documents/${documentId}`,
+    ),
+  getHireLeave: (hireId: string, businessId: string) =>
+    apiService.get<HireLeaveResponse>(`/${businessId}/hires/${hireId}/leave`),
+  decideHireLeave: (
+    hireId: string,
+    leaveId: string,
+    data: { decision: "approved" | "rejected"; note?: string },
+    businessId: string,
+  ) =>
+    apiService.post<HireLeaveResponse>(
+      `/${businessId}/hires/${hireId}/leave/${leaveId}/decide`,
+      data,
+    ),
+  terminateHire: (
+    hireId: string,
+    data: { reason?: string; last_working_day?: string },
+    businessId: string,
+  ) =>
+    apiService.post<GetHireResponse>(
+      `/${businessId}/hires/${hireId}/terminate`,
+      data,
+    ),
+  getImportTemplate: (businessId: string) =>
+    apiService.get<string>(`/${businessId}/hires/imports/template`),
+
+  createImport: (file: File, businessId: string) => {
+    const form = new FormData();
+    form.append("file", file);
+    return apiService.post<HireImportResponse>(
+      `/${businessId}/hires/imports`,
+      form,
+    );
+  },
+
+  getImport: (importId: string, businessId: string) =>
+    apiService.get<HireImportResponse>(
+      `/${businessId}/hires/imports/${importId}`,
+    ),
+
+  updateImportRow: (
+    importId: string,
+    row: number,
+    values: Record<string, string>,
+    businessId: string,
+  ) =>
+    apiService.patch<HireImportResponse>(
+      `/${businessId}/hires/imports/${importId}/rows/${row}`,
+      values,
+    ),
+
+  removeImportRow: (importId: string, row: number, businessId: string) =>
+    apiService.delete<HireImportResponse>(
+      `/${businessId}/hires/imports/${importId}/rows/${row}`,
+    ),
+
+  commitImport: (
+    importId: string,
+    data: CommitHireImportInput,
+    businessId: string,
+  ) =>
+    apiService.post<CommitHireImportResponse>(
+      `/${businessId}/hires/imports/${importId}/commit`,
+      data,
+    ),
+
+  // Invites every submitted hire from a committed import. Safe to retry.
+  inviteImport: (importId: string, businessId: string) =>
+    apiService.post<InviteHireImportResponse>(
+      `/${businessId}/hires/imports/${importId}/invite`,
+      undefined,
+    ),
+
+  cancelImport: (importId: string, businessId: string) =>
+    apiService.post<HireImportResponse>(
+      `/${businessId}/hires/imports/${importId}/cancel`,
+      undefined,
+    ),
+
+  getImportSignaturePresignedUrl: (
+    importId: string,
+    data: HireSignatureUploadInput,
+    businessId: string,
+  ) =>
+    apiService.post<HireDocumentPresignedUrlResponse>(
+      `/${businessId}/hires/imports/${importId}/signature/presigned-url`,
+      data,
+    ),
+
+  uploadImportSignature: async (
+    importId: string,
+    file: File,
+    businessId: string,
+  ) => {
+    if (file.type !== "image/png" || file.size > 1024 * 1024)
+      throw new Error("Drawn signatures must be PNG files up to 1 MB.");
+    const response = await hiringService.getImportSignaturePresignedUrl(
+      importId,
+      {
+        file_name: file.name,
+        content_type: "image/png",
+        size_bytes: file.size,
+      },
+      businessId,
+    );
+    const { upload_url, file_key, method, headers } = response.data.data;
+    await putFileToPresignedUrl(upload_url, method, headers, file);
+    return {
+      file_key,
+      file_name: file.name,
+      content_type: "image/png" as const,
+      size_bytes: file.size,
+    };
+  },
+  sendReminder: (hireId: string, businessId: string) =>
+    apiService.post<HireReminderResponse>(
+      `/${businessId}/hires/${hireId}/reminder`,
+      undefined,
+    ),
+
+  reviewDocuments: (
+    hireId: string,
+    data: ReviewHireDocumentsInput,
+    businessId: string,
+  ) =>
+    apiService.post<GetHireResponse>(
+      `/${businessId}/hires/${hireId}/documents/review`,
+      data,
+    ),
+
+  activateHire: (hireId: string, businessId: string) =>
+    apiService.post<GetHireResponse>(
+      `/${businessId}/hires/${hireId}/activate`,
+      undefined,
+    ),
+
+  cancelHire: (hireId: string, data: { reason?: string }, businessId: string) =>
+    apiService.post<GetHireResponse>(
+      `/${businessId}/hires/${hireId}/cancel`,
+      data,
+    ),
+  getSignaturePresignedUrl: (
+    hireId: string,
+    data: HireSignatureUploadInput,
+    businessId: string,
+    addendum = false,
+  ) =>
+    apiService.post<HireDocumentPresignedUrlResponse>(
+      `/${businessId}/hires/${hireId}/${addendum ? "addendum/" : ""}signature/presigned-url`,
+      data,
+    ),
+
+  uploadSignature: async (
+    hireId: string,
+    file: File,
+    businessId: string,
+    addendum = false,
+  ) => {
+    if (file.type !== "image/png" || file.size > 1024 * 1024)
+      throw new Error("Drawn signatures must be PNG files up to 1 MB.");
+    const response = await hiringService.getSignaturePresignedUrl(
+      hireId,
+      {
+        file_name: file.name,
+        content_type: "image/png",
+        size_bytes: file.size,
+      },
+      businessId,
+      addendum,
+    );
+    const { upload_url, file_key, method, headers } = response.data.data;
+    await putFileToPresignedUrl(upload_url, method, headers, file);
+    return {
+      file_key,
+      file_name: file.name,
+      content_type: "image/png" as const,
+      size_bytes: file.size,
+    };
+  },
+
+  signAgreement: (
+    hireId: string,
+    data: HireSignatureInput,
+    businessId: string,
+  ) =>
+    apiService.post<CreateHireResponse>(
+      `/${businessId}/hires/${hireId}/signature`,
+      data,
+    ),
+
+  getAgreementPdf: (hireId: string, businessId: string) =>
+    apiService.get<BaseResponse<HirePdf>>(
+      `/${businessId}/hires/${hireId}/agreement/pdf`,
+    ),
+
+  getAddendumPdf: (hireId: string, businessId: string) =>
+    apiService.get<BaseResponse<HirePdf>>(
+      `/${businessId}/hires/${hireId}/addendum/pdf`,
+    ),
+
+  signAddendum: (
+    hireId: string,
+    data: HireSignatureInput,
+    businessId: string,
+  ) =>
+    apiService.post<CreateHireResponse>(
+      `/${businessId}/hires/${hireId}/addendum/sign`,
+      data,
+    ),
+
   getMetadata: (_: undefined, businessId: string) =>
     apiService.get<HireMetadataResponse>(`/${businessId}/hires/metadata`),
+
+  getCountryConfiguration: (country: string, businessId: string) =>
+    apiService.get<HireCountryConfigurationResponse>(
+      `/${businessId}/hires/metadata/countries/${encodeURIComponent(country)}`,
+    ),
 
   getDocumentPresignedUrl: (
     data: HireDocumentPresignedUrlRequest,
@@ -65,11 +307,7 @@ export const hiringService = {
 
   // Partially updates a draft or an incomplete submitted hire, and finalizes
   // a draft when `status: "submitted"` is included — same hire_id throughout.
-  updateHire: (
-    hireId: string,
-    data: UpdateHireRequest,
-    businessId: string,
-  ) =>
+  updateHire: (hireId: string, data: UpdateHireRequest, businessId: string) =>
     apiService.patch<CreateHireResponse>(
       `/${businessId}/hires/${hireId}`,
       data,

@@ -16,8 +16,9 @@ export const reverseStateLookup = (
 ): string => {
   if (!country || !stateName) return "";
   return (
-    State.getStatesOfCountry(country).find((s) => s.name === stateName)
-      ?.isoCode ?? ""
+    State.getStatesOfCountry(country).find(
+      (s) => s.name === stateName || s.isoCode === stateName,
+    )?.isoCode ?? ""
   );
 };
 

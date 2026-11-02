@@ -1,11 +1,10 @@
+import { useHiringMetadata } from "../../../hooks/hiring-form-context";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import Input from "@/components/shared/form/input";
 import Textarea from "@/components/shared/form/textarea";
 import FileInput from "@/components/shared/form/file-input";
 import { CloseIcon, OutstandingIcon } from "@/components/shared/icons";
 import {
-  ACCEPTED_DOCUMENT_MIME_TYPES,
-  MAX_DOCUMENT_SIZE_BYTES,
   isExistingContractorFile,
   type ContractorFullType,
 } from "@/utils/lib/form-validation/contractor-validation";
@@ -14,6 +13,7 @@ import AgreementDocumentRow from "./agreement-document-row";
 import AdditionalDocuments from "./additional-documents";
 
 export default function AgreementStep() {
+  const metadata = useHiringMetadata();
   const {
     control,
     register,
@@ -41,12 +41,16 @@ export default function AgreementStep() {
         <>
           {type === "standard" ? (
             <div>
-              <h2 className="mb-3 body-sm-semibold text-(--color-text-body)">Rolla Agreement</h2>
+              <h2 className="mb-3 body-sm-semibold text-(--color-text-body)">
+                Rolla Agreement
+              </h2>
               <AgreementDocumentRow />
             </div>
           ) : (
             <div>
-              <h2 className="body-sm-semibold text-(--color-text-body)">Contract Agreement</h2>
+              <h2 className="body-sm-semibold text-(--color-text-body)">
+                Contract Agreement
+              </h2>
               <p className="mb-3 mt-1 body-xs text-(--color-text-caption)">
                 Upload a signed copy of your contract Agreement
               </p>
@@ -63,13 +67,12 @@ export default function AgreementStep() {
                     <FileInput
                       name={field.name}
                       accept=".jpg,.jpeg,.png,.pdf"
-                      acceptedMimeTypes={ACCEPTED_DOCUMENT_MIME_TYPES}
-                      maxSizeBytes={MAX_DOCUMENT_SIZE_BYTES}
+                      acceptedMimeTypes={metadata.uploads.accepted_mime_types}
+                      maxSizeBytes={metadata.uploads.max_size_bytes}
                       onChange={(files) => field.onChange(files?.[0] ?? null)}
                       errorMessage={
                         errors.contract_agreement_file?.message as
-                          | string
-                          | undefined
+                          string | undefined
                       }
                     />
                   )
@@ -78,7 +81,10 @@ export default function AgreementStep() {
             </div>
           )}
           <div>
-            <label htmlFor="contract_name" className="block body-sm-semibold text-(--color-text-body)">
+            <label
+              htmlFor="contract_name"
+              className="block body-sm-semibold text-(--color-text-body)"
+            >
               Contract Name (optional)
             </label>
             <p className="mb-2 mt-1 body-xs text-(--color-text-caption)">
@@ -94,7 +100,10 @@ export default function AgreementStep() {
           </div>
           {type === "standard" && (
             <div>
-              <label htmlFor="special_clause" className="block body-sm-semibold text-(--color-text-body)">
+              <label
+                htmlFor="special_clause"
+                className="block body-sm-semibold text-(--color-text-body)"
+              >
                 Special clause (optional)
               </label>
               <p className="mb-2 mt-1 body-xs text-(--color-text-caption)">

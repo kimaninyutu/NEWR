@@ -4,7 +4,10 @@ import {
   isExistingContractorFile,
   type ContractorFullType,
 } from "@/utils/lib/form-validation/contractor-validation";
-import type { HireDocumentInput } from "@/utils/lib/types/hiring.types";
+import type {
+  HireDocumentInput,
+  OnboardingDocumentInput,
+} from "@/utils/lib/types/hiring.types";
 export const resolveDocument = async (
   value: unknown,
   category: string,
@@ -54,7 +57,7 @@ export const resolveDocuments = async (
         businessId,
       ),
       ...(data.additional_documents ?? [])
-        .filter((document) => document.type === "file")
+        .filter((document) => document.business_document)
         .map((document) =>
           resolveDocument(
             document.file,
@@ -64,3 +67,42 @@ export const resolveDocuments = async (
         ),
     ])
   ).filter((doc): doc is HireDocumentInput => doc !== null);
+
+export async function resolveOnboardingDocuments(
+  data: ContractorFullType,
+  businessId: string,
+): Promise<OnboardingDocumentInput[]> {
+  const documents: OnboardingDocumentInput[] = [];
+  for (const document of data.additional_documents ?? []) {
+    if (document.business_document) continue;
+    if (document.type === "link")
+      documents.push({
+        title: document.name,
+        source_type: "link",
+        url: document.link,
+        action_required: document.action_required ?? "acknowledge",
+      });
+    else if (document.file instanceof File)
+      documents.push({
+        ...(await hiringService.uploadOnboardingDocument(
+          document.file,
+          document.name,
+          businessId,
+        )),
+        action_required: document.action_required ?? "upload_signed_copy",
+      });
+    else if (isExistingContractorFile(document.file)) {
+      const { file_key, file_name, content_type, size_bytes } = document.file;
+      documents.push({
+        title: document.name,
+        source_type: "upload",
+        file_key,
+        file_name,
+        content_type,
+        size_bytes,
+        action_required: document.action_required ?? "upload_signed_copy",
+      });
+    }
+  }
+  return documents;
+}

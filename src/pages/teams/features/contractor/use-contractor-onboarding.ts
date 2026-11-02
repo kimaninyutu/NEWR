@@ -2,12 +2,27 @@ import { teamRoutes } from "@/utils/lib/hiring-navigation";
 import { useHireDraft } from "../../hooks/use-hire-draft";
 import {
   saveHireDraft,
-  submitHireAndInvite,
+  submitHire,
+  sendHireInvitation,
 } from "../../common/hire-submission";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { hiringService } from "@/api/services/hiring.service";
+import {
+  buildHireSignature,
+  type SigningDetails,
+} from "../../common/hire-signature";
+import type { Hire } from "@/utils/lib/types/hiring.types";
 import { useNavigate, useParams } from "react-router";
 import { useSelector } from "react-redux";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
+import {
+  useHiringMetadata,
+  useHireCountryConfiguration,
+} from "../../hooks/hiring-form-context";
+import {
+  applyHireFormErrors,
+  contractorErrorField,
+} from "../../common/hire-form-errors";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { scrollToTop } from "@/utils/utils";
 import { useToast } from "@/utils/hooks/useToast";
@@ -24,9 +39,15 @@ import {
   buildDraftPayload,
   buildPayload,
 } from "./contractor-mappers";
-import { resolveDocuments } from "./contractor-documents";
+import {
+  resolveDocuments,
+  resolveOnboardingDocuments,
+} from "./contractor-documents";
 import { getContractorSteps } from "./contractor-steps";
 export function useContractorOnboarding(contractorType: ContractorType) {
+  const metadata = useHiringMetadata();
+  const [resolvedContractorType, setResolvedContractorType] =
+    useState(contractorType);
   const navigate = useNavigate();
   const { id: draftId } = useParams<{ id?: string }>();
   const { showError } = useToast();
@@ -37,6 +58,16 @@ export function useContractorOnboarding(contractorType: ContractorType) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [signatureSaved, setSignatureSaved] = useState(false);
+  const busy = useRef(false);
+  const onDraftLoaded = useCallback(
+    (hire: Hire) => {
+      setResolvedContractorType(hire.contractor?.type ?? contractorType);
+      setSignatureSaved(!!hire.agreement?.client_signature);
+      if (hire.status === "submitted") setActiveStep(5);
+    },
+    [contractorType],
+  );
   // Tracks the hire this wizard is writing to — seeded from the route when
   // resuming a draft, or set once createHire succeeds so a retry after a
   // failed sendInvitation (e.g. a network blip) only retries the invitation
@@ -44,26 +75,56 @@ export function useContractorOnboarding(contractorType: ContractorType) {
   const [hireId, setHireId] = useState<string | null>(draftId ?? null);
 
   const methods = useForm<ContractorFullType>({
-    resolver: zodResolver(getContractorFullSchema(contractorType)),
+    resolver: zodResolver(
+      getContractorFullSchema(resolvedContractorType, metadata),
+    ),
     defaultValues: initialValues,
     mode: "onChange",
   });
 
   const { trigger, handleSubmit, reset } = methods;
-  const steps = getContractorSteps(contractorType);
+  const country = useWatch({ control: methods.control, name: "country" });
+  const countryConfiguration = useHireCountryConfiguration(country);
+  const steps = getContractorSteps(resolvedContractorType);
 
-  const isLoadingDraft = useHireDraft(
+  const draft = useHireDraft(
     draftId,
     businessId,
     reset,
     mapHireToFormValues,
+    onDraftLoaded,
   );
 
   const isLastStep = activeStep === steps.length - 1;
   const isFirstStep = activeStep === 0;
+  const reportError = (error: unknown) => {
+    const paths = applyHireFormErrors(
+      error,
+      methods.setError,
+      contractorErrorField,
+    );
+    const index = steps.findIndex((step) =>
+      step.fields.some((field) =>
+        paths.some((path) => path === field || path.startsWith(`${field}.`)),
+      ),
+    );
+    if (index >= 0) {
+      setActiveStep(index);
+      setIsCoverage(false);
+    }
+    showError(getErrorMessage(error));
+    scrollToTop("dashboard-scroll-container");
+  };
 
   const handleNext = async () => {
-    if (isSubmitting || isSavingDraft) return;
+    if (isSubmitting || isSavingDraft || busy.current) return;
+    if (country && !countryConfiguration.data) {
+      showError(
+        countryConfiguration.error || "Wait for country settings to load",
+      );
+      setActiveStep(0);
+      return;
+    }
     if (isCoverage) {
       setIsCoverage(false);
       setActiveStep((prev) => prev + 1);
@@ -75,7 +136,10 @@ export function useContractorOnboarding(contractorType: ContractorType) {
     if (!isValid) return;
 
     if (isLastStep) {
-      if (!methods.getValues("agreement_signature")) {
+      if (
+        methods.getValues("agreement_type") === "standard" &&
+        (!methods.getValues("agreement_signature") || !signatureSaved)
+      ) {
         methods.setError("agreement_signature", {
           type: "required",
           message: "Review and sign the agreement to continue",
@@ -83,7 +147,18 @@ export function useContractorOnboarding(contractorType: ContractorType) {
         scrollToTop("dashboard-scroll-container");
         return;
       }
-      setShowSuccess(true);
+      if (!hireId) return;
+      busy.current = true;
+      setIsSubmitting(true);
+      try {
+        await sendHireInvitation(hireId, businessId);
+        setShowSuccess(true);
+      } catch (error) {
+        reportError(error);
+      } finally {
+        busy.current = false;
+        setIsSubmitting(false);
+      }
     } else if (steps[activeStep].id === "review") {
       await handleSubmit(onSubmit, (errors) => {
         const invalidStep = steps.findIndex(({ fields }) =>
@@ -103,6 +178,7 @@ export function useContractorOnboarding(contractorType: ContractorType) {
   };
 
   const handleBack = () => {
+    if (busy.current || isSubmitting || isSavingDraft) return;
     if (isCoverage) {
       setIsCoverage(false);
       scrollToTop("dashboard-scroll-container");
@@ -123,39 +199,88 @@ export function useContractorOnboarding(contractorType: ContractorType) {
   };
 
   const handleSaveDraft = async () => {
-    if (!businessId) return;
+    if (!businessId || isSavingDraft || isSubmitting || busy.current) return;
+    methods.clearErrors("root.server");
     setIsSavingDraft(true);
     try {
       const data = methods.getValues();
+      if (data.devices?.length) {
+        methods.setError("devices", {
+          type: "server",
+          message:
+            "Device assignments cannot be saved yet. Remove them to continue.",
+        });
+        setActiveStep(2);
+        return;
+      }
       const documents = await resolveDocuments(data, businessId);
-      const payload = buildDraftPayload(data, documents);
+      const onboardingDocuments = await resolveOnboardingDocuments(
+        data,
+        businessId,
+      );
+      const payload = buildDraftPayload(
+        data,
+        documents,
+        resolvedContractorType,
+        onboardingDocuments,
+      );
       const savedHireId = await saveHireDraft(businessId, hireId, payload);
       if (!hireId) setHireId(savedHireId);
       navigate(teamRoutes.onboarding);
     } catch (err) {
       console.error(err);
-      showError(getErrorMessage(err));
+      reportError(err);
     } finally {
       setIsSavingDraft(false);
     }
   };
 
   const onSubmit = async (data: ContractorFullType) => {
-    if (!businessId) return;
+    if (!businessId || busy.current) return;
+    busy.current = true;
     setIsSubmitting(true);
     try {
       const documents = await resolveDocuments(data, businessId);
-      const payload = buildPayload(data, documents);
-      await submitHireAndInvite(businessId, hireId, payload, setHireId);
+      const onboardingDocuments = await resolveOnboardingDocuments(
+        data,
+        businessId,
+      );
+      const payload = buildPayload(
+        data,
+        documents,
+        resolvedContractorType,
+        onboardingDocuments,
+      );
+      await submitHire(businessId, hireId, payload, setHireId);
+      setSignatureSaved(false);
+      methods.setValue("agreement_signature", undefined);
       setActiveStep(steps.findIndex(({ id }) => id === "signature"));
       scrollToTop("dashboard-scroll-container");
     } catch (err) {
       console.error(err);
-      showError(getErrorMessage(err));
+      reportError(err);
     } finally {
+      busy.current = false;
       setIsSubmitting(false);
     }
   };
+
+  async function signAgreement(signature: SigningDetails) {
+    if (!hireId || !businessId)
+      throw new Error("Save the hire before signing.");
+    if (busy.current)
+      throw new Error("Please wait for the current request to finish.");
+    busy.current = true;
+    setIsSubmitting(true);
+    try {
+      const payload = await buildHireSignature(signature, hireId, businessId);
+      await hiringService.signAgreement(hireId, payload, businessId);
+      setSignatureSaved(true);
+    } finally {
+      busy.current = false;
+      setIsSubmitting(false);
+    }
+  }
 
   const closeSuccess = () => {
     setShowSuccess(false);
@@ -174,7 +299,13 @@ export function useContractorOnboarding(contractorType: ContractorType) {
     isSubmitting,
     isSavingDraft,
     showSuccess,
-    isLoadingDraft,
+    isLoadingDraft: draft.loading,
+    draftError: draft.error,
+    retryDraft: draft.retry,
     closeSuccess,
+    countryConfiguration,
+    hireId,
+    signAgreement,
+    resolvedContractorType,
   };
 }

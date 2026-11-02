@@ -10,19 +10,29 @@ export function useHireDraft<T extends FieldValues>(
   businessId: string,
   reset: UseFormReset<T>,
   mapValues: (hire: Hire) => T,
+  onLoaded?: (hire: Hire) => void,
 ) {
   const { showError } = useToast();
   const [isLoadingDraft, setIsLoadingDraft] = useState(!!draftId);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
     if (!draftId || !businessId) return;
     let ignore = false;
     const fetchDraft = async () => {
       setIsLoadingDraft(true);
+      setError("");
       try {
         const response = await hiringService.getHire(draftId, businessId);
-        if (!ignore) reset(mapValues(response.data.data.hire));
+        if (!ignore) {
+          reset(mapValues(response.data.data.hire));
+          onLoaded?.(response.data.data.hire);
+        }
       } catch (error) {
-        if (!ignore) showError(getErrorMessage(error));
+        if (!ignore) {
+          setError(getErrorMessage(error));
+          showError(getErrorMessage(error));
+        }
       } finally {
         if (!ignore) setIsLoadingDraft(false);
       }
@@ -31,6 +41,10 @@ export function useHireDraft<T extends FieldValues>(
     return () => {
       ignore = true;
     };
-  }, [draftId, businessId, reset, mapValues, showError]);
-  return isLoadingDraft;
+  }, [draftId, businessId, reset, mapValues, showError, onLoaded, revision]);
+  return {
+    loading: isLoadingDraft,
+    error,
+    retry: () => setRevision((value) => value + 1),
+  };
 }

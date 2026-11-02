@@ -1,9 +1,10 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { useId, useRef, useState, type PointerEvent } from "react";
+import { getErrorMessage } from "@/utils/lib/error-utils";
+import { useHiringMetadata } from "../../../hooks/hiring-form-context";
 import Input from "@/components/shared/form/input";
 import Button from "@/components/shared/form/button";
 import Checkbox from "@/components/shared/form/checkbox";
 import Modal from "@/components/shared/modal";
-import ServiceEngagementAddendum from "./service-engagement-addendum";
 
 interface SignatureDetails {
   fullName: string;
@@ -13,7 +14,7 @@ interface SignatureDetails {
 }
 
 interface ContractSigningStepProps {
-  documentUrl?: string;
+  documentUrl: string;
   companyName?: string;
   onSign?: (details: SignatureDetails) => Promise<void>;
   onDone?: () => void;
@@ -25,9 +26,23 @@ export default function ContractSigningStep({
   onSign,
   onDone,
 }: ContractSigningStepProps) {
+  const metadata = useHiringMetadata();
+  const signatureMethods = metadata.signature_types.flatMap<{
+    mode: "draw" | "type";
+    label: string;
+  }>((option) =>
+    option.key === "drawn"
+      ? [{ mode: "draw" as const, label: option.label }]
+      : option.key === "typed"
+        ? [{ mode: "type" as const, label: option.label }]
+        : [],
+  );
   const canvas = useRef<HTMLCanvasElement>(null);
+  const methodName = useId();
   const drawing = useRef(false);
-  const [mode, setMode] = useState<"draw" | "type">("draw");
+  const [mode, setMode] = useState<"draw" | "type">(
+    signatureMethods.some((option) => option.mode === "draw") ? "draw" : "type",
+  );
   const [fullName, setFullName] = useState("");
   const [position, setPosition] = useState("");
   const [typedSignature, setTypedSignature] = useState("");
@@ -40,8 +55,8 @@ export default function ContractSigningStep({
   const [error, setError] = useState("");
   const ready =
     fullName.trim() &&
-    position.trim() &&
     consent &&
+    signatureMethods.some((option) => option.mode === mode) &&
     (mode === "draw" ? hasDrawing : typedSignature.trim());
 
   const point = (event: PointerEvent<HTMLCanvasElement>) => {
@@ -58,7 +73,7 @@ export default function ContractSigningStep({
   };
   const sign = async () => {
     if (!onSign || !ready || busy) return;
-    setBusy(false);
+    setBusy(true);
     setError("");
     try {
       await onSign({
@@ -72,29 +87,24 @@ export default function ContractSigningStep({
       });
       setConfirm(false);
       setSuccess(true);
-    } catch {
-      setError("We couldn't sign the addendum. Please try again.");
+    } catch (error) {
+      setError(getErrorMessage(error));
     } finally {
       setBusy(false);
     }
   };
 
-  const document = (expanded = false) =>
-    documentUrl ? (
-      <iframe
-        title="Service Engagement Addendum"
-        src={`${documentUrl}#toolbar=0&navpanes=0`}
-        className={
-          expanded
-            ? "h-[78vh] w-full bg-[#EBEAF2]"
-            : "h-[570px] w-full bg-[#EBEAF2]"
-        }
-      />
-    ) : (
-      <div className={expanded ? "max-h-[78vh] overflow-y-auto" : "w-full"}>
-        <ServiceEngagementAddendum companyName={companyName} />
-      </div>
-    );
+  const document = (expanded = false) => (
+    <iframe
+      title="Service Engagement Addendum"
+      src={`${documentUrl}#toolbar=0&navpanes=0`}
+      className={
+        expanded
+          ? "h-[78vh] w-full bg-[#EBEAF2]"
+          : "h-[570px] w-full bg-[#EBEAF2]"
+      }
+    />
+  );
 
   return (
     <div className="grid items-start gap-8 text-[#363146] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
@@ -157,22 +167,26 @@ export default function ContractSigningStep({
                 Draw with your mouse or finger, or type your name.
               </p>
             </div>
-            <div
+            <fieldset
               className="flex rounded bg-[#F5F4F9] p-1"
               aria-label="Signature method"
             >
-              {(["draw", "type"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={mode === value}
-                  onClick={() => setMode(value)}
-                  className={`rounded px-3 py-1 text-xs capitalize ${mode === value ? "bg-[#3C329D] text-white" : "text-[#514A68]"}`}
-                >
-                  {value}
-                </button>
+              {signatureMethods.map((option) => (
+                <label key={option.mode} className="cursor-pointer">
+                  <input
+                    type="radio"
+                    name={methodName}
+                    value={option.mode}
+                    checked={mode === option.mode}
+                    onChange={() => setMode(option.mode)}
+                    className="peer sr-only"
+                  />
+                  <span className="block rounded px-3 py-1 text-xs capitalize text-(--color-text-caption) peer-checked:bg-(--color-text-active) peer-checked:text-white peer-focus-visible:outline-2">
+                    {option.label}
+                  </span>
+                </label>
               ))}
-            </div>
+            </fieldset>
           </div>
           <canvas
             ref={canvas}
@@ -238,7 +252,7 @@ export default function ContractSigningStep({
         />
         <Button
           className="mt-6 w-full px-4 py-3 text-sm"
-          disabled={!ready}
+          disabled={!ready || busy || !onSign}
           onClick={() => setConfirm(true)}
         >
           Agree and Sign Document
@@ -279,7 +293,7 @@ export default function ContractSigningStep({
           An email will also be sent out to the employee to begin their
           onboarding process.
         </p>
-      
+
         {error && (
           <p role="alert" className="mt-4 text-sm text-red-600">
             {error}
@@ -288,14 +302,14 @@ export default function ContractSigningStep({
         <div className="mt-8 flex gap-6">
           <Button
             color="WHITE"
-            // disabled={busy}
+            disabled={busy}
             onClick={() => setConfirm(false)}
             className="flex-1 px-3 py-2 text-sm"
           >
             Cancel
           </Button>
           <Button
-            // disabled={!onSign || busy}
+            disabled={!onSign || busy}
             onClick={() => void sign()}
             className="flex-1 px-3 py-2 text-sm"
           >

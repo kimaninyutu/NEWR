@@ -1,11 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Controller, useFormContext, useFieldArray } from "react-hook-form";
-import { Country } from "country-state-city";
 import {
-  CURRENCIES,
-  PAY_FREQUENCIES,
-  type EmployeeCompanyFullType,
-} from "@/utils/lib/form-validation/employee-company-validation";
+  useHiringMetadata,
+  useHiringCountry,
+  selectOptions,
+} from "../../../hooks/hiring-form-context";
+import { hireFieldError } from "../../../common/hire-form-errors";
+import { type EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
 import { SectionHeaderBtn } from "@/pages/teams/common/section-header-btn";
@@ -56,18 +57,21 @@ const leaveFields = [
   ["annual_leave", "Annual Leave (Vacation)", "20 Days"],
   ["personal_leave", "Personal Leave", "10 Days"],
   ["termination_notice", "Termination Notice", "5 Days"],
-  ["maternity_paternity_leave", "Maternity/Paternity Leave", "10 Days"],
+  ["maternity_leave", "Maternity Leave", "10 Days"],
+  ["paternity_leave", "Paternity Leave", "10 Days"],
   ["parental_leave", "Parental Leave", "5 Days"],
 ] as const;
 
 const CompensationStep = () => {
+  const metadata = useHiringMetadata();
+  const configuration = useHiringCountry();
   const {
     register,
     control,
     watch,
     setValue,
     setError,
-    formState: { errors, dirtyFields },
+    formState: { errors },
   } = useFormContext<EmployeeCompanyFullType>();
   const [dialog, setDialog] = useState<
     "allowance" | "deduction" | "device" | "dental" | null
@@ -82,7 +86,11 @@ const CompensationStep = () => {
     append: appendAdditional,
     remove: removeAdditional,
   } = useFieldArray({ control, name: "additional_allowances" });
-  const { fields: fixedAllowances, remove: removeFixed } = useFieldArray({
+  const {
+    fields: fixedAllowances,
+    append: appendFixed,
+    remove: removeFixed,
+  } = useFieldArray({
     control,
     name: "fixed_allowances",
   });
@@ -92,9 +100,9 @@ const CompensationStep = () => {
     remove: removeDeduction,
   } = useFieldArray({ control, name: "deductions" });
   const {
-    fields: devices,
+    // fields: devices,
     append: appendDevice,
-    remove: removeDevice,
+    // remove: removeDevice,
   } = useFieldArray({ control, name: "devices" });
   const money = (amount: string, selectedCurrency = currency) => {
     const value = Number(amount.replace(/,/g, ""));
@@ -112,15 +120,6 @@ const CompensationStep = () => {
       ? `${value.slice(5, 7)}/${value.slice(8, 10)}/${value.slice(0, 4)}`
       : value;
 
-  useEffect(() => {
-    if (!dirtyFields.country) return;
-    const countryCurrency = Country.getCountryByCode(country || "")?.currency;
-    const supported = CURRENCIES.some((item) => item.value === countryCurrency);
-    setValue("salary_currency", supported ? countryCurrency! : "USD", {
-      shouldDirty: true,
-    });
-  }, [country, dirtyFields.country, setValue]);
-
   return (
     <div className="space-y-8 text-[#514A68]">
       <fieldset>
@@ -128,11 +127,7 @@ const CompensationStep = () => {
           Compensation Type
         </legend>
         <div className="space-y-5">
-          {[
-            { value: "hourly", label: "Hourly" },
-            { value: "salary", label: "Salary" },
-            { value: "commissions_only", label: "Commissions only" },
-          ].map((type) => (
+          {selectOptions(metadata.compensation_types).map((type) => (
             <label
               key={type.value}
               className="flex w-fit cursor-pointer items-center gap-2 text-sm text-[#363146]"
@@ -147,6 +142,11 @@ const CompensationStep = () => {
             </label>
           ))}
         </div>
+        {errors.compensation_type?.message && (
+          <p role="alert" className="mt-2 body-xs text-(--color-text-error)">
+            {errors.compensation_type.message}
+          </p>
+        )}
       </fieldset>
 
       {(compensationType || errors.annual_salary) && (
@@ -156,7 +156,8 @@ const CompensationStep = () => {
               htmlFor="annual_salary"
               className="mb-2 block text-sm font-semibold text-[#363146]"
             >
-              Annual Salary<span className="text-[#F04C4C]">*</span>
+              {compensationType === "hourly" ? "Hourly Rate" : "Annual Salary"}
+              <span className="text-[#F04C4C]">*</span>
             </label>
             <div className="flex gap-2">
               <Controller
@@ -165,10 +166,11 @@ const CompensationStep = () => {
                 render={({ field }) => (
                   <select
                     {...field}
-                    aria-label="Salary currency"
+                    aria-label="Compensation currency"
+                    aria-invalid={!!errors.salary_currency}
                     className="rounded border border-[#DFDFEA] bg-white px-2 text-sm"
                   >
-                    {CURRENCIES.map((item) => (
+                    {selectOptions(metadata.currencies).map((item) => (
                       <option key={item.value} value={item.value}>
                         {item.value}
                       </option>
@@ -177,11 +179,21 @@ const CompensationStep = () => {
                 )}
               />
               <Input
+                id="annual_salary"
+                inputMode="decimal"
                 placeholder="120,000"
                 {...register("annual_salary")}
                 errorMessage={errors.annual_salary?.message}
               />
             </div>
+            {errors.salary_currency?.message && (
+              <p
+                role="alert"
+                className="mt-2 body-xs text-(--color-text-error)"
+              >
+                {errors.salary_currency.message}
+              </p>
+            )}
           </div>
           <Controller
             name="pay_frequency"
@@ -190,7 +202,7 @@ const CompensationStep = () => {
               <Select
                 {...field}
                 label="Pay Frequency"
-                options={PAY_FREQUENCIES}
+                options={selectOptions(metadata.pay_frequencies)}
                 errorMessage={errors.pay_frequency?.message}
               />
             )}
@@ -235,9 +247,9 @@ const CompensationStep = () => {
               render={({ field }) => (
                 <Input
                   {...field}
-                  placeholder="$20,000"
-                  amount
-                  optional
+                  label={`Sign Up Bonus (${currency})`}
+                  placeholder="20,000"
+                  inputMode="decimal"
                   errorMessage={errors.sign_up_bonus_amount?.message}
                 />
               )}
@@ -275,6 +287,11 @@ const CompensationStep = () => {
               <p>
                 {item.name} | <strong>{money(item.amount)}</strong>
               </p>
+              {hireFieldError(errors.fixed_allowances?.[index]) && (
+                <p role="alert" className="body-xs text-(--color-text-error)">
+                  {hireFieldError(errors.fixed_allowances?.[index])}
+                </p>
+              )}
             </SavedEntry>
           ))}
           {additionalAllowances.map((item, index) => (
@@ -291,6 +308,11 @@ const CompensationStep = () => {
                 |{" "}
                 <strong>{money(item.amount, item.currency || currency)}</strong>
               </p>
+              {hireFieldError(errors.additional_allowances?.[index]) && (
+                <p role="alert" className="body-xs text-(--color-text-error)">
+                  {hireFieldError(errors.additional_allowances?.[index])}
+                </p>
+              )}
             </SavedEntry>
           ))}
         </div>
@@ -308,6 +330,19 @@ const CompensationStep = () => {
         <p className="mb-4 mt-1 text-xs text-[#514A68]">
           Select Time Off Policy
         </p>
+        <Controller
+          name="time_off_policy"
+          control={control}
+          render={({ field }) => (
+            <Select
+              {...field}
+              aria-label="Time Off Policy"
+              options={selectOptions(metadata.time_off_policy_types)}
+              containerClassName="mb-4"
+              errorMessage={errors.time_off_policy?.message}
+            />
+          )}
+        />
         <div className="grid grid-cols-2 gap-4">
           {leaveFields.map(([name, label, placeholder]) => (
             <Input
@@ -319,11 +354,17 @@ const CompensationStep = () => {
               step="1"
               placeholder={placeholder}
               optional
+              disabled={
+                name !== "termination_notice" &&
+                watch("time_off_policy") === "minimum_legal"
+              }
               {...register(name, {
-                onChange: () =>
-                  setValue("time_off_policy", "specific", {
-                    shouldDirty: true,
-                  }),
+                onChange: () => {
+                  if (name !== "termination_notice")
+                    setValue("time_off_policy", "specific", {
+                      shouldDirty: true,
+                    });
+                },
               })}
               errorMessage={errors[name]?.message}
             />
@@ -376,7 +417,10 @@ const CompensationStep = () => {
               onRemove={() => removeDeduction(index)}
             >
               <p>
-                {item.category} | {item.type}
+                {metadata.deduction_types.find(
+                  (type) => type.key === item.category,
+                )?.label ?? item.category}
+                {item.type ? ` | ${item.type}` : ""}
               </p>
               <p>
                 Deduction:{" "}
@@ -387,63 +431,75 @@ const CompensationStep = () => {
                   ? ` | Contribution: ${item.company.calculation === "percentage" ? `${item.company.amount}%` : money(item.company.amount)}`
                   : ""}
               </p>
+              {hireFieldError(errors.deductions?.[index]) && (
+                <p role="alert" className="body-xs text-(--color-text-error)">
+                  {hireFieldError(errors.deductions?.[index])}
+                </p>
+              )}
             </SavedEntry>
           ))}
         </div>
-      </section>
-
-      <section className="space-y-3">
-        <div>
-          <h3 className="text-sm font-semibold text-[#363146]">
-            Dental Benefit Access
-          </h3>
-          <p className="mt-1 text-xs text-[#514A68]">
-            Select a T4 code to tell us who has access to any dental benefits
-            you offer as of December 31 of each year. Dental benefits can
-            include health spending and wellness accounts. Even if they opted
-            out, employees and their family members are still considered to have
-            access to dental benefits.
+        {errors.deductions?.message && (
+          <p role="alert" className="body-xs text-(--color-text-error)">
+            {errors.deductions.message}
           </p>
-        </div>
-        <Controller
-          name="dental_benefit_code"
-          control={control}
-          render={({ field }) => (
-            <Select
-              {...field}
-              value={field.value ?? ""}
-              label="T4 dental benefit code"
-              optional
-              placeholder=" "
-              options={[
-                { value: "1", label: "1 — No access" },
-                { value: "2", label: "2 — Employee only" },
-                {
-                  value: "3",
-                  label: "3 — Employee, spouse and dependent children",
-                },
-                { value: "4", label: "4 — Employee and spouse" },
-                { value: "5", label: "5 — Employee and dependent children" },
-              ]}
-            />
-          )}
-        />
-        <button
-          type="button"
-          onClick={() => setDialog("dental")}
-          className="text-sm text-[#3C329D] hover:underline"
-        >
-          What do the codes mean?
-        </button>
+        )}
       </section>
 
-      <section>
+      {country === "CA" && (
+        <section className="space-y-3">
+          <div>
+            <h3 className="text-sm font-semibold text-[#363146]">
+              Dental Benefit Access
+            </h3>
+            <p className="mt-1 text-xs text-[#514A68]">
+              Select a T4 code to tell us who has access to any dental benefits
+              you offer as of December 31 of each year. Dental benefits can
+              include health spending and wellness accounts. Even if they opted
+              out, employees and their family members are still considered to
+              have access to dental benefits.
+            </p>
+          </div>
+          <Controller
+            name="dental_benefit_code"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                value={field.value ?? ""}
+                label="T4 dental benefit code"
+                optional
+                placeholder=" "
+                options={(configuration?.data?.t4_dental_codes ?? []).map(
+                  (item) => ({
+                    value: String(item.key),
+                    label: `${item.key} — ${item.label}`,
+                  }),
+                )}
+              />
+            )}
+          />
+          <button
+            type="button"
+            onClick={() => setDialog("dental")}
+            className="text-sm text-[#3C329D] hover:underline"
+          >
+            What do the codes mean?
+          </button>
+        </section>
+      )}
+      {/* <section>
         <SectionHeaderBtn
           title="Tools and Devices"
           subtitle="Assign devices"
           addLabel="Add Device"
           onAdd={() => setDialog("device")}
         />
+        {errors.devices?.message && (
+          <p role="alert" className="body-xs text-(--color-text-error)">
+            {errors.devices.message}
+          </p>
+        )}
         <div className="mt-3 space-y-2">
           {!devices.length && (
             <EmptyPlaceholder message="No Device assigned yet" />
@@ -459,13 +515,17 @@ const CompensationStep = () => {
             </SavedEntry>
           ))}
         </div>
-      </section>
+      </section> */}
 
       {dialog === "allowance" && (
         <AllowanceDialog
           currency={currency}
+          payFrequency={watch("pay_frequency")}
           onClose={closeDialog}
-          onSave={appendAdditional}
+          onSave={(allowance) => {
+            if (allowance.allowance_type === "fixed") appendFixed(allowance);
+            else appendAdditional(allowance);
+          }}
         />
       )}
       {dialog === "deduction" && (
@@ -478,22 +538,41 @@ const CompensationStep = () => {
         <CompensationDialog
           title="T4 dental benefit codes"
           onClose={closeDialog}
+          layout="table"
         >
-          <p className="text-sm">
-            Choose the code that describes who can access employer-offered
-            dental coverage: 1 for no access, 2 for the employee only, 3 for the
-            employee, spouse or common-law partner and dependent children, 4 for
-            the employee and spouse or common-law partner, or 5 for the employee
-            and dependent children.
-          </p>
-          <a
-            className="mt-4 inline-block text-sm text-[#3C329D] hover:underline"
-            href="https://www.canada.ca/en/services/benefits/dental/dental-care-plan/reporting-access.html"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Read the Canadian Dental Care Plan guidance
-          </a>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-center text-lg">
+              <thead className="text-xl font-semibold text-(--color-text-heading)">
+                <tr>
+                  <th scope="col" className="px-4 py-4 text-left">
+                    Code
+                  </th>
+                  <th scope="col" className="px-4 py-4">
+                    Access to employer-provided dental benefits
+                  </th>
+                  <th scope="col" className="px-4 py-4">
+                    Who's covered
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {(configuration?.data?.t4_dental_codes ?? []).map((code) => (
+                  <tr key={code.key}>
+                    <th
+                      scope="row"
+                      className="whitespace-nowrap px-4 py-6 text-left font-normal"
+                    >
+                      Code {code.key}
+                    </th>
+                    <td className="px-4 py-6">
+                      {Number(code.key) === 1 ? "No" : "Yes"}
+                    </td>
+                    <td className="px-4 py-6">{code.label}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </CompensationDialog>
       )}
     </div>

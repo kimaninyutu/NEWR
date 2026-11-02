@@ -1,6 +1,7 @@
 export interface BaseResponse<T = undefined> {
   status: "success" | "error";
   message: string;
+  code?: string;
   data: T;
 }
 
@@ -8,6 +9,44 @@ export interface MetadataOption {
   key: string;
   label: string;
 }
+
+export interface HireLeaveRequest {
+  leave_id: string;
+  hire_id: string;
+  leave_type: string;
+  start_date: string;
+  end_date: string;
+  days: number;
+  notes: string | null;
+  status: string;
+  documents: {
+    file_name: string;
+    content_type: string;
+    size_bytes: number;
+    download_url: string;
+    download_url_expires_at: string;
+  }[];
+  decision_note: string | null;
+  decided_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+}
+
+export interface HireLeaveData {
+  requests: HireLeaveRequest[];
+  summary: {
+    year: number;
+    pending_requests: number;
+    entitlements: Record<string, number | null>;
+    used: Record<string, number>;
+    annual: {
+      entitlement: number | null;
+      used: number;
+      available: number | null;
+    };
+  };
+}
+export type HireLeaveResponse = BaseResponse<HireLeaveData>;
 
 export interface HireMetadata {
   worker_types: MetadataOption[];
@@ -18,7 +57,36 @@ export interface HireMetadata {
   employment_types: MetadataOption[];
   work_types: MetadataOption[];
   pay_frequencies: MetadataOption[];
-  contractor_rate_types: MetadataOption[];
+  required_actions: MetadataOption[];
+  reviewers: MetadataOption[];
+  compensation_types: MetadataOption[];
+  deduction_types: MetadataOption[];
+  supported_countries: MetadataOption[];
+  submitted_document_kinds: MetadataOption[];
+  document_review_statuses: MetadataOption[];
+  sin_statuses: MetadataOption[];
+  contractor_types: MetadataOption[];
+  engagement_types: MetadataOption[];
+  contract_types: MetadataOption[];
+  agreement_types: MetadataOption[];
+  coverage_options: MetadataOption[];
+  invoice_cycles: MetadataOption[];
+  work_submitters: MetadataOption[];
+  signature_types: MetadataOption[];
+  onboarding_document_source_types: MetadataOption[];
+  onboarding_document_actions: MetadataOption[];
+  import_columns: (MetadataOption & { required: boolean })[];
+  import_statuses: MetadataOption[];
+  leave_types: MetadataOption[];
+  leave_statuses: MetadataOption[];
+  quote_statuses: MetadataOption[];
+  quote_line_item_categories: MetadataOption[];
+  quote_cadences: MetadataOption[];
+  active_editable_fields: string[];
+  max_payment_due_days: number;
+  max_onboarding_documents: number;
+  import_max_rows: number;
+  max_leave_documents: number;
   weekdays: MetadataOption[];
   document_categories: MetadataOption[];
   allowance_types: MetadataOption[];
@@ -32,6 +100,93 @@ export interface HireMetadata {
 }
 
 export type HireMetadataResponse = BaseResponse<HireMetadata>;
+
+export interface HireCountryDocument extends MetadataOption {
+  kind: "number" | "upload";
+  required: boolean | "when_no_sin";
+}
+
+export interface HireCountryConfiguration {
+  country: string;
+  provinces: MetadataOption[];
+  tax_number: { label: string; format: "sin" | "ssn" };
+  t4_dental_codes: { key: number; label: string }[];
+  statutory_documents: HireCountryDocument[];
+  contractor_documents: {
+    individual: HireCountryDocument[];
+    business: HireCountryDocument[];
+  };
+  bank_fields: (MetadataOption & { pattern: string; optional?: boolean })[];
+}
+
+export type HireCountryConfigurationResponse =
+  BaseResponse<HireCountryConfiguration>;
+
+export interface HireSignature {
+  signature_id: string;
+  party: string;
+  signer_name: string;
+  signer_title: string | null;
+  signature_type: "typed" | "drawn";
+  typed_signature: string | null;
+  download_url: string | null;
+  download_url_expires_at: string | null;
+  signed_at: string;
+}
+
+export type HireSignatureInput = {
+  signer_name: string;
+  signer_title?: string;
+  authorized: true;
+} & (
+  | { signature_type: "typed"; typed_signature: string }
+  | {
+      signature_type: "drawn";
+      file_key: string;
+      file_name: string;
+      content_type: "image/png";
+      size_bytes: number;
+    }
+);
+
+export interface HireSignatureUploadInput {
+  file_name: string;
+  content_type: "image/png";
+  size_bytes: number;
+}
+
+export interface HirePdf {
+  url: string;
+  expires_at: string;
+  kind?: "rolla_standard" | "rolla_employment";
+  stage: "draft" | "client_signed" | "fully_signed" | "issued" | "signed";
+}
+
+export interface HireAddendum {
+  quote: {
+    quote_id: string;
+    status: string;
+    currency: string;
+    line_items: {
+      label: string;
+      amount: string;
+      cadence: string;
+      category: string;
+    }[];
+    totals: {
+      once_off: string;
+      monthly_recurring: string;
+      annual_recurring: string;
+      rolla_fee_monthly: string;
+    };
+    addendum: Record<string, string | number | null>;
+    issued_at: string | null;
+    signed_at: string | null;
+    withdrawn_at: string | null;
+  } | null;
+  client_signature: HireSignature | null;
+  pdf_available: boolean;
+}
 
 // --- Document upload ---
 export interface HireDocumentPresignedUrlRequest {
@@ -94,12 +249,14 @@ export interface OnboardingDocumentInput {
   content_type?: string;
   size_bytes?: number;
   url?: string;
+  action_required?: "upload_signed_copy" | "acknowledge";
 }
 
 export interface OnboardingDocument {
   document_id: string;
   title: string;
   source_type: OnboardingDocumentSourceType;
+  action_required: "upload_signed_copy" | "acknowledge";
   file_key: string | null;
   file_name: string | null;
   content_type: string | null;
@@ -116,12 +273,29 @@ export interface AllowanceInput {
   name: string;
   amount: string;
   frequency: string;
+  effective_date?: string | null;
+  end_date?: string | null;
+}
+
+export interface DeductionInput {
+  type: string;
+  name: string;
+  provider?: string | null;
+  plan?: string | null;
+  employee_amount?: string | null;
+  employer_amount?: string | null;
+  effective_date?: string | null;
+  end_date?: string | null;
 }
 
 export interface TimeOffInput {
   policy_type: string;
   annual_leave_days?: number | null;
   sick_leave_days?: number | null;
+  personal_leave_days?: number | null;
+  maternity_leave_days?: number | null;
+  paternity_leave_days?: number | null;
+  parental_leave_days?: number | null;
 }
 
 // All fields are nullable per business-hires-api.md's request field table —
@@ -134,15 +308,23 @@ export interface PaymentTermsInput {
   first_payment_date?: string | null;
   first_payment_type?: string | null;
   first_payment_amount?: string | null;
+  invoice_cycle?: string | null;
+  payment_due_days?: number | null;
+  work_submitters?: ("client" | "contractor")[];
 }
 
 export interface HireCompensation {
   amount: string | null;
   currency: string | null;
   pay_frequency: string | null;
-  rate_type: string | null;
+  /** @deprecated The current API uses type for employees and contract_type for contractors. */
+  rate_type?: string | null;
+  type: "salary" | "hourly" | null;
+  contract_type: "fixed_rate" | "pay_as_you_go" | null;
   signup_bonus: string | null;
   allowances: AllowanceInput[];
+  deductions: DeductionInput[];
+  t4_dental_code: number | null;
   time_off: TimeOffInput | null;
   termination_notice_days: number | null;
   probation_period_days: number | null;
@@ -150,16 +332,132 @@ export interface HireCompensation {
 }
 
 // --- Create hire request ---
-export type HireStatus = "draft" | "submitted";
+export type HireWriteStatus = "draft" | "submitted";
+export type HireStatus =
+  | HireWriteStatus
+  | "invited"
+  | "onboarding"
+  | "pending_review"
+  | "active"
+  | "cancelled"
+  | "terminated";
+export type HireRequiredAction =
+  | "finish_and_invite"
+  | "awaiting_quote"
+  | "sign_addendum"
+  | "pending"
+  | "review_documents"
+  | "awaiting_rolla_review"
+  | "activate"
+  | "none";
+export type HireDocumentReviewStatus = "pending" | "approved" | "rejected";
+
+export interface HireReview {
+  reviewer: "business" | "rolla";
+  documents: {
+    total: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+  };
+}
+
+export interface SubmittedHireDocument {
+  document_id: string;
+  kind: string;
+  document_key: string | null;
+  onboarding_document_id: string | null;
+  title: string;
+  file_name: string;
+  content_type: string;
+  size_bytes: number;
+  review_status: HireDocumentReviewStatus;
+  review_note: string | null;
+  reviewed_at: string | null;
+  download_url: string | null;
+  download_url_expires_at: string | null;
+  created_at: string;
+}
+
+export interface ReviewHireDocumentsInput {
+  document_ids: string[];
+  decision: "approved" | "rejected";
+  note?: string;
+}
+
+export interface HireImportRow {
+  row: number;
+  values: Record<string, string>;
+  errors: Record<string, string>;
+  status: "ready" | "has_error";
+  ready_to_invite: boolean;
+}
+
+export interface HireImport {
+  import_id: string;
+  status: "review" | "committed" | "cancelled";
+  file_name: string;
+  counts: {
+    total: number;
+    ready: number;
+    errors: number;
+    ready_to_invite: number;
+  };
+  agreement: {
+    type: "rolla_standard" | "upload";
+    contract_name: string | null;
+    special_clause: string | null;
+    document: HireDocumentInput | null;
+    signature: Pick<
+      HireSignature,
+      "signer_name" | "signer_title" | "signature_type"
+    > | null;
+  } | null;
+  rows: HireImportRow[];
+  hire_ids: string[];
+  committed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CommitHireImportInput {
+  agreement: {
+    type: "rolla_standard" | "upload";
+    contract_name?: string | null;
+    special_clause?: string | null;
+    document: HireDocumentInput | null;
+  };
+  signature: HireSignatureInput | null;
+  invite: boolean;
+}
+export type HireImportResponse = BaseResponse<{ import: HireImport }>;
+export interface HireImportInvitations {
+  sent: number;
+  skipped_draft: number;
+  skipped_invited: number;
+  failed: string[];
+}
+// invitations is null with invite: false and on a repeat commit.
+export type CommitHireImportResponse = BaseResponse<{
+  import: HireImport;
+  hires: Hire[];
+  invitations: HireImportInvitations | null;
+}>;
+export type InviteHireImportResponse = BaseResponse<{
+  import: HireImport;
+  hires: Hire[];
+  invitations: HireImportInvitations;
+}>;
 
 export interface CreateEmployeeHireRequest {
-  status?: HireStatus;
+  status?: HireWriteStatus;
   worker_type: "employee";
   employment_entity: "business" | "rolla";
   full_name: string;
   email: string;
   phone: string;
   country: string;
+  nationality?: string | null;
   state_province?: string | null;
   city?: string | null;
   job_title: string;
@@ -178,8 +476,11 @@ export interface CreateEmployeeHireRequest {
     amount: string;
     currency: string;
     pay_frequency: string;
+    type: "salary" | "hourly";
     signup_bonus?: string | null;
     allowances?: AllowanceInput[];
+    deductions?: DeductionInput[];
+    t4_dental_code?: number | null;
     time_off?: TimeOffInput | null;
     termination_notice_days?: number | null;
     probation_period_days?: number | null;
@@ -188,12 +489,26 @@ export interface CreateEmployeeHireRequest {
 }
 
 export interface CreateContractorHireRequest {
-  status?: HireStatus;
+  status?: HireWriteStatus;
   worker_type: "contractor";
   full_name: string;
   email: string;
   phone: string;
   country: string;
+  nationality?: string | null;
+  contractor_type: "individual" | "business";
+  business_name?: string | null;
+  engagement_type: "fixed_term" | "ongoing" | "project_based";
+  project_name?: string | null;
+  expected_completion_date?: string | null;
+  agreement_type: "rolla_standard" | "upload";
+  contract_name?: string | null;
+  special_clause?: string | null;
+  coverage_option?: "full_coverage" | "limited_coverage" | null;
+  working_hours_per_week?: number | null;
+  working_days?: string[];
+  daily_start_time?: string | null;
+  daily_end_time?: string | null;
   state_province?: string | null;
   city?: string | null;
   job_title: string;
@@ -206,11 +521,12 @@ export interface CreateContractorHireRequest {
     amount: string;
     currency: string;
     pay_frequency: string;
-    rate_type: string;
+    contract_type: "fixed_rate" | "pay_as_you_go";
     termination_notice_days?: number | null;
     payment_terms?: PaymentTermsInput | null;
   };
   documents?: HireDocumentInput[];
+  onboarding_documents?: OnboardingDocumentInput[];
 }
 
 export type CreateHireRequest =
@@ -229,6 +545,16 @@ export interface HireDraftInput {
   email?: string;
   phone?: string;
   country?: string;
+  nationality?: string | null;
+  contractor_type?: "individual" | "business";
+  business_name?: string | null;
+  engagement_type?: "fixed_term" | "ongoing" | "project_based";
+  project_name?: string | null;
+  expected_completion_date?: string | null;
+  agreement_type?: "rolla_standard" | "upload";
+  contract_name?: string | null;
+  special_clause?: string | null;
+  coverage_option?: "full_coverage" | "limited_coverage" | null;
   state_province?: string | null;
   city?: string | null;
   job_title?: string;
@@ -248,9 +574,12 @@ export interface HireDraftInput {
     amount?: string;
     currency?: string;
     pay_frequency?: string;
-    rate_type?: string;
+    type?: "salary" | "hourly";
+    contract_type?: "fixed_rate" | "pay_as_you_go";
     signup_bonus?: string | null;
     allowances?: AllowanceInput[];
+    deductions?: DeductionInput[];
+    t4_dental_code?: number | null;
     time_off?: TimeOffInput | null;
     termination_notice_days?: number | null;
     probation_period_days?: number | null;
@@ -264,7 +593,9 @@ export type CreateHireDraftRequest = HireDraftInput & { status: "draft" };
 
 // PATCH /hires/:hire_id — partial update of a draft or incomplete submitted
 // hire. Sending status: "submitted" finalizes a draft in the same request.
-export type UpdateHireRequest = HireDraftInput & { status?: HireStatus };
+export type UpdateHireRequest = Partial<HireDraftInput> & {
+  status?: HireWriteStatus;
+};
 
 // --- Hire record (GET responses) ---
 export type HireWorkerType = "employee" | "contractor";
@@ -278,6 +609,8 @@ export interface Hire {
   hire_id: string;
   business_id: string;
   status: HireStatus;
+  required_action: HireRequiredAction;
+  review: HireReview;
   worker_type: HireWorkerType;
   employment_entity: "business" | "rolla" | null;
   category: HireCategory | null;
@@ -285,6 +618,29 @@ export interface Hire {
   email: string | null;
   phone: string | null;
   country: string | null;
+  nationality: string | null;
+  contractor: {
+    type: "individual" | "business";
+    business_name: string | null;
+  } | null;
+  engagement: {
+    type: "fixed_term" | "ongoing" | "project_based";
+    project_name: string | null;
+    expected_completion_date: string | null;
+    notice_days: number | null;
+  } | null;
+  agreement: {
+    type: "rolla_standard" | "rolla_employment" | "upload";
+    contract_name: string | null;
+    special_clause: string | null;
+    document: HireDocument | null;
+    pdf_available: boolean;
+    client_signature?: HireSignature | null;
+    contractor_signature?: HireSignature | null;
+    employee_signature?: HireSignature | null;
+  } | null;
+  addendum?: HireAddendum | null;
+  coverage_option: "full_coverage" | "limited_coverage" | null;
   state_province: string | null;
   city: string | null;
   job_title: string | null;
@@ -304,11 +660,30 @@ export interface Hire {
   onboarding_completed: boolean;
   onboarding_completed_at: string | null;
   invited_at: string | null;
-  invitation_expires_at: string | null;
-  invitation_queued_at: string | null;
+  invitation: {
+    sent_at: string | null;
+    expires_at: string | null;
+    revoked_at: string | null;
+  } | null;
+  invitee: {
+    user_id: string;
+    email: string;
+    accepted_at: string | null;
+    submitted_at: string | null;
+  } | null;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+  terminated_at: string | null;
+  termination_reason: string | null;
+  last_working_day: string | null;
+  /** @deprecated Use invitation.expires_at when the board is migrated. */
+  invitation_expires_at?: string | null;
+  /** @deprecated Use status and required_action when the board is migrated. */
+  invitation_queued_at?: string | null;
   documents: HireDocument[];
   // Roster-list responses omit this field entirely.
   onboarding_documents?: OnboardingDocument[];
+  submitted_documents?: SubmittedHireDocument[];
   created_at: string;
   updated_at: string;
 }
@@ -318,6 +693,10 @@ export type CreateHireResponse = BaseResponse<{
   invitation_queued: boolean | null;
 }>;
 export type GetHireResponse = BaseResponse<{ hire: Hire }>;
+export type HireReminderResponse = BaseResponse<{
+  hire: Hire;
+  reminder: { type: "invitation" | "nudge" };
+}>;
 export type SendHireInvitationResponse = BaseResponse<{
   hire: Hire;
   invitation_queued: boolean;
@@ -326,6 +705,12 @@ export type SendHireInvitationResponse = BaseResponse<{
 export interface ListHiresQuery {
   category?: HireCategory;
   status?: HireStatus;
+  required_action?: HireRequiredAction;
+  country?: string;
+  currency?: string;
+  pay_frequency?: string;
+  department?: string;
+  job_title?: string;
   onboarding_completed?: boolean;
   search?: string;
   page?: number;
@@ -341,6 +726,13 @@ export interface HiresCounts {
   onboarding_incomplete: number;
   draft: number;
   submitted: number;
+  invited: number;
+  onboarding: number;
+  pending_review: number;
+  active: number;
+  cancelled: number;
+  terminated: number;
+  required_actions: Record<HireRequiredAction, number>;
 }
 
 export interface Pagination {

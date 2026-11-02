@@ -5,19 +5,27 @@ import EmploymentDetailsStep from "./components/employment-details-step";
 import CompensationStep from "./components/compensation-step";
 import DocumentsStep from "./components/documents-step";
 import ReviewStep from "./components/review-step";
-import ContractSigningStep from "./components/contract-signing-step";
 
 export const getEmployeeSteps = (
   employmentEntity: "business" | "rolla",
-  companyName?: string,
 ): HireWizardStep<EmployeeCompanyFullType>[] => [
   {
     id: "personal",
     label: "Personal Details",
     title: "Employee Details",
     sub: "Add basic information to create their profile",
-    fields: ["full_name", "email", "phone", "country", "state", "city"],
-    content: <EmployeeDetailsStep />,
+    fields: [
+      "full_name",
+      "email",
+      "phone",
+      "nationality",
+      "country",
+      "state",
+      "city",
+    ],
+    content: (
+      <EmployeeDetailsStep showNationality={employmentEntity === "rolla"} />
+    ),
   },
   {
     id: "employment",
@@ -61,6 +69,8 @@ export const getEmployeeSteps = (
       "compensation_type",
       "personal_leave",
       "maternity_paternity_leave",
+      "maternity_leave",
+      "paternity_leave",
       "parental_leave",
       "deductions",
       "devices",
@@ -73,7 +83,7 @@ export const getEmployeeSteps = (
     label: "Documentation",
     title: "Documentation",
     sub: "Upload a document or add a link for the employee to download and sign.",
-    fields: [],
+    fields: ["documents"],
     content: <DocumentsStep />,
   },
   {
@@ -82,11 +92,18 @@ export const getEmployeeSteps = (
     title: "Contract Review",
     sub: "Review employment contracts, terms, and agreements to ensure accuracy",
     fields: [],
-    content:
-      employmentEntity === "rolla" ? (
-        <ContractSigningStep companyName={companyName} />
-      ) : (
-        <ReviewStep />
-      ),
+    content: <ReviewStep />,
   },
+  ...(employmentEntity === "rolla"
+    ? [
+        {
+          id: "addendum",
+          label: "Addendum",
+          title: "Service Engagement Addendum",
+          sub: "Review Rolla’s quote and sign the service addendum",
+          fields: [],
+          content: null,
+        },
+      ]
+    : []),
 ];

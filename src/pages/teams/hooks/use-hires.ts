@@ -13,6 +13,7 @@ import type {
 export function useHires({
   category,
   status,
+  required_action,
   onboarding_completed,
   search,
   page,
@@ -24,15 +25,25 @@ export function useHires({
   const [counts, setCounts] = useState<HiresCounts | null>(null);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   useEffect(() => {
     if (!businessId) return;
     let ignore = false;
     const fetchHires = async () => {
       setLoading(true);
+      setError("");
       try {
         const response = await hiringService.listHires(
-          { category, status, onboarding_completed, search, page, limit },
+          {
+            category,
+            status,
+            required_action,
+            onboarding_completed,
+            search,
+            page,
+            limit,
+          },
           businessId,
         );
         if (!ignore) {
@@ -46,6 +57,10 @@ export function useHires({
       } catch (error) {
         if (!ignore) {
           console.error("Failed to fetch hires:", error);
+          setError(getErrorMessage(error));
+          setHires([]);
+          setCounts(null);
+          setTotalPages(1);
           showError(getErrorMessage(error));
         }
       } finally {
@@ -60,6 +75,7 @@ export function useHires({
     businessId,
     category,
     status,
+    required_action,
     onboarding_completed,
     search,
     page,
@@ -68,5 +84,5 @@ export function useHires({
     showError,
   ]);
   const refetch = () => setRefreshKey((current) => current + 1);
-  return { businessId, hires, counts, totalPages, loading, refetch };
+  return { businessId, hires, counts, totalPages, loading, error, refetch };
 }

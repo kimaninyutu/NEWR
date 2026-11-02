@@ -23,12 +23,8 @@ export default function CoverageStep() {
       >
         <SuccessModal
           isOpen
-          title="Coverage Added"
-          message={
-            added === "full"
-              ? "Full coverage by Rolla has been added."
-              : "Coverage up to $25k has been added."
-          }
+          title="Coverage preference saved"
+          message="This records your interest only. Coverage is not activated, and no charge is made."
           onClose={() => setAdded(undefined)}
         />
       </Modal>

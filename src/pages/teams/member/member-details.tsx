@@ -12,6 +12,8 @@ import { JobDetailsTab } from "./components/job-details-tab";
 import { PayslipsTab } from "./components/payslips-tab";
 import { TimeOffTab } from "./components/time-off-tab";
 import { DocumentsTab } from "./components/documents-tab";
+import HiringFormProvider from "../common/hiring-form-provider";
+import TerminateHireDialog from "./components/terminate-hire-dialog";
 
 const TABS = [
   "Profile",
@@ -26,8 +28,10 @@ const MemberDetails = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("Profile");
+  const [terminating, setTerminating] = useState(false);
 
-  const { hire, loading } = useHireDetails(id);
+  const { hire, loading, error, refetch, replaceHire, businessId } =
+    useHireDetails(id);
 
   useDocumentTitle(`Rolla Business - Team`);
 
@@ -44,7 +48,21 @@ const MemberDetails = () => {
   if (!hire) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
-        <p className="text-[#514A68] font-medium">Team member not found</p>
+        <p
+          role={error ? "alert" : undefined}
+          className="text-[#514A68] font-medium"
+        >
+          {error ?? "Team member not found"}
+        </p>
+        {error && (
+          <button
+            type="button"
+            className="mt-3 text-[#3C329D]"
+            onClick={refetch}
+          >
+            Try again
+          </button>
+        )}
         <button
           onClick={() => navigate(teamRoutes.list)}
           className="text-[#3C329D] text-sm mt-2 cursor-pointer"
@@ -62,13 +80,13 @@ const MemberDetails = () => {
       case "Profile":
         return <ProfileTab hire={hire} />;
       case "Job Details":
-        return <JobDetailsTab hire={hire} />;
+        return <JobDetailsTab hire={hire} onUpdate={replaceHire} />;
       case "Payslips":
         return <PayslipsTab />;
       case "Time Off":
         return <TimeOffTab hire={hire} />;
       case "Documents":
-        return <DocumentsTab hire={hire} />;
+        return <DocumentsTab hire={hire} onUpdate={replaceHire} />;
     }
   };
 
@@ -124,10 +142,32 @@ const MemberDetails = () => {
         }
       >
         <div>{renderTab()}</div>
-        {hasSidebar && <EmploymentStatusCard hire={hire} />}
+        {hasSidebar && (
+          <EmploymentStatusCard
+            hire={hire}
+            onDeactivate={() => setTerminating(true)}
+          />
+        )}
       </div>
+      {terminating && hire.status === "active" && (
+        <TerminateHireDialog
+          hire={hire}
+          businessId={businessId}
+          onClose={() => setTerminating(false)}
+          onComplete={(updated) => {
+            replaceHire(updated);
+            setTerminating(false);
+          }}
+        />
+      )}
     </div>
   );
 };
 
-export default MemberDetails;
+export default function MemberDetailsPage() {
+  return (
+    <HiringFormProvider loadingVariant="skeleton">
+      <MemberDetails />
+    </HiringFormProvider>
+  );
+}

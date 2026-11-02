@@ -1,52 +1,65 @@
 import { teamRoutes, getTeamMemberPath } from "@/utils/lib/hiring-navigation";
-import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Country } from "country-state-city";
 import { ResponsiveList } from "@/components/shared/responsive-list";
 import type { Column } from "@/components/shared/table";
-import { DotsIcon } from "@/components/shared/icons";
 import Button from "@/components/shared/form/button";
 import { humanizeKey } from "@/utils/utils";
 import { getHireFormPath } from "@/utils/lib/hiring-navigation";
 import type { Hire } from "@/utils/lib/types/hiring.types";
+import HireActionMenu from "../common/hire-action-menu";
+import { useHiringMetadata } from "../hooks/hiring-form-context";
 
 // Drafts are excluded from this roster's query today, but guard anyway in
 // case that filter is ever relaxed — a draft has no profile page to show.
 const getNavigatePath = (hire: Hire) =>
-  hire.status === "draft" ? getHireFormPath(hire) : getTeamMemberPath(hire.hire_id);
+  hire.status === "draft"
+    ? getHireFormPath(hire)
+    : getTeamMemberPath(hire.hire_id);
 
 interface TeamsTableProps {
   hires: Hire[];
   loading: boolean;
   isFiltered?: boolean;
+  onDeactivate: (hire: Hire) => void;
 }
 
-export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
+export const TeamsTable = ({
+  hires,
+  loading,
+  isFiltered,
+  onDeactivate,
+}: TeamsTableProps) => {
   const navigate = useNavigate();
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpenMenuId(null);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  const metadata = useHiringMetadata();
 
   const getCountryName = (item: Hire) =>
     Country.getCountryByCode(item.country ?? "")?.name ?? item.country;
+  const employmentType = (item: Hire) =>
+    metadata.employment_types.find(
+      (option) => option.key === item.employment_type,
+    )?.label ??
+    metadata.categories.find((option) => option.key === item.category)?.label ??
+    humanizeKey(item.employment_type);
 
   const getPayType = (item: Hire) =>
-    humanizeKey(item.compensation?.rate_type ?? item.compensation?.pay_frequency);
+    [
+      ...metadata.compensation_types,
+      ...metadata.contract_types,
+      ...metadata.pay_frequencies,
+    ].find(
+      (option) =>
+        option.key ===
+        (item.compensation?.type ??
+          item.compensation?.contract_type ??
+          item.compensation?.pay_frequency),
+    )?.label ?? humanizeKey(item.compensation?.pay_frequency);
 
   const columns: Column<Hire>[] = [
     { header: "Name", accessor: "full_name" },
     {
       header: "Employment Type",
-      render: (item) => humanizeKey(item.employment_type),
+      render: employmentType,
     },
     {
       header: "Country",
@@ -62,42 +75,30 @@ export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
     {
       header: "",
       render: (item) => (
-        <div
-          className="relative"
-          ref={openMenuId === item.hire_id ? menuRef : null}>
+        <HireActionMenu
+          label={`Actions for ${item.full_name ?? "team member"}`}
+        >
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setOpenMenuId((prev) =>
-                prev === item.hire_id ? null : item.hire_id,
-              );
+              navigate(getNavigatePath(item));
             }}
-            className="text-gray-400 hover:text-[#3C329D] transition-colors p-2">
-            <DotsIcon />
+            className="w-full text-left px-4 py-2 text-sm text-[#363146] hover:bg-gray-50 transition-colors"
+          >
+            View Profile
           </button>
-          {openMenuId === item.hire_id && (
-            <div className="absolute right-0 top-[calc(100%+2px)] z-50 bg-white border border-gray-200 rounded-lg shadow-lg w-36">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpenMenuId(null);
-                  navigate(getNavigatePath(item));
-                }}
-                className="w-full text-left px-4 py-2 text-sm text-[#363146] hover:bg-gray-50 transition-colors">
-                View Profile
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpenMenuId(null);
-                  console.log("Deactivate", item.hire_id);
-                }}
-                className="w-full text-left px-4 py-2 text-sm text-[#F04C4C] hover:bg-[#FFF5F5] transition-colors">
-                Deactivate
-              </button>
-            </div>
+          {item.status === "active" && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeactivate(item);
+              }}
+              className="w-full text-left px-4 py-2 text-sm text-[#F04C4C] hover:bg-[#FFF5F5] transition-colors"
+            >
+              Deactivate
+            </button>
           )}
-        </div>
+        </HireActionMenu>
       ),
     },
   ];
@@ -138,7 +139,8 @@ export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
         <Button
           className="mt-5"
           size="SMALL"
-          onClick={() => navigate(teamRoutes.create)}>
+          onClick={() => navigate(teamRoutes.create)}
+        >
           Add New Hire
         </Button>
       </div>
@@ -158,11 +160,31 @@ export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
             <span className="text-sm font-semibold text-[#363146]">
               {item.full_name}
             </span>
+            <HireActionMenu
+              label={`Actions for ${item.full_name ?? "team member"}`}
+            >
+              <button
+                type="button"
+                className="w-full px-3 py-2 text-left body-sm"
+                onClick={() => navigate(getNavigatePath(item))}
+              >
+                View Profile
+              </button>
+              {item.status === "active" && (
+                <button
+                  type="button"
+                  className="w-full px-3 py-2 text-left body-sm text-red-500"
+                  onClick={() => onDeactivate(item)}
+                >
+                  Deactivate
+                </button>
+              )}
+            </HireActionMenu>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-sm text-[#8B83A4]">Employment Type</span>
             <span className="text-sm text-[#363146]">
-              {humanizeKey(item.employment_type)}
+              {employmentType(item)}
             </span>
           </div>
           <div className="flex justify-between items-center">
@@ -187,7 +209,8 @@ export const TeamsTable = ({ hires, loading, isFiltered }: TeamsTableProps) => {
           </div>
           <button
             onClick={() => navigate(getNavigatePath(item))}
-            className="w-full mt-1 py-2 border border-gray-200 rounded-lg text-sm text-[#363146] hover:bg-gray-50 transition-colors">
+            className="w-full mt-1 py-2 border border-gray-200 rounded-lg text-sm text-[#363146] hover:bg-gray-50 transition-colors"
+          >
             View Profile
           </button>
         </div>

@@ -8,6 +8,9 @@ import Button from "@/components/shared/form/button";
 import { Pagination } from "@/components/shared/pagination";
 import { SearchIcon } from "@/components/shared/icons";
 import { TeamsTable } from "./components/teams-table";
+import HiringFormProvider from "./common/hiring-form-provider";
+import TerminateHireDialog from "./member/components/terminate-hire-dialog";
+import type { Hire } from "@/utils/lib/types/hiring.types";
 
 const TeamsPage = () => {
   useDocumentTitle("Rolla Business - Teams");
@@ -15,10 +18,11 @@ const TeamsPage = () => {
 
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [terminating, setTerminating] = useState<Hire | null>(null);
 
   const debouncedSearch = useDebouncedValue(search, 400);
 
-  const { hires, totalPages, loading } = useHires({
+  const { hires, totalPages, loading, error, refetch, businessId } = useHires({
     onboarding_completed: true,
     search: debouncedSearch || undefined,
     page: currentPage,
@@ -34,7 +38,8 @@ const TeamsPage = () => {
   // centered empty state with an "Add New Hire" CTA — showing the header
   // search bar/button and pagination on top of that just duplicates the
   // button and offers controls with nothing to act on.
-  const hasNothingToShow = !loading && hires.length === 0 && !search.trim();
+  const hasNothingToShow =
+    !loading && !error && hires.length === 0 && !search.trim();
 
   return (
     <div className="w-full">
@@ -56,11 +61,30 @@ const TeamsPage = () => {
         </div>
       )}
 
-      <TeamsTable
-        hires={hires}
-        loading={loading}
-        isFiltered={!!search.trim()}
-      />
+      {error ? (
+        <div role="alert" className="space-y-4 p-6">
+          <p>{error}</p>
+          <Button onClick={refetch}>Try again</Button>
+        </div>
+      ) : (
+        <TeamsTable
+          hires={hires}
+          loading={loading}
+          isFiltered={!!search.trim()}
+          onDeactivate={setTerminating}
+        />
+      )}
+      {terminating && (
+        <TerminateHireDialog
+          hire={terminating}
+          businessId={businessId}
+          onClose={() => setTerminating(null)}
+          onComplete={() => {
+            setTerminating(null);
+            refetch();
+          }}
+        />
+      )}
 
       {totalPages > 1 && (
         <Pagination
@@ -73,4 +97,10 @@ const TeamsPage = () => {
   );
 };
 
-export default TeamsPage;
+export default function TeamRosterPage() {
+  return (
+    <HiringFormProvider loadingVariant="skeleton">
+      <TeamsPage />
+    </HiringFormProvider>
+  );
+}

@@ -1,6 +1,7 @@
 import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
 export const initialValues: ContractorFullType = {
   full_name: "",
+  business_name: "",
   email: "",
   phone: "",
   country: "",
@@ -17,7 +18,7 @@ export const initialValues: ContractorFullType = {
   expected_completion_date: "",
   notice_period: "",
   working_hours_per_week: "",
-  working_days: "weekdays",
+  working_days: undefined,
   daily_start_time: "",
   daily_end_time: "",
   devices: [],
@@ -27,13 +28,13 @@ export const initialValues: ContractorFullType = {
 
   rate_type: "hourly",
   payment_contract_type: undefined,
-  invoice_cycle: "last_day",
+  invoice_cycle: "last_day_of_month",
   client_can_submit_work: true,
   contractor_can_submit_work: true,
   pay_rate: "",
   pay_rate_currency: "CAD",
   pay_frequency: "monthly",
-  payment_due: "Same Day",
+  payment_due: "0",
   first_payment_date: "",
   first_payment_amount_type: "calculated",
   custom_payment_amount: "",

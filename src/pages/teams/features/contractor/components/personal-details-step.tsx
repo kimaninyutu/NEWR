@@ -1,17 +1,23 @@
 import { useFormContext, Controller } from "react-hook-form";
-import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
+import type {
+  ContractorFullType,
+  ContractorType,
+} from "@/utils/lib/form-validation/contractor-validation";
 import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
-import { Country, State } from "country-state-city";
 import Select from "@/components/shared/form/select";
-import { useMemo } from "react";
-import type { ContractorType } from "@/utils/lib/form-validation/contractor-validation";
+import { Country } from "country-state-city";
+import {
+  useHiringCountry,
+  selectOptions,
+  ALL_COUNTRIES,
+} from "../../../hooks/hiring-form-context";
 
-const PersonalDetailsStep = ({
+export default function PersonalDetailsStep({
   contractorType,
 }: {
   contractorType: ContractorType;
-}) => {
+}) {
   const {
     register,
     control,
@@ -19,59 +25,46 @@ const PersonalDetailsStep = ({
     setValue,
     formState: { errors },
   } = useFormContext<ContractorFullType>();
-
+  const country = useHiringCountry();
   const selectedCountry = watch("country");
-
-  const countryOptions = useMemo(
-    () =>
-      Country.getAllCountries().map((c) => ({
-        label: c.name,
-        value: c.isoCode,
-      })),
-    [],
-  );
-
-  const stateOptions = useMemo(() => {
-    if (!selectedCountry) return [];
-    return State.getStatesOfCountry(selectedCountry).map((s) => ({
-      label: s.name,
-      value: s.isoCode,
-    }));
-  }, [selectedCountry]);
-
+  const countryOptions = selectOptions(ALL_COUNTRIES);
+  const stateOptions = selectOptions(country?.data?.provinces ?? []);
   return (
     <div className="space-y-5 max-w-3xl">
+      {contractorType === "business" && (
+        <Input
+          label="Business Name"
+          placeholder="Enter business name"
+          errorMessage={errors.business_name?.message}
+          {...register("business_name")}
+        />
+      )}
       <Input
         label="Full Name"
-        placeholder={
-          contractorType === "individual" ? "John Doe" : "Enter Full Name"
-        }
+        placeholder="John Doe"
         optional={contractorType === "individual"}
         errorMessage={errors.full_name?.message}
         {...register("full_name")}
       />
-
       <Input
         label="Email Address"
         type="email"
-        placeholder={
-          contractorType === "individual"
-            ? "Johndoe@gmail.com"
-            : "Enter Email Address"
-        }
+        placeholder="Johndoe@gmail.com"
         optional={contractorType === "individual"}
         errorMessage={errors.email?.message}
         {...register("email")}
       />
-
       <Controller
         name="phone"
         control={control}
         render={({ field }) => (
           <PhoneInput
-            label={`${contractorType === "individual" ? "Phone Number" : "Business number"}`}
+            label={
+              contractorType === "individual"
+                ? "Phone Number"
+                : "Business number"
+            }
             optional={contractorType === "individual"}
-            defaultCountry={contractorType === "individual" ? "CA" : undefined}
             name="phone"
             value={field.value}
             onChange={field.onChange}
@@ -80,72 +73,73 @@ const PersonalDetailsStep = ({
           />
         )}
       />
-
       {contractorType === "individual" && (
-        <>
-          <Controller
-            name="nationality"
-            control={control}
-            render={({ field }) => (
-              <Select
-                label="Nationality"
-                name={field.name}
-                options={countryOptions}
-                placeholder="Canada"
-                value={field.value ?? ""}
-                onChange={field.onChange}
-                optional
-                errorMessage={errors.nationality?.message}
-              />
-            )}
+        <Controller
+          name="nationality"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Nationality"
+              {...field}
+              value={field.value ?? ""}
+              options={Country.getAllCountries().map((item) => ({
+                label: item.name,
+                value: item.isoCode,
+              }))}
+              optional
+              errorMessage={errors.nationality?.message}
+            />
+          )}
+        />
+      )}
+      <Controller
+        name="country"
+        control={control}
+        render={({ field }) => (
+          <Select
+            label={
+              contractorType === "business"
+                ? "Business Country"
+                : "Country of Residence"
+            }
+            {...field}
+            options={countryOptions}
+            onChange={(event) => {
+              field.onChange(event);
+              setValue("state", "");
+              setValue("city", "");
+            }}
+            errorMessage={errors.country?.message}
           />
-          <Controller
-            name="country"
-            control={control}
-            render={({ field }) => (
-              <Select
-                label="Country of Residence"
-                name="country"
-                options={countryOptions}
-                placeholder="Canada"
-                optional
-                value={field.value}
-                onChange={(e) => {
-                  field.onChange(e);
-                  setValue("state", "", { shouldValidate: true });
-                }}
-                errorMessage={errors.country?.message}
-              />
-            )}
+        )}
+      />
+      <Controller
+        name="state"
+        control={control}
+        render={({ field }) => (
+          <Select
+            label="State/Province"
+            {...field}
+            options={stateOptions}
+            placeholder={
+              country?.loading ? "Loading states…" : "Select State/Province"
+            }
+            disabled={
+              !selectedCountry || country?.loading || !stateOptions.length
+            }
+            errorMessage={errors.state?.message}
+            optional
           />
-
-          <Controller
-            name="state"
-            control={control}
-            render={({ field }) => (
-              <Select
-                label="State/Province"
-                name="state"
-                options={stateOptions}
-                placeholder={
-                  selectedCountry
-                    ? stateOptions.length > 0
-                      ? "Alberta"
-                      : "No states available"
-                    : "Select a country first"
-                }
-                value={field.value}
-                onChange={field.onChange}
-                disabled={!selectedCountry || stateOptions.length === 0}
-                errorMessage={errors.state?.message}
-                optional
-              />
-            )}
-          />
-        </>
+        )}
+      />
+      {country?.error && (
+        <div role="alert" className="body-xs text-(--color-text-error)">
+          {country.error}{" "}
+          <button type="button" className="underline" onClick={country.retry}>
+            Try again
+          </button>
+        </div>
       )}
     </div>
   );
-};
-
-export default PersonalDetailsStep;
+}

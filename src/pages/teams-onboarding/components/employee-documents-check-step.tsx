@@ -20,6 +20,7 @@ export interface EmployeeReviewDocument {
   viewUrl?: string | null;
   downloadUrl?: string | null;
   status?: "pending" | "approved" | "rejected";
+  reviewNote?: string | null;
 }
 
 interface EmployeeDocumentsCheckStepProps {
@@ -28,6 +29,8 @@ interface EmployeeDocumentsCheckStepProps {
   onApprove?: (documentId: string) => Promise<void>;
   onReject?: (documentId: string, reason: string) => Promise<void>;
   onActivate?: () => void;
+  canActivate?: boolean;
+  isSubmitting?: boolean;
 }
 
 function documentMetadata(document: EmployeeReviewDocument) {
@@ -52,6 +55,8 @@ export function EmployeeDocumentsCheckStep({
   onApprove,
   onReject,
   onActivate,
+  canActivate = false,
+  isSubmitting = false,
 }: EmployeeDocumentsCheckStepProps) {
   const [dialog, setDialog] = useState<{
     type: "approve" | "reject";
@@ -63,9 +68,6 @@ export function EmployeeDocumentsCheckStep({
   const [busy, setBusy] = useState(false);
   const statusOf = (document: EmployeeReviewDocument) =>
     document.status ?? "pending";
-  const allApproved =
-    documents.length > 0 &&
-    documents.every((document) => statusOf(document) === "approved");
   const hasRejected = documents.some(
     (document) => statusOf(document) === "rejected",
   );
@@ -156,6 +158,11 @@ export function EmployeeDocumentsCheckStep({
                   <p className="mt-1 text-xs text-[#514A68]">
                     {documentMetadata(document)}
                   </p>
+                  {document.reviewNote && (
+                    <p className="mt-2 body-xs text-(--color-text-error)">
+                      {document.reviewNote}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -207,7 +214,7 @@ export function EmployeeDocumentsCheckStep({
                       variant="SECONDARY"
                       className="h-8 px-3 py-0 text-xs"
                       onClick={() => openDialog("approve", document)}
-                      disabled={!onApprove}
+                      disabled={!onApprove || isSubmitting}
                     >
                       Approve
                     </Button>
@@ -216,7 +223,7 @@ export function EmployeeDocumentsCheckStep({
                       variant="SECONDARY"
                       className="h-8 bg-[#F04C4C] px-3 py-0 text-xs text-white hover:bg-[#D93D3D]"
                       onClick={() => openDialog("reject", document)}
-                      disabled={!onReject}
+                      disabled={!onReject || isSubmitting}
                     >
                       Reject
                     </Button>
@@ -245,13 +252,12 @@ export function EmployeeDocumentsCheckStep({
         )}
       </div>
 
-      {allApproved && (
+      {canActivate && (
         <div className="mt-12 flex justify-center">
           <Button
-            size="SMALL"
             className="min-w-[210px] text-xs"
             onClick={onActivate}
-            disabled={!onActivate}
+            disabled={!onActivate || isSubmitting}
           >
             Activate Contract
           </Button>
@@ -260,7 +266,7 @@ export function EmployeeDocumentsCheckStep({
       {hasRejected && (
         <p
           role="status"
-          className="mx-auto mt-10 flex w-[686px] items-center justify-center gap-2 rounded-sm bg-[#FFF4E3] px-6 py-3 text-center text-xs text-[#514A68]"
+          className="mx-auto mt-10 flex w-full max-w-[686px] items-center justify-center gap-2 rounded-sm bg-[#FFF4E3] px-6 py-3 text-center text-xs text-[#514A68]"
         >
           <svg
             width="20"
@@ -310,6 +316,7 @@ export function EmployeeDocumentsCheckStep({
             <div className="mt-8">
               <Textarea
                 name="document_rejection_reason"
+                maxLength={1000}
                 label="Reason for rejection"
                 optional
                 value={reason}

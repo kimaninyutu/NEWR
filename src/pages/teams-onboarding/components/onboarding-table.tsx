@@ -1,80 +1,38 @@
-import { getOnboardingDetailsPath } from "@/utils/lib/hiring-navigation";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { Country } from "country-state-city";
+import { format, isValid, parseISO } from "date-fns";
 import { ResponsiveList } from "@/components/shared/responsive-list";
 import type { Column } from "@/components/shared/table";
 import { DotsIcon } from "@/components/shared/icons";
 import { hiringService } from "@/api/services/hiring.service";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
-import { getHireFormPath } from "@/utils/lib/hiring-navigation";
-import type { Hire } from "@/utils/lib/types/hiring.types";
-import { format, parseISO } from "date-fns";
+import {
+  getPendingHireFormPath,
+  getOnboardingDetailsPath,
+} from "@/utils/lib/hiring-navigation";
+import type { Hire, MetadataOption } from "@/utils/lib/types/hiring.types";
+import { useHiringMetadata } from "../../teams/hooks/hiring-form-context";
+import {
+  canCancelHire,
+  canRemindHire,
+  statusColor,
+} from "../onboarding-status";
+import CancelHireDialog from "./cancel-hire-dialog";
 
-// Phase 1 of the hires API tracks no per-step onboarding progress, so this is
-// the most granular status we can honestly derive from the raw fields
-// (status, invited_at, invitation_expires_at, onboarding_completed).
-type OnboardingStatus =
-  | "Draft"
-  | "Pending Invite"
-  | "Invited"
-  | "Onboarded";
-
-const STATUS_COLOR: Record<OnboardingStatus, string> = {
-  Draft: "text-[#8B83A4]",
-  "Pending Invite": "text-[#DA6D1F]",
-  Invited: "text-[#3C329D]",
-  Onboarded: "text-[#1F9254]",
-};
-
-const getOnboardingStatus = (hire: Hire): OnboardingStatus => {
-  if (hire.status === "draft") return "Draft";
-  if (hire.onboarding_completed) return "Onboarded";
-  if (!hire.invited_at) return "Pending Invite";
-  return "Invited";
-};
-
-interface RequiredAction {
-  label: string;
-  actionable: boolean;
-}
-
-const isInvitationExpired = (hire: Hire) =>
-  !!hire.invitation_expires_at &&
-  new Date(hire.invitation_expires_at) < new Date();
-
-const getRequiredAction = (hire: Hire): RequiredAction => {
-  if (hire.status === "draft") {
-    return { label: "Finish and Invite", actionable: true };
-  }
-  if (hire.onboarding_completed) {
-    return hire.category === "contractor"
-      ? { label: "Activate Contract", actionable: true }
-      : { label: "No action required", actionable: false };
-  }
-  if (!hire.invited_at) {
-    return { label: "Send Invite", actionable: true };
-  }
-  // Phase 1 exposes no resend endpoint — once invited_at/invitation_queued_at
-  // is set, sendInvitation always 409s, expired or not (business-hires-api.md).
-  if (isInvitationExpired(hire)) {
-    return { label: "Invitation expired", actionable: false };
-  }
-  return { label: "No action required", actionable: false };
-};
-
-// A draft has no real onboarding progress to view, so every click for one
-// goes back into the create wizard (pre-filled) instead of OnboardingDetails.
 const getNavigatePath = (hire: Hire) =>
-  hire.status === "draft" ? getHireFormPath(hire) : getOnboardingDetailsPath(hire.hire_id);
-
-const getCategoryLabel = (item: Hire) => {
-  if (item.category === "contractor") return "Contractor";
-  if (item.category === "global_employee") return "Global Employee";
-  if (item.category === "direct_employee") return "Direct Employee";
-  return "Incomplete";
-};
+  getPendingHireFormPath(hire) ?? getOnboardingDetailsPath(hire.hire_id);
+const labelFor = (options: MetadataOption[], key: string) =>
+  options.find((option) => option.key === key)?.label ?? key;
+const actionable = (hire: Hire) =>
+  [
+    "finish_and_invite",
+    "sign_addendum",
+    "review_documents",
+    "activate",
+  ].includes(hire.required_action);
 
 interface OnboardingTableProps {
   hires: Hire[];
@@ -92,228 +50,246 @@ export const OnboardingTable = ({
   onActionComplete,
 }: OnboardingTableProps) => {
   const navigate = useNavigate();
+  const metadata = useHiringMetadata();
   const { showSuccess, showError } = useToast();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [sendingInviteId, setSendingInviteId] = useState<string | null>(null);
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<Hire | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [menuPosition, setMenuPosition] = useState<{
+    left: number;
+    top?: number;
+    bottom?: number;
+  }>({ left: 0, top: 0 });
+  const busy = useRef(false);
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+    const close = (event: MouseEvent) => {
+      if (
+        !menuRef.current?.contains(event.target as Node) &&
+        !triggerRef.current?.contains(event.target as Node)
+      )
         setOpenMenuId(null);
+    };
+    const closeOnScroll = (event: Event) => {
+      if (!menuRef.current?.contains(event.target as Node)) setOpenMenuId(null);
+    };
+    const closeOnResize = () => setOpenMenuId(null);
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && menuRef.current) {
+        setOpenMenuId(null);
+        triggerRef.current?.focus();
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", close);
+    window.addEventListener("scroll", closeOnScroll, true);
+    window.addEventListener("resize", closeOnResize);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      window.removeEventListener("scroll", closeOnScroll, true);
+      window.removeEventListener("resize", closeOnResize);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
   }, []);
-
-  const handleSendInvitation = async (hire: Hire) => {
-    setSendingInviteId(hire.hire_id);
+  async function remind(hire: Hire) {
+    if (!canRemindHire(hire) || busy.current) return;
+    busy.current = true;
+    setSendingId(hire.hire_id);
     try {
-      await hiringService.sendInvitation(hire.hire_id, businessId);
-      showSuccess(`Invitation sent to ${hire.full_name}.`);
+      await hiringService.sendReminder(hire.hire_id, businessId);
+      showSuccess("Reminder sent.");
       onActionComplete?.();
-    } catch (err) {
-      showError(getErrorMessage(err));
+    } catch (error) {
+      showError(getErrorMessage(error));
     } finally {
-      setSendingInviteId(null);
+      busy.current = false;
+      setSendingId(null);
       setOpenMenuId(null);
     }
+  }
+  const country = (hire: Hire) =>
+    Country.getCountryByCode(hire.country ?? "")?.name ?? hire.country ?? "—";
+  const date = (hire: Hire) => {
+    const parsed = hire.start_date ? parseISO(hire.start_date) : undefined;
+    return parsed && isValid(parsed) ? format(parsed, "dd/MM/yyyy") : "—";
   };
-
-  const getCountryName = (item: Hire) =>
-    Country.getCountryByCode(item.country ?? "")?.name ?? item.country;
-
-  const getStartDate = (item: Hire) =>
-    item.start_date ? format(parseISO(item.start_date), "dd/MM/yyyy") : "—";
-
+  const action = (hire: Hire) => {
+    const label = labelFor(metadata.required_actions, hire.required_action);
+    return actionable(hire) ? (
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          navigate(getNavigatePath(hire));
+        }}
+        className="font-medium text-(--color-text-active) hover:underline"
+      >
+        {label}
+      </button>
+    ) : (
+      <span className="text-(--color-text-caption)">{label}</span>
+    );
+  };
+  const menu = (hire: Hire) => (
+    <div>
+      <button
+        type="button"
+        aria-label={`Actions for ${hire.full_name ?? "hire"}`}
+        aria-expanded={openMenuId === hire.hire_id}
+        onClick={(event) => {
+          event.stopPropagation();
+          triggerRef.current = event.currentTarget;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const left = Math.max(
+            8,
+            Math.min(bounds.right - 192, window.innerWidth - 200),
+          );
+          setMenuPosition(
+            window.innerHeight - bounds.bottom < 160
+              ? { left, bottom: window.innerHeight - bounds.top + 4 }
+              : { left, top: bounds.bottom + 4 },
+          );
+          setOpenMenuId((current) =>
+            current === hire.hire_id ? null : hire.hire_id,
+          );
+        }}
+        className="p-2"
+      >
+        <DotsIcon />
+      </button>
+    </div>
+  );
+  const activeHire = hires.find((hire) => hire.hire_id === openMenuId);
+  const popup = activeHire ? (
+    <div
+      ref={menuRef}
+      style={menuPosition}
+      className="fixed z-40 max-h-[calc(100dvh-1rem)] w-48 overflow-y-auto rounded border border-(--color-secondary) bg-white p-2 shadow-lg"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <button
+        type="button"
+        className="w-full px-4 py-2 text-left body-sm"
+        onClick={() => navigate(getNavigatePath(activeHire))}
+      >
+        {activeHire.status === "draft" ? "Continue Draft" : "View Progress"}
+      </button>
+      {canRemindHire(activeHire) && (
+        <button
+          type="button"
+          className="w-full px-4 py-2 text-left body-sm"
+          disabled={!!sendingId}
+          onClick={() => void remind(activeHire)}
+        >
+          {sendingId === activeHire.hire_id ? "Sending…" : "Send Reminder"}
+        </button>
+      )}
+      {canCancelHire(activeHire) && (
+        <button
+          type="button"
+          className="w-full px-4 py-2 text-left body-sm text-(--color-text-error)"
+          disabled={!!sendingId}
+          onClick={() => {
+            setCancelling(activeHire);
+            setOpenMenuId(null);
+          }}
+        >
+          Cancel Hire
+        </button>
+      )}
+    </div>
+  ) : null;
   const columns: Column<Hire>[] = [
     { header: "Name", accessor: "full_name" },
-    { header: "Employment Type", render: getCategoryLabel },
     {
-      header: "Country",
-      render: (item) => (
-        <span className="flex items-center justify-center gap-1.5">
-          {getCountryName(item)}
+      header: "Employment Type",
+      render: (hire) => labelFor(metadata.categories, hire.category ?? ""),
+    },
+    { header: "Country", render: country },
+    { header: "Start Date", render: date },
+    {
+      header: "Status",
+      render: (hire) => (
+        <span className={`font-medium ${statusColor(hire.status)}`}>
+          {labelFor(metadata.statuses, hire.status)}
         </span>
       ),
     },
-    {
-      header: "Start Date",
-      render: getStartDate,
-    },
-    {
-      header: "Status",
-      render: (item) => {
-        const status = getOnboardingStatus(item);
-        return (
-          <span className={`font-medium ${STATUS_COLOR[status]}`}>
-            {status}
-          </span>
-        );
-      },
-    },
-    {
-      header: "Required Action",
-      render: (item) => {
-        const action = getRequiredAction(item);
-        if (!action.actionable) {
-          return <span className="text-[#8B83A4]">{action.label}</span>;
-        }
-        const isSending = sendingInviteId === item.hire_id;
-        return (
-          <button
-            disabled={isSending}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (action.label === "Send Invite") {
-                void handleSendInvitation(item);
-              } else {
-                navigate(getNavigatePath(item));
-              }
-            }}
-            className="text-[#3C329D] font-medium hover:underline disabled:opacity-50 disabled:cursor-not-allowed">
-            {isSending ? "Sending..." : action.label}
-          </button>
-        );
-      },
-    },
-    {
-      header: "",
-      render: (item) => {
-        const action = getRequiredAction(item);
-        return (
-          <div
-            className="relative"
-            ref={openMenuId === item.hire_id ? menuRef : null}>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpenMenuId((prev) =>
-                  prev === item.hire_id ? null : item.hire_id,
-                );
-              }}
-              className="text-gray-400 hover:text-[#3C329D] transition-colors p-2">
-              <DotsIcon />
-            </button>
-            {openMenuId === item.hire_id && (
-              <div className="p-2 w-[182px] absolute right-0 top-[calc(100%+2px)] z-50 bg-white border border-gray-200 rounded-lg shadow-lg ">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setOpenMenuId(null);
-                    navigate(getNavigatePath(item));
-                  }}
-                  className="w-full text-left px-4 py-2 text-sm text-[#363146] hover:bg-gray-50 transition-colors">
-                  {item.status === "draft" ? "Continue Draft" : "View Progress"}
-                </button>
-                {action.actionable && item.status !== "draft" && (
-                  <button
-                    disabled={sendingInviteId === item.hire_id}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (action.label === "Send Invite") {
-                        void handleSendInvitation(item);
-                      } else {
-                        setOpenMenuId(null);
-                        navigate(getNavigatePath(item));
-                      }
-                    }}
-                    className="w-full text-left px-4 py-2 text-sm text-[#3C329D] hover:bg-gray-50 transition-colors disabled:opacity-50">
-                    {action.label}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      },
-    },
+    { header: "Required Action", render: action },
+    { header: "", render: menu },
   ];
-
-  if (loading) {
+  if (loading)
     return (
-      <div className="space-y-3 mt-8">
-        {[...Array(5)].map((_, i) => (
-          <div key={i} className="h-12 rounded bg-[#F3F4F6] animate-pulse" />
+      <div role="status" className="mt-8 space-y-3">
+        <span className="sr-only">Loading hires</span>
+        {Array.from({ length: 5 }, (_, index) => (
+          <div
+            key={index}
+            className="h-12 animate-pulse rounded bg-(--color-secondary)"
+          />
         ))}
       </div>
     );
-  }
-
-  if (hires.length === 0) {
+  if (!hires.length)
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center mt-8">
-        <p className="text-[#514A68] font-medium text-base mb-1">
-          {isFiltered ? "No results found" : "No hires yet"}
-        </p>
-        <p className="text-[#8B83A4] text-sm">
+      <div className="py-16 text-center">
+        <p>{isFiltered ? "No results found" : "No hires yet"}</p>
+        <p className="mt-2 body-sm text-(--color-text-caption)">
           {isFiltered
             ? "Try adjusting your search or filters"
             : "Add your first hire to get started"}
         </p>
       </div>
     );
-  }
-
   return (
-    <ResponsiveList
-      data={hires}
-      columns={columns}
-      keyExtractor={(item) => item.hire_id}
-      onRowClick={(item) => navigate(getNavigatePath(item))}
-      renderMobileCard={(item) => {
-        const status = getOnboardingStatus(item);
-        const action = getRequiredAction(item);
-        return (
-          <div className="py-4 space-y-2.5">
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-[#8B83A4]">Name</span>
-              <span className="text-sm font-semibold text-[#363146]">
-                {item.full_name}
-              </span>
+    <>
+      <ResponsiveList
+        data={hires}
+        columns={columns}
+        keyExtractor={(hire) => hire.hire_id}
+        onRowClick={(hire) => navigate(getNavigatePath(hire))}
+        renderMobileCard={(hire) => (
+          <div className="space-y-3 py-4">
+            <div className="flex items-center justify-between">
+              <strong>{hire.full_name}</strong>
+              {menu(hire)}
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-[#8B83A4]">Employment Type</span>
-              <span className="text-sm text-[#363146]">
-                {getCategoryLabel(item)}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-[#8B83A4]">Country</span>
-              <span className="text-sm text-[#363146]">
-                {getCountryName(item)}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-[#8B83A4]">Start Date</span>
-              <span className="text-sm text-[#363146]">
-                {getStartDate(item)}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-[#8B83A4]">Status</span>
-              <span className={`text-sm font-medium ${STATUS_COLOR[status]}`}>
-                {status}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-[#8B83A4]">Required Action</span>
-              <span
-                className={`text-sm font-medium ${
-                  action.actionable ? "text-[#3C329D]" : "text-[#8B83A4]"
-                }`}>
-                {action.label}
-              </span>
-            </div>
+            <p className="body-sm">
+              {labelFor(metadata.categories, hire.category ?? "")} ·{" "}
+              {country(hire)}
+            </p>
+            <p className="body-sm">Start Date: {date(hire)}</p>
+            <p className={statusColor(hire.status)}>
+              {labelFor(metadata.statuses, hire.status)}
+            </p>
+            <div>{action(hire)}</div>
             <button
-              onClick={() => navigate(getNavigatePath(item))}
-              className="w-full mt-1 py-2 border border-gray-200 rounded-lg text-sm text-[#363146] hover:bg-gray-50 transition-colors">
-              {item.status === "draft" ? "Continue Draft" : "View Progress"}
+              type="button"
+              className="w-full rounded border border-(--color-secondary) py-2"
+              onClick={(event) => {
+                event.stopPropagation();
+                navigate(getNavigatePath(hire));
+              }}
+            >
+              View Progress
             </button>
           </div>
-        );
-      }}
-    />
+        )}
+      />
+      {popup && createPortal(popup, document.body)}
+      {cancelling && (
+        <CancelHireDialog
+          hire={cancelling}
+          businessId={businessId}
+          onClose={() => setCancelling(null)}
+          onCancelled={() => {
+            setCancelling(null);
+            showSuccess("Hire cancelled.");
+            onActionComplete?.();
+          }}
+        />
+      )}
+    </>
   );
 };

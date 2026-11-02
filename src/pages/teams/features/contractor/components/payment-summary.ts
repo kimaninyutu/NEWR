@@ -10,6 +10,18 @@ import {
   startOfWeek,
 } from "date-fns";
 import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
+import { getContractorRatePeriod } from "../../../common/hire-display";
+
+export function getPayRatePeriodLabel(
+  data: Partial<
+    Pick<ContractorFullType, "payment_contract_type" | "pay_frequency">
+  >,
+) {
+  return getContractorRatePeriod(
+    data.payment_contract_type === "fixed" ? "fixed_rate" : "pay_as_you_go",
+    data.pay_frequency,
+  );
+}
 
 export function getPaymentSummary(
   data: Partial<
@@ -101,7 +113,8 @@ export function getPaymentSummary(
     totalDays,
     amount,
     calculated,
-    requiresHours: data.rate_type === "hourly" && !hoursPerDay,
+    requiresHours:
+      data.rate_type === "hourly" && (!hoursPerDay || !data.working_days),
     dateRange:
       rangeStart && rangeEnd && rangeStart <= rangeEnd
         ? `${format(rangeStart, "do MMM")} – ${format(rangeEnd, "do MMM yyyy")}`

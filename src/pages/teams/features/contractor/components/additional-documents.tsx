@@ -1,12 +1,10 @@
-import { useState } from "react";
+import { useHiringMetadata } from "../../../hooks/hiring-form-context";
+import { hireFieldError } from "../../../common/hire-form-errors";
+import { useEffect, useState } from "react";
 import { useFormContext, useFieldArray } from "react-hook-form";
 import {
   type ContractorFullType,
   contractorDocumentSchema,
-} from "@/utils/lib/form-validation/contractor-validation";
-import {
-  ACCEPTED_DOCUMENT_MIME_TYPES,
-  MAX_DOCUMENT_SIZE_BYTES,
 } from "@/utils/lib/form-validation/contractor-validation";
 import Input from "@/components/shared/form/input";
 import FileInput from "@/components/shared/form/file-input";
@@ -71,6 +69,7 @@ function RadioOption({
 }
 
 const AdditionalDocuments = ({ compact = false }: { compact?: boolean }) => {
+  const metadata = useHiringMetadata();
   const {
     control,
     setValue,
@@ -82,13 +81,18 @@ const AdditionalDocuments = ({ compact = false }: { compact?: boolean }) => {
     name: "additional_documents",
   });
   const [isAdding, setIsAdding] = useState(false);
+  // Leaving the step closes the editor, so it must not keep blocking Continue.
+  useEffect(
+    () => () => setValue("document_editor_open", false),
+    [setValue],
+  );
   const [draft, setDraft] = useState<DraftDocument>(emptyDraft);
   const [errors, setErrors] = useState<{
     name?: string;
     file?: string;
     link?: string;
   }>({});
-  const atLimit = fields.length >= 5;
+  const atLimit = fields.length >= metadata.max_onboarding_documents;
 
   const resetForm = () => {
     setDraft(emptyDraft);
@@ -193,6 +197,14 @@ const AdditionalDocuments = ({ compact = false }: { compact?: boolean }) => {
                         )
                       : field.link}
                   </p>
+                  {hireFieldError(formErrors.additional_documents?.[index]) && (
+                    <p
+                      role="alert"
+                      className="mt-1 body-xs text-(--color-text-error)"
+                    >
+                      {hireFieldError(formErrors.additional_documents?.[index])}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -252,20 +264,21 @@ const AdditionalDocuments = ({ compact = false }: { compact?: boolean }) => {
               Document <span className="text-[#F04C4C]">*</span>
             </legend>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-4 min-[480px]:gap-x-14">
-              <RadioOption
-                name="document_type"
-                value="file"
-                label="Upload file"
-                checked={draft.type === "file"}
-                onChange={() => changeDraft({ type: "file" })}
-              />
-              <RadioOption
-                name="document_type"
-                value="link"
-                label="Add a link"
-                checked={draft.type === "link"}
-                onChange={() => changeDraft({ type: "link" })}
-              />
+              {metadata.onboarding_document_source_types.map((option) => {
+                if (option.key !== "upload" && option.key !== "link")
+                  return null;
+                const type = option.key === "upload" ? "file" : "link";
+                return (
+                  <RadioOption
+                    key={option.key}
+                    name="document_type"
+                    value={type}
+                    label={option.label}
+                    checked={draft.type === type}
+                    onChange={() => changeDraft({ type })}
+                  />
+                );
+              })}
             </div>
           </fieldset>
 
@@ -275,8 +288,8 @@ const AdditionalDocuments = ({ compact = false }: { compact?: boolean }) => {
               placeholder="Upload Document"
               formatHint="JPG, PNG or PDF (max 5MB)"
               accept=".jpg,.jpeg,.png,.pdf"
-              acceptedMimeTypes={ACCEPTED_DOCUMENT_MIME_TYPES}
-              maxSizeBytes={MAX_DOCUMENT_SIZE_BYTES}
+              acceptedMimeTypes={metadata.uploads.accepted_mime_types}
+              maxSizeBytes={metadata.uploads.max_size_bytes}
               errorMessage={errors.file}
               className="min-h-[132px] border"
               onChange={(files) => {
@@ -304,30 +317,25 @@ const AdditionalDocuments = ({ compact = false }: { compact?: boolean }) => {
               Action Required <span className="text-[#F04C4C]">*</span>
             </legend>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-4 min-[480px]:gap-x-14">
-              <RadioOption
-                name="document_action"
-                value="upload_signed_copy"
-                label="Upload signed copy"
-                checked={draft.action_required === "upload_signed_copy"}
-                onChange={() =>
-                  setDraft((current) => ({
-                    ...current,
-                    action_required: "upload_signed_copy",
-                  }))
-                }
-              />
-              <RadioOption
-                name="document_action"
-                value="acknowledge"
-                label="Acknowledge"
-                checked={draft.action_required === "acknowledge"}
-                onChange={() =>
-                  setDraft((current) => ({
-                    ...current,
-                    action_required: "acknowledge",
-                  }))
-                }
-              />
+              {metadata.onboarding_document_actions.map((option) =>
+                option.key === "upload_signed_copy" ||
+                option.key === "acknowledge" ? (
+                  <RadioOption
+                    key={option.key}
+                    name="document_action"
+                    value={option.key}
+                    label={option.label}
+                    checked={draft.action_required === option.key}
+                    onChange={() =>
+                      setDraft((current) => ({
+                        ...current,
+                        action_required: option.key as
+                          "upload_signed_copy" | "acknowledge",
+                      }))
+                    }
+                  />
+                ) : null,
+              )}
             </div>
           </fieldset>
 

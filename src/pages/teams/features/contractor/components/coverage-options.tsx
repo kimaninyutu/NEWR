@@ -1,12 +1,11 @@
 import Button from "@/components/shared/form/button";
+import { useHiringMetadata } from "../../../hooks/hiring-form-context";
 
 export type ContractorCoverage = "full" | "limited";
 
 const plans = [
   {
     id: "full",
-    title: "Full coverage by Rolla",
-    price: "$325.00",
     icon: (
       <svg
         width="18"
@@ -33,8 +32,6 @@ const plans = [
   },
   {
     id: "limited",
-    title: "Coverage up to $25k",
-    price: "$50.00",
     icon: (
       <svg
         width="20"
@@ -63,16 +60,27 @@ const plans = [
 
 export default function CoverageOptions({
   onAdd,
-  onViewDetails,
 }: {
   onAdd: (coverage: ContractorCoverage) => void;
-  onViewDetails?: (coverage: ContractorCoverage) => void;
 }) {
+  const metadata = useHiringMetadata();
+  const availablePlans = plans.flatMap((plan) => {
+    const option = metadata.coverage_options.find(
+      (item) =>
+        item.key ===
+        (plan.id === "full" ? "full_coverage" : "limited_coverage"),
+    );
+    return option ? [{ ...plan, title: option.label }] : [];
+  });
   return (
     <section className="bg-(--color-surface-primary) p-6 text-(--color-text-body)">
       <h2 className="mb-4 body-md-semibold text-[#363146]">Coverage options</h2>
+      <p className="mb-6 body-sm text-(--color-text-caption)">
+        This records your interest only. Coverage is not activated, and no charge
+        is made.
+      </p>
       <div className="grid gap-6 sm:grid-cols-2">
-        {plans.map((plan) => (
+        {availablePlans.map((plan) => (
           <article
             key={plan.id}
             className="flex flex-col rounded-md border border-(--color-primary) p-4"
@@ -80,10 +88,7 @@ export default function CoverageOptions({
             <span className="mb-6 [&_svg]:size-6 [&_path]:stroke-current">
               {plan.icon}
             </span>
-            <h3 className="body-sm-semibold text-[#363146]">{plan.title}</h3>
-            <p className="my-6 body-md-semibold text-(--color-text-heading)">
-              {plan.price}
-            </p>
+            <h3 className="mb-6 body-sm-semibold text-[#363146]">{plan.title}</h3>
             <ul className="mb-6 flex-1 space-y-3 body-xs text-(--color-text-caption)">
               {plan.benefits.map((benefit, index) => {
                 const included = plan.id === "full" || index === 0;
@@ -124,16 +129,8 @@ export default function CoverageOptions({
               className="body-sm-semibold text-[#514A68]"
               onClick={() => onAdd(plan.id)}
             >
-              Add Coverage
+              Select Coverage
             </Button>
-            <button
-              type="button"
-              className="mt-5 body-sm-semibold text-(--color-text-active)"
-              disabled={!onViewDetails}
-              onClick={() => onViewDetails?.(plan.id)}
-            >
-              View Details
-            </button>
           </article>
         ))}
       </div>
