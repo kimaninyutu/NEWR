@@ -77,8 +77,12 @@ export function useSignature(initialMode: SignatureInputMode = "draw") {
         return;
       }
       setUploaded(png);
-    } catch {
-      setUploadError("We couldn't read that image. Try another file.");
+    } catch (failure) {
+      setUploadError(
+        failure instanceof NoInkError
+          ? "We couldn't find a signature in this image. Use dark ink on a light background."
+          : "We couldn't read that image. Try another file.",
+      );
     } finally {
       setProcessing(false);
     }
@@ -132,6 +136,8 @@ export function useSignature(initialMode: SignatureInputMode = "draw") {
   };
 }
 
+class NoInkError extends Error {}
+
 const dataUrlBytes = (dataUrl: string) =>
   Math.ceil(((dataUrl.length - dataUrl.indexOf(",") - 1) * 3) / 4);
 
@@ -162,12 +168,17 @@ async function imageToSignaturePng(file: File, width: number, height: number) {
     // background; make light pixels transparent so only the ink remains.
     const pixels = context.getImageData(0, 0, width, height);
     const data = pixels.data;
+    let inkPixels = 0;
     for (let i = 0; i < data.length; i += 4) {
       const lightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
       if (lightness > 215) data[i + 3] = 0;
       else if (lightness > 170)
         data[i + 3] = Math.round((data[i + 3] * (215 - lightness)) / 45);
+      if (data[i + 3] > 128) inkPixels++;
     }
+    // A blank or very light image would otherwise become a fully transparent
+    // PNG and be accepted as a signature.
+    if (inkPixels < 50) throw new NoInkError();
     context.putImageData(pixels, 0, 0);
 
     return output.toDataURL("image/png");
