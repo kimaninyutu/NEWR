@@ -1,7 +1,10 @@
 import AuthLayout from "@/components/layout/auth-layout";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 const SessionExpiredPage = () => {
+  // Keep ?redirect= so login can return the user to where they were.
+  const { search } = useLocation();
+
   return (
     <AuthLayout
       title="Session expired"
@@ -35,7 +38,7 @@ const SessionExpiredPage = () => {
         </div>
 
         <Link
-          to="/auth/login"
+          to={`/auth/login${search}`}
           replace
           className="block mt-8 text-white py-3 rounded-md bg-[#3C329D] body-md-semibold text-center"
         >

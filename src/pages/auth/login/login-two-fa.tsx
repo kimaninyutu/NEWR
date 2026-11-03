@@ -12,6 +12,7 @@ import { setAuthUser } from "@/utils/lib/store/auth-store/authSlice";
 import { clearBusinessData } from "@/utils/lib/store/business-store/businessSlice";
 import type { TwoFaMethod } from "@/utils/lib/types/two-fa.types";
 import type { LoginSuccessData } from "@/utils/lib/types/user.types";
+import { getRedirect } from "@/utils/lib/auth-redirect";
 
 interface LoginTwoFaLocationState {
   challengeToken: string;
@@ -55,7 +56,7 @@ const LoginTwoFaPage = () => {
           const { account: user, token, is_verified } = data as LoginSuccessData;
           dispatch(clearBusinessData());
           dispatch(setAuthUser({ user, token, is_verified }));
-          navigate("/");
+          navigate(getRedirect(location.search), { replace: true });
         },
         onError: (message, _errors, rawError) => {
           const status = (rawError as { response?: { status?: number } })
@@ -66,7 +67,7 @@ const LoginTwoFaPage = () => {
               message ||
                 "This code expired or ran out of attempts. Please log in again.",
             );
-            navigate("/auth/login", { replace: true });
+            navigate(`/auth/login${location.search}`, { replace: true });
             return;
           }
 

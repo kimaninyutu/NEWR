@@ -3,7 +3,11 @@ import Input from "@/components/shared/form/input";
 import Checkbox from "@/components/shared/form/checkbox";
 import Button from "@/components/shared/form/button";
 import { CloseIcon } from "@/components/shared/icons";
-import { useSignature } from "@/utils/hooks/useSignature";
+import {
+  useSignature,
+  type SignatureInputMode,
+} from "@/utils/hooks/useSignature";
+import SignatureUpload from "@/components/shared/form/signature-upload";
 import type { ContractorFullType } from "@/utils/lib/form-validation/contractor-validation";
 import AgreementDocumentRow from "./agreement-document-row";
 import { getErrorMessage } from "@/utils/lib/error-utils";
@@ -31,12 +35,17 @@ export default function AgreementSigning({
   disabled?: boolean;
 }) {
   const metadata = useHiringMetadata();
+  // Upload produces the same PNG as drawing, so it's offered wherever
+  // drawn signatures are allowed.
   const signatureMethods = metadata.signature_types.flatMap<{
-    mode: "draw" | "type";
+    mode: SignatureInputMode;
     label: string;
   }>((option) =>
     option.key === "drawn"
-      ? [{ mode: "draw" as const, label: option.label }]
+      ? [
+          { mode: "draw" as const, label: option.label },
+          { mode: "upload" as const, label: "Upload" },
+        ]
       : option.key === "typed"
         ? [{ mode: "type" as const, label: option.label }]
         : [],
@@ -53,7 +62,12 @@ export default function AgreementSigning({
     setMode,
     typed,
     setTyped,
-    hasDrawing,
+    uploaded,
+    uploadError,
+    processing,
+    upload,
+    hasSignature,
+    signatureMode,
     start,
     move,
     stop,
@@ -66,7 +80,7 @@ export default function AgreementSigning({
     name.trim() &&
     consent &&
     signatureMethods.some((option) => option.mode === mode) &&
-    (mode === "draw" ? hasDrawing : typed.trim());
+    hasSignature;
   return (
     <section className="space-y-7 rounded-[3px] bg-(--color-surface-primary) p-5 body-sm text-(--color-text-body)">
       {showDocument && (
@@ -135,11 +149,11 @@ export default function AgreementSigning({
             />
           </div>
           <div className="overflow-hidden rounded-lg border border-(--color-primary)">
-            <div className="flex items-start justify-between gap-3 border-b border-(--color-secondary) p-3">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-(--color-secondary) p-3">
               <div>
                 <h3 className="body-sm-medium">Your signature</h3>
                 <p className="mt-2 body-xs text-(--color-text-caption)">
-                  Draw with your mouse or finger, or type your name.
+                  Draw with your mouse or finger, type your name, or upload an image.
                 </p>
               </div>
               <fieldset
@@ -147,7 +161,9 @@ export default function AgreementSigning({
                 aria-label="Signature method"
               >
                 {signatureMethods.map((option) => (
-                  <label key={option.mode} className="cursor-pointer">
+                  // `relative` keeps the sr-only (absolute) radio inside the
+                  // layout's scroll area; otherwise it makes the window scroll.
+                  <label key={option.mode} className="relative cursor-pointer">
                     <input
                       type="radio"
                       name={signatureMethodName}
@@ -187,6 +203,15 @@ export default function AgreementSigning({
                 />
               </div>
             )}
+            {mode === "upload" && (
+              <SignatureUpload
+                uploaded={uploaded}
+                processing={processing}
+                error={uploadError}
+                onFile={(file) => void upload(file)}
+                className="h-[160px]"
+              />
+            )}
             <div className="flex justify-end px-3 pb-3">
               <Button
                 size="SMALL"
@@ -207,14 +232,14 @@ export default function AgreementSigning({
           <Button
             size="SMALL"
             className="w-full"
-            disabled={!ready || busy || disabled}
+            disabled={!ready || busy || disabled || processing}
             onClick={async () => {
               if (!ready || busy || disabled) return;
               const signature: Signature = {
                 full_name: name.trim(),
                 position: position.trim(),
                 signature: getSignature(),
-                mode: mode,
+                mode: signatureMode,
               };
               setBusy(true);
               setError("");

@@ -169,6 +169,16 @@ export function useEmployeeOnboarding() {
     scrollToTop("dashboard-scroll-container");
   };
 
+  // Jump back to a step already passed (from the progress knobs). Not allowed
+  // on the addendum step: the hire is already submitted by then.
+  const goToStep = (index: number) => {
+    if (busy.current || isSubmitting || isSavingDraft) return;
+    if (step.id === "addendum") return;
+    if (index < 0 || index >= activeStep) return;
+    setActiveStep(index);
+    scrollToTop("dashboard-scroll-container");
+  };
+
   const handleSaveDraft = async () => {
     if (!businessId || isSavingDraft || isSubmitting || busy.current) return;
     methods.clearErrors("root.server");
@@ -316,6 +326,7 @@ export function useEmployeeOnboarding() {
     isCompanyDesignStep,
     handleNext,
     handleBack,
+    goToStep,
     handleSaveDraft,
     isSubmitting,
     isSavingDraft,

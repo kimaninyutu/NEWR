@@ -198,6 +198,16 @@ export function useContractorOnboarding(contractorType: ContractorType) {
     scrollToTop("dashboard-scroll-container");
   };
 
+  // Jump back to a step already passed (from the progress knobs). Forward
+  // jumps aren't allowed because handleNext validates each step on the way.
+  const goToStep = (index: number) => {
+    if (busy.current || isSubmitting || isSavingDraft) return;
+    if (index < 0 || index >= activeStep) return;
+    setIsCoverage(false);
+    setActiveStep(index);
+    scrollToTop("dashboard-scroll-container");
+  };
+
   const handleSaveDraft = async () => {
     if (!businessId || isSavingDraft || isSubmitting || busy.current) return;
     methods.clearErrors("root.server");
@@ -295,6 +305,7 @@ export function useContractorOnboarding(contractorType: ContractorType) {
     isFirstStep,
     handleNext,
     handleBack,
+    goToStep,
     handleSaveDraft,
     isSubmitting,
     isSavingDraft,

@@ -11,7 +11,9 @@ import BulkContractorUpload from "./components/bulk-contractor-upload";
 import BulkContractorReview from "./components/bulk-contractor-review";
 import BulkContractorEditor from "./components/bulk-contractor-editor";
 import HirePdfPreview from "../../common/hire-pdf-preview";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { scrollToTop } from "@/utils/utils";
+import LocalFilePreview from "@/components/shared/local-file-preview";
 import { useSelector } from "react-redux";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { useBulkContractorOnboarding } from "./use-bulk-contractor-onboarding";
@@ -34,6 +36,7 @@ function BulkContractorContent() {
   const metadata = useHiringMetadata();
   const businessId = useSelector(selectBusinessId) as string;
   const [preview, setPreview] = useState(false);
+  const [previewUpload, setPreviewUpload] = useState(false);
   const {
     methods,
     agreement,
@@ -78,6 +81,12 @@ function BulkContractorContent() {
     failedInvites,
     inviteUnavailable,
   } = useBulkContractorOnboarding();
+  // Each step (and the "uploaded" screen) starts at the top of the page, as
+  // in the single-contractor flow; the hook moves between steps in many places.
+  const recordStatus = record?.status;
+  useEffect(() => {
+    scrollToTop("dashboard-scroll-container");
+  }, [step, recordStatus]);
   if (loadingImport)
     return (
       <div role="status" className="mx-auto max-w-3xl space-y-3 p-8">
@@ -132,12 +141,30 @@ function BulkContractorContent() {
         )}
         {step === 1 && (
           <div className="mx-auto max-w-[1100px]">
-            {record && (
-              <p className="mb-4 body-sm">
-                {record.counts.total} contractors · {record.counts.ready} ready
-                · {record.counts.errors} with errors
-              </p>
-            )}
+            <div className="flex items-center justify-between mb-4">
+
+              {record && (
+                <p className="body-sm">
+                  {record.counts.total} contractors · {record.counts.ready} ready
+                  · {record.counts.errors} with errors
+                </p>
+              )}
+              {/* {record?.status === "review" && (
+                <div className="text-center">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setError("");
+                      setDiscardOpen(true);
+                    }}
+                    className="body-md-semibold text-(--color-text-error) "
+                  >
+                    Discard Import
+                  </button>
+                </div>
+              )} */}
+            </div>
             <BulkContractorReview
               rows={rows}
               onEdit={setEditing}
@@ -181,15 +208,24 @@ function BulkContractorContent() {
                       {(agreementFile.size / 1024).toFixed(1)} KB
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-label="Remove agreement"
-                    className="text-red-500 disabled:opacity-50"
-                    onClick={() => changeAgreementFile(null)}
-                  >
-                    ×
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewUpload(true)}
+                      className="rounded-[3px] border border-[#000000] bg-[#EEEEF4] px-2 py-1 body-xs-medium text-[#363146]"
+                    >
+                      Preview
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label="Remove agreement"
+                      className="text-red-500 disabled:opacity-50"
+                      onClick={() => changeAgreementFile(null)}
+                    >
+                      ×
+                    </button>
+                  </div>
                 </div>
               )}
               {agreement === "upload" && !agreementFile && (
@@ -262,7 +298,6 @@ function BulkContractorContent() {
         {record?.status !== "committed" &&
           (step < 2 || agreement || needsRecovery) && (
             <Button
-              size="SMALL"
               className="mx-auto mt-12"
               disabled={busy}
               onClick={step === 2 ? confirmUpload : next}
@@ -285,7 +320,7 @@ function BulkContractorContent() {
                 setError("");
                 setDiscardOpen(true);
               }}
-              className="body-xs text-(--color-text-error)"
+              className="body-md-semibold text-(--color-text-error) "
             >
               Discard Import
             </button>
@@ -449,6 +484,12 @@ function BulkContractorContent() {
             </Button>
           </div>
         </Modal>
+        {previewUpload && agreementFile && (
+          <LocalFilePreview
+            file={agreementFile}
+            onClose={() => setPreviewUpload(false)}
+          />
+        )}
         {preview && record?.hire_ids[0] && (
           <HirePdfPreview
             hireId={record.hire_ids[0]}

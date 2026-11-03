@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { type ReactNode, useEffect, useState } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "@/utils/lib/store/store";
 import { kybService } from "@/utils/lib/api";
@@ -10,9 +10,11 @@ import {
   setBusinessStatusFields,
   setKybData,
 } from "@/utils/lib/store/business-store/businessSlice";
+import { currentPath, withRedirect } from "@/utils/lib/auth-redirect";
 
 const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
   const dispatch = useDispatch();
+  const location = useLocation();
   const { token } = useSelector((state: RootState) => state.auth);
   const { business_id, onboarding_step } = useSelector(
     (state: RootState) => state.business,
@@ -68,7 +70,7 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
   }, [token, dispatch]);
 
   if (!token) {
-    return <Navigate to="/auth/login" replace />;
+    return <Navigate to={withRedirect("/auth/login", currentPath(location))} replace />;
   }
 
   if (loading) {
