@@ -33,5 +33,11 @@ export function useBillMutation() {
       setBusy(false);
     }
   }
-  return { busy, error, uncertain, run, setError };
+  // After the caller has re-read the latest state, the unknown outcome is
+  // resolved and actions can be tried again.
+  const reset = () => {
+    setUncertain(false);
+    setError("");
+  };
+  return { busy, error, uncertain, run, setError, reset };
 }

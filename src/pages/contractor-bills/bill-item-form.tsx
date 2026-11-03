@@ -166,9 +166,10 @@ export default function BillItemForm({
                         add_to_next_invoice: values.recurring,
                       }
                     : {
+                        // Items take the open cycle's currency; the item
+                        // body has no currency field.
                         type: values.type,
                         amount: values.amount.replaceAll(",", ""),
-                        currency,
                         description: values.description,
                         item_date: values.item_date,
                         recurring: mode === "adjustment" && values.recurring,

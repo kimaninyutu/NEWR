@@ -375,7 +375,6 @@ export default function BillPaymentFlow() {
               invoices.
             </p>
             <Button
-              size="SMALL"
               className="w-full"
               disabled={payment.busy || payment.uncertain}
               onClick={payment.requestOtp}
@@ -383,7 +382,6 @@ export default function BillPaymentFlow() {
               Confirm payment
             </Button>
             <Button
-              size="SMALL"
               color="WHITE"
               className="mt-4 w-full"
               disabled={payment.busy}

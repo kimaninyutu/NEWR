@@ -6,7 +6,7 @@ import Select from "@/components/shared/form/select";
 import Modal from "@/components/shared/modal";
 import SuccessModal from "@/components/shared/success-modal";
 import { Pagination } from "@/components/shared/pagination";
-import { FilterIcon, SearchIcon } from "@/components/shared/icons";
+import { SearchIcon } from "@/components/shared/icons";
 import { useDebouncedValue } from "@/utils/hooks/useDebouncedValue";
 import { contractorBillsService } from "@/api/services/contractor-bills.service";
 import { walletService } from "@/api/services/wallet.service";
@@ -17,7 +17,13 @@ import type {
 } from "@/utils/lib/types/contractor-bills.types";
 import BillStats from "./bill-stats";
 import PaymentsTable from "./payments-table";
-import { BackButton, BillConfirm, BillPanel, Status } from "./components";
+import {
+  BackButton,
+  BillConfirm,
+  BillPanel,
+  Status,
+  StatusFilter,
+} from "./components";
 import { BillReadError } from "./read-components";
 import {
   billDate,
@@ -34,7 +40,6 @@ export default function BillsPayments() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const [filter, setFilter] = useState(false);
   const [page, setPage] = useState(1);
   const debounced = useDebouncedValue(search.trim());
   const read = useContractorRead<ContractorPayments>("payments", {
@@ -74,7 +79,7 @@ export default function BillsPayments() {
             <Input
               name="payment_search"
               aria-label="Search payments"
-              placeholder="Search pay run"
+              placeholder="Search contractor or invoice number"
               icon={<SearchIcon />}
               iconClassName="left-3 pointer-events-none [&_svg]:size-4"
               className="h-9 py-0 pl-9 pr-3 body-xs"
@@ -85,47 +90,24 @@ export default function BillsPayments() {
               }}
             />
           </div>
-          <div className="relative">
-            <Button
-              size="SMALL"
-              color="WHITE"
-              variant="SECONDARY"
-              className="h-9 gap-2 px-3 py-0 body-xs [&_svg]:size-4"
-              icon={<FilterIcon />}
-              aria-expanded={filter}
-              aria-controls="bill-payment-filter"
-              onClick={() => setFilter(!filter)}
-            >
-              Filter
-            </Button>
-            {filter && (
-              <div
-                id="bill-payment-filter"
-                className="absolute left-0 top-full z-20 mt-2 w-44 rounded border border-(--color-primary) bg-(--color-surface-primary) p-2 shadow-lg"
-              >
-                <Select
-                  name="payment_status"
-                  aria-label="Payment status"
-                  placeholder="All Status"
-                  options={[
-                    "",
-                    "pending",
-                    "processing",
-                    "failed",
-                    "completed",
-                  ].map((value) => ({
-                    value,
-                    label: value ? billLabel(value) : "All Status",
-                  }))}
-                  value={status}
-                  onChange={(event) => {
-                    setStatus(event.target.value);
-                    setPage(1);
-                  }}
-                />
-              </div>
+          <StatusFilter
+            id="bill-payment-filter"
+            label="Payment status"
+            options={["", "pending", "processing", "failed", "completed"].map(
+              (value) => ({
+                value,
+                label: value ? billLabel(value) : "All statuses",
+              }),
             )}
-          </div>
+            value={status}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+            buttonLabel={(selected) =>
+              selected ? `Filter: ${selected.label}` : "Filter"
+            }
+          />
         </div>
         <PaymentsTable
           payments={read.data?.payments ?? []}
@@ -152,15 +134,15 @@ export function BillPaymentDetails() {
   );
   const mutation = useBillMutation();
   const [success, setSuccess] = useState(false);
-  const [confirmRetry, setConfirmRetry] = useState(false);
   const [receiptBusy, setReceiptBusy] = useState(false);
   const [receiptError, setReceiptError] = useState("");
+  const payment = read.data?.payment;
+  const [confirmRetry, setConfirmRetry] = useState(false);
   const [retryWallets, setRetryWallets] = useState<{
     wallets: WalletData[];
     error?: string;
   }>();
   const [retryWalletId, setRetryWalletId] = useState("");
-  const payment = read.data?.payment;
   const businessId = read.businessId;
   const paymentCurrency = payment?.currency;
   const originalWalletId = payment?.wallet?.account_id ?? "";
@@ -184,7 +166,8 @@ export function BillPaymentDetails() {
         );
       },
       (failure) => {
-        if (!cancelled) setRetryWallets({ wallets: [], error: billError(failure) });
+        if (!cancelled)
+          setRetryWallets({ wallets: [], error: billError(failure) });
       },
     );
     return () => {
@@ -378,8 +361,10 @@ export function BillPaymentDetails() {
               className="mt-6"
               disabled={mutation.busy}
               onClick={() => {
-                if (mutation.uncertain) window.location.reload();
-                else read.reload();
+                // Re-read the payment; that resolves an unknown outcome, so
+                // Retry is usable again if it is still failed.
+                mutation.reset();
+                read.reload();
               }}
             >
               Refresh status
@@ -430,7 +415,12 @@ export function BillPaymentDetails() {
                   options={[
                     ...(payment.wallet
                       ? []
-                      : [{ value: "", label: `Default ${payment.currency} wallet` }]),
+                      : [
+                          {
+                            value: "",
+                            label: `Default ${payment.currency} wallet`,
+                          },
+                        ]),
                     ...retryWallets.wallets.map((wallet) => ({
                       value: wallet.account_id,
                       label: `${wallet.currency} wallet · ${billMoney(wallet.balance, wallet.currency)}${wallet.account_id === originalWalletId ? " (original)" : ""}`,
@@ -445,8 +435,8 @@ export function BillPaymentDetails() {
               ) : (
                 !retryWallets.error && (
                   <p className="text-(--color-text-error)">
-                    You need an active {payment.currency} wallet to retry
-                    this payment.
+                    You need an active {payment.currency} wallet to retry this
+                    payment.
                   </p>
                 )
               )}

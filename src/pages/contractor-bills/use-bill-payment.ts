@@ -17,11 +17,14 @@ import { useContractorRead } from "./use-contractor-read";
 import { billError } from "./bill-error";
 import { billsRoutes } from "./routes";
 
+// Mirrors the backend's status=payable: issued (overdue is a display_status
+// of issued), billed by invoice, something to pay, and no payment on its way.
 // A failed payment can be paid again; only one in flight blocks it.
 export function canPayInvoice(invoice: ContractorInvoice) {
   return (
     invoice.status === "issued" &&
     invoice.payment_channel === "invoice" &&
+    Number(invoice.total) > 0 &&
     !invoice.pending_items &&
     (!invoice.payment.status || invoice.payment.status === "failed")
   );

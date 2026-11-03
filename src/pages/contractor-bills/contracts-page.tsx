@@ -9,7 +9,6 @@ import {
 } from "./read-formatters";
 import { useState } from "react";
 import Input from "@/components/shared/form/input";
-import Select from "@/components/shared/form/select";
 import Button from "@/components/shared/form/button";
 import { SearchIcon } from "@/components/shared/icons";
 import { type Column } from "@/components/shared/table";
@@ -22,7 +21,7 @@ import type {
 } from "@/utils/lib/types/contractor-bills.types";
 import { useContractorRead } from "./use-contractor-read";
 import { BillReadError, BillReadTable } from "./read-components";
-import { BillPanel, Status } from "./components";
+import { BillPanel, Status, StatusFilter } from "./components";
 
 export default function BillContracts() {
   const metadata = useContractorRead<BillMetadata>("metadata");
@@ -89,27 +88,23 @@ export default function BillContracts() {
             }}
           />
         </div>
-        <div className="w-[110px]">
-          <Select
-            name="contract_status"
-            aria-label="Contract status"
-            placeholder="All Status"
-            className="h-9 border-0 bg-(--color-surface-button-sec-default) py-0 pl-3 pr-7 body-xs"
-            containerClassName="[&_svg]:size-3"
-            options={[
-              { value: "", label: "All Status" },
-              ...(metadata.data?.contract_statuses ?? []).map((item) => ({
-                value: item.key,
-                label: item.label,
-              })),
-            ]}
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
-              setPage(1);
-            }}
-          />
-        </div>
+        <StatusFilter
+          id="bill-contract-filter"
+          label="Contract status"
+          options={[
+            { value: "", label: "All statuses" },
+            ...(metadata.data?.contract_statuses ?? []).map((item) => ({
+              value: item.key,
+              label: item.label,
+            })),
+          ]}
+          value={status}
+          onChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+          buttonLabel={(selected) => selected?.label ?? "All Status"}
+        />
         <Button
           size="SMALL"
           variant="SECONDARY"
