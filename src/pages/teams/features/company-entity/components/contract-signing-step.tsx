@@ -1,10 +1,15 @@
-import { useId, useRef, useState, type PointerEvent } from "react";
+import { useId, useState } from "react";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import { useHiringMetadata } from "../../../hooks/hiring-form-context";
 import Input from "@/components/shared/form/input";
 import Button from "@/components/shared/form/button";
 import Checkbox from "@/components/shared/form/checkbox";
 import Modal from "@/components/shared/modal";
+import SignatureUpload from "@/components/shared/form/signature-upload";
+import {
+  useSignature,
+  type SignatureInputMode,
+} from "@/utils/hooks/useSignature";
 
 interface SignatureDetails {
   fullName: string;
@@ -27,26 +32,44 @@ export default function ContractSigningStep({
   onDone,
 }: ContractSigningStepProps) {
   const metadata = useHiringMetadata();
+  // Upload produces the same PNG as drawing, so it's offered wherever
+  // drawn signatures are allowed.
   const signatureMethods = metadata.signature_types.flatMap<{
-    mode: "draw" | "type";
+    mode: SignatureInputMode;
     label: string;
   }>((option) =>
     option.key === "drawn"
-      ? [{ mode: "draw" as const, label: option.label }]
+      ? [
+          { mode: "draw" as const, label: option.label },
+          { mode: "upload" as const, label: "Upload" },
+        ]
       : option.key === "typed"
         ? [{ mode: "type" as const, label: option.label }]
         : [],
   );
-  const canvas = useRef<HTMLCanvasElement>(null);
   const methodName = useId();
-  const drawing = useRef(false);
-  const [mode, setMode] = useState<"draw" | "type">(
+  const {
+    canvas,
+    mode,
+    setMode,
+    typed: typedSignature,
+    setTyped: setTypedSignature,
+    uploaded,
+    uploadError,
+    processing,
+    upload,
+    hasSignature,
+    signatureMode,
+    start,
+    move,
+    stop,
+    clear,
+    value: getSignature,
+  } = useSignature(
     signatureMethods.some((option) => option.mode === "draw") ? "draw" : "type",
   );
   const [fullName, setFullName] = useState("");
   const [position, setPosition] = useState("");
-  const [typedSignature, setTypedSignature] = useState("");
-  const [hasDrawing, setHasDrawing] = useState(false);
   const [preview, setPreview] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -57,20 +80,7 @@ export default function ContractSigningStep({
     fullName.trim() &&
     consent &&
     signatureMethods.some((option) => option.mode === mode) &&
-    (mode === "draw" ? hasDrawing : typedSignature.trim());
-
-  const point = (event: PointerEvent<HTMLCanvasElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return [
-      ((event.clientX - rect.left) * event.currentTarget.width) / rect.width,
-      ((event.clientY - rect.top) * event.currentTarget.height) / rect.height,
-    ];
-  };
-  const clear = () => {
-    canvas.current?.getContext("2d")?.clearRect(0, 0, 1200, 500);
-    setHasDrawing(false);
-    setTypedSignature("");
-  };
+    hasSignature;
   const sign = async () => {
     if (!onSign || !ready || busy) return;
     setBusy(true);
@@ -79,11 +89,8 @@ export default function ContractSigningStep({
       await onSign({
         fullName: fullName.trim(),
         position: position.trim(),
-        signature:
-          mode === "draw"
-            ? canvas.current!.toDataURL("image/png")
-            : typedSignature.trim(),
-        mode,
+        signature: getSignature(),
+        mode: signatureMode,
       });
       setConfirm(false);
       setSuccess(true);
@@ -164,7 +171,7 @@ export default function ContractSigningStep({
             <div>
               <h3 className="text-sm font-medium">Your signature</h3>
               <p className="mt-2 text-xs text-[#8B83A4]">
-                Draw with your mouse or finger, or type your name.
+                Draw with your mouse or finger, type your name, or upload an image.
               </p>
             </div>
             <fieldset
@@ -172,7 +179,9 @@ export default function ContractSigningStep({
               aria-label="Signature method"
             >
               {signatureMethods.map((option) => (
-                <label key={option.mode} className="cursor-pointer">
+                // `relative` keeps the sr-only (absolute) radio inside the
+                // layout's scroll area; otherwise it makes the window scroll.
+                <label key={option.mode} className="relative cursor-pointer">
                   <input
                     type="radio"
                     name={methodName}
@@ -193,38 +202,12 @@ export default function ContractSigningStep({
             width={1200}
             height={500}
             aria-label="Draw your signature"
-            className={`mt-4 h-[240px] w-full touch-none ${mode === "draw" ? "block" : "hidden"}`}
-            onPointerDown={(event) => {
-              event.currentTarget.setPointerCapture(event.pointerId);
-              drawing.current = true;
-              const context = event.currentTarget.getContext("2d");
-              if (!context) return;
-              const [x, y] = point(event);
-              context.strokeStyle = "#363146";
-              context.lineWidth = 4;
-              context.lineCap = "round";
-              context.beginPath();
-              context.moveTo(x, y);
-              context.lineTo(x + 0.1, y + 0.1);
-              context.stroke();
-              setHasDrawing(true);
-            }}
-            onPointerMove={(event) => {
-              if (!drawing.current) return;
-              const context = event.currentTarget.getContext("2d");
-              const [x, y] = point(event);
-              context?.lineTo(x, y);
-              context?.stroke();
-            }}
-            onPointerUp={() => {
-              drawing.current = false;
-            }}
-            onPointerCancel={() => {
-              drawing.current = false;
-            }}
-            onLostPointerCapture={() => {
-              drawing.current = false;
-            }}
+            className={`mt-4 h-[240px] w-full touch-none text-[#363146] ${mode === "draw" ? "block" : "hidden"}`}
+            onPointerDown={start}
+            onPointerMove={move}
+            onPointerUp={stop}
+            onPointerCancel={stop}
+            onLostPointerCapture={stop}
           />
           {mode === "type" && (
             <div className="flex h-[256px] items-center">
@@ -237,6 +220,15 @@ export default function ContractSigningStep({
                 className="border-0 text-center font-serif text-3xl italic"
               />
             </div>
+          )}
+          {mode === "upload" && (
+            <SignatureUpload
+              uploaded={uploaded}
+              processing={processing}
+              error={uploadError}
+              onFile={(file) => void upload(file)}
+              className="mt-4 h-[240px] p-0"
+            />
           )}
           <div className="text-right">
             <Button color="WHITE" onClick={clear} className="px-3 py-1 text-xs">
@@ -252,7 +244,7 @@ export default function ContractSigningStep({
         />
         <Button
           className="mt-6 w-full px-4 py-3 text-sm"
-          disabled={!ready || busy || !onSign}
+          disabled={!ready || busy || !onSign || processing}
           onClick={() => setConfirm(true)}
         >
           Agree and Sign Document

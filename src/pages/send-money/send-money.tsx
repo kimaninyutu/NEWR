@@ -3,6 +3,7 @@ import axios from "axios";
 import { useNavigate, useParams } from "react-router";
 import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
+import { scrollToTop } from "@/utils/utils";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import useRequest from "@/api/hooks/useRequest";
@@ -84,6 +85,10 @@ const SendMoney = () => {
   const capability = activeTab ? capabilities?.[activeTab] : undefined;
 
   const [step, setStep] = useState<1 | 2>(1);
+  // Moving between form and review starts at the top of the page.
+  useEffect(() => {
+    scrollToTop("dashboard-scroll-container");
+  }, [step]);
   const [reviewValues, setReviewValues] = useState<Record<string, string>>({});
   const [breakdown, setBreakdown] = useState<PayoutBreakdown | null>(null);
   const [description, setDescription] = useState("");

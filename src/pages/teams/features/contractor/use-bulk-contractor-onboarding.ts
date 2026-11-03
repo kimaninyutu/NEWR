@@ -163,6 +163,14 @@ export function useBulkContractorOnboarding() {
     else if (record?.status === "review") setDiscardOpen(true);
     else navigate(teamRoutes.selectContractor);
   };
+  // Jump back to a step already passed (from the progress knobs). Forward
+  // jumps go through next(), which validates the import on the way.
+  const goToStep = (index: number) => {
+    if (writing.current || record?.status === "committed") return;
+    if (index < 0 || index >= step) return;
+    setError("");
+    setStep(index);
+  };
   async function downloadTemplate() {
     if (!businessId || downloading) return;
     setDownloading(true);
@@ -560,6 +568,7 @@ export function useBulkContractorOnboarding() {
     agreement,
     signature,
     step,
+    goToStep,
     file,
     record,
     rows: record?.rows ?? [],

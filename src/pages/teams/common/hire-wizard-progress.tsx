@@ -16,6 +16,8 @@ interface HireWizardProgressProps {
   steps: readonly { label: string }[];
   activeStep: number;
   onBack: () => void;
+  /** When set, completed steps become buttons that jump back to that step. */
+  onStepClick?: (index: number) => void;
   variant: "employee" | "contractor" | "contractor-updated";
 }
 
@@ -23,6 +25,7 @@ export default function HireWizardProgress({
   steps,
   activeStep,
   onBack,
+  onStepClick,
   variant,
 }: HireWizardProgressProps) {
   const contractor = variant !== "employee";
@@ -58,23 +61,42 @@ export default function HireWizardProgress({
                 : isCompleted
                   ? "text-[#1D1A27]"
                   : "text-[#8B83A4]";
+          const knob = (
+            <>
+              <div
+                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${isCompleted || isCurrent ? "bg-[#3C329D] text-white" : "bg-[#EAEAF2] text-[#8B83A4]"}`}
+              >
+                {isCompleted ? <CheckIcon /> : index + 1}
+              </div>
+              <span
+                className={`text-xs md:text-sm whitespace-nowrap ${labelClass}`}
+              >
+                {label}
+              </span>
+            </>
+          );
           return (
             <div
               key={label}
               className="flex items-center justify-between gap-2 md:gap-4"
             >
-              <div className="flex items-center justify-between gap-2">
+              {isCompleted && onStepClick ? (
+                <button
+                  type="button"
+                  onClick={() => onStepClick(index)}
+                  aria-label={`Go back to step ${index + 1}: ${label}`}
+                  className="flex items-center justify-between gap-2 cursor-pointer rounded hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3C329D]"
+                >
+                  {knob}
+                </button>
+              ) : (
                 <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${isCompleted || isCurrent ? "bg-[#3C329D] text-white" : "bg-[#EAEAF2] text-[#8B83A4]"}`}
+                  className="flex items-center justify-between gap-2"
+                  aria-current={isCurrent ? "step" : undefined}
                 >
-                  {isCompleted ? <CheckIcon /> : index + 1}
+                  {knob}
                 </div>
-                <span
-                  className={`text-xs md:text-sm whitespace-nowrap ${labelClass}`}
-                >
-                  {label}
-                </span>
-              </div>
+              )}
               {index < steps.length - 1 && (
                 <div className="flex items-center justify-center px-1 md:px-2">
                   <div

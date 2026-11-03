@@ -19,6 +19,7 @@ import type {
   OnboardingMetadataResponse,
 } from "./types/kyb.types";
 import type { LoginResponse } from "./types/user.types";
+import { currentPath, withRedirect } from "./auth-redirect";
 
 // Dynamically apply the runtime base URL on every request
 axiosInstance.interceptors.request.use((config) => {
@@ -51,12 +52,16 @@ axiosInstance.interceptors.response.use(
     const skipRedirect = error.config?.meta?.skip401Redirect === true;
 
     if (error.response?.status === 401 && !isPublicRequest && !skipRedirect) {
+      // Capture the page before clearing auth, so the user can be sent back
+      // here after logging in again.
+      const from = currentPath();
+
       store.dispatch(clearAuthUser());
       store.dispatch(clearBusinessData());
 
       // Explain the automatic logout before asking the user to sign in again.
       if (!window.location.pathname.startsWith("/auth/")) {
-        window.location.replace("/auth/session-expired");
+        window.location.replace(withRedirect("/auth/session-expired", from));
       }
     }
     return Promise.reject(error);

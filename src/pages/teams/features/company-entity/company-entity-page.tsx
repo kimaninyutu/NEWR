@@ -21,6 +21,7 @@ const CompanyEntityPage = () => {
     isCompanyDesignStep,
     handleNext,
     handleBack,
+    goToStep,
     handleSaveDraft,
     isSubmitting,
     isSavingDraft,
@@ -82,6 +83,7 @@ const CompanyEntityPage = () => {
             steps={steps}
             activeStep={activeStep}
             onBack={handleBack}
+            onStepClick={step.id === "addendum" ? undefined : goToStep}
             variant="employee"
           />
           <div className="text-center mb-6">

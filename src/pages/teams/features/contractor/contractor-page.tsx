@@ -23,6 +23,7 @@ const ContractorPage = ({
     isFirstStep,
     handleNext,
     handleBack,
+    goToStep,
     handleSaveDraft,
     isSubmitting,
     isSavingDraft,
@@ -91,6 +92,7 @@ const ContractorPage = ({
             steps={progressSteps}
             activeStep={Math.min(activeStep, progressSteps.length - 1)}
             onBack={handleBack}
+            onStepClick={goToStep}
             variant="contractor-updated"
           />
           <div className="text-center mb-6 px-4">

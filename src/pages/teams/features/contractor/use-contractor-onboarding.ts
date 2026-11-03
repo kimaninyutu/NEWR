@@ -5,7 +5,7 @@ import {
   submitHire,
   sendHireInvitation,
 } from "../../common/hire-submission";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { hiringService } from "@/api/services/hiring.service";
 import {
   buildHireSignature,
@@ -55,6 +55,11 @@ export function useContractorOnboarding(contractorType: ContractorType) {
 
   const [activeStep, setActiveStep] = useState(0);
   const [isCoverage, setIsCoverage] = useState(false);
+  // Every stage starts at the top. Runs after the new step has rendered, so
+  // autofocus or layout changes in the incoming step can't leave it mid-page.
+  useEffect(() => {
+    scrollToTop("dashboard-scroll-container");
+  }, [activeStep, isCoverage]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -198,6 +203,16 @@ export function useContractorOnboarding(contractorType: ContractorType) {
     scrollToTop("dashboard-scroll-container");
   };
 
+  // Jump back to a step already passed (from the progress knobs). Forward
+  // jumps aren't allowed because handleNext validates each step on the way.
+  const goToStep = (index: number) => {
+    if (busy.current || isSubmitting || isSavingDraft) return;
+    if (index < 0 || index >= activeStep) return;
+    setIsCoverage(false);
+    setActiveStep(index);
+    scrollToTop("dashboard-scroll-container");
+  };
+
   const handleSaveDraft = async () => {
     if (!businessId || isSavingDraft || isSubmitting || busy.current) return;
     methods.clearErrors("root.server");
@@ -295,6 +310,7 @@ export function useContractorOnboarding(contractorType: ContractorType) {
     isFirstStep,
     handleNext,
     handleBack,
+    goToStep,
     handleSaveDraft,
     isSubmitting,
     isSavingDraft,
