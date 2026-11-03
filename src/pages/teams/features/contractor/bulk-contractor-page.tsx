@@ -42,6 +42,7 @@ function BulkContractorContent() {
     agreement,
     signature,
     step,
+    goToStep,
     file,
     setFile,
     rows,
@@ -116,6 +117,7 @@ function BulkContractorContent() {
           steps={steps}
           activeStep={step}
           onBack={back}
+          onStepClick={record?.status === "committed" ? undefined : goToStep}
           variant="contractor-updated"
         />
         <header className="mx-auto mb-12 max-w-[430px] text-center">
@@ -149,7 +151,7 @@ function BulkContractorContent() {
                   · {record.counts.errors} with errors
                 </p>
               )}
-              {/* {record?.status === "review" && (
+              {record?.status === "review" && (
                 <div className="text-center">
                   <button
                     type="button"
@@ -163,7 +165,7 @@ function BulkContractorContent() {
                     Discard Import
                   </button>
                 </div>
-              )} */}
+              )}
             </div>
             <BulkContractorReview
               rows={rows}

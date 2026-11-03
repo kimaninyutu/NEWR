@@ -5,7 +5,7 @@ import {
   submitHire,
   sendHireInvitation,
 } from "../../common/hire-submission";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { hiringService } from "@/api/services/hiring.service";
 import {
   buildHireSignature,
@@ -55,6 +55,11 @@ export function useContractorOnboarding(contractorType: ContractorType) {
 
   const [activeStep, setActiveStep] = useState(0);
   const [isCoverage, setIsCoverage] = useState(false);
+  // Every stage starts at the top. Runs after the new step has rendered, so
+  // autofocus or layout changes in the incoming step can't leave it mid-page.
+  useEffect(() => {
+    scrollToTop("dashboard-scroll-container");
+  }, [activeStep, isCoverage]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);

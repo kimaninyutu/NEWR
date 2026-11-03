@@ -5,7 +5,7 @@ import {
   submitHireAndInvite,
   submitHire,
 } from "../../common/hire-submission";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { hiringService } from "@/api/services/hiring.service";
 import type { Hire } from "@/utils/lib/types/hiring.types";
 import {
@@ -60,6 +60,11 @@ export function useEmployeeOnboarding() {
           ?.employmentEntity ?? "business");
 
   const [activeStep, setActiveStep] = useState(0);
+  // Every stage starts at the top. Runs after the new step has rendered, so
+  // autofocus or layout changes in the incoming step can't leave it mid-page.
+  useEffect(() => {
+    scrollToTop("dashboard-scroll-container");
+  }, [activeStep]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
