@@ -211,8 +211,8 @@ export default function BillItemForm({
                 )}
               />
             )}
-            {/* Locked to the contract currency: payouts only cover some
-                currencies, and an issued one-off can't be cancelled. */}
+            {/* Locked to the contract currency: a one-off issued on its own
+                is rejected (422) unless it matches the contract's. */}
             <Controller
               name="currency"
               control={control}

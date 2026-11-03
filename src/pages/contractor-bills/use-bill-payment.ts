@@ -27,45 +27,14 @@ export function canPayInvoice(invoice: ContractorInvoice) {
   );
 }
 
-// The list filters on display_status, which turns an issued invoice past its
-// due date into "overdue", and takes one status at a time. Read both and
-// merge each page, soonest due first.
+// status=payable returns exactly what the pay endpoints accept: issued or
+// overdue, billed by invoice, with something to pay and no payment on its way.
 function usePayableInvoices(page: number) {
-  const params = { page, limit: 20 };
-  const issued = useContractorRead<ContractorInvoices>("invoices", {
-    ...params,
-    status: "issued",
+  return useContractorRead<ContractorInvoices>("invoices", {
+    page,
+    limit: 20,
+    status: "payable",
   });
-  const overdue = useContractorRead<ContractorInvoices>("invoices", {
-    ...params,
-    status: "overdue",
-  });
-  const data =
-    issued.data && overdue.data
-      ? {
-          invoices: [...overdue.data.invoices, ...issued.data.invoices].sort(
-            (a, b) => a.due_date.localeCompare(b.due_date),
-          ),
-          pagination: {
-            ...issued.data.pagination,
-            total: issued.data.pagination.total + overdue.data.pagination.total,
-            total_pages: Math.max(
-              issued.data.pagination.total_pages,
-              overdue.data.pagination.total_pages,
-            ),
-          },
-        }
-      : undefined;
-  return {
-    businessId: issued.businessId,
-    data,
-    error: issued.error || overdue.error,
-    loading: issued.loading || overdue.loading,
-    reload: () => {
-      issued.reload();
-      overdue.reload();
-    },
-  };
 }
 export function useBillPayment() {
   const navigate = useNavigate();

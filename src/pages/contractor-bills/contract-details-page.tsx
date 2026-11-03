@@ -56,6 +56,7 @@ export default function BillContractDetails() {
   const [downloadError, setDownloadError] = useState("");
   const [preview, setPreview] = useState<string>();
   const [confirmFinalize, setConfirmFinalize] = useState(false);
+  const [cancelling, setCancelling] = useState<ContractorInvoice>();
   const contract = read.data;
   const invoice = contract?.current_cycle;
   const items = invoice?.items ?? [];
@@ -122,6 +123,12 @@ export default function BillContractDetails() {
       setDownloadError(billError(failure));
     }
   };
+  // Only an unpaid one-off with no payment on its way can be withdrawn; the
+  // backend answers 409 otherwise, including for cycle invoices.
+  const canCancel = (value: ContractorInvoice) =>
+    value.kind === "one_off" &&
+    value.status === "issued" &&
+    (!value.payment.status || value.payment.status === "failed");
   const columns: Column<ContractorInvoice>[] = [
     { header: "Invoice ID", render: (value) => value.number || "Not issued" },
     {
@@ -149,6 +156,18 @@ export default function BillContractDetails() {
               icon: <DownloadDocsIcon />,
               onClick: () => download(value),
             },
+            ...(canCancel(value)
+              ? [
+                  {
+                    label: "Cancel Invoice",
+                    icon: <TrashIcon />,
+                    onClick: () => {
+                      mutation.setError("");
+                      setCancelling(value);
+                    },
+                  },
+                ]
+              : []),
           ]}
         />
       ),
@@ -555,6 +574,38 @@ export default function BillContractDetails() {
           This closes the current cycle now and issues an invoice for the full
           cycle fee, due today. The fee is not pro-rated and this can&apos;t be
           undone. The next cycle still starts on its usual date.
+        </BillConfirm>
+      )}
+      {cancelling && contract && (
+        <BillConfirm
+          title="Cancel invoice"
+          details={[
+            ["Contractor", contractorName(contract.contractor)],
+            ["Invoice number", cancelling.number || "-"],
+            ["Amount", billMoney(cancelling.total, cancelling.currency)],
+          ]}
+          confirmLabel="Cancel invoice"
+          busyLabel="Cancelling..."
+          busy={mutation.busy}
+          confirmDisabled={mutation.uncertain}
+          error={mutation.error}
+          onClose={() => setCancelling(undefined)}
+          onConfirm={() =>
+            void mutation.run(
+              () =>
+                post<{ invoice: ContractorInvoice }>(
+                  `invoices/${encodeURIComponent(cancelling.invoice_id)}/cancel`,
+                ),
+              () => {
+                setCancelling(undefined);
+                read.reload();
+                setSuccess("Invoice Cancelled");
+              },
+            )
+          }
+        >
+          This withdraws the one-off invoice so it can no longer be paid. This
+          can&apos;t be undone.
         </BillConfirm>
       )}
       {selected && !decision && (

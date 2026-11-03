@@ -220,6 +220,8 @@ export interface ContractorPayment {
   paid_at: string | null;
   initiated_at: string | null;
   due_date: string;
+  /** Wallet the payment was made from; null when the payout was never created. */
+  wallet: { account_id: string; currency: string } | null;
 }
 export interface ContractorPayments {
   payments: ContractorPayment[];

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import Button from "@/components/shared/form/button";
 import Input from "@/components/shared/form/input";
@@ -9,6 +9,8 @@ import { Pagination } from "@/components/shared/pagination";
 import { FilterIcon, SearchIcon } from "@/components/shared/icons";
 import { useDebouncedValue } from "@/utils/hooks/useDebouncedValue";
 import { contractorBillsService } from "@/api/services/contractor-bills.service";
+import { walletService } from "@/api/services/wallet.service";
+import type { WalletData } from "@/utils/lib/types/wallet.types";
 import type {
   ContractorPayments,
   ContractorPayment,
@@ -153,13 +155,56 @@ export function BillPaymentDetails() {
   const [confirmRetry, setConfirmRetry] = useState(false);
   const [receiptBusy, setReceiptBusy] = useState(false);
   const [receiptError, setReceiptError] = useState("");
+  const [retryWallets, setRetryWallets] = useState<{
+    wallets: WalletData[];
+    error?: string;
+  }>();
+  const [retryWalletId, setRetryWalletId] = useState("");
   const payment = read.data?.payment;
+  const businessId = read.businessId;
+  const paymentCurrency = payment?.currency;
+  const originalWalletId = payment?.wallet?.account_id ?? "";
+  // Retry stays on the original wallet and returns 422 if it is no longer
+  // active, so load the alternatives in the payment currency to choose from.
+  useEffect(() => {
+    if (!confirmRetry || !businessId || !paymentCurrency) return;
+    let cancelled = false;
+    walletService.listWallets(undefined, businessId).then(
+      ({ data }) => {
+        if (cancelled) return;
+        const wallets = data.data.filter(
+          (wallet) =>
+            wallet.currency === paymentCurrency && wallet.status === "active",
+        );
+        setRetryWallets({ wallets });
+        setRetryWalletId(
+          wallets.some((wallet) => wallet.account_id === originalWalletId)
+            ? originalWalletId
+            : "",
+        );
+      },
+      (failure) => {
+        if (!cancelled) setRetryWallets({ wallets: [], error: billError(failure) });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [confirmRetry, businessId, paymentCurrency, originalWalletId]);
+  // A payment that failed before its payout was created has no wallet on
+  // record; leaving the choice empty lets the backend use the business's
+  // wallet in the invoice currency.
+  const retryNeedsWallet = !!payment?.wallet && !retryWalletId;
   const retry = () =>
     void mutation.run(
       () =>
         contractorBillsService.post<{
           payment: ContractorPayment;
-        }>(`payments/${encodeURIComponent(id)}/retry`, {}, read.businessId!),
+        }>(
+          `payments/${encodeURIComponent(id)}/retry`,
+          retryWalletId ? { wallet_account_id: retryWalletId } : {},
+          read.businessId!,
+        ),
       () => {
         setConfirmRetry(false);
         read.reload();
@@ -267,6 +312,10 @@ export function BillPaymentDetails() {
                 ["Invoice number", payment.number],
                 ["Payment date", billDate(payment.paid_at)],
                 ["Payment method", payment.method_label || "-"],
+                [
+                  "Wallet",
+                  payment.wallet ? `${payment.wallet.currency} wallet` : "-",
+                ],
                 ["Transaction ID", payment.transaction_id || "-"],
                 ["Provider reference", payment.provider_reference || "-"],
               ].map(([label, value]) => (
@@ -316,6 +365,7 @@ export function BillPaymentDetails() {
                 disabled={mutation.busy || mutation.uncertain}
                 onClick={() => {
                   mutation.setError("");
+                  setRetryWallets(undefined);
                   setConfirmRetry(true);
                 }}
               >
@@ -348,12 +398,60 @@ export function BillPaymentDetails() {
           confirmLabel="Retry payment"
           busyLabel="Retrying..."
           busy={mutation.busy}
-          error={mutation.error}
+          confirmDisabled={
+            mutation.uncertain ||
+            !retryWallets ||
+            !retryWallets.wallets.length ||
+            retryNeedsWallet
+          }
+          error={mutation.error || retryWallets?.error}
           onClose={() => setConfirmRetry(false)}
           onConfirm={retry}
         >
-          The payment is sent again from the wallet used for the original
-          payment, without a new code.
+          {!retryWallets ? (
+            <p role="status">Loading wallets...</p>
+          ) : (
+            <>
+              <p className="mb-4">
+                {payment.wallet
+                  ? retryWallets.wallets.some(
+                      (wallet) => wallet.account_id === originalWalletId,
+                    )
+                    ? "The payment is sent again from the wallet used for the original payment, without a new code. You can choose another wallet."
+                    : "The wallet used for the original payment is no longer active. Choose another wallet to retry."
+                  : `The payment is sent again from your ${payment.currency} wallet, without a new code.`}
+              </p>
+              {retryWallets.wallets.length ? (
+                <Select
+                  name="retry_wallet"
+                  label="Wallet"
+                  placeholder="Choose a wallet"
+                  disabled={mutation.busy}
+                  options={[
+                    ...(payment.wallet
+                      ? []
+                      : [{ value: "", label: `Default ${payment.currency} wallet` }]),
+                    ...retryWallets.wallets.map((wallet) => ({
+                      value: wallet.account_id,
+                      label: `${wallet.currency} wallet · ${billMoney(wallet.balance, wallet.currency)}${wallet.account_id === originalWalletId ? " (original)" : ""}`,
+                    })),
+                  ]}
+                  value={retryWalletId}
+                  onChange={(event) => {
+                    setRetryWalletId(event.target.value);
+                    mutation.setError("");
+                  }}
+                />
+              ) : (
+                !retryWallets.error && (
+                  <p className="text-(--color-text-error)">
+                    You need an active {payment.currency} wallet to retry
+                    this payment.
+                  </p>
+                )
+              )}
+            </>
+          )}
         </BillConfirm>
       )}
       <Modal

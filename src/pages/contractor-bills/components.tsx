@@ -297,6 +297,7 @@ export function BillConfirm({
   confirmLabel,
   busyLabel,
   busy,
+  confirmDisabled,
   error,
   onConfirm,
   onClose,
@@ -307,6 +308,7 @@ export function BillConfirm({
   confirmLabel: string;
   busyLabel: string;
   busy: boolean;
+  confirmDisabled?: boolean;
   error?: string;
   onConfirm: () => void;
   onClose: () => void;
@@ -336,7 +338,11 @@ export function BillConfirm({
         <Button size="SMALL" color="WHITE" disabled={busy} onClick={onClose}>
           Cancel
         </Button>
-        <Button size="SMALL" disabled={busy} onClick={onConfirm}>
+        <Button
+          size="SMALL"
+          disabled={busy || confirmDisabled}
+          onClick={onConfirm}
+        >
           {busy ? busyLabel : confirmLabel}
         </Button>
       </div>
