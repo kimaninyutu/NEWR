@@ -20,6 +20,15 @@ import BulkContractorPage from "@/pages/teams/features/contractor/bulk-contracto
 import MemberDetails from "@/pages/teams/member/member-details";
 import TeamsOnboarding from "@/pages/teams-onboarding/teams-onboarding";
 import OnboardingDetails from "@/pages/teams-onboarding/onboarding-details";
+import BillsLayout from "@/pages/contractor-bills/bills-layout";
+import BillsOverview from "@/pages/contractor-bills/overview-page";
+import BillContracts from "@/pages/contractor-bills/contracts-page";
+import BillContractDetails from "@/pages/contractor-bills/contract-details-page";
+import BillsPayments, {
+  BillPaymentDetails,
+} from "@/pages/contractor-bills/payments-page";
+import BillPaymentFlow from "@/pages/contractor-bills/payment-flow";
+import { billsRoutes } from "@/pages/contractor-bills/routes";
 import Transactions from "@/pages/transactions/transactions";
 import SettingPage from "@/pages/settings/settings-page";
 
@@ -31,6 +40,18 @@ export const protectedRoutes = [
       </ProtectBusinessRoute>
     ),
     children: [
+      {
+        path: billsRoutes.overview,
+        element: <BillsLayout />,
+        children: [
+          { index: true, element: <BillsOverview /> },
+          { path: "contracts", element: <BillContracts /> },
+          { path: "contracts/:id", element: <BillContractDetails /> },
+          { path: "payments", element: <BillsPayments /> },
+          { path: "payments/:id", element: <BillPaymentDetails /> },
+          { path: "pay", element: <BillPaymentFlow /> },
+        ],
+      },
       {
         path: "/",
         element: <DashboardPage />,
