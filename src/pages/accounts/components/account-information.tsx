@@ -39,9 +39,9 @@ const InfoField = ({
   value: string;
   colSpan2?: boolean;
 }) => (
-  <div className={`flex flex-col gap-1 ${colSpan2 ? "md:col-span-2" : ""}`}>
+  <div className={`min-w-0 flex flex-col gap-1 ${colSpan2 ? "md:col-span-2" : ""}`}>
     <span className="body-sm text-(--color-text-caption)">{label}</span>
-    <span className="body-sm font-medium text-(--color-text-body) break-all">
+    <span className="body-sm font-medium text-(--color-text-body) wrap-anywhere">
       {value}
     </span>
   </div>

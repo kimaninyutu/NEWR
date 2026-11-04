@@ -28,9 +28,9 @@ const ReviewField = ({
   label: string;
   value?: string | null;
 }) => (
-  <div>
+  <div className="min-w-0">
     <p className="body-xs text-(--color-text-caption)">{label}</p>
-    <p className="body-sm font-medium text-(--color-text-body) mt-0.5">
+    <p className="body-sm font-medium text-(--color-text-body) mt-0.5 wrap-anywhere">
       {value || "Nil"}
     </p>
   </div>

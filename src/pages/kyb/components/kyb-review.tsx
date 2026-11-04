@@ -124,11 +124,11 @@ const KybReview = ({ formData, onEdit }: KybReviewProps) => {
 };
 
 const DetailItem = ({ label, value }: { label: string; value: string }) => (
-  <div className="space-y-1">
+  <div className="min-w-0 space-y-1">
     <p className="text-[12px] text-[#514A68] font-normal tracking-tight">
       {label}
     </p>
-    <p className="text-[12px] font-medium text-[#363146] leading-tight break-words">
+    <p className="text-[12px] font-medium text-[#363146] leading-tight wrap-anywhere">
       {value || "—"}
     </p>
   </div>
