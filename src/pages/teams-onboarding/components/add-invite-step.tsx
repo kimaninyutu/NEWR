@@ -13,10 +13,10 @@ const ReviewField = ({
   label: string;
   value?: string | null;
 }) => (
-  <div>
+  <div className="min-w-0">
     <p className="text-xs text-[#8B83A4]">{label}</p>
-    <p className="text-sm font-medium text-[#1D1A27] mt-1">
-      {value || "-------"}
+    <p className="text-sm font-medium text-[#1D1A27] mt-1 wrap-anywhere">
+      {value || "Nil"}
     </p>
   </div>
 );

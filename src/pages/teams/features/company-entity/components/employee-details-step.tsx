@@ -80,10 +80,7 @@ const EmployeeDetailsStep = ({
               onBlur={field.onBlur}
               searchPlaceholder="Search countries"
               placeholder="Select Nationality"
-              options={Country.getAllCountries().map((country) => ({
-                value: country.isoCode,
-                label: country.name,
-              }))}
+              options={selectOptions(metadata.contractor_countries)}
               errorMessage={errors.nationality?.message}
               optional
             />

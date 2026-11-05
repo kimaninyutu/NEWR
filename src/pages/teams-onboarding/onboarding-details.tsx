@@ -79,12 +79,12 @@ function OnboardingDetailsContent() {
   const steps = direct
     ? ["Add & Invite", "Self Onboarding", "Documents Check", "Activate"]
     : [
-        "Add & Invite",
-        "Self Onboarding",
-        "Documents Check",
-        "Contract Agreement",
-        "Activate",
-      ];
+      "Add & Invite",
+      "Self Onboarding",
+      "Documents Check",
+      "Contract Agreement",
+      "Activate",
+    ];
   const currentStep = onboardingStepIndex(hire);
   const activeStep = selectedStep ?? currentStep;
   const maxStep =
@@ -196,14 +196,15 @@ function OnboardingDetailsContent() {
         className={`mx-auto ${activeStep === 2 && direct ? "max-w-3xl" : "max-w-2xl"}`}
       >
         {terminal &&
-        (hire.status !== "active" ||
-          selectedStep === null ||
-          activeStep === steps.length - 1) ? (
-          <section className="space-y-4 rounded bg-white p-6">
+          (hire.status !== "active" ||
+            selectedStep === null ||
+            activeStep === steps.length - 1) ? (
+          <section className="space-y-4 rounded bg-white p-6 flex flex-col items-center">
             <h2 className="body-lg-semibold">{label}</h2>
             {hire.cancellation_reason && <p>{hire.cancellation_reason}</p>}
             {hire.termination_reason && <p>{hire.termination_reason}</p>}
             <Button
+            size="SMALL"
               onClick={() =>
                 navigate(
                   hire.status === "active"
@@ -264,17 +265,17 @@ function OnboardingDetailsContent() {
                 onApprove={
                   canReview
                     ? async (documentId) => {
-                        setSelectedStep(2);
-                        await handleReview(documentId, "approved");
-                      }
+                      setSelectedStep(2);
+                      await handleReview(documentId, "approved");
+                    }
                     : undefined
                 }
                 onReject={
                   canReview
                     ? async (documentId, reason) => {
-                        setSelectedStep(2);
-                        await handleReview(documentId, "rejected", reason);
-                      }
+                      setSelectedStep(2);
+                      await handleReview(documentId, "rejected", reason);
+                    }
                     : undefined
                 }
                 canActivate={canActivate}
@@ -282,7 +283,7 @@ function OnboardingDetailsContent() {
                 isSubmitting={isSubmitting}
               />
             ) : canActivate ? (
-              <section className="space-y-5 bg-white p-8 text-center">
+              <section className="space-y-5 bg-white p-8 flex flex-col items-center">
                 <h2 className="body-lg-semibold">Documents approved</h2>
                 <Button onClick={() => setSelectedStep(3)}>
                   Review Agreement
@@ -295,31 +296,34 @@ function OnboardingDetailsContent() {
             )}
           </>
         ) : !direct && activeStep === 3 ? (
-          <section className="space-y-6 rounded bg-white p-8 text-center">
+          <section className="space-y-5 rounded bg-white p-8 text-center">
             <h2 className="body-lg-semibold">Contract Agreement</h2>
-            <p>
+            <p className="text-(--color-text-caption) text-sm">
               Review the executed agreement before activating this contract.
             </p>
-            <Button
-              color="WHITE"
-              onClick={() => setPreview(true)}
-              disabled={
-                !hire.agreement?.pdf_available && !hire.agreement?.document
-              }
-            >
-              Preview Agreement
-            </Button>
-            <Button
-              onClick={() => setSelectedStep(4)}
-              disabled={!canActivate || isSubmitting}
-            >
-              Continue
-            </Button>
+            <div className="flex items-center justify-center  space-x-4">
+
+              <Button
+                color="WHITE"
+                onClick={() => setPreview(true)}
+                disabled={
+                  !hire.agreement?.pdf_available && !hire.agreement?.document
+                }
+              >
+                Preview Agreement
+              </Button>
+              <Button
+                onClick={() => setSelectedStep(4)}
+                disabled={!canActivate || isSubmitting}
+              >
+                Continue
+              </Button>
+            </div>
           </section>
         ) : (
-          <section className="space-y-5 rounded bg-white p-8 text-center">
+          <section className="space-y-5 rounded bg-white p-8 text-center flex flex-col items-center">
             <h2 className="body-lg-semibold">Activate Contract</h2>
-            <p>
+            <p className="text-(--color-text-caption) text-sm">
               The required documents have been approved. Activate this hire to
               add them to your Team.
             </p>

@@ -30,7 +30,7 @@ export const EmploymentStatusCard = ({
       <div>
         <p className="text-xs text-[#8B83A4] mb-1">Country</p>
         <p className="flex items-center gap-1.5 text-sm font-medium text-[#1D1A27]">
-          <span>{Country.getCountryByCode(hire.country ?? "")?.flag}</span>
+          {/* <span>{Country.getCountryByCode(hire.country ?? "")?.flag}</span> */}
           {Country.getCountryByCode(hire.country ?? "")?.name}
         </p>
       </div>

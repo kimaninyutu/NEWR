@@ -21,7 +21,7 @@ function ReviewField({
   return (
     <div>
       <dt className="mb-1 text-[10px] font-normal text-[#8B83A4]">{label}</dt>
-      <dd className="text-xs leading-normal whitespace-pre-line text-[#363146] [overflow-wrap:anywhere]">
+      <dd className="text-xs leading-normal whitespace-pre-line text-[#363146] wrap-anywhere">
         {value || "—"}
       </dd>
     </div>

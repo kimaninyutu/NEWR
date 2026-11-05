@@ -70,9 +70,13 @@ export const HireFilterModal = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-[480px]">
-      <div className="p-8">
-        <div className="flex items-center justify-between mb-7">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      className="max-w-[480px] h-fit max-h-[calc(90dvh-1rem)] overflow-y-auto!"
+    >
+      <div className="p-6">
+        <div className="flex items-center justify-between mb-5">
           <h2 className="text-xl font-semibold text-[#1D1A27]">Filter</h2>
           <button
             type="button"
@@ -83,7 +87,7 @@ export const HireFilterModal = ({
           </button>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-5">
           <div>
             <p className="text-sm font-semibold text-[#1D1A27] mb-3">Status</p>
             <div className="flex flex-wrap gap-2.5">
@@ -102,7 +106,7 @@ export const HireFilterModal = ({
             <p className="text-sm font-semibold text-[#1D1A27] mb-3">
               Onboarding
             </p>
-            <div className="flex flex-wrap gap-4 ">
+            <div className="flex flex-wrap gap-2.5">
               {onboardingOptions.map((opt) => (
                 <Pill
                   key={opt.value}
@@ -118,7 +122,7 @@ export const HireFilterModal = ({
         </div>
 
         {requiredActionOptions && (
-          <div className="mt-6">
+          <div className="mt-5">
             <p className="mb-3 text-sm font-semibold">Required Action</p>
             <div className="flex flex-wrap gap-2.5">
               {requiredActionOptions.map((option) => (
@@ -138,7 +142,7 @@ export const HireFilterModal = ({
           </div>
         )}
 
-        <div className="flex items-center justify-center gap-3 mt-8">
+        <div className="flex items-center justify-center gap-3 mt-6">
           <Button
             className="flex-1"
             onClick={() => setDraft(EMPTY_HIRE_FILTERS)}

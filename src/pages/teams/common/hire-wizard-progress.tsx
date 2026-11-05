@@ -19,6 +19,7 @@ interface HireWizardProgressProps {
   /** When set, completed steps become buttons that jump back to that step. */
   onStepClick?: (index: number) => void;
   variant: "employee" | "contractor" | "contractor-updated";
+  showBack?: boolean;
 }
 
 export default function HireWizardProgress({
@@ -27,6 +28,7 @@ export default function HireWizardProgress({
   onBack,
   onStepClick,
   variant,
+  showBack = true,
 }: HireWizardProgressProps) {
   const contractor = variant !== "employee";
   const updated = variant === "contractor-updated";
@@ -34,14 +36,16 @@ export default function HireWizardProgress({
     <div
       className={`flex items-center justify-between gap-4 relative mx-auto mb-10${contractor ? " overflow-x-auto pb-2" : ""}`}
     >
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label="Go back"
-        className=" p-2 text-[#363146] hover:bg-gray-200 rounded-full transition-colors cursor-pointer"
-      >
-        <ArrowLeft />
-      </button>
+      {showBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Go back"
+          className=" p-2 text-[#363146] hover:bg-gray-200 rounded-full transition-colors cursor-pointer"
+        >
+          <ArrowLeft />
+        </button>
+      )}
       <div className="flex items-center justify-between w-full">
         {steps.map(({ label }, index) => {
           const isCurrent = index === activeStep;
