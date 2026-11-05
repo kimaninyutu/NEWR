@@ -8,6 +8,7 @@ import Modal from "@/components/shared/modal";
 import Button from "@/components/shared/form/button";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
+import SearchableSelect from "@/components/shared/form/searchable-select";
 import PhoneInput from "@/components/shared/form/phone-input";
 import { CloseIcon } from "@/components/shared/icons";
 import {
@@ -25,6 +26,14 @@ import {
   getErrorMessage,
   getServerValidationErrors,
 } from "@/utils/lib/error-utils";
+
+// Long option lists get a search box; short ones stay a plain select.
+const SEARCHABLE_COLUMNS = new Set([
+  "country",
+  "nationality",
+  "state_province",
+  "currency",
+]);
 
 export default function BulkContractorEditor({
   row,
@@ -126,30 +135,44 @@ export default function BulkContractorEditor({
                       errorMessage={errorMessage}
                     />
                   );
-                if (options)
-                  return (
+                if (options) {
+                  const value =
+                    options.find(
+                      (option) =>
+                        option.key === field.value ||
+                        option.label === field.value,
+                    )?.key ?? field.value;
+                  const select = (next: string) => {
+                    field.onChange(next);
+                    if (column.key === "country")
+                      methods.setValue("state_province", "", {
+                        shouldValidate: true,
+                      });
+                  };
+                  return SEARCHABLE_COLUMNS.has(column.key) ? (
+                    <SearchableSelect
+                      name={field.name}
+                      value={value ?? ""}
+                      onBlur={field.onBlur}
+                      label={column.label}
+                      optional={!column.required}
+                      options={selectOptions(options)}
+                      searchPlaceholder={`Search ${column.label.toLowerCase()}`}
+                      errorMessage={errorMessage}
+                      onChange={select}
+                    />
+                  ) : (
                     <Select
                       {...field}
-                      value={
-                        options.find(
-                          (option) =>
-                            option.key === field.value ||
-                            option.label === field.value,
-                        )?.key ?? field.value
-                      }
+                      value={value}
                       label={column.label}
                       optional={!column.required}
                       options={selectOptions(options)}
                       errorMessage={errorMessage}
-                      onChange={(event) => {
-                        field.onChange(event);
-                        if (column.key === "country")
-                          methods.setValue("state_province", "", {
-                            shouldValidate: true,
-                          });
-                      }}
+                      onChange={(event) => select(event.target.value)}
                     />
                   );
+                }
                 return (
                   <Input
                     {...field}

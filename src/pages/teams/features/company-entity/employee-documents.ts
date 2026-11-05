@@ -1,4 +1,5 @@
 import { hiringService } from "@/api/services/hiring.service";
+import { uploadOnce } from "../../common/upload-once";
 import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import type { OnboardingDocumentInput } from "@/utils/lib/types/hiring.types";
 export const buildOnboardingDocuments = async (
@@ -9,10 +10,15 @@ export const buildOnboardingDocuments = async (
   for (const doc of data.documents ?? []) {
     if (doc.type === "file" && doc.file instanceof File) {
       documents.push({
-        ...(await hiringService.uploadOnboardingDocument(
+        ...(await uploadOnce(
           doc.file,
-          doc.name,
-          businessId,
+          `${businessId}:onboarding:${doc.name}`,
+          () =>
+            hiringService.uploadOnboardingDocument(
+              doc.file as File,
+              doc.name,
+              businessId,
+            ),
         )),
         action_required: doc.action_required ?? "upload_signed_copy",
       });

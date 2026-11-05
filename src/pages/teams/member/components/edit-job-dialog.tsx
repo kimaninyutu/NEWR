@@ -21,6 +21,7 @@ import {
   useHiringMetadata,
 } from "../../hooks/hiring-form-context";
 import { getHireRateLabel } from "../../common/hire-display";
+import { formatDecimalForForm } from "@/utils/lib/hiring-form-utils";
 import CompensationEntries from "./compensation-entries";
 
 interface Field {
@@ -30,6 +31,9 @@ interface Field {
   options?: MetadataOption[];
   nullable?: boolean;
 }
+// Money fields show thousands separators while typing; the value the dialog
+// keeps (and sends) stays the bare number.
+const MONEY_FIELDS = new Set(["amount", "signup_bonus"]);
 export default function EditJobDialog({
   hire,
   section,
@@ -179,6 +183,9 @@ export default function EditJobDialog({
       }
     : {
         ...hire.compensation,
+        // "10000.0000" from the API reads as "10000" in the input.
+        amount: formatDecimalForForm(hire.compensation?.amount),
+        signup_bonus: formatDecimalForForm(hire.compensation?.signup_bonus),
         ...Object.fromEntries(
           Object.entries(hire.compensation?.time_off ?? {}).map(
             ([key, value]) => [`time_off.${key}`, value],
@@ -377,6 +384,11 @@ export default function EditJobDialog({
                 type={field.type ?? "text"}
                 min={field.type === "number" ? 0 : undefined}
                 step={field.type === "number" ? "any" : undefined}
+                {...(MONEY_FIELDS.has(field.key) && {
+                  amount: true,
+                  maxDecimals: 4,
+                  inputMode: "decimal" as const,
+                })}
                 value={values[field.key]}
                 errorMessage={errors[field.key]}
                 onChange={(event) => change(field.key, event.target.value)}

@@ -3,7 +3,7 @@ import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employ
 import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
 import { Country } from "country-state-city";
-import Select from "@/components/shared/form/select";
+import SearchableSelect from "@/components/shared/form/searchable-select";
 import {
   useHiringMetadata,
   useHiringCountry,
@@ -72,10 +72,13 @@ const EmployeeDetailsStep = ({
           name="nationality"
           control={control}
           render={({ field }) => (
-            <Select
-              {...field}
+            <SearchableSelect
               label="Nationality"
+              name={field.name}
               value={field.value ?? ""}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              searchPlaceholder="Search countries"
               placeholder="Select Nationality"
               options={Country.getAllCountries().map((country) => ({
                 value: country.isoCode,
@@ -91,14 +94,16 @@ const EmployeeDetailsStep = ({
         name="country"
         control={control}
         render={({ field }) => (
-          <Select
+          <SearchableSelect
             label="Country"
             name="country"
             options={countryOptions}
-            placeholder="Enter Country"
-            value={field.value}
-            onChange={(e) => {
-              field.onChange(e);
+            placeholder="Select Country"
+            searchPlaceholder="Search countries"
+            value={field.value ?? ""}
+            onBlur={field.onBlur}
+            onChange={(value) => {
+              field.onChange(value);
               setValue("state", "", { shouldValidate: true });
               setValue("city", "", { shouldValidate: true });
             }}
@@ -110,9 +115,11 @@ const EmployeeDetailsStep = ({
         name="state"
         control={control}
         render={({ field }) => (
-          <Select
+          <SearchableSelect
             label="State/Province"
             name="state"
+            searchPlaceholder="Search states"
+            onBlur={field.onBlur}
             options={stateOptions}
             placeholder={
               selectedCountry
@@ -121,9 +128,9 @@ const EmployeeDetailsStep = ({
                   : "No states available"
                 : "Select a country first"
             }
-            value={field.value}
-            onChange={(e) => {
-              field.onChange(e);
+            value={field.value ?? ""}
+            onChange={(value) => {
+              field.onChange(value);
               setValue("city", "", { shouldValidate: true });
             }}
             disabled={

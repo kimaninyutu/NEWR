@@ -1,4 +1,8 @@
 import { useFormContext } from "react-hook-form";
+import {
+  formatHireEndTime,
+  formatHireTime,
+} from "../../../common/hire-display";
 import { Country, State } from "country-state-city";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { type EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
@@ -36,12 +40,6 @@ function displayDate(value?: string) {
     month: "long",
     year: "numeric",
   }).format(new Date(`${value}T00:00:00`));
-}
-
-function displayTime(value?: string) {
-  if (!value || !/^\d{2}:\d{2}/.test(value)) return value;
-  const hour = Number(value.slice(0, 2));
-  return `${String(hour % 12 || 12).padStart(2, "0")}:${value.slice(3, 5)} ${hour >= 12 ? "PM" : "AM"}`;
 }
 
 function displayWorkingDays(
@@ -159,11 +157,11 @@ const ReviewStep = () => {
           />
           <ReviewField
             label="Daily Start Time"
-            value={displayTime(data.daily_start_time)}
+            value={formatHireTime(data.daily_start_time)}
           />
           <ReviewField
             label="Daily End Time"
-            value={displayTime(data.daily_end_time)}
+            value={formatHireEndTime(data.daily_start_time, data.daily_end_time)}
           />
           <ReviewField label="Job Description" value={data.job_description} />
         </dl>

@@ -178,12 +178,20 @@ const CompensationStep = () => {
                   </select>
                 )}
               />
-              <Input
-                id="annual_salary"
-                inputMode="decimal"
-                placeholder="120,000"
-                {...register("annual_salary")}
-                errorMessage={errors.annual_salary?.message}
+              <Controller
+                name="annual_salary"
+                control={control}
+                render={({ field }) => (
+                  <Input
+                    {...field}
+                    id="annual_salary"
+                    amount
+                    maxDecimals={4}
+                    inputMode="decimal"
+                    placeholder="120,000"
+                    errorMessage={errors.annual_salary?.message}
+                  />
+                )}
               />
             </div>
             {errors.salary_currency?.message && (
@@ -249,6 +257,8 @@ const CompensationStep = () => {
                   {...field}
                   label={`Sign Up Bonus (${currency})`}
                   placeholder="20,000"
+                  amount
+                  maxDecimals={4}
                   inputMode="decimal"
                   errorMessage={errors.sign_up_bonus_amount?.message}
                 />
