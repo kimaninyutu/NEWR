@@ -256,16 +256,25 @@ export default function BillItemForm({
             )}
             <Textarea
               label="Description"
-              optional
+              optional={mode !== "adjustment"}
               rows={4}
               maxLength={1000}
-              placeholder="Enter Description"
+              placeholder={
+                mode === "adjustment"
+                  ? "Explain the reason for this adjustment"
+                  : "Enter Description"
+              }
               {...register("description", {
+                validate: (value) =>
+                  mode !== "adjustment" ||
+                  value.trim() !== "" ||
+                  "Add a reason for this adjustment",
                 maxLength: {
                   value: 1000,
                   message: "Use at most 1000 characters",
                 },
               })}
+              errorMessage={errors.description?.message}
             />
             <BillFileField
               file={file}
