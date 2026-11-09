@@ -27,7 +27,7 @@ const DualAmountField = ({
   pairCurrencyCode,
 }: DualAmountFieldProps) => (
   <div>
-    <div className="flex gap-6 items-end w-full">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-4 items-end w-full">
       <Input
         name={field.name}
         label={field.label}
@@ -37,7 +37,7 @@ const DualAmountField = ({
         icon={<span className="body-xs font-medium text-gray-500">{currencyCode}</span>}
         iconClassName="left-3"
         className="pl-14"
-        containerClassName="w-full"
+        containerClassName="w-full min-w-0"
         value={value}
         onChange={(e) => onChange(field.name, e.target.value)}
         errorMessage={error}
@@ -48,13 +48,13 @@ const DualAmountField = ({
       <Input
         name={field.pair.name}
         label={field.pair.label}
-        optional
+        optional={false}
         amount
         placeholder="0.00"
         icon={<span className="body-xs font-medium text-gray-500">{pairCurrencyCode}</span>}
         iconClassName="left-3"
         className="pl-14"
-        containerClassName="w-full"
+        containerClassName="w-full min-w-0"
         value={pairValue}
         onChange={(e) => onChange(field.pair.name, e.target.value)}
         errorMessage={pairError}

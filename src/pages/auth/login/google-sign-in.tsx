@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useDispatch } from "react-redux";
 import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
 import useRequest from "@/api/hooks/useRequest";
@@ -9,6 +9,7 @@ import type { LoginResponseData } from "@/utils/lib/types/user.types";
 import { setAuthUser } from "@/utils/lib/store/auth-store/authSlice";
 import { clearBusinessData } from "@/utils/lib/store/business-store/businessSlice";
 import { getErrorMessage } from "@/utils/lib/error-utils";
+import { getRedirect } from "@/utils/lib/auth-redirect";
 
 interface GoogleSignInProps {
   type: "login" | "signup";
@@ -16,6 +17,7 @@ interface GoogleSignInProps {
 
 const GoogleSignIn = ({ type }: GoogleSignInProps) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
   const { showSuccess, showError } = useToast();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -48,7 +50,7 @@ const GoogleSignIn = ({ type }: GoogleSignInProps) => {
           const loginData = data as LoginResponseData;
 
           if (loginData.two_fa_required) {
-            navigate("/auth/login/2fa", {
+            navigate(`/auth/login/2fa${location.search}`, {
               state: {
                 challengeToken: loginData.challenge_token,
                 twoFaMethod: loginData.two_fa_method,
@@ -68,7 +70,7 @@ const GoogleSignIn = ({ type }: GoogleSignInProps) => {
           showSuccess(message!);
           dispatch(clearBusinessData());
           dispatch(setAuthUser({ user, token, is_verified }));
-          navigate("/");
+          navigate(getRedirect(location.search), { replace: true });
         },
         onError: (_, __, rawError) => {
           const actualMessage = getErrorMessage(rawError);

@@ -1,8 +1,10 @@
 import useDocumentTitle from "@/utils/hooks/useDocuments";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 const SessionExpiredPage = () => {
   useDocumentTitle("Rolla Business - Session Expired");
+  // Keep ?redirect= so login can return the user to where they were.
+  const { search } = useLocation();
 
   return (
     <div className="flex min-h-[calc(100dvh-128px)] items-center justify-center">
@@ -55,7 +57,7 @@ const SessionExpiredPage = () => {
             <br className="hidden md:block" /> again to continue.
           </p>
           <Link
-            to="/auth/login"
+            to={`/auth/login${search}`}
             replace
             className="inline-flex min-h-11 items-center justify-center rounded px-[18px] py-2.5 text-sm font-semibold text-white bg-[#3C329D] transition-colors duration-150 hover:bg-[#282170] focus-visible:outline-2 focus-visible:outline-[#3C329D] focus-visible:outline-offset-4">
             Login Again

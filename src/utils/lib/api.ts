@@ -10,7 +10,7 @@ import { clearAuthUser } from "./store/auth-store/authSlice";
 import { clearBusinessData } from "./store/business-store/businessSlice";
 import type {
   SubmitBusinessResponse,
-  AddOwnerResponse,
+  UpdateOwnerResponse,
   PresignedUrlResponse,
   RegisterFilesResponse,
   RegisterDocumentResponse,
@@ -19,6 +19,7 @@ import type {
   OnboardingMetadataResponse,
 } from "./types/kyb.types";
 import type { LoginResponse } from "./types/user.types";
+import { currentPath, withRedirect } from "./auth-redirect";
 
 // Dynamically apply the runtime base URL on every request
 axiosInstance.interceptors.request.use((config) => {
@@ -54,8 +55,10 @@ axiosInstance.interceptors.response.use(
 
     if (error.response?.status === 401 && !isPublicRequest && !skipRedirect) {
       if (!sessionExpiry) {
-        // Capture the path before clearing auth can trigger route guards.
+        // Capture the page before clearing auth can trigger route guards, so
+        // the user can be sent back here after logging in again.
         const pathname = window.location.pathname;
+        const from = currentPath();
         const isPublicAuthPage =
           pathname.startsWith("/auth/") &&
           !pathname.startsWith("/auth/kyb");
@@ -67,7 +70,7 @@ axiosInstance.interceptors.response.use(
 
           // Explain the automatic logout before asking the user to sign in again.
           if (!isPublicAuthPage && pathname !== "/session-expired") {
-            window.location.replace("/session-expired");
+            window.location.replace(withRedirect("/session-expired", from));
           }
         })();
       }
@@ -186,30 +189,15 @@ export const kybService = {
       { skipAuth: false, skipTokenRefresh: false },
     ),
 
-  // Step 2 - Add Beneficial Owners
-  submitBusinessOwners: (businessId: string, data: unknown) =>
-    apiService.post<AddOwnerResponse>(
-      `/onboarding/${businessId}/owners`,
-      data,
-      { skipAuth: false, skipTokenRefresh: false },
-    ),
-
-  // Step 2b - Update Beneficial Owner
+  // Owners come from Didit; global wallet top-ups can still add provider-only details.
   updateBusinessOwner: (businessId: string, ownerId: string, data: unknown) =>
-    apiService.patch<AddOwnerResponse>(
+    apiService.patch<UpdateOwnerResponse>(
       `/onboarding/${businessId}/owners/${ownerId}`,
       data,
       { skipAuth: false, skipTokenRefresh: false },
     ),
 
-  // Step 2c - Delete Beneficial Owner
-  deleteBusinessOwner: (businessId: string, ownerId: string) =>
-    apiService.delete<{ status: string; message: string }>(
-      `/onboarding/${businessId}/owners/${ownerId}`,
-      { skipAuth: false, skipTokenRefresh: false },
-    ),
-
-  // Step 3a - Owner Presigned URL
+  // Owner Presigned URL
   getOwnerFileUrl: (
     businessId: string,
     ownerId: string,
@@ -221,7 +209,7 @@ export const kybService = {
       { skipAuth: false, skipTokenRefresh: false },
     ),
 
-  // Step 3b - Register Owner Files
+  // Register Owner Files
   registerOwnerFiles: (businessId: string, ownerId: string, data: unknown) =>
     apiService.post<RegisterFilesResponse>(
       `/onboarding/${businessId}/owners/${ownerId}/files`,
@@ -229,7 +217,7 @@ export const kybService = {
       { skipAuth: false, skipTokenRefresh: false },
     ),
 
-  // Step 4a - KYB Document Presigned URL
+  // KYB Document Presigned URL
   getDocumentFileUrl: (businessId: string, data: { file_category: string }) =>
     apiService.post<PresignedUrlResponse>(
       `/onboarding/${businessId}/documents/presigned-url`,
@@ -237,7 +225,7 @@ export const kybService = {
       { skipAuth: false, skipTokenRefresh: false },
     ),
 
-  // Step 4b - Register KYB Document
+  // Register KYB Document
   registerDocument: (businessId: string, data: unknown) =>
     apiService.post<RegisterDocumentResponse>(
       `/onboarding/${businessId}/documents`,
@@ -245,7 +233,7 @@ export const kybService = {
       { skipAuth: false, skipTokenRefresh: false },
     ),
 
-  // Step 5 - Submit for Verification
+  // Step 2 - Submit for Verification; returns the Didit link to continue in
   submitKybReview: (businessId: string, data: { ownership_attested: boolean }) =>
     apiService.post<SubmitReviewResponse>(
       `/onboarding/${businessId}/submit`,

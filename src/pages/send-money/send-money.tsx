@@ -3,6 +3,7 @@ import axios from "axios";
 import { useNavigate, useParams } from "react-router";
 import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
+import { scrollToTop } from "@/utils/utils";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import useRequest from "@/api/hooks/useRequest";
@@ -60,16 +61,14 @@ const SendMoney = () => {
 
   useDocumentTitle(`Rolla Business - Send Money`);
 
-  // Bridge payout forms are provider-aware even though older wallet responses
-  // still return null capabilities. Unsupported Bridge currencies stay blocked.
+  // Use the API's capabilities, with a fallback for older Bridge responses.
   const capabilities = useMemo(
     () =>
-      wallet &&
-      (wallet.capabilities != null ||
-        (wallet.status === "active" &&
-          supportsBridgePayout(wallet.currency, wallet.provider)))
+      wallet?.capabilities ??
+      (wallet?.status === "active" &&
+        supportsBridgePayout(wallet.currency, wallet.provider)
         ? getPayoutCapabilities(wallet.currency, wallet.provider)
-        : undefined,
+        : undefined),
     [wallet],
   );
 
@@ -86,6 +85,10 @@ const SendMoney = () => {
   const capability = activeTab ? capabilities?.[activeTab] : undefined;
 
   const [step, setStep] = useState<1 | 2>(1);
+  // Moving between form and review starts at the top of the page.
+  useEffect(() => {
+    scrollToTop("dashboard-scroll-container");
+  }, [step]);
   const [reviewValues, setReviewValues] = useState<Record<string, string>>({});
   const [breakdown, setBreakdown] = useState<PayoutBreakdown | null>(null);
   const [description, setDescription] = useState("");
@@ -99,6 +102,7 @@ const SendMoney = () => {
     nextBreakdown: PayoutBreakdown,
   ) => {
     setReviewValues(values);
+    setDescription(values.description ?? "");
     setBreakdown(nextBreakdown);
     setStep(2);
   };
@@ -111,7 +115,7 @@ const SendMoney = () => {
     };
 
     capability.fields.forEach((field) => {
-      if (field.readonly) return;
+      if (field.readonly || field.name === "save_as_beneficiary" || field.name === "description") return;
 
       if (field.type === "decimal" || field.type === "dual_decimal") {
         const val = reviewValues[field.name];
@@ -149,6 +153,7 @@ const SendMoney = () => {
   };
 
   const getRecipientLabel = () => {
+    if (reviewValues.full_name) return reviewValues.full_name;
     if (reviewValues.name) return reviewValues.name;
     if (reviewValues.account_name) return reviewValues.account_name;
     if (reviewValues.first_name || reviewValues.last_name)

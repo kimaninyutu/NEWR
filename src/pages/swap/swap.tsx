@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
+import { scrollToTop } from "@/utils/utils";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import { getAmountLimitError } from "@/utils/lib/wallet-limits";
@@ -79,6 +80,10 @@ const Swap = () => {
   const [isConverting, setIsConverting] = useState(false);
 
   const [step, setStep] = useState<1 | 2>(1);
+  // Moving between form and review starts at the top of the page.
+  useEffect(() => {
+    scrollToTop("dashboard-scroll-container");
+  }, [step]);
   const [submitting, setSubmitting] = useState(false);
   const [swapData, setSwapData] = useState<SwapData | null>(null);
   const [otpOpen, setOtpOpen] = useState(false);
