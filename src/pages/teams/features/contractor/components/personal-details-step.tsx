@@ -6,7 +6,6 @@ import type {
 import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
 import SearchableSelect from "@/components/shared/form/searchable-select";
-import { Country } from "country-state-city";
 import {
   useHiringMetadata,
   useHiringCountry,
@@ -87,10 +86,7 @@ export default function PersonalDetailsStep({
               onBlur={field.onBlur}
               placeholder="Select Nationality"
               searchPlaceholder="Search countries"
-              options={Country.getAllCountries().map((item) => ({
-                label: item.name,
-                value: item.isoCode,
-              }))}
+              options={countryOptions}
               optional
               errorMessage={errors.nationality?.message}
             />

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import Modal from "@/components/shared/modal";
 import Button from "@/components/shared/form/button";
@@ -12,6 +12,8 @@ import {
 } from "@/utils/lib/error-utils";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import type {
+  AllowanceInput,
+  DeductionInput,
   Hire,
   MetadataOption,
   UpdateHireRequest,
@@ -192,12 +194,34 @@ export default function EditJobDialog({
           ),
         ),
       }) as unknown as Record<string, unknown>;
-  const [allowances, setAllowances] = useState(
-    hire.compensation?.allowances ?? [],
+  // Strip the API's padded zeros once here, not on every render of the
+  // inputs, so a trailing "." or "0" can still be typed. The same lists are
+  // the baseline for change detection below.
+  const initialAllowances = useMemo(
+    (): AllowanceInput[] =>
+      (hire.compensation?.allowances ?? []).map((item) => ({
+        ...item,
+        amount: formatDecimalForForm(item.amount),
+      })),
+    [hire.compensation?.allowances],
   );
-  const [deductions, setDeductions] = useState(
-    hire.compensation?.deductions ?? [],
+  const initialDeductions = useMemo(
+    (): DeductionInput[] =>
+      (hire.compensation?.deductions ?? []).map((item) => ({
+        ...item,
+        employee_amount:
+          item.employee_amount == null
+            ? item.employee_amount
+            : formatDecimalForForm(item.employee_amount),
+        employer_amount:
+          item.employer_amount == null
+            ? item.employer_amount
+            : formatDecimalForForm(item.employer_amount),
+      })),
+    [hire.compensation?.deductions],
   );
+  const [allowances, setAllowances] = useState(initialAllowances);
+  const [deductions, setDeductions] = useState(initialDeductions);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       fields.map((field) => [
@@ -249,13 +273,11 @@ export default function EditJobDialog({
       if (Object.keys(leaveChanges).length)
         changes.time_off = { ...hire.compensation?.time_off, ...leaveChanges };
       if (
-        JSON.stringify(allowances) !==
-        JSON.stringify(hire.compensation?.allowances ?? [])
+        JSON.stringify(allowances) !== JSON.stringify(initialAllowances)
       )
         changes.allowances = allowances;
       if (
-        JSON.stringify(deductions) !==
-        JSON.stringify(hire.compensation?.deductions ?? [])
+        JSON.stringify(deductions) !== JSON.stringify(initialDeductions)
       )
         changes.deductions = deductions;
     }

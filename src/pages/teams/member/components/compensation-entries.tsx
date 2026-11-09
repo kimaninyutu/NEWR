@@ -4,7 +4,6 @@ import type {
 } from "@/utils/lib/types/hiring.types";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
-import { formatDecimalForForm } from "@/utils/lib/hiring-form-utils";
 import {
   selectOptions,
   useHiringMetadata,
@@ -69,7 +68,7 @@ export default function CompensationEntries({
               maxDecimals={4}
               inputMode="decimal"
               required
-              value={formatDecimalForForm(item.amount)}
+              value={item.amount}
               onChange={(event) =>
                 onAllowances(
                   allowances.map((entry, position) =>
@@ -203,9 +202,7 @@ export default function CompensationEntries({
                 value={
                   key.endsWith("_date")
                     ? (item[key]?.slice(0, 10) ?? "")
-                    : key.endsWith("_amount")
-                      ? formatDecimalForForm(item[key])
-                      : (item[key] ?? "")
+                    : (item[key] ?? "")
                 }
                 onChange={(event) =>
                   onDeductions(
