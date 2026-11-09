@@ -3,14 +3,18 @@ import { getConfig } from "./config";
 import type { AppStore } from "./store/create-store";
 import { clearAuthUser } from "./store/auth-store/authSlice";
 import { clearBusinessData } from "./store/business-store/businessSlice";
+import { currentPath, withRedirect } from "./auth-redirect";
 
 export interface ApiNavigation {
   pathname: () => string;
+  /** Path + query + hash, used to send the user back after logging in again. */
+  currentPath: () => string;
   replace: (path: string) => void;
 }
 
 export const browserNavigation: ApiNavigation = {
   pathname: () => window.location.pathname,
+  currentPath: () => currentPath(),
   replace: (path) => window.location.replace(path),
 };
 
@@ -50,12 +54,16 @@ export function createApiClient(
       const skipRedirect = error.config?.meta?.skip401Redirect === true;
 
       if (error.response?.status === 401 && !isPublicRequest && !skipRedirect) {
+        // Capture the page before clearing auth, so the user can be sent back
+        // here after logging in again.
+        const from = navigation.currentPath();
+
         getStore().dispatch(clearAuthUser());
         getStore().dispatch(clearBusinessData());
 
         // Explain the automatic logout before asking the user to sign in again.
         if (!navigation.pathname().startsWith("/auth/")) {
-          navigation.replace("/auth/session-expired");
+          navigation.replace(withRedirect("/auth/session-expired", from));
         }
       }
       return Promise.reject(error);

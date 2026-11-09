@@ -5,19 +5,37 @@ interface BackendError {
   message: string;
   status?: string;
   errors?: Record<string, string | string[]>;
+  data?: { errors?: Record<string, string | string[]> };
 }
+
+// Hiring validators return errors at the top level; controller checks use data.errors.
+export const getServerValidationErrors = (
+  error: unknown,
+): Record<string, string> => {
+  if (!axios.isAxiosError(error)) return {};
+  const body = error.response?.data as BackendError | undefined;
+  const fields = body?.errors ?? body?.data?.errors;
+  if (!fields || typeof fields !== "object" || Array.isArray(fields)) return {};
+  return Object.fromEntries(
+    Object.entries(fields).flatMap(([field, messages]) => {
+      const message = Array.isArray(messages)
+        ? messages.find(
+            (value) => typeof value === "string" && value.length > 0,
+          )
+        : messages;
+      return typeof message === "string" && message.length > 0
+        ? [[field, message]]
+        : [];
+    }),
+  );
+};
 
 export const getErrorMessage = (err: unknown): string => {
   if (axios.isAxiosError(err)) {
     const serverData = err.response?.data as BackendError;
 
-    if (serverData?.errors && typeof serverData.errors === "object") {
-      const firstErrorKey = Object.keys(serverData.errors)[0];
-      if (firstErrorKey) {
-        const errorVal = serverData.errors[firstErrorKey];
-        return Array.isArray(errorVal) ? errorVal[0] : errorVal;
-      }
-    }
+    const firstFieldError = Object.values(getServerValidationErrors(err))[0];
+    if (firstFieldError) return firstFieldError;
 
     return serverData?.message || err.message;
   }
@@ -75,27 +93,31 @@ export const classifyWalletActionError = (err: unknown): WalletActionError => {
 export const handleServerValidationError = <TFieldValues extends FieldValues>(
   error: unknown,
   setError: UseFormSetError<TFieldValues>,
-  showToast?: (message: string, type: "error" | "success") => void
+  showToast?: (message: string, type: "error" | "success") => void,
 ): boolean => {
   // Check for 422 (and optionally 400 if your API uses it for validation)
-  if (axios.isAxiosError(error) && (error.response?.status === 422 || error.response?.status === 400 || error.response?.data?.status === "error")) {
-    const serverData = error.response.data as BackendError;
-    const validationErrors = serverData?.errors;
+  if (
+    axios.isAxiosError(error) &&
+    (error.response?.status === 422 ||
+      error.response?.status === 400 ||
+      error.response?.data?.status === "error")
+  ) {
+    const validationErrors = getServerValidationErrors(error);
 
-    if (validationErrors && typeof validationErrors === "object") {
-      Object.entries(validationErrors).forEach(([key, messages]) => {
-        if (messages) {
-          const messageStr = Array.isArray(messages) ? messages[0] : messages;
-          setError(key as Path<TFieldValues>, {
-            type: "server",
-            message: messageStr,
-          });
-        }
+    if (Object.keys(validationErrors).length > 0) {
+      Object.entries(validationErrors).forEach(([key, message]) => {
+        setError(key as Path<TFieldValues>, {
+          type: "server",
+          message,
+        });
       });
-      
+
       if (showToast) {
         const actualMessage = getErrorMessage(error);
-        showToast(actualMessage || "Please correct the highlighted errors.", "error");
+        showToast(
+          actualMessage || "Please correct the highlighted errors.",
+          "error",
+        );
       }
       return true;
     }

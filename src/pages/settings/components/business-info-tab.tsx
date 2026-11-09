@@ -31,9 +31,9 @@ const getCountryName = (code?: string | null) => {
 };
 
 const Field = ({ label, value }: { label: string; value?: string | null }) => (
-  <div>
+  <div className="min-w-0">
     <p className="body-xs text-(--color-text-caption) mb-1">{label}</p>
-    <p className="body-sm font-medium text-(--color-text-body)">
+    <p className="body-sm font-medium text-(--color-text-body) wrap-anywhere">
       {value || "—"}
     </p>
   </div>

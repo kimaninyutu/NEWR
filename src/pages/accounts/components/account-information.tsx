@@ -39,9 +39,9 @@ const InfoField = ({
   value: string;
   colSpan2?: boolean;
 }) => (
-  <div className={`flex flex-col gap-1 ${colSpan2 ? "md:col-span-2" : ""}`}>
+  <div className={`min-w-0 flex flex-col gap-1 ${colSpan2 ? "md:col-span-2" : ""}`}>
     <span className="body-sm text-(--color-text-caption)">{label}</span>
-    <span className="body-sm font-medium text-(--color-text-body) break-all">
+    <span className="body-sm font-medium text-(--color-text-body) wrap-anywhere">
       {value}
     </span>
   </div>
@@ -206,7 +206,8 @@ const AccountInformation = ({
                 Interac Email Address
               </span>
 
-              {interacEmailStatus === "processing" ? (
+              {interacEmailStatus === "processing" ||
+              interacEmailStatus === "pending_verification" ? (
                 <span className="w-fit body-sm font-medium text-(--color-text-warning) bg-[#FFF6E9] rounded px-3 py-1.5">
                   Under review
                 </span>
@@ -232,11 +233,9 @@ const AccountInformation = ({
                         />,
                       )
                     }>
-                    {interacEmailStatus === "pending_verification"
-                      ? "Continue Verification"
-                      : interacEmailStatus === "rejected"
-                        ? "Try a Different Email"
-                        : "Add Email"}
+                    {interacEmailStatus === "rejected"
+                      ? "Try a Different Email"
+                      : "Add Email"}
                   </Button>
                 </>
               )}

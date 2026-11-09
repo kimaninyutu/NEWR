@@ -2,7 +2,7 @@ import { cn } from "@/utils/utils";
 import { type ReactNode } from "react";
 
 export interface Column<T> {
-  header: string;
+  header: ReactNode;
   accessor?: keyof T;
   render?: (item: T) => ReactNode;
   hideOnMobile?: boolean;
@@ -31,7 +31,7 @@ export function Table<T>({
             {columns.map((col, idx) => (
               <th
                 key={idx}
-                className={`px-6 py-4 font-medium ${
+                className={`text-sm px-6 py-4 font-medium ${
                   idx === 0 ? "rounded-l-lg" : ""
                 } ${idx === columns.length - 1 ? "rounded-r-lg" : ""} ${
                   col.hideOnMobile ? "hidden md:table-cell" : ""
@@ -48,7 +48,7 @@ export function Table<T>({
               key={keyExtractor(item)}
               className={`${onClick ? "cursor-pointer" : ""} ${
                 index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"
-                } transition-colors text-[#363146] text-base`}
+                } transition-colors text-[#363146] text-sm`}
             >
               {columns.map((col, idx) => (
                 <td

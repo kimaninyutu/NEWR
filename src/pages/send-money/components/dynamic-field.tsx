@@ -31,6 +31,25 @@ const DynamicField = ({
   bankOptions,
   isLookingUp,
 }: DynamicFieldProps) => {
+  if (field.name === "save_as_beneficiary") {
+    return (
+      <div>
+        <label className="flex cursor-pointer items-center gap-2 body-xs text-(--color-text-body)">
+          <input
+            type="checkbox"
+            name={field.name}
+            checked={value === "true"}
+            onChange={(event) => onChange(field.name, event.target.checked ? "true" : "false")}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? `${field.name}-error` : undefined}
+          />
+          {field.label}
+        </label>
+        {error && <p id={`${field.name}-error`} className="mt-1 text-[11px] text-(--color-text-error)">{error}</p>}
+      </div>
+    );
+  }
+
   if (field.type === "dual_decimal" && field.pair) {
     return (
       <DualAmountField

@@ -18,7 +18,7 @@ const COLOR_MAPS = {
 } as const;
 
 const SIZE_MAPS = {
-  SMALL: "text-sm px-5 py-2",
+  SMALL: "text-sm px-5 py-2.5",
   NORMAL: "text-base px-10 py-[10px]",
   BIG: "text-lg px-14 py-[10px] w-[50px]",
   EXTRA_WIDE: "text-lg py-3 w-[300px]",
