@@ -115,7 +115,17 @@ const SearchableSelect = ({
   );
 
   return (
-    <div className={cn("w-full", containerClassName)} ref={containerRef}>
+    <div
+      className={cn("w-full", containerClassName)}
+      ref={containerRef}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !open) return;
+        event.stopPropagation();
+        setOpen(false);
+        setQuery("");
+        onBlur?.();
+      }}
+    >
       {label && (
         <label htmlFor={name} className={labelClasses}>
           {label}
@@ -128,6 +138,9 @@ const SearchableSelect = ({
           id={name}
           type="button"
           disabled={disabled}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-invalid={!!errorMessage}
           className={triggerClasses}
           onClick={() => setOpen((prev) => !prev)}
           title={selected?.label || placeholder}
@@ -146,18 +159,27 @@ const SearchableSelect = ({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
                 className="w-full text-sm outline-none placeholder:text-[#A8A3BC]"
               />
             </div>
 
-            <ul className="max-h-80 overflow-y-auto py-1">
+            <ul
+              role="listbox"
+              aria-label={label}
+              className="max-h-80 overflow-y-auto py-1"
+            >
               {filteredOptions.length === 0 && (
-                <li className="px-3 py-2 text-sm text-[#A8A3BC]">No matches found</li>
+                <li role="presentation" className="px-3 py-2 text-sm text-[#A8A3BC]">
+                  No matches found
+                </li>
               )}
               {filteredOptions.map((option) => (
-                <li key={option.value}>
+                <li key={option.value} role="presentation">
                   <button
                     type="button"
+                    role="option"
+                    aria-selected={option.value === value}
                     className={cn(
                       "flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-gray-50",
                       option.value === value && "bg-primary/5 font-medium text-primary",

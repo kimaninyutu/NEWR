@@ -11,6 +11,7 @@ import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
 import Textarea from "@/components/shared/form/textarea";
 import { WeekdaysSelect } from "@/pages/teams/common/weekdays-select";
+import { isOvernightShift } from "@/pages/teams/common/hire-display";
 
 const EmploymentDetailsStep = () => {
   const metadata = useHiringMetadata();
@@ -24,6 +25,8 @@ const EmploymentDetailsStep = () => {
 
   const workingDays = watch("working_days") ?? [];
   const department = watch("department");
+  const dailyStart = watch("daily_start_time");
+  const dailyEnd = watch("daily_end_time");
   const [departments, setDepartments] = useState<string[]>([]);
   const [newDepartment, setNewDepartment] = useState("");
   const departmentDialog = useRef<HTMLDialogElement>(null);
@@ -189,6 +192,11 @@ const EmploymentDetailsStep = () => {
           optional
           {...register("daily_end_time")}
           errorMessage={errors.daily_end_time?.message}
+          helperText={
+            isOvernightShift(dailyStart, dailyEnd)
+              ? "Ends the next day"
+              : undefined
+          }
         />
       </div>
       <dialog

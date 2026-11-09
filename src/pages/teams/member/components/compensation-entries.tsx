@@ -64,9 +64,9 @@ export default function CompensationEntries({
             <Input
               name={`allowance_${index}_amount`}
               label="Amount"
-              type="number"
-              min={0}
-              step="any"
+              amount
+              maxDecimals={4}
+              inputMode="decimal"
               required
               value={item.amount}
               onChange={(event) =>
@@ -190,14 +190,15 @@ export default function CompensationEntries({
                 }
                 required={key === "name"}
                 type={
-                  key.endsWith("_amount")
-                    ? "number"
-                    : key.endsWith("_date")
+                  key.endsWith("_date")
                       ? "date"
                       : "text"
                 }
-                min={key.endsWith("_amount") ? 0 : undefined}
-                step={key.endsWith("_amount") ? "any" : undefined}
+                {...(key.endsWith("_amount") && {
+                  amount: true,
+                  maxDecimals: 4,
+                  inputMode: "decimal" as const,
+                })}
                 value={
                   key.endsWith("_date")
                     ? (item[key]?.slice(0, 10) ?? "")

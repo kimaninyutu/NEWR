@@ -119,6 +119,6 @@ export function getPaymentSummary(
       rangeStart && rangeEnd && rangeStart <= rangeEnd
         ? `${format(rangeStart, "do MMM")} – ${format(rangeEnd, "do MMM yyyy")}`
         : "",
-    currencyAmount: `${data.pay_rate_currency || "CAD"} ${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`,
+    currencyAmount: `${data.pay_rate_currency || "CAD"} ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`,
   };
 }

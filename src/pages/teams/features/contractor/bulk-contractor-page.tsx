@@ -126,6 +126,23 @@ function BulkContractorContent() {
             {descriptions[step]}
           </p>
         </header>
+        {/* QA: discard sits at the top. Step 1 shows it beside the row
+            counts, so the other steps show it here. */}
+        {record?.status === "review" && step !== 1 && (
+          <div className="-mt-4 mb-6 text-center">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setError("");
+                setDiscardOpen(true);
+              }}
+              className="body-md-semibold text-(--color-text-error)"
+            >
+              Discard Import
+            </button>
+          </div>
+        )}
         {step === 0 && (
           <div className="mx-auto max-w-[584px]">
             <BulkContractorUpload
@@ -313,21 +330,6 @@ function BulkContractorContent() {
                   : "Continue"}
             </Button>
           )}
-        {record?.status === "review" && (
-          <div className="mt-5 text-center">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setError("");
-                setDiscardOpen(true);
-              }}
-              className="body-md-semibold text-(--color-text-error) "
-            >
-              Discard Import
-            </button>
-          </div>
-        )}
         {editing && (
           <BulkContractorEditor
             key={editing.row}

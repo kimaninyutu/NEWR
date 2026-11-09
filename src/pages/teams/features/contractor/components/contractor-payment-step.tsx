@@ -53,7 +53,7 @@ export default function ContractorPaymentStep() {
           {fixed && (
             <ChoiceCard
               title={fixed.label}
-              description="Consistent monthly payments for ongoing work"
+              description="A set amount paid every pay period for ongoing work"
               icon={<RevenueIcon />}
               selected={selected === "fixed"}
               onSelect={() => {
@@ -137,12 +137,21 @@ export default function ContractorPaymentStep() {
                 )}
               />
               <span className="h-5 w-0.5 bg-[#DFDFEA] absolute left-[12%] top-[25%]" />
-              <input
-                id="contractor-pay-rate"
-                inputMode="decimal"
-                placeholder={selected === "fixed" ? "10,000" : "50"}
-                className="min-w-0 flex-1  px-3 py-2 outline-none placeholder:text-(--color-text-disabled)"
-                {...register("pay_rate")}
+              <Controller
+                name="pay_rate"
+                control={control}
+                render={({ field }) => (
+                  <Input
+                    {...field}
+                    id="contractor-pay-rate"
+                    amount
+                    maxDecimals={4}
+                    inputMode="decimal"
+                    placeholder={selected === "fixed" ? "10,000" : "50"}
+                    containerClassName="min-w-0 flex-1"
+                    className="rounded-none border-0 bg-transparent px-3 py-2 text-sm placeholder:text-(--color-text-disabled)"
+                  />
+                )}
               />
             </div>
             {errors.pay_rate?.message && (
@@ -316,13 +325,22 @@ export default function ContractorPaymentStep() {
               </div>
               {amountType === "custom" ? (
                 <div className="mt-4">
-                  <Input
-                    label="Custom Amount"
-                    placeholder="120,000"
-                    inputMode="decimal"
-                    optional
-                    {...register("custom_payment_amount")}
-                    errorMessage={errors.custom_payment_amount?.message}
+                  <Controller
+                    name="custom_payment_amount"
+                    control={control}
+                    render={({ field }) => (
+                      <Input
+                        {...field}
+                        label={`Custom Amount (${currency})`}
+                        placeholder="120,000"
+                        amount
+                        maxDecimals={4}
+                        inputMode="decimal"
+                        optional
+                        helperText="Set the first payment amount yourself instead of paying the full or calculated amount."
+                        errorMessage={errors.custom_payment_amount?.message}
+                      />
+                    )}
                   />
                 </div>
               ) : (
@@ -334,7 +352,7 @@ export default function ContractorPaymentStep() {
                   </p>
                   <PaymentInfo
                     label={`${summary.workingDays} Working Days`}
-                    value={`${currency} ${summary.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+                    value={`${currency} ${summary.amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`}
                     caption={summary.dateRange}
                   />
                 </>

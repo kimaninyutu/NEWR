@@ -137,6 +137,18 @@ export function BillPaymentDetails() {
   const [receiptBusy, setReceiptBusy] = useState(false);
   const [receiptError, setReceiptError] = useState("");
   const payment = read.data?.payment;
+  // A failed retry usually returns the reason already shown as failure_reason,
+  // so only show the lines that add something new. If nothing new is left,
+  // still confirm the retry ran and failed.
+  const shownReason = payment?.failure_reason?.trim() ?? "";
+  const newRetryLines = (mutation.error ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line && line !== shownReason)
+    .join("\n");
+  const retryError =
+    newRetryLines ||
+    (mutation.error ? "Retry failed. The reason is shown above." : "");
   const [confirmRetry, setConfirmRetry] = useState(false);
   const [retryWallets, setRetryWallets] = useState<{
     wallets: WalletData[];
@@ -315,12 +327,12 @@ export function BillPaymentDetails() {
                 {payment.failure_reason}
               </p>
             )}
-            {mutation.error && (
+            {retryError && (
               <p
                 role="alert"
                 className="mt-6 whitespace-pre-line body-xs text-(--color-text-error)"
               >
-                {mutation.error}
+                {retryError}
               </p>
             )}
             {receiptError && (

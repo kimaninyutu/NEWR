@@ -5,7 +5,12 @@ import { DetailCard, DetailField, DetailGrid } from "./detail-card";
 import { useState } from "react";
 import EditJobDialog from "./edit-job-dialog";
 import { useHiringMetadata } from "../../hooks/hiring-form-context";
-import { getHireRateLabel } from "../../common/hire-display";
+import {
+  formatHireAmount,
+  formatHireEndTime,
+  formatHireTime,
+  getHireRateLabel,
+} from "../../common/hire-display";
 
 const formatDate = (value?: string | null) =>
   value ? format(parseISO(value), "dd/MM/yyyy") : undefined;
@@ -23,7 +28,10 @@ const getWorkDays = (hire: Hire) =>
 const getAllowances = (hire: Hire) =>
   hire.compensation?.allowances.length
     ? hire.compensation.allowances
-        .map((a) => `${a.name} (${hire.compensation?.currency} ${a.amount})`)
+        .map(
+          (a) =>
+            `${a.name} (${formatHireAmount(hire.compensation?.currency, a.amount)})`,
+        )
         .join(", ")
     : undefined;
 
@@ -96,8 +104,14 @@ export const JobDetailsTab = ({
           )}
           <DetailField label="Working Hours" value={getWorkingHours(hire)} />
           <DetailField label="Work Days" value={getWorkDays(hire)} />
-          <DetailField label="Daily Start Time" value={hire.daily_start_time} />
-          <DetailField label="Daily End Time" value={hire.daily_end_time} />
+          <DetailField
+            label="Daily Start Time"
+            value={formatHireTime(hire.daily_start_time)}
+          />
+          <DetailField
+            label="Daily End Time"
+            value={formatHireEndTime(hire.daily_start_time, hire.daily_end_time)}
+          />
         </DetailGrid>
       </DetailCard>
 
@@ -116,7 +130,10 @@ export const JobDetailsTab = ({
             label={getHireRateLabel(hire.worker_type, hire.compensation)}
             value={
               hire.compensation
-                ? `${hire.compensation.currency} ${hire.compensation.amount}`
+                ? formatHireAmount(
+                    hire.compensation.currency,
+                    hire.compensation.amount,
+                  )
                 : undefined
             }
           />
@@ -132,7 +149,10 @@ export const JobDetailsTab = ({
           )}
           <DetailField
             label="Sign Up Bonus"
-            value={hire.compensation?.signup_bonus}
+            value={formatHireAmount(
+              hire.compensation?.currency,
+              hire.compensation?.signup_bonus,
+            )}
           />
           <DetailField label="Allowances" value={getAllowances(hire)} />
           <DetailField

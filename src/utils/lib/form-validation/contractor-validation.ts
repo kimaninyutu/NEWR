@@ -479,12 +479,14 @@ export const getContractorFullSchema = (
       if (
         data.daily_start_time &&
         data.daily_end_time &&
-        data.daily_end_time <= data.daily_start_time
+        data.daily_end_time === data.daily_start_time
       ) {
+        // An end time earlier than the start is an overnight shift
+        // (e.g. 18:00 to 06:00), so only an identical pair is invalid.
         ctx.addIssue({
           code: "custom",
           path: ["daily_end_time"],
-          message: "End time must be after the start time",
+          message: "End time can't be the same as the start time",
         });
       }
     })

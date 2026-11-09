@@ -21,6 +21,9 @@ import { CloseIcon } from "@/components/shared/icons";
 
 const read = (data: FormData, name: string) =>
   String(data.get(name) ?? "").trim();
+// Amount inputs show thousands separators; the API takes the bare number.
+const readAmount = (data: FormData, name: string) =>
+  read(data, name).replaceAll(",", "");
 
 function Select(props: SelectProps) {
   const [value, setValue] = useState("");
@@ -155,7 +158,7 @@ export function AllowanceDialog({
       return;
     onSave({
       name,
-      amount: read(data, "allowance_amount"),
+      amount: readAmount(data, "allowance_amount"),
       frequency: payFrequency,
       allowance_type: allowanceType,
       currency: read(data, "allowance_currency"),
@@ -209,11 +212,14 @@ export function AllowanceDialog({
             </select>
             <Input
               name="allowance_amount"
-              type="number"
+              amount
+              maxDecimals={4}
+              inputMode="decimal"
               placeholder="120,000"
-              min="0.0001"
-              step="0.0001"
               required
+              // Must hold a non-zero digit: the amount must be above zero.
+              pattern=".*[1-9].*"
+              title="Enter an amount above zero"
               className="rounded-none border-0"
             />
           </div>
@@ -285,12 +291,11 @@ function DeductionAmounts({
       <Input
         label="Amount per paycheque"
         name={`${prefix}_amount`}
-        type="number"
-        min="0"
-        step="0.0001"
-        defaultValue="0"
+        amount
+        maxDecimals={4}
+        inputMode="decimal"
+        placeholder="0"
         optional
-        required
       />
     </section>
   );
@@ -319,11 +324,11 @@ export function DeductionDialog({
             provider: read(data, "deduction_provider"),
             employee: {
               calculation: "fixed",
-              amount: read(data, "employee_amount"),
+              amount: readAmount(data, "employee_amount") || "0",
             },
             company: {
               calculation: "fixed",
-              amount: read(data, "company_amount"),
+              amount: readAmount(data, "company_amount") || "0",
             },
             effective_date: read(data, "deduction_effective"),
             end_date: read(data, "deduction_end"),
