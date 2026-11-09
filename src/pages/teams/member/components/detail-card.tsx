@@ -7,27 +7,34 @@ export const DetailCard = ({
   onEdit,
   children,
   className,
+  divided,
 }: {
   title: string;
   onEdit?: () => void;
   children: ReactNode;
   className?: string;
+  /** Draws the short centred rule the design puts between stacked sections. */
+  divided?: boolean;
 }) => (
-  <div
-    className={cn("bg-white border border-[#EBEBEF] rounded p-6", className)}>
-    <div className="flex items-center justify-between mb-5">
-      <h3 className="text-sm font-semibold text-[#1D1A27]">{title}</h3>
+  <section className={cn("relative px-6 py-7", className)}>
+    <div className="mb-7 flex items-center justify-between">
+      <h3 className="text-base font-semibold text-[#1D1A27]">{title}</h3>
       {onEdit && (
         <button
           type="button"
+          aria-label={`Edit ${title}`}
           onClick={onEdit}
-          className="text-[#3C329D] hover:opacity-80 transition-opacity cursor-pointer">
+          className="text-[#514A68] transition-opacity hover:opacity-80 cursor-pointer"
+        >
           <PenIcon />
         </button>
       )}
     </div>
     {children}
-  </div>
+    {divided && (
+      <span className="absolute bottom-0 left-1/2 h-px w-[70%] -translate-x-1/2 bg-[#EEEEF4]" />
+    )}
+  </section>
 );
 
 export const DetailField = ({
@@ -35,16 +42,18 @@ export const DetailField = ({
   value,
 }: {
   label: string;
-  value?: string | null;
+  value?: ReactNode;
 }) => (
   <div className="min-w-0">
-    <p className="text-xs text-[#8B83A4]">{label}</p>
-    <p className="text-sm font-medium text-[#1D1A27] mt-1 wrap-anywhere">{value || "Nil"}</p>
+    <p className="text-sm text-[#514A68]">{label}</p>
+    <p className="mt-1.5 text-base font-medium text-[#1D1A27] wrap-anywhere">
+      {value === undefined || value === null || value === "" ? "Nil" : value}
+    </p>
   </div>
 );
 
 export const DetailGrid = ({ children }: { children: ReactNode }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+  <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
     {children}
   </div>
 );

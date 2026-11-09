@@ -6,7 +6,10 @@ import { useNavigate, useParams } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
 import { ArrowLeft } from "@/components/shared/icons";
 import { humanizeKey } from "@/utils/utils";
-import { EmploymentStatusCard } from "./components/employment-status-card";
+import { CountryFlag } from "./components/country-flag";
+import { useHiringMetadata } from "../hooks/hiring-form-context";
+import { Country } from "country-state-city";
+import { format, parseISO } from "date-fns";
 import { ProfileTab } from "./components/profile-tab";
 import { JobDetailsTab } from "./components/job-details-tab";
 import { PayslipsTab } from "./components/payslips-tab";
@@ -29,6 +32,7 @@ const MemberDetails = () => {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("Profile");
   const [terminating, setTerminating] = useState(false);
+  const metadata = useHiringMetadata();
 
   const { hire, loading, error, refetch, replaceHire, businessId } =
     useHireDetails(id);
@@ -73,7 +77,14 @@ const MemberDetails = () => {
     );
   }
 
-  const hasSidebar = tab === "Profile" || tab === "Job Details";
+  const country = hire.country
+    ? Country.getCountryByCode(hire.country)
+    : undefined;
+  const workerLabel =
+    hire.worker_type === "contractor" ? "Contractor" : "Employee";
+  const statusLabel =
+    metadata.statuses.find((option) => option.key === hire.status)?.label ??
+    humanizeKey(hire.status);
 
   const renderTab = () => {
     switch (tab) {
@@ -99,34 +110,82 @@ const MemberDetails = () => {
         <ArrowLeft /> Back
       </button>
 
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-11 h-11 shrink-0 rounded-full bg-[#EEEEF4] flex items-center justify-center text-sm font-semibold text-[#3C329D]">
-          {getHireInitials(hire.full_name)}
-        </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-base font-semibold text-[#1D1A27]">
-              {hire.full_name}
-            </h1>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-x-12 gap-y-3">
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#EEEEF4] text-base font-medium text-[#1D1A27]">
+              {getHireInitials(hire.full_name)}
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-lg font-semibold text-[#1D1A27]">
+                {hire.full_name}
+              </h1>
+              {hire.job_title && (
+                <p className="mt-0.5 text-sm text-[#363146]">
+                  {hire.job_title}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-col items-start gap-1.5">
+              {country && (
+                <span className="flex items-center gap-1.5 text-xs text-[#363146]">
+                  <CountryFlag code={country.isoCode} emoji={country.flag} />
+                  {country.name}
+                </span>
+              )}
+              {hire.category && (
+                <span className="rounded bg-[#EEEEF4] px-2 py-1 text-[10px] font-medium text-[#363146]">
+                  {workerLabel}
+                </span>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-2 mt-0.5">
-            <p className="text-xs text-[#8B83A4]">{hire.job_title}</p>
-            <span className="text-[10px] font-medium text-[#514A68] bg-[#EEEEF4] px-2 py-0.5 rounded">
-              {humanizeKey(hire.category)}
-            </span>
-          </div>
+          <span className="flex items-center gap-2 text-sm text-[#1D1A27]">
+            <span
+              className={`h-3 w-3 rounded-full ${
+                hire.status === "active" ? "bg-[#0DB200]" : "bg-[#DA6D1F]"
+              }`}
+            />
+            {statusLabel}
+          </span>
         </div>
+        {hire.status === "active" && (
+          <button
+            type="button"
+            onClick={() => setTerminating(true)}
+            className="rounded bg-[#F04C4C] px-7 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#d63d3d] cursor-pointer"
+          >
+            Deactivate Profile
+          </button>
+        )}
       </div>
 
-      <div className="flex items-center justify-between gap-6 border-b border-[#EEEEF4] mb-6 overflow-x-auto">
+      {hire.status === "terminated" && (
+        <div className="mb-6 rounded border border-[#EBEBEF] bg-white p-4 body-sm text-[#514A68]">
+          Last working day:{" "}
+          {hire.last_working_day
+            ? format(parseISO(hire.last_working_day), "dd/MM/yyyy")
+            : "Not specified"}
+          {hire.termination_reason && <> · {hire.termination_reason}</>}
+        </div>
+      )}
+
+      {/* The grey rule is an inset shadow, not a border: with overflow-x-auto
+          a tab border pulled over the container border gets clipped away. */}
+      <div
+        role="tablist"
+        className="mb-8 flex items-end overflow-x-auto shadow-[inset_0_-2px_0_#E4E4EC]"
+      >
         {TABS.map((t) => (
           <button
             key={t}
+            role="tab"
+            aria-selected={tab === t}
             onClick={() => setTab(t)}
-            className={`w-[281px] pb-3 body-md text-center font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors cursor-pointer ${
+            className={`min-w-[140px] flex-1 pb-3 text-center text-base border-b-[3px] whitespace-nowrap transition-colors cursor-pointer ${
               tab === t
-                ? "text-[#3C329D] border-[#3C329D]"
-                : "text-[#8B83A4] border-transparent"
+                ? "font-semibold text-[#1D1A27] border-[#3C329D]"
+                : "font-medium text-[#8B83A4] border-transparent hover:text-[#514A68]"
             }`}
           >
             {t}
@@ -134,21 +193,7 @@ const MemberDetails = () => {
         ))}
       </div>
 
-      <div
-        className={
-          hasSidebar
-            ? "grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6 items-start"
-            : ""
-        }
-      >
-        <div>{renderTab()}</div>
-        {hasSidebar && (
-          <EmploymentStatusCard
-            hire={hire}
-            onDeactivate={() => setTerminating(true)}
-          />
-        )}
-      </div>
+      {renderTab()}
       {terminating && hire.status === "active" && (
         <TerminateHireDialog
           hire={hire}

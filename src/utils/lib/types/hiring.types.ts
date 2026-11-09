@@ -606,6 +606,40 @@ export type HireCategory = "direct_employee" | "global_employee" | "contractor";
 // A draft may omit every other field, including all of `compensation`, and
 // `category` is derived server-side to `null` for an incomplete draft — see
 // business-hires-api.md's "Derived category" section and request field table.
+// What the worker submitted during onboarding. Present on the single-hire
+// GET once the worker has started onboarding; absent on roster lists.
+export interface HireOnboarding {
+  full_name: string | null;
+  personal_email: string | null;
+  phone: string | null;
+  nationality: string | null;
+  date_of_birth: string | null;
+  address: {
+    street_address: string | null;
+    city: string | null;
+    state_province: string | null;
+    postal_code: string | null;
+    country: string | null;
+  } | null;
+  emergency_contact: {
+    first_name: string | null;
+    last_name: string | null;
+    relationship: string | null;
+    phone: string | null;
+    email: string | null;
+  } | null;
+  bank: {
+    bank_name: string | null;
+    account_name: string | null;
+    institution_number: string | null;
+    transit_number: string | null;
+    wire_transit_number: string | null;
+    routing_number: string | null;
+    account_number_last4: string | null;
+  } | null;
+  submitted_at: string | null;
+}
+
 export interface Hire {
   hire_id: string;
   business_id: string;
@@ -685,6 +719,7 @@ export interface Hire {
   // Roster-list responses omit this field entirely.
   onboarding_documents?: OnboardingDocument[];
   submitted_documents?: SubmittedHireDocument[];
+  onboarding?: HireOnboarding | null;
   created_at: string;
   updated_at: string;
 }
