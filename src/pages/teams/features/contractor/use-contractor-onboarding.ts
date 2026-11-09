@@ -188,11 +188,12 @@ export function useContractorOnboarding(contractorType: ContractorType) {
       })();
     } else {
       autosave();
-      if (steps[activeStep].id === "compliance") {
-        setIsCoverage(true);
-      } else {
-        setActiveStep((prev) => prev + 1);
-      }
+      // Coverage step disabled for now.
+      // if (steps[activeStep].id === "compliance") {
+      //   setIsCoverage(true);
+      // } else {
+      setActiveStep((prev) => prev + 1);
+      // }
       scrollToTop("dashboard-scroll-container");
     }
   };
@@ -204,12 +205,13 @@ export function useContractorOnboarding(contractorType: ContractorType) {
       scrollToTop("dashboard-scroll-container");
       return;
     }
-    if (steps[activeStep].id === "review") {
-      setActiveStep((prev) => prev - 1);
-      setIsCoverage(true);
-      scrollToTop("dashboard-scroll-container");
-      return;
-    }
+    // Coverage step disabled for now.
+    // if (steps[activeStep].id === "review") {
+    //   setActiveStep((prev) => prev - 1);
+    //   setIsCoverage(true);
+    //   scrollToTop("dashboard-scroll-container");
+    //   return;
+    // }
     if (isFirstStep) {
       navigate(draftId ? teamRoutes.onboarding : teamRoutes.selectContractor);
       return;
