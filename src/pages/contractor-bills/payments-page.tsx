@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import Button from "@/components/shared/form/button";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
@@ -35,9 +35,10 @@ import { useContractorRead } from "./use-contractor-read";
 import { useBillMutation } from "./use-bill-mutation";
 import { billsRoutes } from "./routes";
 import { billError } from "./bill-error";
+import { cyclePeriod, useInvoiceCycle } from "./invoice-cycle";
+import type { GeneratedState } from "./generate-invoices-page";
 
 export default function BillsPayments() {
-  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -51,27 +52,7 @@ export default function BillsPayments() {
   return (
     <div className="space-y-6">
       <BillStats summary={read.data?.summary} loading={read.loading} />
-      <BillPanel className="flex flex-wrap items-center justify-between gap-6">
-        <div>
-          <h2 className="body-sm-medium">Payment Due</h2>
-          <p className="my-3 h6">
-            {read.data ? `${read.data.summary.due.count} Invoices` : "-"}
-          </p>
-          <p className="body-xs text-(--color-text-caption)">
-            {read.data?.summary.due.overdue
-              ? `${read.data.summary.due.overdue} overdue`
-              : "Review your invoices before making a payment."}
-          </p>
-        </div>
-        <Button
-          size="SMALL"
-          className="min-w-32"
-          disabled={!read.data?.summary.due.count}
-          onClick={() => navigate(billsRoutes.pay)}
-        >
-          Pay
-        </Button>
-      </BillPanel>
+      <InvoiceCycleCard canPay={!!read.data?.summary.due.count} />
       <BillPanel>
         <h2 className="mb-5 body-sm-medium">Payments</h2>
         <div className="mb-6 flex flex-wrap items-center gap-6">
@@ -124,6 +105,83 @@ export default function BillsPayments() {
         )}
       </BillPanel>
     </div>
+  );
+}
+function InvoiceCycleCard({ canPay }: { canPay: boolean }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { cycle, loading } = useInvoiceCycle();
+  const generated = (location.state as GeneratedState | null)?.generated;
+  const closeGenerated = () =>
+    navigate(location.pathname, { replace: true, state: null });
+  return (
+    <>
+      <BillPanel className="flex flex-wrap items-center justify-between gap-6">
+        <div>
+          <h2 className="body-sm-medium">Invoice cycle</h2>
+          {loading || !cycle ? (
+            <div role="status" aria-busy="true" className="mt-3 space-y-3">
+              <span className="sr-only">Loading invoice cycle</span>
+              <div className="h-7 w-48 animate-pulse rounded bg-[#EEEEF4]" />
+              <div className="h-4 w-72 animate-pulse rounded bg-[#EEEEF4]" />
+            </div>
+          ) : cycle.generated ? (
+            <>
+              <p className="my-3 h6">
+                {cycle.invoice_count} Invoice
+                {cycle.invoice_count === 1 ? "" : "s"}
+              </p>
+              <p className="body-xs text-(--color-text-body)">
+                Invoices for {cyclePeriod(cycle)} are ready to review and pay.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="my-3 h6">{cyclePeriod(cycle)}</p>
+              <p className="body-xs text-(--color-text-body)">
+                This cycle&apos;s invoices haven&apos;t been generated yet.
+                Generate them for all {cycle.active_contractors} active
+                contractors.
+              </p>
+            </>
+          )}
+        </div>
+        {cycle && !cycle.generated ? (
+          <Button
+            size="SMALL"
+            className="min-w-48"
+            onClick={() => navigate(billsRoutes.generate)}
+          >
+            Generate Invoices
+          </Button>
+        ) : (
+          <Button
+            size="SMALL"
+            className="min-w-36"
+            disabled={loading || !canPay}
+            onClick={() => navigate(billsRoutes.pay)}
+          >
+            Pay
+          </Button>
+        )}
+      </BillPanel>
+      <Modal
+        isOpen={!!generated}
+        onClose={closeGenerated}
+        className="max-w-sm"
+      >
+        <SuccessModal
+          isOpen
+          title={`${generated} invoice${generated === 1 ? "" : "s"} generated`}
+          message={
+            cycle
+              ? `Invoices for ${cyclePeriod(cycle)} were created for ${generated === cycle.active_contractors ? "all " : ""}${generated} active contractor${generated === 1 ? "" : "s"}. You can now review and pay them.`
+              : "The cycle's invoices were created. You can now review and pay them."
+          }
+          onClose={closeGenerated}
+        />
+      </Modal>
+    </>
   );
 }
 export function BillPaymentDetails() {

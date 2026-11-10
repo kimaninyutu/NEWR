@@ -28,6 +28,7 @@ import BillsPayments, {
   BillPaymentDetails,
 } from "@/pages/contractor-bills/payments-page";
 import BillPaymentFlow from "@/pages/contractor-bills/payment-flow";
+import GenerateInvoices from "@/pages/contractor-bills/generate-invoices-page";
 import { billsRoutes } from "@/pages/contractor-bills/routes";
 import Transactions from "@/pages/transactions/transactions";
 import SettingPage from "@/pages/settings/settings-page";
@@ -48,6 +49,7 @@ export const protectedRoutes = [
           { path: "contracts", element: <BillContracts /> },
           { path: "contracts/:id", element: <BillContractDetails /> },
           { path: "payments", element: <BillsPayments /> },
+          { path: "payments/generate", element: <GenerateInvoices /> },
           { path: "payments/:id", element: <BillPaymentDetails /> },
           { path: "pay", element: <BillPaymentFlow /> },
         ],
