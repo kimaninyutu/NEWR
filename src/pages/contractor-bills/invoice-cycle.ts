@@ -1,16 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { useSelector } from "react-redux";
+import {
+  billHireResource,
+  contractorBillsService,
+} from "@/api/services/contractor-bills.service";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import type { BillUpload } from "@/utils/lib/types/contractor-bills.types";
+import { useContractorRead } from "./use-contractor-read";
 
-// Invoice generation is UI-only for now: the backend still issues cycle
-// invoices on its own and has no endpoints for reading the cycle, generating
-// its invoices or editing a draft. Everything the screens need goes through
-// useInvoiceCycle, so wiring the API means replacing the preview store below
-// with contractorBillsService calls and keeping these types as the contract.
+// The invoice cycle on the Payments tab. When the business issues invoices
+// itself, an ended cycle waits as `ready` drafts until it generates them;
+// with automatic issuing the card only ever shows the last issue run.
 
 export interface InvoiceCycle {
   period_start: string;
   period_end: string;
   active_contractors: number;
-  // False until the business generates the cycle's invoices.
+  // False while ready drafts are waiting to be generated.
   generated: boolean;
   invoice_count: number;
 }
@@ -42,101 +48,94 @@ export interface InvoiceAdjustment {
   amount: string;
   effective_from: string;
   reason: string;
-  // The signed agreement is uploaded once the endpoint exists.
+  // Uploaded through the contract-item upload URL before the edit is sent.
   agreement: File | null;
   apply_to_future: boolean;
 }
 
-// ---- Preview store (replace with API calls) ----
-const previewDrafts: CycleDraftInvoice[] = [
-  ["CN-2026-014", "Northstar Design", "188"],
-  ["CN-2026-021", "Bluepeak Labs", "275"],
-  ["CN-2026-038", "Meridian Build", "392"],
-  ["CN-2026-052", "Atlas Field", "480"],
-  ["CN-2026-067", "Harbor Works", "584"],
-].map(([contract_number, contractor, amount]) => ({
-  invoice_id: contract_number,
-  hire_id: contract_number,
-  contract_number,
-  contractor,
-  period_start: "2026-10-01",
-  period_end: "2026-10-28",
-  amount,
-  currency: "USD",
-  status: "ready",
-}));
-const preview = {
-  cycle: {
-    period_start: "2026-10-01",
-    period_end: "2026-10-28",
-    active_contractors: previewDrafts.length,
-    generated: false,
-    invoice_count: 0,
-  } as InvoiceCycle,
-  drafts: previewDrafts,
-};
-const wait = () => new Promise((resolve) => setTimeout(resolve, 400));
+const CYCLE = "invoice-cycle";
+const DRAFTS = `${CYCLE}/drafts`;
 
+// `cycle` is null before the business has any cycle invoice.
 export function useInvoiceCycle() {
-  const [cycle, setCycle] = useState<InvoiceCycle>();
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    let cancelled = false;
-    void wait().then(() => {
-      if (cancelled) return;
-      setCycle({ ...preview.cycle });
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return { cycle, loading };
+  const read = useContractorRead<InvoiceCycle | null>(CYCLE);
+  return {
+    cycle: read.data ?? null,
+    loading: read.loading,
+    error: read.error,
+    reload: read.reload,
+  };
 }
 
 export function useCycleDrafts() {
-  const [drafts, setDrafts] = useState<CycleDraftInvoice[]>([]);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    let cancelled = false;
-    void wait().then(() => {
-      if (cancelled) return;
-      setDrafts(preview.drafts.map((draft) => ({ ...draft })));
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  const adjust = useCallback(
-    async (invoiceId: string, adjustment: InvoiceAdjustment) => {
-      await wait();
-      const amount = adjustment.amount.replaceAll(",", "");
-      preview.drafts = preview.drafts.map((draft) =>
-        draft.invoice_id === invoiceId
-          ? { ...draft, amount, currency: adjustment.currency }
-          : draft,
-      );
-      setDrafts((current) =>
-        current.map((draft) =>
-          draft.invoice_id === invoiceId
-            ? { ...draft, amount, currency: adjustment.currency }
-            : draft,
-        ),
-      );
-    },
-    [],
+  const businessId = useSelector(selectBusinessId);
+  const read = useContractorRead<CycleDraftInvoice[]>(DRAFTS);
+  // Saved edits are laid over the read they were made on, so the table keeps
+  // its order; a fresh read drops them.
+  const [edited, setEdited] = useState<{
+    source?: CycleDraftInvoice[];
+    rows: Record<string, CycleDraftInvoice>;
+  }>({ rows: {} });
+  const uploads = useRef(new Map<File, BillUpload>());
+  const rows = edited.source === read.data ? edited.rows : {};
+  const drafts = (read.data ?? []).map(
+    (draft) => rows[draft.invoice_id] ?? draft,
   );
-  const generate = useCallback(async (invoiceIds: string[]) => {
-    await wait();
-    preview.cycle = {
-      ...preview.cycle,
-      generated: true,
-      invoice_count: invoiceIds.length,
-    };
-    return invoiceIds.length;
-  }, []);
-  return { drafts, loading, adjust, generate };
+  const adjust = useCallback(
+    async (draft: CycleDraftInvoice, adjustment: InvoiceAdjustment) => {
+      if (!businessId) throw new Error("Select a business first.");
+      const { agreement, ...values } = adjustment;
+      let upload: BillUpload | undefined;
+      if (agreement) {
+        upload = uploads.current.get(agreement);
+        if (!upload) {
+          upload = await contractorBillsService.upload(
+            billHireResource(draft.hire_id, "contract/items/presigned-url"),
+            agreement,
+            businessId,
+          );
+          uploads.current.set(agreement, upload);
+        }
+      }
+      const response = await contractorBillsService.patch<CycleDraftInvoice>(
+        `${DRAFTS}/${encodeURIComponent(draft.invoice_id)}`,
+        {
+          ...values,
+          amount: values.amount.replaceAll(",", ""),
+          reason: values.reason.trim(),
+          agreement_file_key: upload?.file_key ?? null,
+        },
+        businessId,
+      );
+      const updated = response.data.data;
+      setEdited((current) => ({
+        source: read.data,
+        rows: {
+          ...(current.source === read.data ? current.rows : {}),
+          [updated.invoice_id]: updated,
+        },
+      }));
+    },
+    [businessId, read.data],
+  );
+  const generate = useCallback(
+    async (invoiceIds: string[]) => {
+      if (!businessId) throw new Error("Select a business first.");
+      const response = await contractorBillsService.post<{
+        generated: number;
+      }>(`${CYCLE}/generate`, { invoice_ids: invoiceIds }, businessId);
+      return response.data.data.generated;
+    },
+    [businessId],
+  );
+  return {
+    drafts,
+    loading: read.loading,
+    error: read.error,
+    reload: read.reload,
+    adjust,
+    generate,
+  };
 }
 
 // "Oct 1st"

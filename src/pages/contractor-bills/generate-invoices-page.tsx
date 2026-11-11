@@ -24,7 +24,8 @@ export interface GeneratedState {
 export default function GenerateInvoices() {
   const navigate = useNavigate();
   const { cycle } = useInvoiceCycle();
-  const { drafts, loading, adjust, generate } = useCycleDrafts();
+  const { drafts, loading, error: readError, reload, adjust, generate } =
+    useCycleDrafts();
   // Everything starts selected; ids not yet loaded are dropped on use.
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<CycleDraftInvoice>();
@@ -107,6 +108,8 @@ export default function GenerateInvoices() {
     } catch (failure) {
       setError(billError(failure));
       setBusy(false);
+      // Another tab may have generated some of them; show what is left.
+      reload();
     }
   };
   return (
@@ -134,7 +137,8 @@ export default function GenerateInvoices() {
           rows={drafts}
           columns={columns}
           loading={loading}
-          onRetry={() => undefined}
+          error={readError}
+          onRetry={reload}
           keyExtractor={(draft) => draft.invoice_id}
           emptyTitle="No invoices to generate"
           emptyDescription="Contractors active in this cycle will appear here."
@@ -189,7 +193,7 @@ export default function GenerateInvoices() {
           invoice={editing}
           onClose={() => setEditing(undefined)}
           onSave={async (adjustment) => {
-            await adjust(editing.invoice_id, adjustment);
+            await adjust(editing, adjustment);
             setEditing(undefined);
           }}
         />

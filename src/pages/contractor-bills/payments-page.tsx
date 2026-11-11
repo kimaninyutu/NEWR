@@ -52,7 +52,7 @@ export default function BillsPayments() {
   return (
     <div className="space-y-6">
       <BillStats summary={read.data?.summary} loading={read.loading} />
-      <InvoiceCycleCard canPay={!!read.data?.summary.due.count} />
+      <InvoiceCycleCard due={read.data?.summary.due} />
       <BillPanel>
         <h2 className="mb-5 body-sm-medium">Payments</h2>
         <div className="mb-6 flex flex-wrap items-center gap-6">
@@ -107,10 +107,17 @@ export default function BillsPayments() {
     </div>
   );
 }
-function InvoiceCycleCard({ canPay }: { canPay: boolean }) {
+// Without a cycle to show (no cycle invoice yet, or the cycle could not be
+// read) the card falls back to the invoices due, so Pay is always reachable.
+function InvoiceCycleCard({
+  due,
+}: {
+  due?: ContractorPayments["summary"]["due"];
+}) {
   const navigate = useNavigate();
   const location = useLocation();
   const { cycle, loading } = useInvoiceCycle();
+  const canPay = !!due?.count;
   const generated = (location.state as GeneratedState | null)?.generated;
   const closeGenerated = () =>
     navigate(location.pathname, { replace: true, state: null });
@@ -118,13 +125,26 @@ function InvoiceCycleCard({ canPay }: { canPay: boolean }) {
     <>
       <BillPanel className="flex flex-wrap items-center justify-between gap-6">
         <div>
-          <h2 className="body-sm-medium">Invoice cycle</h2>
-          {loading || !cycle ? (
+          <h2 className="body-sm-medium">
+            {loading || cycle ? "Invoice cycle" : "Payment Due"}
+          </h2>
+          {loading ? (
             <div role="status" aria-busy="true" className="mt-3 space-y-3">
               <span className="sr-only">Loading invoice cycle</span>
               <div className="h-7 w-48 animate-pulse rounded bg-[#EEEEF4]" />
               <div className="h-4 w-72 animate-pulse rounded bg-[#EEEEF4]" />
             </div>
+          ) : !cycle ? (
+            <>
+              <p className="my-3 h6">
+                {due ? `${due.count} Invoice${due.count === 1 ? "" : "s"}` : "-"}
+              </p>
+              <p className="body-xs text-(--color-text-body)">
+                {due?.overdue
+                  ? `${due.overdue} overdue`
+                  : "Review your invoices before making a payment."}
+              </p>
+            </>
           ) : cycle.generated ? (
             <>
               <p className="my-3 h6">

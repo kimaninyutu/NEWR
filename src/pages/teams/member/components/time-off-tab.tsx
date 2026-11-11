@@ -155,14 +155,9 @@ export const TimeOffTab = ({ hire }: { hire: Hire }) => {
       ? "Pending"
       : (metadata.leave_statuses.find((option) => option.key === key)
         ?.label ?? humanizeKey(key));
-  const today = new Date().toISOString().slice(0, 10);
-  const upcoming = data.requests.filter(
-    (request) => request.status === "approved" && request.start_date > today,
-  );
-  const taken = Object.values(data.summary.used).reduce(
-    (sum, value) => sum + value,
-    0,
-  );
+  // days_used counts approved leave that hasn't started yet, so leave it out.
+  const upcoming = data.summary.days_upcoming;
+  const taken = Math.max(0, data.summary.days_used - upcoming);
   const plural = (value: number, word: string) =>
     `${value} ${word}${value === 1 ? "" : "s"}`;
   const cards = [
@@ -183,10 +178,7 @@ export const TimeOffTab = ({ hire }: { hire: Hire }) => {
     },
     {
       label: "Days Upcoming",
-      value: plural(
-        upcoming.reduce((sum, request) => sum + request.days, 0),
-        "Day",
-      ),
+      value: plural(upcoming, "Day"),
       hint: `${plural(taken, "Day")} Taken`,
       tone: "text-[#3C329D]",
     },

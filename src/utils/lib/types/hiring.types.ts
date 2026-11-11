@@ -39,6 +39,10 @@ export interface HireLeaveData {
     pending_requests: number;
     entitlements: Record<string, number | null>;
     used: Record<string, number>;
+    // Approved days starting this year, including those still to come.
+    days_used: number;
+    // Approved days from today on, within this year.
+    days_upcoming: number;
     annual: {
       entitlement: number | null;
       used: number;
