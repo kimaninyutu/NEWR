@@ -5,8 +5,8 @@ import type { ApiOptions } from "./api-options";
 
 export const axiosInstance = axios.create();
 
-import { getStoreState, store } from "./store/store";
-import { clearAuthUser } from "./store/auth-store/authSlice";
+import { getStoreState, persistor, store } from "./store/store";
+import { expireSession } from "./store/auth-store/authSlice";
 import { clearBusinessData } from "./store/business-store/businessSlice";
 import type {
   SubmitBusinessResponse,
@@ -44,24 +44,46 @@ axiosInstance.interceptors.request.use((config) => {
   return config;
 });
 
+let sessionExpiry: Promise<void> | null = null;
+
 // Handle 401 Unauthorized globally
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const isPublicRequest = error.config?.meta?.skipAuth === true;
     const skipRedirect = error.config?.meta?.skip401Redirect === true;
 
     if (error.response?.status === 401 && !isPublicRequest && !skipRedirect) {
-      // Capture the page before clearing auth, so the user can be sent back
-      // here after logging in again.
-      const from = currentPath();
+      if (!sessionExpiry) {
+        // Capture the page before clearing auth triggers the route guards, so
+        // the user can be sent back here after logging in again.
+        const pathname = window.location.pathname;
+        const from = currentPath();
+        const isPublicAuthPage =
+          pathname.startsWith("/auth/") &&
+          !pathname.startsWith("/auth/kyb");
 
-      store.dispatch(clearAuthUser());
-      store.dispatch(clearBusinessData());
+        sessionExpiry = (async () => {
+          // The guards see sessionExpired and go to /session-expired, not login.
+          store.dispatch(expireSession());
+          store.dispatch(clearBusinessData());
+          await persistor.flush();
 
-      // Explain the automatic logout before asking the user to sign in again.
-      if (!window.location.pathname.startsWith("/auth/")) {
-        window.location.replace(withRedirect("/auth/session-expired", from));
+          // Explain the automatic logout before asking the user to sign in again.
+          // Skipped when a guard has already navigated there.
+          if (
+            !isPublicAuthPage &&
+            window.location.pathname !== "/session-expired"
+          ) {
+            window.location.replace(withRedirect("/session-expired", from));
+          }
+        })();
+      }
+
+      try {
+        await sessionExpiry;
+      } finally {
+        sessionExpiry = null;
       }
     }
     return Promise.reject(error);

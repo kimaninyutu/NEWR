@@ -14,6 +14,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
   // const user = useSelector(selectAuthUser);
   const { kybData } = useSelector((state: RootState) => state.business);
+  const token = useSelector((state: RootState) => state.auth.token);
   const navigate = useNavigate();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -33,11 +34,12 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
   );
 
   useEffect(() => {
+    if (!token) return;
     fetchUnreadCount(
       { page: 1, limit: 1 },
       { onSuccess: (data) => setUnreadCount(data.pagination.unread_count) },
     );
-  }, [fetchUnreadCount]);
+  }, [fetchUnreadCount, token]);
 
   useEffect(() => {
     const updateTitle = () => {
@@ -132,6 +134,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
           <div className="relative" ref={notificationsRef}>
             <button
               type="button"
+              disabled={!token}
               onClick={() => setIsNotificationsOpen((prev) => !prev)}
               aria-label="Notifications"
               className="p-2 text-(--color-icon-default) hover:bg-gray-50 rounded-full transition-colors relative flex items-center justify-center">
@@ -155,7 +158,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
               )}
             </button>
 
-            {isNotificationsOpen && (
+            {token && isNotificationsOpen && (
               <div className="absolute right-0 top-full mt-2 z-50">
                 <NotificationsPanel onUnreadCountChange={setUnreadCount} />
               </div>

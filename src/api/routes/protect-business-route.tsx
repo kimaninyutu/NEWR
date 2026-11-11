@@ -16,7 +16,9 @@ import { LoadingState } from "@/components/shared/rolla-loader";
 const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
   const dispatch = useDispatch();
   const location = useLocation();
-  const { token } = useSelector((state: RootState) => state.auth);
+  const { token, sessionExpired } = useSelector(
+    (state: RootState) => state.auth,
+  );
   const { business_id, onboarding_step } = useSelector(
     (state: RootState) => state.business,
   );
@@ -71,7 +73,15 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
   }, [token, dispatch]);
 
   if (!token) {
-    return <Navigate to={withRedirect("/auth/login", currentPath(location))} replace />;
+    return (
+      <Navigate
+        to={withRedirect(
+          sessionExpired ? "/session-expired" : "/auth/login",
+          currentPath(location),
+        )}
+        replace
+      />
+    );
   }
 
   if (loading) {
