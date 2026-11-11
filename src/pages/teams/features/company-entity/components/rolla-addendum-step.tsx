@@ -1,9 +1,9 @@
 import type { Hire } from "@/utils/lib/types/hiring.types";
 import type { SigningDetails } from "../../../common/hire-signature";
 import Button from "@/components/shared/form/button";
-import { SpinnerIcon } from "@/components/shared/icons";
 import { useHirePdf } from "../../../hooks/use-hire-pdf";
 import ContractSigningStep from "./contract-signing-step";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 export interface RollaAddendumStepProps {
   hire: Hire | null;
@@ -56,10 +56,7 @@ function IssuedAddendum({
   const pdf = useHirePdf(hire.hire_id, businessId, "addendum");
   if (pdf.loading)
     return (
-      <div role="status" className="flex min-h-64 items-center justify-center">
-        <SpinnerIcon />
-        <span className="sr-only">Loading service addendum</span>
-      </div>
+      <LoadingState label="Loading service addendum" className="min-h-64" />
     );
   if (pdf.error && !pdf.url)
     return (

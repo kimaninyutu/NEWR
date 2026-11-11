@@ -19,6 +19,7 @@ import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice
 import { useBulkContractorOnboarding } from "./use-bulk-contractor-onboarding";
 import HiringFormProvider from "../../common/hiring-form-provider";
 import { useHiringMetadata } from "../../hooks/hiring-form-context";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 const steps = [
   { label: "Upload" },
@@ -90,15 +91,7 @@ function BulkContractorContent() {
   }, [step, recordStatus]);
   if (loadingImport)
     return (
-      <div role="status" className="mx-auto max-w-3xl space-y-3 p-8">
-        <span className="sr-only">Loading import</span>
-        {Array.from({ length: 5 }, (_, index) => (
-          <div
-            key={index}
-            className="h-12 animate-pulse rounded bg-(--color-secondary)"
-          />
-        ))}
-      </div>
+      <LoadingState label="Loading import" className="min-h-[60vh]" />
     );
   if (loadError)
     return (

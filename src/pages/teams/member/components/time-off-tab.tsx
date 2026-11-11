@@ -21,6 +21,7 @@ import {
   UmbrellaIcon,
 } from "@/components/shared/icons";
 import { formatFileSize, humanizeKey } from "@/utils/utils";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 export const TimeOffTab = ({ hire }: { hire: Hire }) => {
   const businessId = useSelector(selectBusinessId) as string;
@@ -128,15 +129,7 @@ export const TimeOffTab = ({ hire }: { hire: Hire }) => {
   }
   if (!current)
     return (
-      <div role="status" className="space-y-3">
-        <span className="sr-only">Loading time off</span>
-        {Array.from({ length: 4 }, (_, index) => (
-          <div
-            key={index}
-            className="h-16 animate-pulse rounded bg-[#EEEEF4]"
-          />
-        ))}
-      </div>
+      <LoadingState label="Loading time off" className="min-h-64" />
     );
   if (!data)
     return (

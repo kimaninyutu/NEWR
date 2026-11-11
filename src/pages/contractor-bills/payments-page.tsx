@@ -37,6 +37,7 @@ import { billsRoutes } from "./routes";
 import { billError } from "./bill-error";
 import { cyclePeriod, useInvoiceCycle } from "./invoice-cycle";
 import type { GeneratedState } from "./generate-invoices-page";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 export default function BillsPayments() {
   const [search, setSearch] = useState("");
@@ -309,15 +310,7 @@ export function BillPaymentDetails() {
       <BackButton onClick={() => navigate(billsRoutes.payments)} />
       <BillPanel className="mx-auto max-w-[960px]">
         {read.loading ? (
-          <div role="status" aria-busy="true" className="space-y-6">
-            <span className="sr-only">Loading payment</span>
-            {[0, 1, 2].map((row) => (
-              <div
-                key={row}
-                className="h-16 animate-pulse rounded bg-[#EEEEF4]"
-              />
-            ))}
-          </div>
+          <LoadingState label="Loading payment" className="min-h-64" />
         ) : read.error || !payment ? (
           <BillReadError
             error={read.error || "Payment not found"}
@@ -484,7 +477,7 @@ export function BillPaymentDetails() {
           onConfirm={retry}
         >
           {!retryWallets ? (
-            <p role="status">Loading wallets...</p>
+            <LoadingState label="Loading wallets" size={48} className="py-6" />
           ) : (
             <>
               <p className="mb-4">

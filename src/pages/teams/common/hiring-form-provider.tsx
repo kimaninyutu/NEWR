@@ -6,7 +6,7 @@ import { getErrorMessage } from "@/utils/lib/error-utils";
 import type { HireMetadata } from "@/utils/lib/types/hiring.types";
 import { HiringMetadataContext } from "../hooks/hiring-form-context";
 import Button from "@/components/shared/form/button";
-import { SpinnerIcon } from "@/components/shared/icons";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 export default function HiringFormProvider({
   children,
@@ -72,15 +72,7 @@ export default function HiringFormProvider({
       );
   if (!current?.metadata)
     return (
-      <div
-        role="status"
-        className="flex min-h-64 items-center justify-center p-8"
-      >
-        <span aria-hidden="true">
-          <SpinnerIcon className="h-8 w-8 text-(--color-icon-primary)" />
-        </span>
-        <span className="sr-only">Loading hiring options…</span>
-      </div>
+      <LoadingState label="Loading hiring options…" className="min-h-64 p-8" />
     );
   return (
     <HiringMetadataContext.Provider value={current.metadata}>

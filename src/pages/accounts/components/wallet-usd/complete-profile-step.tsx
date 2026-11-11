@@ -21,6 +21,7 @@ import type {
 } from "@/utils/lib/types/kyb.types";
 import KybComplianceFields, { type KybComplianceFormValues } from "@/pages/kyb/components/kyb-compliance-fields";
 import OperatingAddressFields, { type OperatingAddressFormValues } from "@/pages/kyb/components/operating-address-fields";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 type OwnerValues = {
   title: string;
@@ -362,7 +363,7 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
       </div>
 
       {loading ? (
-        <p className="body-sm text-(--color-text-body) px-6 pb-10 text-center">Loading your details…</p>
+        <LoadingState message="Loading your details…" className="px-6 pb-10" />
       ) : (
         <FormProvider {...methods}>
           <form onSubmit={handleSubmit(onSubmit)} className="px-6 pb-6 space-y-5">
