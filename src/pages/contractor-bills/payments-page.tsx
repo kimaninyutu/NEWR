@@ -167,7 +167,9 @@ function InvoiceCycleCard({
             </>
           )}
         </div>
-        {cycle && !cycle.generated ? (
+        {/* {cycle && !cycle.generated ? ( */}
+        <div className="flex flex-col gap-1.5">
+
           <Button
             size="SMALL"
             className="min-w-48"
@@ -175,7 +177,7 @@ function InvoiceCycleCard({
           >
             Generate Invoices
           </Button>
-        ) : (
+        {/* ) : (  */}
           <Button
             size="SMALL"
             className="min-w-36"
@@ -184,7 +186,9 @@ function InvoiceCycleCard({
           >
             Pay
           </Button>
-        )}
+        </div>
+
+       {/* )} */}
       </BillPanel>
       <Modal
         isOpen={!!generated}
