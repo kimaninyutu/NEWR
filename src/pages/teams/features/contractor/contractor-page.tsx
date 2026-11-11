@@ -9,6 +9,7 @@ import CoverageStep from "./components/coverage-step";
 import SignatureStep from "./components/signature-step";
 import HiringFormProvider from "../../common/hiring-form-provider";
 import { HireCountryContext } from "../../hooks/hiring-form-context";
+import { LoadingState } from "@/components/shared/rolla-loader";
 const ContractorPage = ({
   contractorType = "individual",
 }: {
@@ -74,13 +75,7 @@ const ContractorPage = ({
     );
   if (isLoadingDraft) {
     return (
-      <div className="min-h-screen w-full px-4 py-6 body-sm text-(--color-text-body) [&_label]:font-medium [&_label]:text-(--color-text-body)">
-        <div className="max-w-2xl mx-auto space-y-3 mt-8">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="h-12 rounded bg-[#EEEEF4] animate-pulse" />
-          ))}
-        </div>
-      </div>
+      <LoadingState label="Loading draft" className="min-h-[60vh]" />
     );
   }
 

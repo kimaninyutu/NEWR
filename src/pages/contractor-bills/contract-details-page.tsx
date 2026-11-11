@@ -41,6 +41,7 @@ import { InvoiceItemDialog, RejectInvoiceItem } from "./invoice-item-dialog";
 import BillInvoicePreview from "./invoice-preview";
 import EditRateButton from "./edit-rate-button";
 import { billsRoutes, billContractPath } from "./routes";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 export default function BillContractDetails() {
   const { id = "" } = useParams();
@@ -181,15 +182,7 @@ export default function BillContractDetails() {
   if (read.loading)
     return (
       <BillPanel>
-        <div role="status" aria-busy="true" className="space-y-6">
-          <span className="sr-only">Loading contract</span>
-          {[0, 1, 2, 3].map((row) => (
-            <div
-              key={row}
-              className="h-16 animate-pulse rounded bg-[#EEEEF4]"
-            />
-          ))}
-        </div>
+        <LoadingState label="Loading contract" className="min-h-64" />
       </BillPanel>
     );
   if (read.error || !contract)

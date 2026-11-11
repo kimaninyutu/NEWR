@@ -13,6 +13,7 @@ import FormatCurrency from "@/components/shared/format-currency";
 import ReceiptFileRow from "./components/receiptFlow";
 import VoidModal from "./components/voidModal";
 import { getStatusBadge } from "./components/invoice-status";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 const PaymentDetailRows = ({ payment }: { payment: Payment }) => {
   const dateSource =
@@ -379,13 +380,7 @@ const InvoiceDetails = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-full">
-        <img
-          src="/assets/Loader.svg"
-          alt="loader"
-          className="animate-spin mb-4"
-        />
-      </div>
+      <LoadingState label="Loading invoice" className="h-full min-h-64" />
     );
   }
 

@@ -1,7 +1,7 @@
 import Modal from "@/components/shared/modal";
 import Button from "@/components/shared/form/button";
-import { SpinnerIcon } from "@/components/shared/icons";
 import { useHirePdf } from "../hooks/use-hire-pdf";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 export default function HirePdfPreview({
   hireId,
@@ -30,10 +30,7 @@ export default function HirePdfPreview({
           </button>
         </div>
         {pdf.loading && (
-          <div role="status" className="flex h-64 items-center justify-center">
-            <SpinnerIcon />
-            <span className="sr-only">Loading agreement</span>
-          </div>
+          <LoadingState label="Loading agreement" className="h-64" />
         )}
         {pdf.error && (
           <div role="alert" className="space-y-4">
