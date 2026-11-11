@@ -129,7 +129,6 @@ export default function GenerateInvoices() {
           {cycle
             ? `${cyclePeriod(cycle, true)} · ${cycle.active_contractors} contractors were active in this cycle. `
             : ""}
-          Check the amounts, use Edit to change any invoice, then generate.
         </p>
       </header>
       <BillPanel>
