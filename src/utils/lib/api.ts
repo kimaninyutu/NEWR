@@ -6,7 +6,7 @@ import type { ApiOptions } from "./api-options";
 export const axiosInstance = axios.create();
 
 import { getStoreState, persistor, store } from "./store/store";
-import { clearAuthUser } from "./store/auth-store/authSlice";
+import { expireSession } from "./store/auth-store/authSlice";
 import { clearBusinessData } from "./store/business-store/businessSlice";
 import type {
   SubmitBusinessResponse,
@@ -55,7 +55,7 @@ axiosInstance.interceptors.response.use(
 
     if (error.response?.status === 401 && !isPublicRequest && !skipRedirect) {
       if (!sessionExpiry) {
-        // Capture the page before clearing auth can trigger route guards, so
+        // Capture the page before clearing auth triggers the route guards, so
         // the user can be sent back here after logging in again.
         const pathname = window.location.pathname;
         const from = currentPath();
@@ -64,12 +64,17 @@ axiosInstance.interceptors.response.use(
           !pathname.startsWith("/auth/kyb");
 
         sessionExpiry = (async () => {
-          store.dispatch(clearAuthUser());
+          // The guards see sessionExpired and go to /session-expired, not login.
+          store.dispatch(expireSession());
           store.dispatch(clearBusinessData());
           await persistor.flush();
 
           // Explain the automatic logout before asking the user to sign in again.
-          if (!isPublicAuthPage && pathname !== "/session-expired") {
+          // Skipped when a guard has already navigated there.
+          if (
+            !isPublicAuthPage &&
+            window.location.pathname !== "/session-expired"
+          ) {
             window.location.replace(withRedirect("/session-expired", from));
           }
         })();
