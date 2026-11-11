@@ -812,9 +812,8 @@ export const SpinnerIcon = ({
 
 export const CheckSquare = ({ checked }: { checked: boolean }) => (
   <div
-    className={`w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors border ${
-      checked ? "bg-[#3C329D] border-[#3C329D]" : "bg-white border-[#D1D5DB]"
-    }`}
+    className={`w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors border ${checked ? "bg-[#3C329D] border-[#3C329D]" : "bg-white border-[#D1D5DB]"
+      }`}
   >
     {checked && (
       <svg width="11" height="8" viewBox="0 0 11 8" fill="none">
@@ -983,3 +982,11 @@ export const VerifiedIcon = () => (
     />
   </svg>
 );
+
+
+export const UmbrellaIcon = () => (
+  <svg width="19" height="19" viewBox="0 0 19 19" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M4.37565 17.4701L9.16732 9.17066M13.334 1.95378C9.73967 -0.121396 5.24201 0.785348 2.70565 3.90644C2.45809 4.21107 2.33431 4.36339 2.2983 4.58163C2.26965 4.75526 2.3121 4.98537 2.4008 5.13736C2.5123 5.32839 2.70991 5.44248 3.10514 5.67066L15.2295 12.6707C15.6247 12.8988 15.8223 13.0129 16.0435 13.014C16.2195 13.0148 16.44 12.9365 16.576 12.8249C16.747 12.6846 16.8171 12.5012 16.9571 12.1345C18.3919 8.37742 16.9283 4.02896 13.334 1.95378ZM13.334 1.95378C11.7397 1.03331 8.58175 3.51822 6.28057 7.504M13.334 1.95378C14.9283 2.87426 14.3553 6.85156 12.0541 10.8373M17.5007 17.504H0.833984" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" />
+  </svg>
+
+)

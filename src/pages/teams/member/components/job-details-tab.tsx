@@ -13,35 +13,50 @@ import {
 } from "../../common/hire-display";
 
 const formatDate = (value?: string | null) =>
-  value ? format(parseISO(value), "dd/MM/yyyy") : undefined;
+  value ? format(parseISO(value), "d MMMM yyyy") : undefined;
 
-const getWorkingHours = (hire: Hire) =>
-  hire.working_hours_per_week
-    ? `${hire.working_hours_per_week} hours/week`
-    : undefined;
+const WEEK = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+];
 
-const getWorkDays = (hire: Hire) =>
-  hire.working_days.length
-    ? hire.working_days.map(humanizeKey).join(", ")
-    : undefined;
+// Three or more consecutive days read as a range ("Monday - Friday");
+// anything else is listed.
+const getWorkDays = (days: string[]) => {
+  const indexes = days
+    .map((day) => WEEK.indexOf(day.toLowerCase()))
+    .filter((index) => index >= 0)
+    .sort((a, b) => a - b);
+  if (!indexes.length) return undefined;
+  const consecutive = indexes.every(
+    (index, i) => i === 0 || index === indexes[i - 1] + 1,
+  );
+  return consecutive && indexes.length > 2
+    ? `${humanizeKey(WEEK[indexes[0]])} - ${humanizeKey(WEEK[indexes[indexes.length - 1]])}`
+    : indexes.map((index) => humanizeKey(WEEK[index])).join(", ");
+};
 
-const getAllowances = (hire: Hire) =>
-  hire.compensation?.allowances.length
-    ? hire.compensation.allowances
+const getAllowances = (hire: Hire, type: string) => {
+  const list = hire.compensation?.allowances.filter((a) => a.type === type);
+  return list?.length
+    ? list
         .map(
           (a) =>
             `${a.name} (${formatHireAmount(hire.compensation?.currency, a.amount)})`,
         )
         .join(", ")
-    : undefined;
-
-const getTimeOff = (
-  hire: Hire,
-  key: "annual_leave_days" | "sick_leave_days",
-) => {
-  const value = hire.compensation?.time_off?.[key];
-  return value !== undefined && value !== null ? `${value} Days` : undefined;
+    : "None added";
 };
+
+const days = (value?: number | null) =>
+  value !== undefined && value !== null
+    ? `${value} ${value === 1 ? "Day" : "Days"}`
+    : undefined;
 
 export const JobDetailsTab = ({
   hire,
@@ -54,10 +69,15 @@ export const JobDetailsTab = ({
     null,
   );
   const metadata = useHiringMetadata();
+  const comp = hire.compensation;
+  const timeOff = comp?.time_off;
+  const isEmployee = hire.worker_type !== "contractor";
+  const dentalCode = comp?.t4_dental_code;
+
   return (
-    <div className="space-y-6 bg-white border border-[#EBEBEF] rounded">
+    <div className="rounded border border-[#EBEBEF] bg-white">
       <DetailCard
-        className="bg-transparent border-none"
+        divided
         title="Employment Details"
         onEdit={
           hire.status === "active" &&
@@ -88,9 +108,30 @@ export const JobDetailsTab = ({
             }
           />
           <DetailField label="Start Date" value={formatDate(hire.start_date)} />
-          <DetailField label="End Date" value={formatDate(hire.end_date)} />
-          <DetailField label="Job Description" value={hire.job_description} />
-          {hire.worker_type === "contractor" && (
+          <DetailField
+            label="Working Hours Per Week"
+            value={
+              hire.working_hours_per_week
+                ? `${hire.working_hours_per_week} hours`
+                : undefined
+            }
+          />
+          <DetailField
+            label="Working Days"
+            value={getWorkDays(hire.working_days)}
+          />
+          <DetailField
+            label="Daily Start Time"
+            value={formatHireTime(hire.daily_start_time)}
+          />
+          <DetailField
+            label="Daily End Time"
+            value={formatHireEndTime(hire.daily_start_time, hire.daily_end_time)}
+          />
+          {hire.end_date && (
+            <DetailField label="End Date" value={formatDate(hire.end_date)} />
+          )}
+          {!isEmployee && (
             <>
               <DetailField
                 label="Project Name"
@@ -102,21 +143,11 @@ export const JobDetailsTab = ({
               />
             </>
           )}
-          <DetailField label="Working Hours" value={getWorkingHours(hire)} />
-          <DetailField label="Work Days" value={getWorkDays(hire)} />
-          <DetailField
-            label="Daily Start Time"
-            value={formatHireTime(hire.daily_start_time)}
-          />
-          <DetailField
-            label="Daily End Time"
-            value={formatHireEndTime(hire.daily_start_time, hire.daily_end_time)}
-          />
+          <DetailField label="Job Description" value={hire.job_description} />
         </DetailGrid>
       </DetailCard>
 
       <DetailCard
-        className="bg-transparent border-none"
         title="Compensation Details"
         onEdit={
           hire.status === "active" &&
@@ -127,42 +158,99 @@ export const JobDetailsTab = ({
       >
         <DetailGrid>
           <DetailField
-            label={getHireRateLabel(hire.worker_type, hire.compensation)}
+            label="Compensation Type"
             value={
-              hire.compensation
-                ? formatHireAmount(
-                    hire.compensation.currency,
-                    hire.compensation.amount,
-                  )
-                : undefined
+              isEmployee
+                ? (metadata.compensation_types.find(
+                    (option) => option.key === comp?.type,
+                  )?.label ?? humanizeKey(comp?.type))
+                : (metadata.contract_types.find(
+                    (option) => option.key === comp?.contract_type,
+                  )?.label ?? humanizeKey(comp?.contract_type))
             }
           />
-          {hire.compensation?.contract_type !== "pay_as_you_go" && (
+          <DetailField
+            label={getHireRateLabel(hire.worker_type, comp)}
+            value={formatHireAmount(comp?.currency, comp?.amount)}
+          />
+          {comp?.contract_type !== "pay_as_you_go" && (
             <DetailField
               label="Pay Frequency"
               value={
                 metadata.pay_frequencies.find(
-                  (option) => option.key === hire.compensation?.pay_frequency,
-                )?.label ?? humanizeKey(hire.compensation?.pay_frequency)
+                  (option) => option.key === comp?.pay_frequency,
+                )?.label ?? humanizeKey(comp?.pay_frequency)
               }
             />
           )}
           <DetailField
             label="Sign Up Bonus"
-            value={formatHireAmount(
-              hire.compensation?.currency,
-              hire.compensation?.signup_bonus,
-            )}
+            value={formatHireAmount(comp?.currency, comp?.signup_bonus)}
           />
-          <DetailField label="Allowances" value={getAllowances(hire)} />
+          {isEmployee && (
+            <>
+              <DetailField
+                label="Fixed Allowance"
+                value={getAllowances(hire, "fixed")}
+              />
+              <DetailField
+                label="Additional Allowance"
+                value={getAllowances(hire, "additional")}
+              />
+              <DetailField
+                label="Annual Leave (Vacation)"
+                value={days(timeOff?.annual_leave_days)}
+              />
+              <DetailField
+                label="Sick Leave"
+                value={days(timeOff?.sick_leave_days)}
+              />
+              <DetailField
+                label="Personal Leave"
+                value={days(timeOff?.personal_leave_days)}
+              />
+              <DetailField
+                label="Maternity Leave"
+                value={days(timeOff?.maternity_leave_days)}
+              />
+              <DetailField
+                label="Paternity Leave"
+                value={days(timeOff?.paternity_leave_days)}
+              />
+              <DetailField
+                label="Parental Leave"
+                value={days(timeOff?.parental_leave_days)}
+              />
+            </>
+          )}
           <DetailField
-            label="Annual Leave"
-            value={getTimeOff(hire, "annual_leave_days")}
+            label="Termination Notice"
+            value={days(comp?.termination_notice_days)}
           />
-          <DetailField
-            label="Sick Leave"
-            value={getTimeOff(hire, "sick_leave_days")}
-          />
+          {isEmployee && (
+            <>
+              <DetailField
+                label="Probation Period"
+                value={days(comp?.probation_period_days)}
+              />
+              <DetailField
+                label="Deductions and Contributions"
+                value={
+                  comp?.deductions.length
+                    ? comp.deductions.map((d) => d.name).join(", ")
+                    : "None added"
+                }
+              />
+              <DetailField
+                label="Dental Benefit Access"
+                value={
+                  dentalCode !== null && dentalCode !== undefined
+                    ? `Code ${dentalCode}`
+                    : undefined
+                }
+              />
+            </>
+          )}
         </DetailGrid>
       </DetailCard>
       {editing && (

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { useSelector } from "react-redux";
 import { Table, type Column } from "@/components/shared/table";
@@ -6,9 +6,12 @@ import Button from "@/components/shared/form/button";
 import Select from "@/components/shared/form/select";
 import FileInput from "@/components/shared/form/file-input";
 import Modal from "@/components/shared/modal";
-import { SearchIcon } from "@/components/shared/icons";
+import {
+  EyeDocumentIcon,
+  FilterIcon,
+  SearchIcon,
+} from "@/components/shared/icons";
 import type { Hire, HireDocumentInput } from "@/utils/lib/types/hiring.types";
-import { formatFileSize } from "@/utils/utils";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { hiringService } from "@/api/services/hiring.service";
@@ -27,6 +30,8 @@ interface DocumentRow {
   size_bytes: number | null;
   url: string | null;
   removable: boolean;
+  /** Why Remove is disabled for this row, when it is. */
+  locked?: string;
 }
 export const DocumentsTab = ({
   hire,
@@ -74,6 +79,8 @@ export const DocumentsTab = ({
       url:
         document.source_type === "link" ? document.url : document.download_url,
       removable: false,
+      locked:
+        "Documents attached to the onboarding invite are locked once the hire is active",
     })),
     ...(hire.submitted_documents ?? []).map((document) => ({
       id: document.document_id,
@@ -83,6 +90,7 @@ export const DocumentsTab = ({
       size_bytes: document.size_bytes,
       url: document.download_url,
       removable: false,
+      locked: "Documents the worker submitted can't be removed",
     })),
   ];
   const documents = allDocuments.filter(
@@ -187,41 +195,56 @@ export const DocumentsTab = ({
   }
   const columns: Column<DocumentRow>[] = [
     { header: "Document Name", accessor: "name" },
-    { header: "Category", render: (document) => label(document.category) },
     {
       header: "Uploaded on",
       render: (document) => format(parseISO(document.created_at), "dd/MM/yyyy"),
     },
     {
-      header: "Size",
-      render: (document) => formatFileSize(document.size_bytes),
+      header: "Type",
+      render: (document) =>
+        document.category === "link"
+          ? "Link"
+          : document.name.includes(".")
+            ? document.name.split(".").pop()!.toUpperCase()
+            : "—",
     },
+    { header: "Category", render: (document) => label(document.category) },
     {
       header: "",
       render: (document) => (
         <HireActionMenu label={`Actions for ${document.name}`}>
-          {document.url && (
-            <a
-              href={document.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block px-3 py-2 text-left body-sm hover:bg-[#F7F8FA]"
-            >
-              Download
-            </a>
-          )}
-          {editable && document.removable && (
+          <div className="divide-y divide-[#EEEEF4]">
+            {document.url && (
+              <a
+                href={document.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 px-2 py-2.5 text-left text-sm text-[#363146] hover:bg-[#F7F8FA]"
+              >
+                <EyeDocumentIcon />
+                View Document
+              </a>
+            )}
+            {/* Always listed to match the design; only documents the business
+                uploaded can be deleted, so the rest show it disabled. */}
             <button
               type="button"
-              className="w-full px-3 py-2 text-left body-sm text-red-500 hover:bg-[#F7F8FA]"
+              disabled={!editable || !document.removable}
+              title={
+                !editable
+                  ? "Documents can't be removed from an inactive hire"
+                  : document.locked
+              }
+              className="flex w-full items-center gap-2.5 px-2 py-2.5 text-left text-sm text-[#F04C4C] hover:bg-[#F7F8FA] cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
               onClick={() => {
                 setRemoving(document);
                 setError("");
               }}
             >
-              Remove
+              <RemoveIcon />
+              Remove Document
             </button>
-          )}
+          </div>
         </HireActionMenu>
       ),
     },
@@ -240,12 +263,9 @@ export const DocumentsTab = ({
               className="h-full w-full text-sm text-[#514A68] outline-none"
             />
           </div>
-          <Select
-            name="document_filter"
-            aria-label="Filter by category"
-            placeholder="All categories"
+          <FilterMenu
             value={filter}
-            onChange={(event) => setFilter(event.target.value)}
+            onChange={setFilter}
             options={[
               { value: "", label: "All categories" },
               ...Array.from(
@@ -392,6 +412,92 @@ export const DocumentsTab = ({
             </div>
           </div>
         </Modal>
+      )}
+    </div>
+  );
+};
+
+const RemoveIcon = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+  >
+    <path d="M16.5 16l5 5m0-5-5 5M12 15.5H7.5c-1.4 0-2.1 0-2.67.17a4 4 0 0 0-2.66 2.66C2 18.9 2 19.6 2 21M14.5 7.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0z" />
+  </svg>
+);
+
+const FilterMenu = ({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+}) => {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("mousedown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  const active = options.find((option) => option.value === value && value);
+  return (
+    <div ref={root} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className="flex h-10 items-center gap-2 rounded bg-[#EEEEF4] px-4 text-sm font-medium text-[#514A68] transition-colors hover:bg-[#E4E4EE] cursor-pointer"
+      >
+        <FilterIcon />
+        {active ? active.label : "Filter"}
+      </button>
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute left-0 top-full z-20 mt-1 w-[200px] divide-y divide-[#EEEEF4] rounded border border-[#EEEEF4] bg-white p-2 shadow-lg"
+        >
+          {options.map((option) => (
+            <li key={option.value}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={option.value === value}
+                onClick={() => {
+                  onChange(option.value);
+                  setOpen(false);
+                }}
+                className={`w-full px-2 py-2.5 text-left text-sm hover:bg-[#F7F8FA] cursor-pointer ${
+                  option.value === value
+                    ? "font-semibold text-[#3C329D]"
+                    : "text-[#363146]"
+                }`}
+              >
+                {option.label}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
