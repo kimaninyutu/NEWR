@@ -15,7 +15,9 @@ import { LoadingState } from "@/components/shared/rolla-loader";
 
 const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
   const dispatch = useDispatch();
-  const location = useLocation();
+  // Re-render on navigation. The redirect reads window.location: hire wizards
+  // update the address bar (draft id and stage) without telling the router.
+  useLocation();
   const { token, sessionExpired } = useSelector(
     (state: RootState) => state.auth,
   );
@@ -77,7 +79,7 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
       <Navigate
         to={withRedirect(
           sessionExpired ? "/session-expired" : "/auth/login",
-          currentPath(location),
+          currentPath(),
         )}
         replace
       />
