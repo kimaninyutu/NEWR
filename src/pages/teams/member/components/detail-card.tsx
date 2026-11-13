@@ -43,16 +43,17 @@ export const DetailField = ({
   label: string;
   value?: ReactNode;
 }) => (
-  // Starts at about a third of the row; a long value widens its field and
-  // pushes the next one down instead of wrapping.
-  <div className="max-w-full min-w-[200px] flex-[1_1_auto] sm:basis-[calc(33.333%-1rem)]">
+  <div>
     <p className="text-sm text-[#514A68]">{label}</p>
-    <p className="mt-1.5 text-base font-medium text-[#1D1A27] wrap-break-word">
+    <p className="mt-1.5 text-base font-medium whitespace-nowrap text-[#1D1A27]">
       {value === undefined || value === null || value === "" ? "Nil" : value}
     </p>
   </div>
 );
 
 export const DetailGrid = ({ children }: { children: ReactNode }) => (
-  <div className="flex flex-wrap gap-x-6 gap-y-5">{children}</div>
+  
+  <div className="grid grid-cols-1 gap-x-6 gap-y-5 overflow-x-auto md:grid-cols-[repeat(3,1fr)]">
+    {children}
+  </div>
 );
