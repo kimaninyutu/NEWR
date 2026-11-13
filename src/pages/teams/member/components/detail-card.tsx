@@ -13,7 +13,6 @@ export const DetailCard = ({
   onEdit?: () => void;
   children: ReactNode;
   className?: string;
-  /** Draws the short centred rule the design puts between stacked sections. */
   divided?: boolean;
 }) => (
   <section className={cn("relative px-6 py-7", className)}>
@@ -44,16 +43,16 @@ export const DetailField = ({
   label: string;
   value?: ReactNode;
 }) => (
-  <div className="min-w-0">
+  // Starts at about a third of the row; a long value widens its field and
+  // pushes the next one down instead of wrapping.
+  <div className="max-w-full min-w-[200px] flex-[1_1_auto] sm:basis-[calc(33.333%-1rem)]">
     <p className="text-sm text-[#514A68]">{label}</p>
-    <p className="mt-1.5 text-base font-medium text-[#1D1A27] wrap-anywhere">
+    <p className="mt-1.5 text-base font-medium text-[#1D1A27] wrap-break-word">
       {value === undefined || value === null || value === "" ? "Nil" : value}
     </p>
   </div>
 );
 
 export const DetailGrid = ({ children }: { children: ReactNode }) => (
-  <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-    {children}
-  </div>
+  <div className="flex flex-wrap gap-x-6 gap-y-5">{children}</div>
 );
