@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useForm, useWatch } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router";
@@ -23,13 +23,18 @@ import {
   buildHireSignature,
   type SigningDetails,
 } from "../../common/hire-signature";
-import type { BulkContractor } from "./bulk-contractors";
+import {
+  readExcludedRows,
+  writeExcludedRows,
+  type BulkContractor,
+} from "./bulk-contractors";
 import { initialValues } from "./contractor-defaults";
 import { getInvitationDialog, getInvitationOutcome } from "./import-invitations";
 
-const fingerprint = (record: HireImport) =>
+// `skip` leaves out excluded rows, which are deleted just before the commit.
+const fingerprint = (record: HireImport, skip: number[] = []) =>
   JSON.stringify(
-    record.rows.map((row) => [
+    record.rows.filter((row) => !skip.includes(row.row)).map((row) => [
       row.row,
       Object.entries(row.values).sort(([a], [b]) => a.localeCompare(b)),
     ]),
@@ -54,7 +59,12 @@ export function useBulkContractorOnboarding() {
   const [file, setFile] = useState<File | null>(null);
   const [record, setRecord] = useState<HireImport | null>(null);
   const [editing, setEditing] = useState<BulkContractor>();
-  const [removing, setRemoving] = useState<BulkContractor>();
+  // Opens the editor on just the fields with problems.
+  const [fixing, setFixing] = useState(false);
+  const [excludedState, setExcludedState] = useState<{
+    id?: string;
+    rows: number[];
+  }>({ rows: [] });
   const [discardOpen, setDiscardOpen] = useState(false);
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -76,6 +86,19 @@ export function useBulkContractorOnboarding() {
   } | null>(null);
   const uploadedDocument = useRef<HireDocumentInput | null>(null);
   const recordId = record?.import_id;
+  // Rows the admin left out. Only rows still in the import count.
+  const excludedRows = useMemo(() => {
+    if (!record || record.status !== "review") return [];
+    const saved =
+      excludedState.id === record.import_id
+        ? excludedState.rows
+        : readExcludedRows(record.import_id);
+    return saved.filter((row) => record.rows.some((item) => item.row === row));
+  }, [record, excludedState]);
+  const includedRows = (record?.rows ?? []).filter(
+    (row) => !excludedRows.includes(row.row),
+  );
+  const rowsToFix = includedRows.filter((row) => row.status === "has_error");
 
   useEffect(() => {
     if (!importId || !businessId || recordId === importId) return;
@@ -143,7 +166,6 @@ export function useBulkContractorOnboarding() {
     setNeedsRecovery(false);
     setDialog(undefined);
     setEditing(undefined);
-    setRemoving(undefined);
     setAgreementFile(null);
     uploadedDocument.current = null;
     invalidateSignature();
@@ -195,8 +217,12 @@ export function useBulkContractorOnboarding() {
     if (writing.current) return;
     setError("");
     if (step === 1) {
-      if (!record?.counts.total || record.counts.errors) {
-        setError("Correct the contractor details before continuing.");
+      if (!includedRows.length) {
+        setError("Include at least one contractor to continue.");
+        return;
+      }
+      if (rowsToFix.length) {
+        setError("Fix or exclude the rows with problems before continuing.");
         return;
       }
       setStep(2);
@@ -223,6 +249,7 @@ export function useBulkContractorOnboarding() {
     try {
       if (record?.status === "review") {
         await hiringService.cancelImport(record.import_id, businessId);
+        writeExcludedRows(record.import_id, []);
         setRecord(null);
         setParams(
           (current) => {
@@ -284,27 +311,34 @@ export function useBulkContractorOnboarding() {
       setBusy(false);
     }
   }
-  async function removeRow() {
-    if (!record || !removing || writing.current || record.status !== "review")
-      return;
-    writing.current = true;
-    setBusy(true);
+  // Excluding only marks rows; they are deleted from the import right before
+  // the commit, so they can be restored until then.
+  function setExcluded(rows: number[]) {
+    if (!record || writing.current || record.status !== "review") return;
+    const unique = [...new Set(rows)];
+    writeExcludedRows(record.import_id, unique);
+    setExcludedState({ id: record.import_id, rows: unique });
+    invalidateSignature();
     setError("");
-    try {
-      const { data } = await hiringService.removeImportRow(
-        record.import_id,
-        removing.row,
-        businessId,
-      );
-      setRecord(data.data.import);
-      invalidateSignature();
-      setRemoving(undefined);
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally {
-      writing.current = false;
-      setBusy(false);
+  }
+  const excludeRows = (rows: number[]) =>
+    setExcluded([...excludedRows, ...rows]);
+  const restoreRows = (rows: number[]) =>
+    setExcluded(excludedRows.filter((row) => !rows.includes(row)));
+  // "Continue with N rows": leave out every row that still has a problem.
+  function continueWithReady() {
+    if (writing.current || step !== 1) return;
+    if (includedRows.length === rowsToFix.length) {
+      setError("No rows are ready yet. Fix at least one row to continue.");
+      return;
     }
+    excludeRows(rowsToFix.map((row) => row.row));
+    setStep(2);
+  }
+  function openEditor(row: BulkContractor, fix = false) {
+    setError("");
+    setFixing(fix);
+    setEditing(row);
   }
   async function discard() {
     if (!record || writing.current || record.status !== "review") return;
@@ -313,6 +347,7 @@ export function useBulkContractorOnboarding() {
     setError("");
     try {
       await hiringService.cancelImport(record.import_id, businessId);
+      writeExcludedRows(record.import_id, []);
       resetImport();
       setDiscardOpen(false);
     } catch (failure) {
@@ -322,6 +357,7 @@ export function useBulkContractorOnboarding() {
           businessId,
         );
         if (data.data.import.status === "cancelled") {
+          writeExcludedRows(record.import_id, []);
           resetImport();
           setDiscardOpen(false);
           return;
@@ -372,6 +408,7 @@ export function useBulkContractorOnboarding() {
     hires: Hire[] = [],
     inviteRequested = false,
   ) {
+    writeExcludedRows(saved.import_id, []);
     setRecord(saved);
     setNeedsRecovery(false);
     setStep(2);
@@ -406,7 +443,7 @@ export function useBulkContractorOnboarding() {
         record.import_id,
         businessId,
       );
-      const fresh = freshData.data.import;
+      let fresh = freshData.data.import;
       if (fresh.status === "committed") {
         committed(fresh);
         return;
@@ -422,11 +459,28 @@ export function useBulkContractorOnboarding() {
         );
         return;
       }
+      // Drop the excluded rows now; until here they could be restored.
+      const leftOut = excludedRows.filter((row) =>
+        fresh.rows.some((item) => item.row === row),
+      );
+      for (const row of leftOut) {
+        const { data } = await hiringService.removeImportRow(
+          record.import_id,
+          row,
+          businessId,
+        );
+        fresh = data.data.import;
+      }
+      if (leftOut.length) setRecord(fresh);
       if (fresh.counts.errors || !fresh.counts.total) {
         setStep(1);
-        throw new Error("Correct the import rows before continuing.");
+        throw new Error(
+          fresh.counts.total
+            ? "Fix or exclude the rows with problems before continuing."
+            : "Include at least one contractor to continue.",
+        );
       }
-      if (fingerprint(fresh) !== fingerprint(record)) {
+      if (fingerprint(fresh) !== fingerprint(record, excludedRows)) {
         invalidateSignature();
         setStep(1);
         throw new Error("The import changed. Review the rows and sign again.");
@@ -494,7 +548,13 @@ export function useBulkContractorOnboarding() {
         }
         setRecord(recovered);
         setNeedsRecovery(false);
-        if (recovered.counts.errors) setStep(1);
+        if (
+          recovered.rows.some(
+            (row) =>
+              row.status === "has_error" && !excludedRows.includes(row.row),
+          )
+        )
+          setStep(1);
       } catch {
         setNeedsRecovery(true);
       }
@@ -573,9 +633,15 @@ export function useBulkContractorOnboarding() {
     record,
     rows: record?.rows ?? [],
     editing,
-    setEditing,
-    removing,
-    setRemoving,
+    fixing,
+    openEditor,
+    closeEditor: () => setEditing(undefined),
+    excludedRows,
+    includedRows,
+    rowsToFix,
+    excludeRows,
+    restoreRows,
+    continueWithReady,
     discardOpen,
     setDiscardOpen,
     error,
@@ -621,7 +687,6 @@ export function useBulkContractorOnboarding() {
     confirmUpload,
     invite,
     saveRow,
-    removeRow,
     discard,
     prepareSignature,
     downloadTemplate,

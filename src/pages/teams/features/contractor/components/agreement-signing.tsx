@@ -35,8 +35,6 @@ export default function AgreementSigning({
   disabled?: boolean;
 }) {
   const metadata = useHiringMetadata();
-  // Upload produces the same PNG as drawing, so it's offered wherever
-  // drawn signatures are allowed.
   const signatureMethods = metadata.signature_types.flatMap<{
     mode: SignatureInputMode;
     label: string;
@@ -161,8 +159,6 @@ export default function AgreementSigning({
                 aria-label="Signature method"
               >
                 {signatureMethods.map((option) => (
-                  // `relative` keeps the sr-only (absolute) radio inside the
-                  // layout's scroll area; otherwise it makes the window scroll.
                   <label key={option.mode} className="relative cursor-pointer">
                     <input
                       type="radio"
