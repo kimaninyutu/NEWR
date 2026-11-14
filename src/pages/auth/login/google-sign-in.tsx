@@ -9,6 +9,7 @@ import type { LoginResponseData } from "@/utils/lib/types/user.types";
 import { setAuthUser } from "@/utils/lib/store/auth-store/authSlice";
 import { clearBusinessData } from "@/utils/lib/store/business-store/businessSlice";
 import { getErrorMessage } from "@/utils/lib/error-utils";
+import { markActivity } from "@/utils/lib/session";
 
 interface GoogleSignInProps {
   type: "login" | "signup";
@@ -57,7 +58,13 @@ const GoogleSignIn = ({ type }: GoogleSignInProps) => {
             return;
           }
 
-          const { account: user, token, is_verified } = loginData;
+          const {
+            account: user,
+            token,
+            is_verified,
+            refresh_token,
+            idle_timeout_seconds,
+          } = loginData;
 
           if (!is_verified) {
             showSuccess(message!);
@@ -67,7 +74,16 @@ const GoogleSignIn = ({ type }: GoogleSignInProps) => {
 
           showSuccess(message!);
           dispatch(clearBusinessData());
-          dispatch(setAuthUser({ user, token, is_verified }));
+          markActivity();
+          dispatch(
+            setAuthUser({
+              user,
+              token,
+              is_verified,
+              refresh_token,
+              idle_timeout_seconds,
+            }),
+          );
           navigate("/");
         },
         onError: (_, __, rawError) => {
