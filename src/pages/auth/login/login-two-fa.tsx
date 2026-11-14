@@ -13,6 +13,7 @@ import { clearBusinessData } from "@/utils/lib/store/business-store/businessSlic
 import type { TwoFaMethod } from "@/utils/lib/types/two-fa.types";
 import type { LoginSuccessData } from "@/utils/lib/types/user.types";
 import { getRedirect } from "@/utils/lib/auth-redirect";
+import { markActivity } from "@/utils/lib/session";
 
 interface LoginTwoFaLocationState {
   challengeToken: string;
@@ -53,9 +54,24 @@ const LoginTwoFaPage = () => {
       { challenge_token: state.challengeToken, code },
       {
         onSuccess: (data) => {
-          const { account: user, token, is_verified } = data as LoginSuccessData;
+          const {
+            account: user,
+            token,
+            is_verified,
+            refresh_token,
+            idle_timeout_seconds,
+          } = data as LoginSuccessData;
           dispatch(clearBusinessData());
-          dispatch(setAuthUser({ user, token, is_verified }));
+          markActivity();
+          dispatch(
+            setAuthUser({
+              user,
+              token,
+              is_verified,
+              refresh_token,
+              idle_timeout_seconds,
+            }),
+          );
           navigate(getRedirect(location.search), { replace: true });
         },
         onError: (message, _errors, rawError) => {

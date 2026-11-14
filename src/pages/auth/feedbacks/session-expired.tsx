@@ -1,10 +1,14 @@
 import useDocumentTitle from "@/utils/hooks/useDocuments";
-import { Link, useLocation } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 const SessionExpiredPage = () => {
   useDocumentTitle("Rolla Business - Session Expired");
+  const [params] = useSearchParams();
+  const isIdle = params.get("reason") === "idle";
   // Keep ?redirect= so login can return the user to where they were.
-  const { search } = useLocation();
+  const rest = new URLSearchParams(params);
+  rest.delete("reason");
+  const search = rest.toString() ? `?${rest.toString()}` : "";
 
   return (
     <div className="flex min-h-[calc(100dvh-128px)] items-center justify-center">
@@ -50,11 +54,12 @@ const SessionExpiredPage = () => {
           <h1
             id="session-title"
             className="mb-3 text-2xl leading-8 font-semibold">
-            Session Expired
+            {isIdle ? "Signed out for inactivity" : "Session Expired"}
           </h1>
           <p className="mb-8 text-left text-base text-black">
-            For your security, your session has ended. Please log in
-            <br className="hidden md:block" /> again to continue.
+            {isIdle
+              ? "You were signed out because you were inactive for a while. For your security, please log in again to continue."
+              : "For your security, your session has ended. Please log in again to continue."}
           </p>
           <Link
             to={`/auth/login${search}`}

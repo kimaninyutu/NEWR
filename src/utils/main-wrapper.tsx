@@ -6,6 +6,7 @@ import { ToastProvider } from "./context/ToastContext";
 import { ModalProvider } from "./context/ModalContext";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { getConfig } from "./lib/config";
+import SessionActivityManager from "@/components/common/session-activity-manager";
 
 export function WrapperMain({ children }: { children: ReactNode }) {
   const { googleClientId } = getConfig();
@@ -15,7 +16,10 @@ export function WrapperMain({ children }: { children: ReactNode }) {
       <ToastProvider>
         <Provider store={store}>
           <PersistGate persistor={persistor} loading={null}>
-            <ModalProvider>{children}</ModalProvider>
+            <ModalProvider>
+              <SessionActivityManager />
+              {children}
+            </ModalProvider>
           </PersistGate>
         </Provider>
       </ToastProvider>

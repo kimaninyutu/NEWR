@@ -9,6 +9,8 @@ export interface AuthState {
   // Set when a 401 logs the user out, so route guards send them to the
   // session-expired page instead of straight to login.
   sessionExpired?: boolean;
+  refreshToken: string | null;
+  idleTimeoutSeconds: number | null;
 }
 
 const initialState: AuthState = {
@@ -16,6 +18,8 @@ const initialState: AuthState = {
   token: null,
   is_verified: null,
   sessionExpired: false,
+  refreshToken: null,
+  idleTimeoutSeconds: null,
 };
 
 const authSlice = createSlice({
@@ -28,14 +32,31 @@ const authSlice = createSlice({
         user: UserAccount;
         token: string;
         is_verified: boolean;
+        refresh_token?: string;
+        idle_timeout_seconds?: number;
       }>,
     ) => {
-      const { user, token, is_verified } = action.payload;
+      const { user, token, is_verified, refresh_token, idle_timeout_seconds } =
+        action.payload;
 
       state.user = user;
       state.token = token;
       state.is_verified = is_verified;
       state.sessionExpired = false;
+      state.refreshToken = refresh_token ?? null;
+      state.idleTimeoutSeconds = idle_timeout_seconds ?? null;
+    },
+    setSessionTokens: (
+      state,
+      action: PayloadAction<{
+        token: string;
+        refreshToken: string;
+        idleTimeoutSeconds: number;
+      }>,
+    ) => {
+      state.token = action.payload.token;
+      state.refreshToken = action.payload.refreshToken;
+      state.idleTimeoutSeconds = action.payload.idleTimeoutSeconds;
     },
     clearAuthUser: (state) => {
       Object.assign(state, initialState);
@@ -57,8 +78,13 @@ const authSlice = createSlice({
   },
 });
 
-export const { setAuthUser, clearAuthUser, expireSession, setTwoFaState } =
-  authSlice.actions;
+export const {
+  setAuthUser,
+  setSessionTokens,
+  clearAuthUser,
+  expireSession,
+  setTwoFaState,
+} = authSlice.actions;
 
 export const selectAuthUser = (state: { auth: AuthState }) => state.auth.user;
 
