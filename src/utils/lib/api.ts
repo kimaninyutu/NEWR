@@ -5,9 +5,8 @@ import type { ApiOptions } from "./api-options";
 
 export const axiosInstance = axios.create();
 
-import { getStoreState, persistor, store } from "./store/store";
-import { expireSession } from "./store/auth-store/authSlice";
-import { clearBusinessData } from "./store/business-store/businessSlice";
+import { getStoreState } from "./store/store";
+import { expireSession, isIdle, refreshAccessToken } from "./session";
 import type {
   SubmitBusinessResponse,
   UpdateOwnerResponse,
@@ -19,7 +18,6 @@ import type {
   OnboardingMetadataResponse,
 } from "./types/kyb.types";
 import type { LoginResponse } from "./types/user.types";
-import { currentPath, withRedirect } from "./auth-redirect";
 
 // Dynamically apply the runtime base URL on every request
 axiosInstance.interceptors.request.use((config) => {
@@ -46,38 +44,42 @@ axiosInstance.interceptors.request.use((config) => {
 
 let sessionExpiry: Promise<void> | null = null;
 
-// Handle 401 Unauthorized globally
+// Handle 401 Unauthorized globally: refresh once and retry, else expire the session
 axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const isPublicRequest = error.config?.meta?.skipAuth === true;
-    const skipRedirect = error.config?.meta?.skip401Redirect === true;
+    const config = error.config;
+    const isPublicRequest = config?.meta?.skipAuth === true;
+    const skipRedirect = config?.meta?.skip401Redirect === true;
 
     if (error.response?.status === 401 && !isPublicRequest && !skipRedirect) {
+      const idle = isIdle();
+      const sentAuth = String(
+        config?.headers?.Authorization ?? config?.headers?.get?.("Authorization") ?? "",
+      );
+      const currentToken = getStoreState().auth.token;
+      const canRefresh =
+        !!getStoreState().auth.refreshToken &&
+        !config?._retry &&
+        config?.meta?.skipTokenRefresh !== true &&
+        !idle;
+
+      if (canRefresh) {
+        config._retry = true;
+        // another request already refreshed: just retry with the new token
+        if (currentToken && sentAuth && sentAuth !== `Bearer ${currentToken}`) {
+          return axiosInstance(config);
+        }
+        const outcome = await refreshAccessToken();
+        // "rejected" already expired the session; "failed" keeps it for a later retry
+        if (outcome === "ok") return axiosInstance(config);
+        return Promise.reject(error);
+      }
+
+      // Legacy sessions (no refresh token), retried requests and idle sessions end here.
+      // One shared expiry so concurrent 401s don't each redirect.
       if (!sessionExpiry) {
-        // Capture the page before clearing auth triggers the route guards, so
-        // the user can be sent back here after logging in again.
-        const pathname = window.location.pathname;
-        const from = currentPath();
-        const isPublicAuthPage =
-          pathname.startsWith("/auth/") &&
-          !pathname.startsWith("/auth/kyb");
-
-        sessionExpiry = (async () => {
-          // The guards see sessionExpired and go to /session-expired, not login.
-          store.dispatch(expireSession());
-          store.dispatch(clearBusinessData());
-          await persistor.flush();
-
-          // Explain the automatic logout before asking the user to sign in again.
-          // Skipped when a guard has already navigated there.
-          if (
-            !isPublicAuthPage &&
-            window.location.pathname !== "/session-expired"
-          ) {
-            window.location.replace(withRedirect("/session-expired", from));
-          }
-        })();
+        sessionExpiry = expireSession(idle ? "idle" : "expired");
       }
 
       try {
