@@ -194,7 +194,7 @@ export const refreshAccessToken = (): Promise<RefreshOutcome> => {
     })
     .catch((err): RefreshOutcome => {
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;
-      if (status === 401 || status === 403) {
+      if (status === 400 || status === 401 || status === 403 || status === 422) {
         if (getStoreState().auth.refreshToken === sentToken) {
           expireSession("expired");
         }
