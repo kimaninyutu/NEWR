@@ -1,9 +1,12 @@
-import { createApiClient } from "./api-client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import axios from "axios";
+import { getConfig } from "./config";
 import type { ApiOptions } from "./api-options";
 
-export const axiosInstance = createApiClient(() => store);
+export const axiosInstance = axios.create();
 
-import { store } from "./store/store";
+import { getStoreState } from "./store/store";
+import { expireSession, isIdle, refreshAccessToken } from "./session";
 import type {
   SubmitBusinessResponse,
   UpdateOwnerResponse,
@@ -15,6 +18,79 @@ import type {
   OnboardingMetadataResponse,
 } from "./types/kyb.types";
 import type { LoginResponse } from "./types/user.types";
+
+// Dynamically apply the runtime base URL on every request
+axiosInstance.interceptors.request.use((config) => {
+  config.baseURL = config.meta?.baseURL || getConfig().apiUrl;
+
+  // Lift query params from meta into axios config
+  if (config.meta?.params) {
+    config.params = { ...config.meta.params, ...config.params };
+  }
+
+  // Attach the token from Redux store unless skipAuth is true
+  const token = getStoreState().auth.token;
+
+  if (token && !config.meta?.skipAuth) {
+    if (typeof config.headers.set === "function") {
+      config.headers.set("Authorization", `Bearer ${token}`);
+    } else {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
+
+  return config;
+});
+
+let sessionExpiry: Promise<void> | null = null;
+
+// Handle 401 Unauthorized globally: refresh once and retry, else expire the session
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const config = error.config;
+    const isPublicRequest = config?.meta?.skipAuth === true;
+    const skipRedirect = config?.meta?.skip401Redirect === true;
+
+    if (error.response?.status === 401 && !isPublicRequest && !skipRedirect) {
+      const idle = isIdle();
+      const sentAuth = String(
+        config?.headers?.Authorization ?? config?.headers?.get?.("Authorization") ?? "",
+      );
+      const currentToken = getStoreState().auth.token;
+      const canRefresh =
+        !!getStoreState().auth.refreshToken &&
+        !config?._retry &&
+        config?.meta?.skipTokenRefresh !== true &&
+        !idle;
+
+      if (canRefresh) {
+        config._retry = true;
+        // another request already refreshed: just retry with the new token
+        if (currentToken && sentAuth && sentAuth !== `Bearer ${currentToken}`) {
+          return axiosInstance(config);
+        }
+        const outcome = await refreshAccessToken();
+        // "rejected" already expired the session; "failed" keeps it for a later retry
+        if (outcome === "ok") return axiosInstance(config);
+        return Promise.reject(error);
+      }
+
+      // Legacy sessions (no refresh token), retried requests and idle sessions end here.
+      // One shared expiry so concurrent 401s don't each redirect.
+      if (!sessionExpiry) {
+        sessionExpiry = expireSession(idle ? "idle" : "expired");
+      }
+
+      try {
+        await sessionExpiry;
+      } finally {
+        sessionExpiry = null;
+      }
+    }
+    return Promise.reject(error);
+  },
+);
 
 // Typed generic wrapper — mirrors ApiService methods exactly
 export const apiService = {

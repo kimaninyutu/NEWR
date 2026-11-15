@@ -8,6 +8,11 @@ import { Country, State } from "country-state-city";
 import { format, parseISO, isValid } from "date-fns";
 import { getPaymentSummary, getPayRatePeriodLabel } from "./payment-summary";
 import {
+  formatHireAmount,
+  formatHireEndTime,
+  formatHireTime,
+} from "../../../common/hire-display";
+import {
   useHiringMetadata,
   selectOptions,
 } from "../../../hooks/hiring-form-context";
@@ -15,10 +20,6 @@ import {
 const displayDate = (value?: string) =>
   value && isValid(parseISO(value))
     ? format(parseISO(value), "do MMM yyyy")
-    : undefined;
-const displayTime = (value?: string) =>
-  value && isValid(parseISO(`2000-01-01T${value}`))
-    ? format(parseISO(`2000-01-01T${value}`), "hh:mm a")
     : undefined;
 
 const ReviewField = ({
@@ -149,11 +150,11 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
           />
           <ReviewField
             label="Daily Start Time"
-            value={displayTime(data.daily_start_time)}
+            value={formatHireTime(data.daily_start_time)}
           />
           <ReviewField
             label="Daily End Time"
-            value={displayTime(data.daily_end_time)}
+            value={formatHireEndTime(data.daily_start_time, data.daily_end_time)}
           />
           <ReviewField label="Contract Type" value={rateType} />
           <ReviewField label="Pay Frequency" value={payFreq} />
@@ -167,7 +168,7 @@ const ReviewStep = ({ contractorType }: { contractorType: ContractorType }) => {
         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5">
           <ReviewField
             label={`Pay Rate per ${payRatePeriod}`}
-            value={data.pay_rate ? `${currency} ${data.pay_rate}` : undefined}
+            value={formatHireAmount(currency, data.pay_rate)}
           />
           <ReviewField label="Payment Due" value={paymentDue} />
           {data.payment_contract_type === "pay_as_you_go" ? (

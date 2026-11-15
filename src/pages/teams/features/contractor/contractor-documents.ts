@@ -1,4 +1,5 @@
 import { hiringService } from "@/api/services/hiring.service";
+import { uploadOnce } from "../../common/upload-once";
 import {
   DOCUMENT_CATEGORIES,
   isExistingContractorFile,
@@ -14,7 +15,9 @@ export const resolveDocument = async (
   businessId: string,
 ): Promise<HireDocumentInput | null> => {
   if (value instanceof File) {
-    return hiringService.uploadDocument(value, category, businessId);
+    return uploadOnce(value, `${businessId}:document:${category}`, () =>
+      hiringService.uploadDocument(value, category, businessId),
+    );
   }
   if (isExistingContractorFile(value)) {
     return {
@@ -84,10 +87,15 @@ export async function resolveOnboardingDocuments(
       });
     else if (document.file instanceof File)
       documents.push({
-        ...(await hiringService.uploadOnboardingDocument(
+        ...(await uploadOnce(
           document.file,
-          document.name,
-          businessId,
+          `${businessId}:onboarding:${document.name}`,
+          () =>
+            hiringService.uploadOnboardingDocument(
+              document.file as File,
+              document.name,
+              businessId,
+            ),
         )),
         action_required: document.action_required ?? "upload_signed_copy",
       });

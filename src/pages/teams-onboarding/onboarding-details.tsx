@@ -25,6 +25,7 @@ import { AddInviteStep } from "./components/add-invite-step";
 import { DocumentsCheckStep } from "./components/documents-check-step";
 import { EmployeeDocumentsCheckStep } from "./components/employee-documents-check-step";
 import CancelHireDialog from "./components/cancel-hire-dialog";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 function OnboardingDetailsContent() {
   const { id } = useParams<{ id: string }>();
@@ -52,15 +53,7 @@ function OnboardingDetailsContent() {
 
   if (loading)
     return (
-      <div role="status" className="mx-auto max-w-2xl space-y-3 p-8">
-        <span className="sr-only">Loading onboarding details</span>
-        {Array.from({ length: 4 }, (_, index) => (
-          <div
-            key={index}
-            className="h-12 animate-pulse rounded bg-(--color-secondary)"
-          />
-        ))}
-      </div>
+      <LoadingState label="Loading onboarding details" className="min-h-[60vh]" />
     );
   if (!hire)
     return (

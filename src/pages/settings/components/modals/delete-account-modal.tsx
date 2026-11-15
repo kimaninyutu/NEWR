@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 import { useModal } from "@/utils/hooks/useModal";
 import { useToast } from "@/utils/hooks/useToast";
 import useRequest from "@/api/hooks/useRequest";
 import { settingsService } from "@/api/services/settings.service";
-import { clearAuthUser } from "@/utils/lib/store/auth-store/authSlice";
-import { clearBusinessData } from "@/utils/lib/store/business-store/businessSlice";
+import {
+  broadcastSessionEnded,
+  clearLocalSession,
+} from "@/utils/lib/session";
 import Button from "@/components/shared/form/button";
 import TwoFaModalShell from "./two-fa-modal-shell";
 import TwoFaDigitInputs from "./two-fa-digit-inputs";
@@ -22,7 +23,6 @@ const formatCountdown = (seconds: number) => {
 const DeleteAccountModal = () => {
   const { closeModal } = useModal();
   const { showError } = useToast();
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const [step, setStep] = useState<Step>("confirm");
@@ -101,8 +101,8 @@ const DeleteAccountModal = () => {
       {
         onSuccess: () => {
           closeModal();
-          dispatch(clearAuthUser());
-          dispatch(clearBusinessData());
+          clearLocalSession();
+          broadcastSessionEnded("logout");
           navigate("/auth/login", { replace: true });
         },
         onError: (message, _errors, rawError) => {

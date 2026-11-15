@@ -11,5 +11,8 @@ export function makeUser(overrides: Partial<UserAccount> = {}): UserAccount {
 }
 
 export function makeAuthState(overrides: Partial<AuthState> = {}): AuthState {
-  return { user: makeUser(), token: "test-token", is_verified: true, ...overrides };
+  return {
+    user: makeUser(), token: "test-token", is_verified: true,
+    refreshToken: null, idleTimeoutSeconds: null, ...overrides,
+  };
 }

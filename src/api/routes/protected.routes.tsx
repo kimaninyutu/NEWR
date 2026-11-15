@@ -28,11 +28,29 @@ import BillsPayments, {
   BillPaymentDetails,
 } from "@/pages/contractor-bills/payments-page";
 import BillPaymentFlow from "@/pages/contractor-bills/payment-flow";
+import GenerateInvoices from "@/pages/contractor-bills/generate-invoices-page";
 import { billsRoutes } from "@/pages/contractor-bills/routes";
 import Transactions from "@/pages/transactions/transactions";
 import SettingPage from "@/pages/settings/settings-page";
+import PublicRoute from "./public-route";
+import SessionExpiredPage from "@/pages/auth/feedbacks/session-expired";
+import { Navigate } from "react-router";
 
 export const protectedRoutes = [
+  {
+    // Keep the dashboard shell available after the expired session is cleared.
+    element: (
+      <PublicRoute>
+        <DashboardLayout />
+      </PublicRoute>
+    ),
+    children: [
+      {
+        path: "/session-expired",
+        element: <SessionExpiredPage />,
+      },
+    ],
+  },
   {
     element: (
       <ProtectBusinessRoute>
@@ -48,6 +66,7 @@ export const protectedRoutes = [
           { path: "contracts", element: <BillContracts /> },
           { path: "contracts/:id", element: <BillContractDetails /> },
           { path: "payments", element: <BillsPayments /> },
+          { path: "payments/generate", element: <GenerateInvoices /> },
           { path: "payments/:id", element: <BillPaymentDetails /> },
           { path: "pay", element: <BillPaymentFlow /> },
         ],
@@ -55,6 +74,10 @@ export const protectedRoutes = [
       {
         path: "/",
         element: <DashboardPage />,
+      },
+      {
+        path: "/dashboard",
+        element: <Navigate to="/" replace />,
       },
       {
         path: "/invoices",

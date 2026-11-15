@@ -39,7 +39,9 @@ import { useBillMutation } from "./use-bill-mutation";
 import BillItemForm, { type BillItemFormMode } from "./bill-item-form";
 import { InvoiceItemDialog, RejectInvoiceItem } from "./invoice-item-dialog";
 import BillInvoicePreview from "./invoice-preview";
+import EditRateButton from "./edit-rate-button";
 import { billsRoutes, billContractPath } from "./routes";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 export default function BillContractDetails() {
   const { id = "" } = useParams();
@@ -54,6 +56,7 @@ export default function BillContractDetails() {
   const [decision, setDecision] = useState<"reject" | "remove">();
   const [success, setSuccess] = useState("");
   const [downloadError, setDownloadError] = useState("");
+  const [rateError, setRateError] = useState("");
   const [preview, setPreview] = useState<string>();
   const [confirmFinalize, setConfirmFinalize] = useState(false);
   const contract = read.data;
@@ -179,15 +182,7 @@ export default function BillContractDetails() {
   if (read.loading)
     return (
       <BillPanel>
-        <div role="status" aria-busy="true" className="space-y-6">
-          <span className="sr-only">Loading contract</span>
-          {[0, 1, 2, 3].map((row) => (
-            <div
-              key={row}
-              className="h-16 animate-pulse rounded bg-[#EEEEF4]"
-            />
-          ))}
-        </div>
+        <LoadingState label="Loading contract" className="min-h-64" />
       </BillPanel>
     );
   if (read.error || !contract)
@@ -281,9 +276,28 @@ export default function BillContractDetails() {
             <>
               <div className="border border-(--color-secondary) p-5">
                 <h2 className="body-sm">Total Amount</h2>
-                <p className="my-2 h5 text-(--color-text-active)">
-                  {billMoney(invoice.total, invoice.currency)}
-                </p>
+                <div className="my-2 flex items-center gap-3">
+                  <p className="h5 text-(--color-text-active)">
+                    {billMoney(invoice.total, invoice.currency)}
+                  </p>
+                  {contract.contract_status === "active" && (
+                    <EditRateButton
+                      hireId={id}
+                      businessId={read.businessId}
+                      disabled={mutation.busy}
+                      onError={setRateError}
+                      onUpdated={read.reload}
+                    />
+                  )}
+                </div>
+                {rateError && (
+                  <p
+                    role="alert"
+                    className="mb-2 body-xs text-(--color-text-error)"
+                  >
+                    {rateError}
+                  </p>
+                )}
                 <p className="mb-4 body-xs text-(--color-text-caption)">
                   Payment Due on {billDate(invoice.due_date)}
                 </p>

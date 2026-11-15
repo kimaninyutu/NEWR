@@ -1,14 +1,12 @@
 import { PersistGate } from "redux-persist/integration/react";
 import { Provider } from "react-redux";
 import type { ReactNode } from "react";
-import { persistStore } from "redux-persist";
-import { store } from "./lib/store/store";
+import { persistor, store } from "./lib/store/store";
 import { ToastProvider } from "./context/ToastContext";
 import { ModalProvider } from "./context/ModalContext";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { getConfig } from "./lib/config";
-
-const persistor = persistStore(store);
+import SessionActivityManager from "@/components/common/session-activity-manager";
 
 export function WrapperMain({ children }: { children: ReactNode }) {
   const { googleClientId } = getConfig();
@@ -18,7 +16,10 @@ export function WrapperMain({ children }: { children: ReactNode }) {
       <ToastProvider>
         <Provider store={store}>
           <PersistGate persistor={persistor} loading={null}>
-            <ModalProvider>{children}</ModalProvider>
+            <ModalProvider>
+              <SessionActivityManager />
+              {children}
+            </ModalProvider>
           </PersistGate>
         </Provider>
       </ToastProvider>

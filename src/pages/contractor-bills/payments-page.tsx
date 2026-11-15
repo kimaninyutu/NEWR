@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import Button from "@/components/shared/form/button";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
@@ -35,9 +35,11 @@ import { useContractorRead } from "./use-contractor-read";
 import { useBillMutation } from "./use-bill-mutation";
 import { billsRoutes } from "./routes";
 import { billError } from "./bill-error";
+import { cyclePeriod, useInvoiceCycle } from "./invoice-cycle";
+import type { GeneratedState } from "./generate-invoices-page";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 export default function BillsPayments() {
-  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -51,27 +53,7 @@ export default function BillsPayments() {
   return (
     <div className="space-y-6">
       <BillStats summary={read.data?.summary} loading={read.loading} />
-      <BillPanel className="flex flex-wrap items-center justify-between gap-6">
-        <div>
-          <h2 className="body-sm-medium">Payment Due</h2>
-          <p className="my-3 h6">
-            {read.data ? `${read.data.summary.due.count} Invoices` : "-"}
-          </p>
-          <p className="body-xs text-(--color-text-caption)">
-            {read.data?.summary.due.overdue
-              ? `${read.data.summary.due.overdue} overdue`
-              : "Review your invoices before making a payment."}
-          </p>
-        </div>
-        <Button
-          size="SMALL"
-          className="min-w-32"
-          disabled={!read.data?.summary.due.count}
-          onClick={() => navigate(billsRoutes.pay)}
-        >
-          Pay
-        </Button>
-      </BillPanel>
+      <InvoiceCycleCard due={read.data?.summary.due} />
       <BillPanel>
         <h2 className="mb-5 body-sm-medium">Payments</h2>
         <div className="mb-6 flex flex-wrap items-center gap-6">
@@ -126,6 +108,107 @@ export default function BillsPayments() {
     </div>
   );
 }
+// Without a cycle to show (no cycle invoice yet, or the cycle could not be
+// read) the card falls back to the invoices due, so Pay is always reachable.
+function InvoiceCycleCard({
+  due,
+}: {
+  due?: ContractorPayments["summary"]["due"];
+}) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { cycle, loading } = useInvoiceCycle();
+  const canPay = !!due?.count;
+  const generated = (location.state as GeneratedState | null)?.generated;
+  const closeGenerated = () =>
+    navigate(location.pathname, { replace: true, state: null });
+  return (
+    <>
+      <BillPanel className="flex flex-wrap items-center justify-between gap-6">
+        <div>
+          <h2 className="body-sm-medium">
+            {loading || cycle ? "Invoice cycle" : "Payment Due"}
+          </h2>
+          {loading ? (
+            <div role="status" aria-busy="true" className="mt-3 space-y-3">
+              <span className="sr-only">Loading invoice cycle</span>
+              <div className="h-7 w-48 animate-pulse rounded bg-[#EEEEF4]" />
+              <div className="h-4 w-72 animate-pulse rounded bg-[#EEEEF4]" />
+            </div>
+          ) : !cycle ? (
+            <>
+              <p className="my-3 h6">
+                {due ? `${due.count} Invoice${due.count === 1 ? "" : "s"}` : "-"}
+              </p>
+              <p className="body-xs text-(--color-text-body)">
+                {due?.overdue
+                  ? `${due.overdue} overdue`
+                  : "Review your invoices before making a payment."}
+              </p>
+            </>
+          ) : cycle.generated ? (
+            <>
+              <p className="my-3 h6">
+                {cycle.invoice_count} Invoice
+                {cycle.invoice_count === 1 ? "" : "s"}
+              </p>
+              <p className="body-xs text-(--color-text-body)">
+                Invoices for {cyclePeriod(cycle)} are ready to review and pay.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="my-3 h6">{cyclePeriod(cycle)}</p>
+              <p className="body-xs text-(--color-text-body)">
+                This cycle&apos;s invoices haven&apos;t been generated yet.
+                Generate them for all {cycle.active_contractors} active
+                contractors.
+              </p>
+            </>
+          )}
+        </div>
+        {/* {cycle && !cycle.generated ? ( */}
+        <div className="flex flex-col gap-1.5">
+
+          <Button
+            size="SMALL"
+            className="min-w-48"
+            onClick={() => navigate(billsRoutes.generate)}
+          >
+            Generate Invoices
+          </Button>
+        {/* ) : (  */}
+          <Button
+            size="SMALL"
+            className="min-w-36"
+            disabled={loading || !canPay}
+            onClick={() => navigate(billsRoutes.pay)}
+          >
+            Pay
+          </Button>
+        </div>
+
+       {/* )} */}
+      </BillPanel>
+      <Modal
+        isOpen={!!generated}
+        onClose={closeGenerated}
+        className="max-w-sm"
+      >
+        <SuccessModal
+          isOpen
+          title={`${generated} invoice${generated === 1 ? "" : "s"} generated`}
+          message={
+            cycle
+              ? `Invoices for ${cyclePeriod(cycle)} were created for ${generated === cycle.active_contractors ? "all " : ""}${generated} active contractor${generated === 1 ? "" : "s"}. You can now review and pay them.`
+              : "The cycle's invoices were created. You can now review and pay them."
+          }
+          onClose={closeGenerated}
+        />
+      </Modal>
+    </>
+  );
+}
 export function BillPaymentDetails() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
@@ -137,6 +220,18 @@ export function BillPaymentDetails() {
   const [receiptBusy, setReceiptBusy] = useState(false);
   const [receiptError, setReceiptError] = useState("");
   const payment = read.data?.payment;
+  // A failed retry usually returns the reason already shown as failure_reason,
+  // so only show the lines that add something new. If nothing new is left,
+  // still confirm the retry ran and failed.
+  const shownReason = payment?.failure_reason?.trim() ?? "";
+  const newRetryLines = (mutation.error ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line && line !== shownReason)
+    .join("\n");
+  const retryError =
+    newRetryLines ||
+    (mutation.error ? "Retry failed. The reason is shown above." : "");
   const [confirmRetry, setConfirmRetry] = useState(false);
   const [retryWallets, setRetryWallets] = useState<{
     wallets: WalletData[];
@@ -219,15 +314,7 @@ export function BillPaymentDetails() {
       <BackButton onClick={() => navigate(billsRoutes.payments)} />
       <BillPanel className="mx-auto max-w-[960px]">
         {read.loading ? (
-          <div role="status" aria-busy="true" className="space-y-6">
-            <span className="sr-only">Loading payment</span>
-            {[0, 1, 2].map((row) => (
-              <div
-                key={row}
-                className="h-16 animate-pulse rounded bg-[#EEEEF4]"
-              />
-            ))}
-          </div>
+          <LoadingState label="Loading payment" className="min-h-64" />
         ) : read.error || !payment ? (
           <BillReadError
             error={read.error || "Payment not found"}
@@ -315,12 +402,12 @@ export function BillPaymentDetails() {
                 {payment.failure_reason}
               </p>
             )}
-            {mutation.error && (
+            {retryError && (
               <p
                 role="alert"
                 className="mt-6 whitespace-pre-line body-xs text-(--color-text-error)"
               >
-                {mutation.error}
+                {retryError}
               </p>
             )}
             {receiptError && (
@@ -394,7 +481,7 @@ export function BillPaymentDetails() {
           onConfirm={retry}
         >
           {!retryWallets ? (
-            <p role="status">Loading wallets...</p>
+            <LoadingState label="Loading wallets" size={48} className="py-6" />
           ) : (
             <>
               <p className="mb-4">

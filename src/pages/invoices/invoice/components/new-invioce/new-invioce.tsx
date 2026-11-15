@@ -27,6 +27,7 @@ import type {
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import { scrollToTop } from "@/utils/utils";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 const steps = [
   "Business Info",
@@ -421,13 +422,7 @@ const NewInvoice = () => {
 
   if (loadingInvoice) {
     return (
-      <div className="flex justify-center items-center h-full">
-        <img
-          src="/assets/Loader.svg"
-          alt="loader"
-          className="animate-spin mb-4"
-        />
-      </div>
+      <LoadingState label="Loading invoice" className="h-full min-h-64" />
     );
   }
 

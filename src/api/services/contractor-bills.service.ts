@@ -22,6 +22,11 @@ export const contractorBillsService = {
       path(businessId, resource),
       body,
     ),
+  patch: <T>(resource: string, body: unknown, businessId: string) =>
+    apiService.patch<ContractorBillsResponse<T>>(
+      path(businessId, resource),
+      body,
+    ),
   remove: (resource: string, body: unknown, businessId: string) =>
     apiService.deleteWithBody<ContractorBillsResponse<unknown>>(
       path(businessId, resource),

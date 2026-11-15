@@ -317,7 +317,7 @@ const documentsSchema = z.object({
 
 // --- Full Schema (union of all steps) ---
 // Cross-field checks (allowances combine into a single API array capped at
-// 20, and daily_end_time must be later than daily_start_time) can only be
+// 20, and daily_end_time must differ from daily_start_time) can only be
 // expressed after every step schema is merged into one object.
 export const employeeCompanyFullSchema = employeeDetailsSchema
   .merge(employmentDetailsSchema)
@@ -341,9 +341,10 @@ export const employeeCompanyFullSchema = employeeDetailsSchema
     (data) =>
       !data.daily_start_time ||
       !data.daily_end_time ||
-      data.daily_end_time > data.daily_start_time,
+      // Earlier than the start is an overnight shift (e.g. 18:00 to 06:00).
+      data.daily_end_time !== data.daily_start_time,
     {
-      message: "Daily end time must be later than daily start time",
+      message: "Daily end time can't be the same as the daily start time",
       path: ["daily_end_time"],
     },
   );

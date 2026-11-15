@@ -11,6 +11,8 @@ vi.mock("@/utils/lib/store/store", async () => {
     get store() { return getTestStore(); },
     get default() { return getTestStore(); },
     getStoreState: () => getTestStore().getState(),
+    // The test store isn't persisted, so there is nothing to flush.
+    persistor: { flush: () => Promise.resolve() },
     createAppStore,
   };
 });

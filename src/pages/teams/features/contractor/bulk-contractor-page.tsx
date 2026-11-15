@@ -19,6 +19,7 @@ import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice
 import { useBulkContractorOnboarding } from "./use-bulk-contractor-onboarding";
 import HiringFormProvider from "../../common/hiring-form-provider";
 import { useHiringMetadata } from "../../hooks/hiring-form-context";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 const steps = [
   { label: "Upload" },
@@ -90,15 +91,7 @@ function BulkContractorContent() {
   }, [step, recordStatus]);
   if (loadingImport)
     return (
-      <div role="status" className="mx-auto max-w-3xl space-y-3 p-8">
-        <span className="sr-only">Loading import</span>
-        {Array.from({ length: 5 }, (_, index) => (
-          <div
-            key={index}
-            className="h-12 animate-pulse rounded bg-(--color-secondary)"
-          />
-        ))}
-      </div>
+      <LoadingState label="Loading import" className="min-h-[60vh]" />
     );
   if (loadError)
     return (
@@ -126,6 +119,23 @@ function BulkContractorContent() {
             {descriptions[step]}
           </p>
         </header>
+        {/* QA: discard sits at the top. Step 1 shows it beside the row
+            counts, so the other steps show it here. */}
+        {record?.status === "review" && step !== 1 && (
+          <div className="-mt-4 mb-6 text-center">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setError("");
+                setDiscardOpen(true);
+              }}
+              className="body-md-semibold text-(--color-text-error)"
+            >
+              Discard Import
+            </button>
+          </div>
+        )}
         {step === 0 && (
           <div className="mx-auto max-w-[584px]">
             <BulkContractorUpload
@@ -313,21 +323,6 @@ function BulkContractorContent() {
                   : "Continue"}
             </Button>
           )}
-        {record?.status === "review" && (
-          <div className="mt-5 text-center">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setError("");
-                setDiscardOpen(true);
-              }}
-              className="body-md-semibold text-(--color-text-error) "
-            >
-              Discard Import
-            </button>
-          </div>
-        )}
         {editing && (
           <BulkContractorEditor
             key={editing.row}

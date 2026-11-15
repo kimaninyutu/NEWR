@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import Modal from "@/components/shared/modal";
 import Button from "@/components/shared/form/button";
@@ -12,6 +12,8 @@ import {
 } from "@/utils/lib/error-utils";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import type {
+  AllowanceInput,
+  DeductionInput,
   Hire,
   MetadataOption,
   UpdateHireRequest,
@@ -21,6 +23,7 @@ import {
   useHiringMetadata,
 } from "../../hooks/hiring-form-context";
 import { getHireRateLabel } from "../../common/hire-display";
+import { formatDecimalForForm } from "@/utils/lib/hiring-form-utils";
 import CompensationEntries from "./compensation-entries";
 
 interface Field {
@@ -30,6 +33,9 @@ interface Field {
   options?: MetadataOption[];
   nullable?: boolean;
 }
+// Money fields show thousands separators while typing; the value the dialog
+// keeps (and sends) stays the bare number.
+const MONEY_FIELDS = new Set(["amount", "signup_bonus"]);
 export default function EditJobDialog({
   hire,
   section,
@@ -179,18 +185,43 @@ export default function EditJobDialog({
       }
     : {
         ...hire.compensation,
+        // "10000.0000" from the API reads as "10000" in the input.
+        amount: formatDecimalForForm(hire.compensation?.amount),
+        signup_bonus: formatDecimalForForm(hire.compensation?.signup_bonus),
         ...Object.fromEntries(
           Object.entries(hire.compensation?.time_off ?? {}).map(
             ([key, value]) => [`time_off.${key}`, value],
           ),
         ),
       }) as unknown as Record<string, unknown>;
-  const [allowances, setAllowances] = useState(
-    hire.compensation?.allowances ?? [],
+  // Strip the API's padded zeros once here, not on every render of the
+  // inputs, so a trailing "." or "0" can still be typed. The same lists are
+  // the baseline for change detection below.
+  const initialAllowances = useMemo(
+    (): AllowanceInput[] =>
+      (hire.compensation?.allowances ?? []).map((item) => ({
+        ...item,
+        amount: formatDecimalForForm(item.amount),
+      })),
+    [hire.compensation?.allowances],
   );
-  const [deductions, setDeductions] = useState(
-    hire.compensation?.deductions ?? [],
+  const initialDeductions = useMemo(
+    (): DeductionInput[] =>
+      (hire.compensation?.deductions ?? []).map((item) => ({
+        ...item,
+        employee_amount:
+          item.employee_amount == null
+            ? item.employee_amount
+            : formatDecimalForForm(item.employee_amount),
+        employer_amount:
+          item.employer_amount == null
+            ? item.employer_amount
+            : formatDecimalForForm(item.employer_amount),
+      })),
+    [hire.compensation?.deductions],
   );
+  const [allowances, setAllowances] = useState(initialAllowances);
+  const [deductions, setDeductions] = useState(initialDeductions);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       fields.map((field) => [
@@ -242,13 +273,11 @@ export default function EditJobDialog({
       if (Object.keys(leaveChanges).length)
         changes.time_off = { ...hire.compensation?.time_off, ...leaveChanges };
       if (
-        JSON.stringify(allowances) !==
-        JSON.stringify(hire.compensation?.allowances ?? [])
+        JSON.stringify(allowances) !== JSON.stringify(initialAllowances)
       )
         changes.allowances = allowances;
       if (
-        JSON.stringify(deductions) !==
-        JSON.stringify(hire.compensation?.deductions ?? [])
+        JSON.stringify(deductions) !== JSON.stringify(initialDeductions)
       )
         changes.deductions = deductions;
     }
@@ -377,6 +406,11 @@ export default function EditJobDialog({
                 type={field.type ?? "text"}
                 min={field.type === "number" ? 0 : undefined}
                 step={field.type === "number" ? "any" : undefined}
+                {...(MONEY_FIELDS.has(field.key) && {
+                  amount: true,
+                  maxDecimals: 4,
+                  inputMode: "decimal" as const,
+                })}
                 value={values[field.key]}
                 errorMessage={errors[field.key]}
                 onChange={(event) => change(field.key, event.target.value)}

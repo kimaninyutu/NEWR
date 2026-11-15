@@ -8,6 +8,7 @@ import Input from "@/components/shared/form/input";
 import Textarea from "@/components/shared/form/textarea";
 import Select from "@/components/shared/form/select";
 import { WORKING_DAY_OPTIONS } from "@/utils/lib/form-validation/contractor-validation";
+import { isOvernightShift } from "../../../common/hire-display";
 
 const ContractDetailsStep = () => {
   const metadata = useHiringMetadata();
@@ -20,6 +21,10 @@ const ContractDetailsStep = () => {
   } = useFormContext<ContractorFullType>();
   const engagement =
     useWatch({ control, name: "engagement_type" }) || "fixed_term";
+  const [dailyStart, dailyEnd] = useWatch({
+    control,
+    name: ["daily_start_time", "daily_end_time"],
+  });
 
   return (
     <div className="space-y-5">
@@ -167,6 +172,11 @@ const ContractDetailsStep = () => {
           type="time"
           optional
           errorMessage={errors.daily_end_time?.message}
+          helperText={
+            isOvernightShift(dailyStart, dailyEnd)
+              ? "Ends the next day"
+              : undefined
+          }
           {...register("daily_end_time")}
         />
       </div>

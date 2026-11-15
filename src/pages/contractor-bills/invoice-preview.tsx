@@ -3,6 +3,7 @@ import { BillDialog } from "./components";
 import { BillReadError } from "./read-components";
 import { useContractorRead } from "./use-contractor-read";
 import { billHireResource } from "@/api/services/contractor-bills.service";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 export default function BillInvoicePreview({
   hireId,
@@ -19,9 +20,7 @@ export default function BillInvoicePreview({
   return (
     <BillDialog title="Invoice" onClose={onClose} className="max-w-[820px]">
       {read.loading ? (
-        <div role="status" className="h-80 animate-pulse rounded bg-[#EEEEF4]">
-          <span className="sr-only">Loading invoice</span>
-        </div>
+        <LoadingState label="Loading invoice" className="h-80" />
       ) : read.error ? (
         <BillReadError error={read.error} onRetry={read.reload} />
       ) : read.data?.url ? (

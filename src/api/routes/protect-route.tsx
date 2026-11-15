@@ -5,11 +5,21 @@ import type { RootState } from "@/utils/lib/store/store";
 import { currentPath, withRedirect } from "@/utils/lib/auth-redirect";
 
 const ProtectRoute = ({ children }: { children: ReactNode }) => {
-  const { token } = useSelector((state: RootState) => state.auth);
+  const { token, sessionExpired } = useSelector(
+    (state: RootState) => state.auth,
+  );
   const location = useLocation();
 
   if (!token) {
-    return <Navigate to={withRedirect("/auth/login", currentPath(location))} replace />;
+    return (
+      <Navigate
+        to={withRedirect(
+          sessionExpired ? "/session-expired" : "/auth/login",
+          currentPath(location),
+        )}
+        replace
+      />
+    );
   }
 
   return children;

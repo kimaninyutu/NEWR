@@ -16,6 +16,7 @@ import ChangeTwoFaMethodModal from "./modals/change-two-fa-method-modal";
 import DisableTwoFaModal from "./modals/disable-two-fa-modal";
 import BackupCodesModal from "./modals/backup-codes-modal";
 import DeleteAccountModal from "./modals/delete-account-modal";
+import { PasswordCriteria } from "@/components/shared/form/password-criteria";
 
 type PasswordField = "current_password" | "password" | "password_confirmation";
 
@@ -177,7 +178,7 @@ const SecurityTab = () => {
           </h3>
         </div>
 
-        <div className="px-6 pb-6 space-y-4">
+        <div className="px-6 pb-6 space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               name="current_password"
@@ -216,6 +217,7 @@ const SecurityTab = () => {
               }}
             />
           </div>
+          <PasswordCriteria password={newPassword} />
 
           <div className="sm:w-1/2 sm:pr-2">
             <Input

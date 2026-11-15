@@ -20,6 +20,7 @@ import {
   handleServerValidationError,
 } from "@/utils/lib/error-utils";
 import { getRedirect } from "@/utils/lib/auth-redirect";
+import { markActivity } from "@/utils/lib/session";
 
 const LoginPage = () => {
   const { showSuccess, showError } = useToast();
@@ -58,7 +59,13 @@ const LoginPage = () => {
           return;
         }
 
-        const { account: user, token, is_verified } = loginData;
+        const {
+          account: user,
+          token,
+          is_verified,
+          refresh_token,
+          idle_timeout_seconds,
+        } = loginData;
         if (!is_verified) {
           showSuccess(message!);
           navigate("/auth/verify-email", { state: { email: values.email } });
@@ -67,7 +74,16 @@ const LoginPage = () => {
 
         showSuccess(message!);
         dispatch(clearBusinessData());
-        dispatch(setAuthUser({ user, token, is_verified }));
+        markActivity();
+        dispatch(
+          setAuthUser({
+            user,
+            token,
+            is_verified,
+            refresh_token,
+            idle_timeout_seconds,
+          }),
+        );
         navigate(getRedirect(location.search), { replace: true });
       },
       onError: (_, __, rawError) => {

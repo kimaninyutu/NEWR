@@ -44,6 +44,8 @@ export interface InputProps extends Omit<
   maxLength?: number;
   minLength?: number;
   amount?: boolean;
+  /** Decimal places an `amount` input accepts while typing. */
+  maxDecimals?: number;
   hasError?: boolean;
 }
 
@@ -70,6 +72,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
       containerClassName = "",
       onIconClick,
       amount = false,
+      maxDecimals = 2,
       onChange,
       value,
       ...rest
@@ -106,8 +109,11 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
       const inputVal = e.target.value;
       const cleaned = unformatNumber(inputVal);
 
-      // Allow digits, one decimal point, and up to 2 decimal places
-      if (cleaned === "" || /^\d*\.?\d{0,2}$/.test(cleaned)) {
+      // Allow digits, one decimal point, and up to `maxDecimals` places
+      if (
+        cleaned === "" ||
+        new RegExp(`^\\d*\\.?\\d{0,${maxDecimals}}$`).test(cleaned)
+      ) {
         const formatted = cleaned ? formatNumber(cleaned) : "";
         setLocalValue(formatted);
 

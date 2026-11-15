@@ -7,6 +7,7 @@ import { useEmployeeOnboarding } from "./use-employee-onboarding";
 import HiringFormProvider from "../../common/hiring-form-provider";
 import { HireCountryContext } from "../../hooks/hiring-form-context";
 import RollaAddendumStep from "./components/rolla-addendum-step";
+import { LoadingState } from "@/components/shared/rolla-loader";
 const CompanyEntityPage = () => {
   const {
     methods,
@@ -63,13 +64,10 @@ const CompanyEntityPage = () => {
     );
   if (isLoadingDraft) {
     return (
-      <div className="w-full bg-[#F9F9FB] min-h-screen py-6 px-4">
-        <div className="max-w-3xl mx-auto space-y-3 mt-8">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="h-12 rounded bg-[#EEEEF4] animate-pulse" />
-          ))}
-        </div>
-      </div>
+      <LoadingState
+        label="Loading draft"
+        className="min-h-screen w-full bg-[#F9F9FB]"
+      />
     );
   }
 

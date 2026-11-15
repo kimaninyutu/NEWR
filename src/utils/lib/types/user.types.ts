@@ -15,6 +15,9 @@ export interface UserAccount {
 export interface LoginSuccessData {
   is_verified: boolean;
   token: string;
+  refresh_token?: string;
+  refresh_token_expires_at?: string;
+  idle_timeout_seconds?: number;
   account: UserAccount;
   two_fa_required?: undefined;
 }

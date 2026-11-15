@@ -5,7 +5,7 @@ import type {
 } from "@/utils/lib/form-validation/contractor-validation";
 import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
-import Select from "@/components/shared/form/select";
+import SearchableSelect from "@/components/shared/form/searchable-select";
 import {
   useHiringMetadata,
   useHiringCountry,
@@ -78,10 +78,14 @@ export default function PersonalDetailsStep({
           name="nationality"
           control={control}
           render={({ field }) => (
-            <Select
+            <SearchableSelect
               label="Nationality"
-              {...field}
+              name={field.name}
               value={field.value ?? ""}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              placeholder="Select Nationality"
+              searchPlaceholder="Search countries"
               options={countryOptions}
               optional
               errorMessage={errors.nationality?.message}
@@ -93,16 +97,20 @@ export default function PersonalDetailsStep({
         name="country"
         control={control}
         render={({ field }) => (
-          <Select
+          <SearchableSelect
             label={
               contractorType === "business"
                 ? "Business Country"
                 : "Country of Residence"
             }
-            {...field}
+            name={field.name}
+            value={field.value ?? ""}
+            onBlur={field.onBlur}
             options={countryOptions}
-            onChange={(event) => {
-              field.onChange(event);
+            placeholder="Select Country"
+            searchPlaceholder="Search countries"
+            onChange={(value) => {
+              field.onChange(value);
               setValue("state", "");
               setValue("city", "");
             }}
@@ -114,9 +122,13 @@ export default function PersonalDetailsStep({
         name="state"
         control={control}
         render={({ field }) => (
-          <Select
+          <SearchableSelect
             label="State/Province"
-            {...field}
+            name={field.name}
+            value={field.value ?? ""}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            searchPlaceholder="Search states"
             options={stateOptions}
             placeholder={
               country?.loading ? "Loading states…" : "Select State/Province"

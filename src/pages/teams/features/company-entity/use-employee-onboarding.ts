@@ -43,6 +43,10 @@ import {
 } from "./employee-mappers";
 import { buildOnboardingDocuments } from "./employee-documents";
 import { getEmployeeSteps } from "./employee-steps";
+import {
+  showDraftInAddressBar,
+  useDraftAutosave,
+} from "../../common/use-draft-autosave";
 export function useEmployeeOnboarding() {
   const metadata = useHiringMetadata();
   const navigate = useNavigate();
@@ -71,8 +75,12 @@ export function useEmployeeOnboarding() {
   const [serverHire, setServerHire] = useState<Hire | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const busy = useRef(false);
+  // Autosave only ever writes drafts: once the hire is submitted, going back
+  // and pressing Next must not save over it.
+  const hireStatus = useRef("draft");
   const onDraftLoaded = useCallback(
     (hire: Hire) => {
+      hireStatus.current = hire.status;
       setServerHire(hire);
       if (employmentEntity === "rolla" && hire.status !== "draft")
         setActiveStep(5);
@@ -84,6 +92,12 @@ export function useEmployeeOnboarding() {
   // failed sendInvitation (e.g. a network blip) only retries the invitation
   // instead of creating a second hire / hitting the duplicate-email 409.
   const [hireId, setHireId] = useState<string | null>(draftId ?? null);
+  // Read by saves that start before the state update re-renders.
+  const hireIdRef = useRef(hireId);
+  const rememberHireId = (id: string) => {
+    hireIdRef.current = id;
+    setHireId(id);
+  };
 
   const methods = useForm<EmployeeCompanyFullType>({
     resolver: zodResolver(getEmployeeCompanyFullSchema(metadata)),
@@ -155,6 +169,7 @@ export function useEmployeeOnboarding() {
         scrollToTop("dashboard-scroll-container");
       })();
     } else {
+      autosave();
       setActiveStep((prev) => prev + 1);
       scrollToTop("dashboard-scroll-container");
     }
@@ -183,6 +198,49 @@ export function useEmployeeOnboarding() {
     setActiveStep(index);
     scrollToTop("dashboard-scroll-container");
   };
+
+  const persistDraft = async (data: EmployeeCompanyFullType) => {
+    const onboardingDocuments = await buildOnboardingDocuments(
+      data,
+      businessId,
+    );
+    const payload = buildDraftPayload(
+      data,
+      employmentEntity,
+      onboardingDocuments,
+    );
+    const savedHireId = await saveHireDraft(
+      businessId,
+      hireIdRef.current,
+      payload,
+    );
+    if (!hireIdRef.current) {
+      rememberHireId(savedHireId);
+      showDraftInAddressBar(
+        (employmentEntity === "rolla"
+          ? teamRoutes.rollaDraft
+          : teamRoutes.companyDraft
+        ).replace(":id", savedHireId),
+      );
+    }
+  };
+
+  const { autosave, settle } = useDraftAutosave(async () => {
+    if (!businessId || hireStatus.current !== "draft") return;
+    const data = methods.getValues();
+    // The same limits as Save draft: devices and non-fixed deductions
+    // can't be saved on a draft yet.
+    if (
+      data.devices?.length ||
+      data.deductions?.some(
+        (item) =>
+          item.employee.calculation !== "fixed" ||
+          (item.company && item.company.calculation !== "fixed"),
+      )
+    )
+      return;
+    await persistDraft(data);
+  });
 
   const handleSaveDraft = async () => {
     if (!businessId || isSavingDraft || isSubmitting || busy.current) return;
@@ -213,17 +271,8 @@ export function useEmployeeOnboarding() {
         setActiveStep(2);
         return;
       }
-      const onboardingDocuments = await buildOnboardingDocuments(
-        data,
-        businessId,
-      );
-      const payload = buildDraftPayload(
-        data,
-        employmentEntity,
-        onboardingDocuments,
-      );
-      const savedHireId = await saveHireDraft(businessId, hireId, payload);
-      if (!hireId) setHireId(savedHireId);
+      await settle();
+      await persistDraft(data);
       navigate(teamRoutes.onboarding);
     } catch (err) {
       console.error(err);
@@ -238,15 +287,28 @@ export function useEmployeeOnboarding() {
     busy.current = true;
     setIsSubmitting(true);
     try {
+      await settle();
       const documents = await buildOnboardingDocuments(data, businessId);
       const payload = buildPayload(data, employmentEntity, documents);
       if (employmentEntity === "rolla") {
-        const hire = await submitHire(businessId, hireId, payload, setHireId);
+        const hire = await submitHire(
+          businessId,
+          hireIdRef.current,
+          payload,
+          rememberHireId,
+        );
+        hireStatus.current = hire.status;
         setServerHire(hire);
         setActiveStep(5);
         scrollToTop("dashboard-scroll-container");
       } else {
-        await submitHireAndInvite(businessId, hireId, payload, setHireId);
+        await submitHireAndInvite(
+          businessId,
+          hireIdRef.current,
+          payload,
+          rememberHireId,
+        );
+        hireStatus.current = "submitted";
         setShowSuccess(true);
       }
     } catch (err) {
