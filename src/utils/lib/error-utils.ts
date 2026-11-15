@@ -30,7 +30,20 @@ export const getServerValidationErrors = (
   );
 };
 
+export const NO_CONNECTION_MESSAGE =
+  "No connection. Check your internet connection and try again.";
+
+// The request was sent but no reply came back: offline, timed out, or the
+// backend is unreachable. Cancelled requests don't count.
+export const isConnectionError = (err: unknown): boolean =>
+  axios.isAxiosError(err) &&
+  !err.response &&
+  !!err.request &&
+  err.code !== axios.AxiosError.ERR_CANCELED;
+
 export const getErrorMessage = (err: unknown): string => {
+  if (isConnectionError(err)) return NO_CONNECTION_MESSAGE;
+
   if (axios.isAxiosError(err)) {
     const serverData = err.response?.data as BackendError;
 

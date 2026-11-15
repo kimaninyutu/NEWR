@@ -25,6 +25,7 @@ const storage = {
 
 import authReducer from "./auth-store/authSlice";
 import businessReducer from "./business-store/businessSlice";
+import networkReducer from "./network-store/networkSlice";
 import { encryptTransform } from "redux-persist-transform-encrypt";
 
 const encryptor = encryptTransform({
@@ -53,11 +54,14 @@ const businessPersistConfig = {
 const persistedReducer = combineReducers({
   auth: persistReducer(authPersistConfig, authReducer),
   business: persistReducer(businessPersistConfig, businessReducer),
+  // Not persisted: a reload must never start on the No Connection screen.
+  network: networkReducer,
 });
 
 export const rootReducer = combineReducers({
   auth: authReducer,
   business: businessReducer,
+  network: networkReducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;
