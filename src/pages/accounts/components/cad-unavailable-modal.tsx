@@ -43,8 +43,7 @@ const CadUnavailableModal = () => {
 
       <div className="px-6 pb-6">
         <Button className="w-full" onClick={closeModal}>
-          Got it
-        </Button>
+Close        </Button>
       </div>
     </div>
   );
