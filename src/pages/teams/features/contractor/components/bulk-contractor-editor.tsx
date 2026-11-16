@@ -62,8 +62,9 @@ const rate = (amount = "", currency = "", frequency?: string) =>
   [currency, amount.trim()].filter(Boolean).join(" ") +
   (payUnit(frequency) ? ` per ${payUnit(frequency)}` : "");
 
-// `fix` opens on just the fields with problems, with their CSV values and an
-// Exclude action. If an error can't be tied to a column, it shows every field.
+// `fix` opens on just the fields with problems, with their CSV values. If an
+// error can't be tied to a column, it shows every field. Both modes can
+// exclude the row.
 export default function BulkContractorEditor({
   row,
   fileName,
@@ -142,14 +143,12 @@ export default function BulkContractorEditor({
       note: `The file has no ${importFieldNoun(key, metadata)}.`,
     };
   };
-  // A likely value to pick in one click while the field is still empty.
-  const suggestion = (key: string) => {
-    if (key !== "currency" || current[key]?.trim()) return;
-    const option = metadata.currencies.find((item) => item.key === "USD");
-    return (
-      option && { option, hint: "Select the currency stated in the contract." }
-    );
-  };
+  // No one-click currency: nothing ties a work country to a currency yet, and
+  // a wrong default here would set what the contractor is paid in.
+  const hint = (key: string) =>
+    key === "currency" && !current[key]?.trim()
+      ? "Select the currency stated in the contract."
+      : undefined;
   const updatedRate =
     fixing &&
     methods.formState.isDirty &&
@@ -241,7 +240,7 @@ export default function BulkContractorEditor({
           {shown.map((column) => {
             const label = fieldLabel(column.key, column.label);
             const noun = importFieldNoun(column.key, metadata);
-            const suggested = fixing ? suggestion(column.key) : undefined;
+            const fieldHint = fixing ? hint(column.key) : undefined;
             return (
               <div key={column.key} className="space-y-4">
                 {fixing && (
@@ -342,25 +341,10 @@ export default function BulkContractorEditor({
                     );
                   }}
                 />
-                {suggested && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      methods.setValue(column.key, suggested.option.key, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                    className="block w-full rounded border border-[#E6E6EE] px-3 py-4 text-left hover:bg-[#FAFAFC]"
-                  >
-                    <span className="body-md text-(--color-text-active)">
-                      {suggested.option.key}
-                      <span className="ml-3">{suggested.option.label}</span>
-                    </span>
-                    <span className="mt-2 block body-sm text-(--color-text-body)">
-                      {suggested.hint}
-                    </span>
-                  </button>
+                {fieldHint && (
+                  <p className="body-sm text-(--color-text-body)">
+                    {fieldHint}
+                  </p>
                 )}
               </div>
             );
@@ -422,18 +406,31 @@ export default function BulkContractorEditor({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-6">
-            <Button
-              size="SMALL"
-              color="WHITE"
-              onClick={onClose}
-              disabled={busy}
-            >
-              Cancel
-            </Button>
-            <Button size="SMALL" type="submit" disabled={busy}>
-              {busy ? "Saving…" : "Save"}
-            </Button>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-6">
+              <Button
+                size="SMALL"
+                color="WHITE"
+                onClick={onClose}
+                disabled={busy}
+              >
+                Cancel
+              </Button>
+              <Button size="SMALL" type="submit" disabled={busy}>
+                {busy ? "Saving…" : "Save"}
+              </Button>
+            </div>
+            {/* A ready row can be left out too, not just one with problems. */}
+            {onExclude && (
+              <button
+                type="button"
+                onClick={onExclude}
+                disabled={busy}
+                className="block w-full text-center body-sm text-(--color-text-error) hover:underline disabled:opacity-50"
+              >
+                Exclude row
+              </button>
+            )}
           </div>
         )}
       </form>

@@ -31,6 +31,9 @@ import {
 import { initialValues } from "./contractor-defaults";
 import { getInvitationDialog, getInvitationOutcome } from "./import-invitations";
 
+// Excluded rows deleted at once when committing; there's no batch endpoint.
+const DELETE_BATCH = 5;
+
 // `skip` leaves out excluded rows, which are deleted just before the commit.
 const fingerprint = (record: HireImport, skip: number[] = []) =>
   JSON.stringify(
@@ -459,19 +462,35 @@ export function useBulkContractorOnboarding() {
         );
         return;
       }
-      // Drop the excluded rows now; until here they could be restored.
+      // Drop the excluded rows now; until here they could be restored. A few
+      // at a time, then one read so the screen matches the server even if
+      // some deletes failed. A retry only deletes the rows still there.
       const leftOut = excludedRows.filter((row) =>
         fresh.rows.some((item) => item.row === row),
       );
-      for (const row of leftOut) {
-        const { data } = await hiringService.removeImportRow(
+      if (leftOut.length) {
+        let failed = false;
+        for (let i = 0; i < leftOut.length && !failed; i += DELETE_BATCH) {
+          const results = await Promise.allSettled(
+            leftOut
+              .slice(i, i + DELETE_BATCH)
+              .map((row) =>
+                hiringService.removeImportRow(record.import_id, row, businessId),
+              ),
+          );
+          failed = results.some((result) => result.status === "rejected");
+        }
+        const { data } = await hiringService.getImport(
           record.import_id,
-          row,
           businessId,
         );
         fresh = data.data.import;
+        setRecord(fresh);
+        if (failed)
+          throw new Error(
+            "Some excluded rows couldn't be removed, so no contractors were uploaded. Please try again.",
+          );
       }
-      if (leftOut.length) setRecord(fresh);
       if (fresh.counts.errors || !fresh.counts.total) {
         setStep(1);
         throw new Error(

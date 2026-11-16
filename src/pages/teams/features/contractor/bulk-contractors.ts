@@ -155,12 +155,15 @@ export function importProblem(row: BulkContractor, metadata: HireMetadata) {
 }
 
 // Rows left out of the import stay in the browser until the contractors are
-// created, so they can be restored. Storage can be blocked or cleared.
+// created, so they can be restored. localStorage, not sessionStorage, so they
+// survive new tabs and restarts on this device; they're cleared on commit,
+// cancel and discard. Other devices don't see them: the API has nowhere to
+// keep exclusions yet. Storage can be blocked or cleared.
 const excludedKey = (importId: string) => `bulk-import-excluded:${importId}`;
 export function readExcludedRows(importId: string): number[] {
   try {
     const saved: unknown = JSON.parse(
-      sessionStorage.getItem(excludedKey(importId)) ?? "[]",
+      localStorage.getItem(excludedKey(importId)) ?? "[]",
     );
     return Array.isArray(saved) ? saved.filter(Number.isInteger) : [];
   } catch {
@@ -170,8 +173,8 @@ export function readExcludedRows(importId: string): number[] {
 export function writeExcludedRows(importId: string, rows: number[]) {
   try {
     if (rows.length)
-      sessionStorage.setItem(excludedKey(importId), JSON.stringify(rows));
-    else sessionStorage.removeItem(excludedKey(importId));
+      localStorage.setItem(excludedKey(importId), JSON.stringify(rows));
+    else localStorage.removeItem(excludedKey(importId));
   } catch {
     /* Exclusions then last until the page reloads. */
   }

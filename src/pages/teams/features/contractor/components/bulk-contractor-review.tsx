@@ -318,7 +318,25 @@ export default function BulkContractorReview({
   const status: Column = {
     header: "Status",
     render: (row) => {
-      if (isExcluded(row)) return "Excluded";
+      // Restorable at any time, even while other rows still need fixing.
+      if (isExcluded(row))
+        return (
+          <span className="whitespace-nowrap">
+            Excluded ·{" "}
+            <button
+              type="button"
+              disabled={disabled}
+              aria-label={`Restore ${fullName(row)}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onRestore([row.row]);
+              }}
+              className="text-(--color-text-active) hover:underline disabled:opacity-50"
+            >
+              Restore
+            </button>
+          </span>
+        );
       if (!hasError(row)) return ready.render(row);
       const need = importRowNeed(row, metadata);
       return (
