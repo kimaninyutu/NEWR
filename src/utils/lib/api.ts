@@ -1,5 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import axios from "axios";
+import type {
+  AxiosError,
+  AxiosResponse,
+  InternalAxiosRequestConfig,
+} from "axios";
 import { getConfig } from "./config";
 import type { ApiOptions } from "./api-options";
 
@@ -84,6 +89,27 @@ const waitForConnection = () =>
     });
   });
 
+// Identical loads held at the same time share one replay, so a load fired
+// repeatedly while offline goes out once on reconnect, not once per attempt.
+const heldLoads = new Map<string, Promise<AxiosResponse>>();
+const holdKey = (config: InternalAxiosRequestConfig) =>
+  JSON.stringify([config.baseURL, config.url, config.params]);
+
+const holdUntilReconnect = (error: AxiosError) => {
+  const config = error.config!;
+  const key = holdKey(config);
+  const held = heldLoads.get(key);
+  if (held) return held;
+
+  const replay = waitForConnection()
+    .then((back) =>
+      back ? axiosInstance.request(config) : Promise.reject(error),
+    )
+    .finally(() => heldLoads.delete(key));
+  heldLoads.set(key, replay);
+  return replay;
+};
+
 // Handle 401 Unauthorized globally: refresh once and retry, else expire the session
 axiosInstance.interceptors.response.use(
   // Recovery only comes from a reachability check (Try again, the automatic
@@ -99,11 +125,18 @@ axiosInstance.interceptors.response.use(
       error.config &&
       (error.config.method ?? "get").toLowerCase() === "get"
     ) {
-      const lost = await confirmConnectionLost();
-      if (lost && isConnectionWatched() && (await waitForConnection())) {
-        return axiosInstance.request(error.config);
+      // Outside the dashboard nothing can bring a held load back, so fail
+      // straight away instead of waiting on a reachability check.
+      if (!isConnectionWatched()) return Promise.reject(error);
+
+      const lost =
+        getStoreState().network.isOffline || (await confirmConnectionLost());
+      // Background polls opt out of holding: their next tick fetches fresh
+      // data, so holding every tick would only replay them in a burst.
+      if (!lost || error.config.meta?.holdWhenOffline === false) {
+        return Promise.reject(error);
       }
-      return Promise.reject(error);
+      return holdUntilReconnect(error);
     }
 
     const config = error.config;

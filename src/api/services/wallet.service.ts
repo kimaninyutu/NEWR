@@ -95,6 +95,14 @@ export const walletService = {
       `/${businessId}/wallet-verification`,
     ),
 
+  // Same request for a timer-driven poll: not held while offline, since the
+  // next tick fetches fresh data anyway.
+  pollWalletVerification: (_: undefined, businessId: string) =>
+    apiService.get<WalletVerificationResponse>(
+      `/${businessId}/wallet-verification`,
+      { holdWhenOffline: false },
+    ),
+
   continueWalletVerification: (
     data: { currency: string },
     businessId: string,

@@ -5,6 +5,8 @@ import {
   useEffect,
   type ReactNode,
 } from "react";
+import { useSelector } from "react-redux";
+import type { RootState } from "@/utils/lib/store/store";
 
 interface ModalOptions {
   closeOnBackdropClick?: boolean;
@@ -22,6 +24,9 @@ const ModalContext = createContext<ModalContextValue | null>(null);
 export const ModalProvider = ({ children }: { children: ReactNode }) => {
   const [content, setContent] = useState<ReactNode>(null);
   const [options, setOptions] = useState<ModalOptions>({});
+  // Rendered outside the dashboard's content, so it hides itself while No
+  // Connection is up. Hidden, not unmounted, so the modal keeps its state.
+  const isOffline = useSelector((state: RootState) => state.network.isOffline);
 
   const closeModal = useCallback(() => {
     setContent(null);
@@ -33,7 +38,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    if (!content) return;
+    if (!content || isOffline) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && options.closeOnEscape !== false) {
@@ -42,7 +47,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [content, options, closeModal]);
+  }, [content, options, closeModal, isOffline]);
 
   return (
     <ModalContext.Provider value={{ isOpen: content !== null, openModal, closeModal }}>
@@ -50,7 +55,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
 
       {content && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+          className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4 ${isOffline ? "hidden" : ""}`}
           onClick={() => {
             if (options.closeOnBackdropClick !== false) closeModal();
           }}

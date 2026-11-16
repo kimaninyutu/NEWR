@@ -41,8 +41,8 @@ export const DashboardLayout: React.FC = () => {
 
   useEffect(() => {
     // Each page gets a fresh start: its own loads bring No Connection back if
-    // the server is still unreachable. This also clears a flag left by a page
-    // outside the dashboard. Skipped while the browser knows it is offline.
+    // the server is still unreachable. Skipped while the browser knows it is
+    // offline.
     if (navigator.onLine) dispatch(resetConnection());
   }, [pathname, dispatch]);
 

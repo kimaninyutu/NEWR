@@ -12,18 +12,22 @@ export const watchConnection = () => {
 export const isConnectionWatched = () => watchers > 0;
 
 /**
- * Checks whether the backend can be reached at all. The request resolves on
- * any reply the app is allowed to read (even an error status such as 401) and
- * only rejects when no reply came back, which is the "no connection" case.
+ * Checks whether the backend can be reached at all, using the API's `/health`
+ * endpoint at the server root (no auth, CORS enabled). The request resolves on
+ * any reply the app is allowed to read and only rejects when no reply came
+ * back, which is the "no connection" case.
  *
  * It must be a normal CORS request: the API sends
  * `Cross-Origin-Resource-Policy: same-origin`, so the browser blocks a
  * `no-cors` request to it even when the server is up.
  */
+export const healthUrl = () =>
+  new URL("/health", getConfig().apiUrl || window.location.origin).href;
+
 export const canReachServer = async (): Promise<boolean> => {
   if (!navigator.onLine) return false;
   try {
-    await fetch(getConfig().apiUrl || window.location.origin, {
+    await fetch(healthUrl(), {
       method: "GET",
       credentials: "omit",
       cache: "no-store",

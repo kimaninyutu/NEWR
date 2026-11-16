@@ -55,9 +55,9 @@ const NoConnection = () => {
           aria-hidden="true"
           className="mb-6 h-auto w-[220px] md:w-[266px]"
         />
-        <h1 className="mb-2 text-lg font-semibold text-[#1D1A27]">
+        <h2 className="mb-2 text-lg font-semibold text-[#1D1A27]">
           No Connection
-        </h1>
+        </h2>
         <p className="mb-6 text-sm text-[#1D1A27]">
           Check your internet connection and try again.
         </p>

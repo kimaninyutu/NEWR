@@ -20,6 +20,7 @@ import VerificationInProgressModal from "./verification-in-progress-modal";
 import WalletApproved from "@/components/common/wallet-status/wallet-approved";
 import WalletFailed from "@/components/common/wallet-status/wallet-failed";
 import { LoadingState } from "@/components/shared/rolla-loader";
+import type { RootState } from "@/utils/lib/store/store";
 
 const POLL_INTERVAL_MS = 5000;
 const POLL_TIMEOUT_MS = 120000;
@@ -99,6 +100,12 @@ const VerificationStatusModal = ({
 }: VerificationStatusModalProps) => {
   const { closeModal } = useModal();
   const businessId = useSelector(selectBusinessId) as string;
+  // Read inside the poll interval, which outlives any one render.
+  const isOffline = useSelector((state: RootState) => state.network.isOffline);
+  const isOfflineRef = useRef(isOffline);
+  useEffect(() => {
+    isOfflineRef.current = isOffline;
+  }, [isOffline]);
   // Lazy-initialized so the mount effect below only has to kick off async
   // work (a fetch, a `continue` call) rather than synchronously setState
   // itself into the right starting phase.
@@ -114,7 +121,7 @@ const VerificationStatusModal = ({
     businessId,
   );
   const { queryFn: fetchVerification, data: verification } = useRequest(
-    walletService.getWalletVerification,
+    walletService.pollWalletVerification,
     businessId,
   );
 
@@ -151,6 +158,9 @@ const VerificationStatusModal = ({
     pollElapsed.current = 0;
     checkStatus();
     pollTimer.current = setInterval(() => {
+      // Paused while No Connection is up: no requests, and the time spent
+      // offline doesn't count toward giving up.
+      if (isOfflineRef.current) return;
       pollElapsed.current += POLL_INTERVAL_MS;
       if (pollElapsed.current >= POLL_TIMEOUT_MS) {
         stopPolling();
