@@ -1,6 +1,5 @@
-// CAD is paused while we migrate to a new provider. Users can still open the
-// CAD wallet page, but funding, sending and creating a CAD wallet show
-// CadUnavailableModal instead. Swap and Interac email setup still work.
+// CAD is paused while we migrate to a new provider. Send Money on a CAD wallet
+// shows CadUnavailableModal instead; everything else works as normal.
 // Flip this to false once CAD is restored.
 export const CAD_WALLET_PAUSED = true;
 
