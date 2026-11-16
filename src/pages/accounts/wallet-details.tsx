@@ -131,11 +131,7 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
           <WalletHero
             wallet={wallet}
             isLoading={loading}
-            onSwap={() =>
-              cadPaused
-                ? showCadPaused()
-                : navigate(`/swap?currency=${wallet?.currency ?? ""}`)
-            }
+            onSwap={() => navigate(`/swap?currency=${wallet?.currency ?? ""}`)}
             onSendMoney={() =>
               cadPaused ? showCadPaused() : navigate(`/wallet/${id}/send-fund`)
             }
