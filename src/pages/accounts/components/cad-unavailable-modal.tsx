@@ -24,26 +24,24 @@ const CadUnavailableModal = () => {
 
       <div className="space-y-3 px-6 pb-6 flex flex-col gap-3 body-md text-(--color-text-body)">
         <p>
-          We&rsquo;re upgrading our Canadian dollar infrastructure and
-          integrating with a new provider. During this time, CAD wallet
-          features are paused. Your funds are safe, and your other currency
-          wallets are not affected.
+          CAD is temporarily unavailable while we move to a new provider. You
+          can still view your CAD balance and transactions, and swap.
         </p>
         <p>
-          Need Canadian dollars in the meantime? Contact{" "}
+          Need help? Contact{" "}
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
             className="font-semibold text-(--color-text-active) underline">
             {SUPPORT_EMAIL}
-          </a>{" "}
-          and we can manually fund your Canadian bank account.
+          </a>
+          .
         </p>
-        <p>We&rsquo;ll confirm by email as soon as CAD is restored.</p>
       </div>
 
       <div className="px-6 pb-6">
         <Button className="w-full" onClick={closeModal}>
-Close        </Button>
+Close
+        </Button>
       </div>
     </div>
   );

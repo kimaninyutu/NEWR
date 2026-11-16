@@ -13,6 +13,7 @@ import WalletUSD from "./wallet-usd/wallet-use";
 import { setPendingVerification } from "./wallet-usd/pending-wallet-currency";
 import WalletApproved from "@/components/common/wallet-status/wallet-approved";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
+import { isCadPaused } from "./cad-paused";
 
 const ALL_CURRENCIES = [
   { currency: "United States Dollars", code: "USD", symbol: "$" },
@@ -68,7 +69,7 @@ const AddWalletModal = ({
 
   // Currencies the user doesn't have a wallet for yet
   const availableCurrencies = ALL_CURRENCIES.filter(
-    (c) => !existingCurrencies.includes(c.code),
+    (c) => !existingCurrencies.includes(c.code) && !isCadPaused(c.code),
   );
 
   useEffect(() => {
