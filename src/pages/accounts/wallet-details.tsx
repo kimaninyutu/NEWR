@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
 import WalletHero from "./components/wallet-hero";
@@ -19,6 +19,8 @@ import FundOtherWallet from "./components/fund-wallet/fund-other-wallet";
 import AddInteracEmailModal from "./components/interac-email/add-interac-email-modal";
 import { transactionService } from "@/api/services/transaction.service";
 import type { Transaction } from "@/utils/lib/types/transaction.types";
+import CadUnavailableModal from "./components/cad-unavailable-modal";
+import { isCadPaused } from "./components/cad-paused";
 
 interface WalletDetailProps {
   onInteracEmailLinked?: () => void;
@@ -80,8 +82,22 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
 
   useDocumentTitle(`Rolla Business - ${wallet?.currency ?? ""} Wallet`);
 
+  const cadPaused = isCadPaused(wallet?.currency);
+  const showCadPaused = () => openModal(<CadUnavailableModal />);
+
+  // Show the CAD notice once when the page opens; the page stays viewable,
+  // and every action below brings the notice back.
+  const shownCadNoticeFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!cadPaused || !wallet || shownCadNoticeFor.current === wallet.account_id)
+      return;
+    shownCadNoticeFor.current = wallet.account_id;
+    openModal(<CadUnavailableModal />);
+  }, [cadPaused, wallet, openModal]);
+
   const handlerFundWallet = () => {
     if (!wallet) return;
+    if (cadPaused) return showCadPaused();
     if (wallet.currency === "CAD") {
       if (wallet.interac_email) {
         openModal(<FundCadWallet data={wallet} />);
@@ -115,8 +131,14 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
           <WalletHero
             wallet={wallet}
             isLoading={loading}
-            onSwap={() => navigate(`/swap?currency=${wallet?.currency ?? ""}`)}
-            onSendMoney={() => navigate(`/wallet/${id}/send-fund`)}
+            onSwap={() =>
+              cadPaused
+                ? showCadPaused()
+                : navigate(`/swap?currency=${wallet?.currency ?? ""}`)
+            }
+            onSendMoney={() =>
+              cadPaused ? showCadPaused() : navigate(`/wallet/${id}/send-fund`)
+            }
             onFundWallet={handlerFundWallet}
           />
         </div>

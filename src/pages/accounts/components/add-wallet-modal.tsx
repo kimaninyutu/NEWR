@@ -13,6 +13,8 @@ import WalletUSD from "./wallet-usd/wallet-use";
 import { setPendingVerification } from "./wallet-usd/pending-wallet-currency";
 import WalletApproved from "@/components/common/wallet-status/wallet-approved";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
+import CadUnavailableModal from "./cad-unavailable-modal";
+import { isCadPaused } from "./cad-paused";
 
 const ALL_CURRENCIES = [
   { currency: "United States Dollars", code: "USD", symbol: "$" },
@@ -112,6 +114,10 @@ const AddWalletModal = ({
   const handleCreate = () => {
     if (!selected) return;
     if (blockedByPermission) return;
+    if (isCadPaused(selected.code)) {
+      openModal(<CadUnavailableModal />);
+      return;
+    }
 
     const currencyStatus = GLOBAL_CURRENCIES.includes(selected.code)
       ? verification?.currencies[selected.code as "USD" | "GBP" | "EUR"]

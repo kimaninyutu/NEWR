@@ -9,6 +9,8 @@ import { useModal } from "@/utils/hooks/useModal";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import Button from "@/components/shared/form/button";
 import AddInteracEmailModal from "./interac-email/add-interac-email-modal";
+import CadUnavailableModal from "./cad-unavailable-modal";
+import { isCadPaused } from "./cad-paused";
 
 export interface AccountInformationProps {
   data: WalletData | null;
@@ -226,11 +228,15 @@ const AccountInformation = ({
                     className="w-fit"
                     onClick={() =>
                       openModal(
-                        <AddInteracEmailModal
+                        isCadPaused(data.currency) ? (
+                          <CadUnavailableModal />
+                        ) : (
+                          <AddInteracEmailModal
                           currency={data.currency}
                           interacEmailStatus={interacEmailStatus}
                           onLinked={onInteracEmailLinked}
-                        />,
+                        />
+                        ),
                       )
                     }>
                     {interacEmailStatus === "rejected"
