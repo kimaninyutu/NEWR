@@ -5,9 +5,8 @@ import type { ApiOptions } from "./api-options";
 
 export const axiosInstance = axios.create();
 
-import { getStoreState, store } from "./store/store";
-import { clearAuthUser } from "./store/auth-store/authSlice";
-import { clearBusinessData } from "./store/business-store/businessSlice";
+import { getStoreState } from "./store/store";
+import { expireSession, isIdle, refreshAccessToken } from "./session";
 import type {
   SubmitBusinessResponse,
   UpdateOwnerResponse,
@@ -43,21 +42,40 @@ axiosInstance.interceptors.request.use((config) => {
   return config;
 });
 
-// Handle 401 Unauthorized globally
+// Handle 401 Unauthorized globally: refresh once and retry, else expire the session
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error) => {
-    const isPublicRequest = error.config?.meta?.skipAuth === true;
-    const skipRedirect = error.config?.meta?.skip401Redirect === true;
+  async (error) => {
+    const config = error.config;
+    const isPublicRequest = config?.meta?.skipAuth === true;
+    const skipRedirect = config?.meta?.skip401Redirect === true;
 
     if (error.response?.status === 401 && !isPublicRequest && !skipRedirect) {
-      store.dispatch(clearAuthUser());
-      store.dispatch(clearBusinessData());
+      const idle = isIdle();
+      const sentAuth = String(
+        config?.headers?.Authorization ?? config?.headers?.get?.("Authorization") ?? "",
+      );
+      const currentToken = getStoreState().auth.token;
+      const canRefresh =
+        !!getStoreState().auth.refreshToken &&
+        !config?._retry &&
+        config?.meta?.skipTokenRefresh !== true &&
+        !idle;
 
-      // Explain the automatic logout before asking the user to sign in again.
-      if (!window.location.pathname.startsWith("/auth/")) {
-        window.location.replace("/auth/session-expired");
+      if (canRefresh) {
+        config._retry = true;
+        // another request already refreshed: just retry with the new token
+        if (currentToken && sentAuth && sentAuth !== `Bearer ${currentToken}`) {
+          return axiosInstance(config);
+        }
+        const outcome = await refreshAccessToken();
+        // "rejected" already expired the session; "failed" keeps it for a later retry
+        if (outcome === "ok") return axiosInstance(config);
+        return Promise.reject(error);
       }
+
+      // Legacy sessions (no refresh token), retried requests and idle sessions end here
+      expireSession(idle ? "idle" : "expired");
     }
     return Promise.reject(error);
   },

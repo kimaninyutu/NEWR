@@ -1,11 +1,18 @@
 import AuthLayout from "@/components/layout/auth-layout";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 const SessionExpiredPage = () => {
+  const [params] = useSearchParams();
+  const isIdle = params.get("reason") === "idle";
+
   return (
     <AuthLayout
-      title="Session expired"
-      message="Your session has expired. For your security, you’ve been logged out. Please log back in to continue."
+      title={isIdle ? "Signed out for inactivity" : "Session expired"}
+      message={
+        isIdle
+          ? "You were signed out because you were inactive for a while. For your security, please log back in to continue."
+          : "Your session has expired. For your security, you’ve been logged out. Please log back in to continue."
+      }
     >
       <div>
         <div className="flex justify-center my-4">
