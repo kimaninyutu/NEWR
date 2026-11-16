@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
 import WalletHero from "./components/wallet-hero";
@@ -85,19 +85,8 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
   const cadPaused = isCadPaused(wallet?.currency);
   const showCadPaused = () => openModal(<CadUnavailableModal />);
 
-  // Show the CAD notice once when the page opens; the page stays viewable,
-  // and every action below brings the notice back.
-  const shownCadNoticeFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!cadPaused || !wallet || shownCadNoticeFor.current === wallet.account_id)
-      return;
-    shownCadNoticeFor.current = wallet.account_id;
-    openModal(<CadUnavailableModal />);
-  }, [cadPaused, wallet, openModal]);
-
   const handlerFundWallet = () => {
     if (!wallet) return;
-    if (cadPaused) return showCadPaused();
     if (wallet.currency === "CAD") {
       if (wallet.interac_email) {
         openModal(<FundCadWallet data={wallet} />);
