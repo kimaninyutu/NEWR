@@ -9,6 +9,7 @@ import { useModal } from "@/utils/hooks/useModal";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import Button from "@/components/shared/form/button";
 import AddInteracEmailModal from "./interac-email/add-interac-email-modal";
+import { isCadPaused } from "./cad-paused";
 
 export interface AccountInformationProps {
   data: WalletData | null;
@@ -146,7 +147,7 @@ const AccountInformation = ({
   // Behavior by status — see BUSINESS_INTERAC_EMAIL_FRONTEND_HANDOFF.md.
   // `interac_email` is only ever populated once status is "approved", so the
   // field above already covers that case; this block covers the rest.
-  const isCadWallet = data.currency === "CAD";
+  const isCadWallet = data.currency === "CAD" && !isCadPaused(data.currency);
   const interacEmailStatus = data.interac_email_status ?? null;
 
   const bankAddress = data.bank_address;

@@ -87,6 +87,7 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
 
   const handlerFundWallet = () => {
     if (!wallet) return;
+    if (cadPaused) return showCadPaused();
     if (wallet.currency === "CAD") {
       if (wallet.interac_email) {
         openModal(<FundCadWallet data={wallet} />);
@@ -121,9 +122,11 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
             wallet={wallet}
             isLoading={loading}
             onSwap={() => navigate(`/swap?currency=${wallet?.currency ?? ""}`)}
-            onSendMoney={() =>
-              cadPaused ? showCadPaused() : navigate(`/wallet/${id}/send-fund`)
-            }
+            onSendMoney={() => {
+              if (!wallet) return;
+              if (cadPaused) return showCadPaused();
+              navigate(`/wallet/${id}/send-fund`);
+            }}
             onFundWallet={handlerFundWallet}
           />
         </div>
