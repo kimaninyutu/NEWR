@@ -26,6 +26,9 @@ import { CURRENCY_NAMES } from "@/utils/constants/currency-names";
 import ConfirmOtpModal from "@/components/shared/confirm-otp-modal";
 import TransferForm from "./components/transfer-form";
 import SendReview from "./components/send-review";
+import { useModal } from "@/utils/hooks/useModal";
+import CadUnavailableModal from "@/pages/accounts/components/cad-unavailable-modal";
+import { isCadPaused } from "@/pages/accounts/components/cad-paused";
 
 const TAB_ORDER = [
   "external_transfer",
@@ -45,6 +48,7 @@ const SendMoney = () => {
   const navigate = useNavigate();
   const businessId = useSelector(selectBusinessId) as string;
   const { showError, showSuccess } = useToast();
+  const { openModal } = useModal();
 
   const {
     queryFn: fetchWallet,
@@ -61,15 +65,24 @@ const SendMoney = () => {
 
   useDocumentTitle(`Rolla Business - Send Money`);
 
+  const cadPaused = isCadPaused(wallet?.currency);
+  useEffect(() => {
+    if (!cadPaused) return;
+    navigate(`/wallet/${id}`, { replace: true });
+    openModal(<CadUnavailableModal />);
+  }, [cadPaused, id, navigate, openModal]);
+
   // Use the API's capabilities, with a fallback for older Bridge responses.
   const capabilities = useMemo(
     () =>
-      wallet?.capabilities ??
-      (wallet?.status === "active" &&
-        supportsBridgePayout(wallet.currency, wallet.provider)
-        ? getPayoutCapabilities(wallet.currency, wallet.provider)
-        : undefined),
-    [wallet],
+      cadPaused
+        ? undefined
+        : (wallet?.capabilities ??
+          (wallet?.status === "active" &&
+          supportsBridgePayout(wallet.currency, wallet.provider)
+            ? getPayoutCapabilities(wallet.currency, wallet.provider)
+            : undefined)),
+    [wallet, cadPaused],
   );
 
   const availableTabs = useMemo(

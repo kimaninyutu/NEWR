@@ -19,6 +19,8 @@ import FundOtherWallet from "./components/fund-wallet/fund-other-wallet";
 import AddInteracEmailModal from "./components/interac-email/add-interac-email-modal";
 import { transactionService } from "@/api/services/transaction.service";
 import type { Transaction } from "@/utils/lib/types/transaction.types";
+import CadUnavailableModal from "./components/cad-unavailable-modal";
+import { isCadPaused } from "./components/cad-paused";
 
 interface WalletDetailProps {
   onInteracEmailLinked?: () => void;
@@ -80,8 +82,12 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
 
   useDocumentTitle(`Rolla Business - ${wallet?.currency ?? ""} Wallet`);
 
+  const cadPaused = isCadPaused(wallet?.currency);
+  const showCadPaused = () => openModal(<CadUnavailableModal />);
+
   const handlerFundWallet = () => {
     if (!wallet) return;
+    if (cadPaused) return showCadPaused();
     if (wallet.currency === "CAD") {
       if (wallet.interac_email) {
         openModal(<FundCadWallet data={wallet} />);
@@ -116,7 +122,11 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
             wallet={wallet}
             isLoading={loading}
             onSwap={() => navigate(`/swap?currency=${wallet?.currency ?? ""}`)}
-            onSendMoney={() => navigate(`/wallet/${id}/send-fund`)}
+            onSendMoney={() => {
+              if (!wallet) return;
+              if (cadPaused) return showCadPaused();
+              navigate(`/wallet/${id}/send-fund`);
+            }}
             onFundWallet={handlerFundWallet}
           />
         </div>
