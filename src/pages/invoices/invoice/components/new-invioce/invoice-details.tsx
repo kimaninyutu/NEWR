@@ -18,6 +18,7 @@ import Select from "@/components/shared/form/select";
 import { useModal } from "@/utils/hooks/useModal";
 import AddInteracEmailModal from "@/pages/accounts/components/interac-email/add-interac-email-modal";
 import type { BusinessInteracEmailStatus } from "@/utils/lib/types/wallet.types";
+import { isCadPaused } from "@/pages/accounts/components/cad-paused";
 
 const reminderOptions = [
   { value: "none", label: "No reminder" },
@@ -59,7 +60,9 @@ const InvoiceDetails = () => {
     const fetchOptions = async () => {
       try {
         const res = await invoiceService.getPaymentOptions(businessId);
-        const wallets = res.data.data.wallets;
+        const wallets = res.data.data.wallets.filter(
+          (w) => !isCadPaused(w.currency),
+        );
 
         setWalletOptions(
           wallets.map((w) => ({
@@ -183,7 +186,7 @@ const InvoiceDetails = () => {
             <Select
               name="currency"
               label="Currency"
-              options={currencies}
+              options={currencies.filter((c) => !isCadPaused(c.value))}
               value={field.value}
               onChange={(e) => {
                 field.onChange(e);
