@@ -246,6 +246,11 @@ const CompleteProfileStep = ({ requiredFields, onSaved, onClose }: CompleteProfi
     const shown = new Set<keyof KybComplianceFormValues>(requested);
     if (shown.has("high_risk_activities_explanation")) shown.add("high_risk_activities");
     if (shown.has("money_services_description") || shown.has("money_services_through_platform")) shown.add("conducts_money_services");
+    if (shown.has("high_risk_activities")) shown.add("high_risk_activities_explanation");
+    if (shown.has("conducts_money_services")) {
+      shown.add("money_services_description");
+      shown.add("money_services_through_platform");
+    }
     return [...shown];
   }, [fields]);
 
