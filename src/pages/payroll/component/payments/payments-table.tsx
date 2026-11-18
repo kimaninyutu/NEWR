@@ -199,6 +199,7 @@ export const PaymentsTable = () => {
                 <td className="px-3 py-4 text-right">
                   <button
                     type="button"
+                    disabled={row.status === "Pending"}
                     aria-label={`Actions for ${row.employee}`}
                     onMouseDown={(event) => event.stopPropagation()}
                     onClick={(event) => {
@@ -207,7 +208,7 @@ export const PaymentsTable = () => {
                         current?.row.id === row.id ? null : { row, rect },
                       );
                     }}
-                    className="inline-flex text-lg leading-none text-[#514A68]">
+                    className="inline-flex text-lg leading-none text-[#514A68] disabled:cursor-not-allowed disabled:opacity-30">
                     &#8943;
                   </button>
                 </td>

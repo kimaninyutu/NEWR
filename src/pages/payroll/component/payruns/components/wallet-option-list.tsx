@@ -1,27 +1,12 @@
-import type { ReactNode } from "react";
-import {
-  CADIcon,
-  GBPIcon,
-  NGNIcon,
-  USDIcon,
-  EURIcon,
-} from "@/components/shared/icons";
 import FormatCurrency from "@/components/shared/format-currency";
-import type { WalletOption } from "../../data";
+import type { WalletOption } from "../data";
+import { WalletCurrencyIcon } from "./wallet-currency-icon";
 
 interface WalletOptionListProps {
   wallets: WalletOption[];
   selectedId: string;
   onSelect: (id: string) => void;
 }
-
-const currencyIcons: Record<string, ReactNode> = {
-  USD: <USDIcon />,
-  GBP: <GBPIcon />,
-  NGN: <NGNIcon />,
-  CAD: <CADIcon />,
-  EUR: <EURIcon />,
-};
 
 export const WalletOptionList = ({
   wallets,
@@ -42,7 +27,7 @@ export const WalletOptionList = ({
               : "border-[#DFDFEA] hover:border-[#C7C2E6]"
           }`}>
           <span className="flex items-center gap-3">
-            <span className="shrink-0">{currencyIcons[wallet.currency]}</span>
+            <WalletCurrencyIcon currency={wallet.currency} />
             <span>
               <span className="block body-sm-semibold text-[#1D1A27]">
                 {wallet.name}

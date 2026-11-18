@@ -66,27 +66,12 @@ export const employeePayBreakdown: EmployeePayBreakdown = {
   ],
 };
 
-export const payRunSteps: PayRunStep[] = [
-  { id: 1, label: "Earnings & Deductions" },
-  { id: 2, label: "Payment Wallet" },
-  { id: 3, label: "Review and Complete" },
-];
-
 export const payRunSchedule: PayRunSchedule = {
   name: "Bi-Weekly Schedule",
   employeeCount: 5,
   frequency: "Bi-weekly",
   paymentPeriod: "1/03/2026 - 15/03/2026",
   payDate: "15/03/2026",
-  status: "Active",
-};
-
-export const monthlyPayRunSchedule: PayRunSchedule = {
-  name: "Monthly Schedule",
-  employeeCount: 49,
-  frequency: "Monthly",
-  paymentPeriod: "1/03/2026 - 30/03/2026",
-  payDate: "30/03/2026",
   status: "Active",
 };
 
@@ -97,14 +82,13 @@ export interface PayRunStat {
 
 export const activePayRunStats: PayRunStat[] = [
   { label: "Gross Earnings", amount: "120000" },
-  { label: "Benefits", amount: "726" },
-  { label: "Tax", amount: "983" },
   { label: "Deductions", amount: "7628" },
-  { label: "Company Contribution", amount: "2837" },
+  { label: "Contribution", amount: "2837" },
   { label: "Total Cost", amount: "125093" },
 ];
 
 export type PayRunHistoryStatus =
+  | "Pending"
   | "Processed"
   | "Skipped"
   | "Cancelled"
@@ -202,23 +186,15 @@ export const payRunEmployees: Employee[] = [
   },
 ];
 
-export const emptyEmployee = (): Employee => ({
-  id: `new-${Date.now()}`,
-  name: "New Employee",
-  gross: "0",
-  benefits: "0",
-  tax: "0",
-  deductions: "0",
-  netPay: "0",
-  currency: "USD",
-});
-
 /** Directory of people that can be added to a pay run (stands in for the backend). */
 export interface AvailableEmployee {
   id: string;
   name: string;
   employmentType: string;
   country: string;
+  currency: string;
+  payType: string;
+  role: string;
   startDate: string;
 }
 
@@ -228,13 +204,19 @@ export const availableEmployees: AvailableEmployee[] = [
     name: "John Smith",
     employmentType: "Direct Employee",
     country: "United States",
+    currency: "USD",
+    payType: "Salary",
+    role: "Developer",
     startDate: "20/04/2026",
   },
   {
     id: "jane-doe",
     name: "Jane Doe",
-    employmentType: "Contractor",
+    employmentType: "Global Employee",
     country: "Canada",
+    currency: "CAD",
+    payType: "Hourly",
+    role: "Accountant",
     startDate: "25/04/2026",
   },
   {
@@ -242,13 +224,19 @@ export const availableEmployees: AvailableEmployee[] = [
     name: "Robert Jones",
     employmentType: "Global Employee",
     country: "Mexico",
+    currency: "MXN",
+    payType: "Salary",
+    role: "Technician",
     startDate: "01/05/2026",
   },
   {
     id: "mary-brown",
     name: "Mary Brown",
-    employmentType: "Contractor",
+    employmentType: "Direct Employee",
     country: "France",
+    currency: "EUR",
+    payType: "Milestone",
+    role: "Analyst",
     startDate: "15/05/2026",
   },
   {
@@ -256,6 +244,9 @@ export const availableEmployees: AvailableEmployee[] = [
     name: "Michael Davis",
     employmentType: "Direct Employee",
     country: "Germany",
+    currency: "EUR",
+    payType: "Salary",
+    role: "Developer",
     startDate: "31/05/2026",
   },
   {
@@ -263,6 +254,9 @@ export const availableEmployees: AvailableEmployee[] = [
     name: "Amara Okafor",
     employmentType: "Global Employee",
     country: "Nigeria",
+    currency: "NGN",
+    payType: "Salary",
+    role: "Designer",
     startDate: "05/05/2026",
   },
   {
@@ -270,6 +264,9 @@ export const availableEmployees: AvailableEmployee[] = [
     name: "Liam Chen",
     employmentType: "Contractor",
     country: "Singapore",
+    currency: "SGD",
+    payType: "Hourly",
+    role: "Engineer",
     startDate: "10/05/2026",
   },
   {
@@ -277,6 +274,9 @@ export const availableEmployees: AvailableEmployee[] = [
     name: "Sofia Rossi",
     employmentType: "Direct Employee",
     country: "Italy",
+    currency: "EUR",
+    payType: "Salary",
+    role: "Marketer",
     startDate: "12/05/2026",
   },
 ];
@@ -330,49 +330,6 @@ export const payrunWallets: WalletOption[] = [
     currency: "NGN",
     balance: "400",
     status: "Active",
-  },
-];
-
-export interface PayrunBreakdown {
-  currency: string;
-  grossEarnings: string;
-  benefits: string;
-  tax: string;
-  deductions: string;
-  netPay: string;
-}
-
-export const payrunBreakdown: PayrunBreakdown = {
-  currency: "USD",
-  grossEarnings: "120000",
-  benefits: "2890",
-  tax: "73637",
-  deductions: "3672",
-  netPay: "113640",
-};
-
-export interface ContributionRow {
-  id: string;
-  description: string;
-  employee: string;
-  company: string;
-  currency: string;
-}
-
-export const contributionRows: ContributionRow[] = [
-  {
-    id: "healthcare",
-    description: "Healthcare",
-    employee: "40",
-    company: "40",
-    currency: "USD",
-  },
-  {
-    id: "pension",
-    description: "Pension",
-    employee: "20",
-    company: "20",
-    currency: "USD",
   },
 ];
 
@@ -439,6 +396,11 @@ export const payPeriodStartDayOptions = toOptions([
   "Wednesday",
   "Thursday",
   "Friday",
+]);
+
+export const monthlyStartOptions = toOptions([
+  "1st of each month",
+  "15th of each month",
 ]);
 
 export const taxYearOptions = toOptions(["2026", "2025", "2024"]);

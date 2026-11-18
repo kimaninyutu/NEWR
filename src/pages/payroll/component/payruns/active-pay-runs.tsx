@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Button from "@/components/shared/form/button";
-import { monthlyPayRunSchedule, payRunSchedule } from "./data";
+import { payRunSchedule } from "./data";
 import { ActivePayRunCard } from "./components/active-pay-run-card";
 import { PayRunHistoryTable } from "./components/pay-run-history-table";
 
@@ -23,45 +23,31 @@ export const ActivePayRuns = ({
   onCancelled,
   onOpenCalendar,
 }: ActivePayRunsProps) => {
-  const [biweeklySkipped, setBiweeklySkipped] = useState(false);
-  const [monthlySkipped, setMonthlySkipped] = useState(false);
+  const [skipped, setSkipped] = useState(false);
 
   return (
     <section className="space-y-6 py-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="body-md-semibold text-[#1D1A27]">Active Pay Runs</h1>
         <Button className="normal-case" onClick={onNewRun}>
-          New Pay Roll Run
+          New Pay Run
         </Button>
       </div>
 
-      <div className="space-y-4">
-        <ActivePayRunCard
-          schedule={payRunSchedule}
-          processed={processed}
-          payslipSent={payslipSent}
-          skipped={biweeklySkipped}
-          defaultOpen
-          onProcess={onProcess}
-          onEdit={onEdit}
-          onCancelled={onCancelled}
-          onSkipped={() => setBiweeklySkipped(true)}
-          onOpenCalendar={onOpenCalendar}
-        />
-        <ActivePayRunCard
-          schedule={monthlyPayRunSchedule}
-          skipped={monthlySkipped}
-          onProcess={onProcess}
-          onEdit={onEdit}
-          onSkipped={() => setMonthlySkipped(true)}
-          onOpenCalendar={onOpenCalendar}
-        />
-      </div>
+      <ActivePayRunCard
+        schedule={payRunSchedule}
+        processed={processed}
+        payslipSent={payslipSent}
+        skipped={skipped}
+        defaultOpen
+        onProcess={onProcess}
+        onEdit={onEdit}
+        onCancelled={onCancelled}
+        onSkipped={() => setSkipped(true)}
+        onOpenCalendar={onOpenCalendar}
+      />
 
-      <div className="space-y-3">
-        <h2 className="body-sm-semibold text-[#1D1A27]">Pay Runs</h2>
-        <PayRunHistoryTable />
-      </div>
+      <PayRunHistoryTable />
     </section>
   );
 };

@@ -14,13 +14,23 @@ import { usePayrun } from "../context/use-payrun";
 import { ConfirmActionModal } from "../components/confirm-action-modal";
 import { EmployeeTable } from "../components/employee-table";
 import { ScheduleSummaryCard } from "../components/schedule-summary-card";
+import { WalletCurrencyIcon } from "../components/wallet-currency-icon";
 import { AddEmployeeModal } from "../modals/add-employee-modal";
 import { ChangeWalletModal } from "../modals/change-wallet-modal";
 import { EmployeePayDetailModal } from "../modals/employee-pay-detail-modal";
 import { PayrunStatusModal } from "../modals/payrun-status-modal";
 import { ScheduleFormModal } from "../modals/schedule-form-modal";
-import { EmployeeToolbar } from "../steps/earnings/employee-toolbar";
+import { EmployeeToolbar } from "../components/employee-toolbar";
 import { EmployeeRowMenu } from "./employee-row-menu";
+
+const SecondaryAction = ({ onClick, children }: { onClick: () => void; children: string }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="h-fit rounded bg-[#EEEEF4] px-2.5 py-1.5 text-[11px] text-[#1D1A27]">
+    {children}
+  </button>
+);
 
 /** Standalone screen at `/payroll/pay-runs/edit`. */
 export const EditPayRun = () => {
@@ -47,7 +57,7 @@ export const EditPayRun = () => {
     navigate("/payroll", { state: { tab: "payrun" } });
 
   const openEditSchedule = () =>
-    openModal(<ScheduleFormModal mode="edit" />);
+    openModal(<ScheduleFormModal />);
 
   const openAddEmployee = () =>
     openModal(
@@ -144,37 +154,35 @@ export const EditPayRun = () => {
         </Button>
       </div>
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <p className="body-xs-semibold text-[#363146]">Schedule</p>
-          <button
-            type="button"
-            onClick={openEditSchedule}
-            className="body-xs-semibold text-[#3C329D]">
-            Edit Schedule
-          </button>
-        </div>
-        <ScheduleSummaryCard schedule={payRunSchedule} />
-      </div>
+      <article className="space-y-6 border border-[#EEEEF4] bg-white p-3 sm:p-6">
+        <ScheduleSummaryCard
+          schedule={payRunSchedule}
+          action={<SecondaryAction onClick={openEditSchedule}>Edit Schedule</SecondaryAction>}
+        />
 
-      <div className="flex items-center justify-between border border-[#EEEEF4] bg-white p-4">
-        <div>
-          <p className="body-xs text-[#514A68]">{wallet.name}</p>
-          <FormatCurrency
-            amount={Number(wallet.balance)}
-            code={wallet.currency}
-            className="mt-1 block h6 text-[#3C329D]"
-          />
+        <div className="flex items-start justify-between gap-4 border border-[#EEEEF4] p-6">
+          <div className="space-y-4">
+            <p className="flex items-center gap-2 body-md text-[#1D1A27]">
+              <WalletCurrencyIcon currency={wallet.currency} />
+              {wallet.name}
+            </p>
+            <div>
+              <p className="body-sm text-[#514A68]">Available Balance</p>
+              <FormatCurrency
+                amount={Number(wallet.balance)}
+                code={wallet.currency}
+                className="mt-1 block h5 text-[#3C329D]"
+              />
+            </div>
+          </div>
+          <div className="flex flex-col items-end gap-12">
+            <span className="rounded bg-[#D6F5D3] px-1 py-0.5 text-[10px] text-[#078900]">
+              {wallet.status}
+            </span>
+            <SecondaryAction onClick={openChangeWallet}>Change Wallet</SecondaryAction>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={openChangeWallet}
-          className="body-xs-semibold text-[#3C329D]">
-          Change Wallet
-        </button>
-      </div>
 
-      <article className="border border-[#EEEEF4] bg-white p-3 sm:p-5">
         <EmployeeToolbar
           search={search}
           onSearchChange={setSearch}

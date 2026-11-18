@@ -14,10 +14,8 @@ import {
 import { ModalShell } from "../../../common/modal-shell";
 
 interface ScheduleFormModalProps {
-  /** "create" (default) shows "Create Schedule"; "edit" shows "Save". */
-  mode?: "create" | "edit";
-  /** Called after the form is submitted (create or save). */
-  onCreated?: () => void;
+  /** Called after the schedule is saved. */
+  onSaved?: () => void;
 }
 
 interface ScheduleFormValues {
@@ -75,14 +73,10 @@ const initialValues: ScheduleFormValues = {
   paymentDate: "2026-03-15",
 };
 
-export const ScheduleFormModal = ({
-  mode = "create",
-  onCreated,
-}: ScheduleFormModalProps) => {
+/** "Edit Payrun Schedule" dialog opened from the Edit Pay Run screen. */
+export const ScheduleFormModal = ({ onSaved }: ScheduleFormModalProps) => {
   const { closeModal } = useModal();
   const [values, setValues] = useState<ScheduleFormValues>(initialValues);
-
-  const isEdit = mode === "edit";
 
   const setField = (name: keyof ScheduleFormValues, value: string) =>
     setValues((current) => ({ ...current, [name]: value }));
@@ -91,12 +85,11 @@ export const ScheduleFormModal = ({
     event.preventDefault();
     if (!values.scheduleName.trim()) return;
     closeModal();
-    onCreated?.();
+    onSaved?.();
   };
 
   return (
-    <ModalShell
-      title={isEdit ? "Edit Payrun Schedule" : "Create Payrun Schedule"}>
+    <ModalShell title="Edit Payrun Schedule">
       <form
         onSubmit={submit}
         className="max-h-[70vh] space-y-8 overflow-y-auto my-5">
@@ -131,7 +124,7 @@ export const ScheduleFormModal = ({
         <Button color="WHITE" className="flex-1" onClick={closeModal}>
           Cancel
         </Button>
-        <Button onClick={submit}>{isEdit ? "Save" : "Create Schedule"}</Button>
+        <Button onClick={submit}>Save</Button>
       </div>
     </ModalShell>
   );

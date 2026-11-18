@@ -68,7 +68,10 @@ export const EmployeePayDetailModal = ({
       <AddLineItemForm
         title={`Add ${capitalize(noun)}`}
         actionLabel={`Add ${capitalize(noun)}`}
-        helperText={`Apply this ${noun} only to the upcoming pay run schedule`}
+        toggle={{
+          label: "One Time Payment",
+          helperText: `Apply this ${noun} only to the upcoming pay run schedule`,
+        }}
         onCancel={() => setView("detail")}
         onSubmit={addLineItem}
       />

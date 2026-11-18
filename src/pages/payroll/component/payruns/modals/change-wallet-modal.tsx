@@ -2,7 +2,7 @@ import { useState } from "react";
 import Button from "@/components/shared/form/button";
 import { useModal } from "@/utils/hooks/useModal";
 import { payrunWallets } from "../data";
-import { WalletOptionList } from "../steps/payment-wallet/wallet-option-list";
+import { WalletOptionList } from "../components/wallet-option-list";
 import { ModalShell } from "../../../common/modal-shell";
 
 interface ChangeWalletModalProps {

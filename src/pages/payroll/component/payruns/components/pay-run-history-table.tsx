@@ -25,13 +25,14 @@ const columns = [
 ] as const;
 
 const statusColor: Record<PayRunHistoryStatus, string> = {
+  Pending: "text-[#F58A07]",
   Processed: "text-[#3C329D]",
   Skipped: "text-[#514A68]",
   Cancelled: "text-[#E34343]",
   Completed: "text-[#078900]",
 };
 
-export const PayRunHistoryTable = () => {
+export const PayRunHistoryTable = ({ title = "Pay Runs" }: { title?: string }) => {
   const { openModal } = useModal();
   const [search, setSearch] = useState("");
   const [history, setHistory] = useState(payRunHistory);
@@ -84,7 +85,8 @@ export const PayRunHistoryTable = () => {
     );
 
   return (
-    <div className="border border-[#EEEEF4] bg-white p-4">
+    <div className="border border-[#EEEEF4] bg-white p-4 sm:p-5">
+      <h2 className="mb-5 body-sm-semibold text-[#1D1A27]">{title}</h2>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex h-9 max-w-[363px] flex-1 items-center gap-2 rounded border border-[#EEEEF4] px-3">
           <SearchIcon />

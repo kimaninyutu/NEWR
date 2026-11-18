@@ -8,14 +8,16 @@ import { CloseIcon } from "@/components/shared/icons";
 export interface NewLineItem {
   label: string;
   amount: string;
-  oneTime: boolean;
+  /** State of the form's toggle (see `toggle.label` for its meaning). */
+  toggled: boolean;
   type?: string;
 }
 
 interface AddLineItemFormProps {
   title: string;
   actionLabel: string;
-  helperText: string;
+  /** Switch at the bottom of the form, e.g. "One Time Payment". */
+  toggle: { label: string; helperText: string };
   onCancel: () => void;
   onSubmit: (item: NewLineItem) => void;
   /** Optional leading dropdown (used by the Add Adjustment flow). */
@@ -28,7 +30,7 @@ interface AddLineItemFormProps {
 export const AddLineItemForm = ({
   title,
   actionLabel,
-  helperText,
+  toggle,
   onCancel,
   onSubmit,
   typeField,
@@ -36,14 +38,14 @@ export const AddLineItemForm = ({
   const [type, setType] = useState(typeField?.options[0]?.value ?? "");
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
-  const [oneTime, setOneTime] = useState(true);
+  const [toggled, setToggled] = useState(true);
 
   const submit = () => {
     if (!label.trim() || !amount.trim()) return;
     onSubmit({
       label: label.trim(),
       amount: amount.trim(),
-      oneTime,
+      toggled,
       ...(typeField ? { type } : {}),
     });
   };
@@ -85,10 +87,10 @@ export const AddLineItemForm = ({
         />
         <div>
           <div className="flex items-center justify-between">
-            <p className="body-sm-semibold text-[#363146]">One Time Payment</p>
-            <Toggle checked={oneTime} onChange={setOneTime} />
+            <p className="body-sm-semibold text-[#363146]">{toggle.label}</p>
+            <Toggle checked={toggled} onChange={setToggled} />
           </div>
-          <p className="mt-1 body-xs text-[#8B83A4]">{helperText}</p>
+          <p className="mt-1 body-xs text-[#8B83A4]">{toggle.helperText}</p>
         </div>
       </div>
       <div className="mt-6 flex justify-between gap-3">

@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
 import type { PayRunSchedule } from "../data";
 
 interface ScheduleSummaryCardProps {
   schedule: PayRunSchedule;
+  /** Replaces the status badge, e.g. an "Edit Schedule" button. */
+  action?: ReactNode;
 }
 
 const SummaryItem = ({ label, value }: { label: string; value: string }) => (
@@ -11,7 +14,7 @@ const SummaryItem = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-export const ScheduleSummaryCard = ({ schedule }: ScheduleSummaryCardProps) => (
+export const ScheduleSummaryCard = ({ schedule, action }: ScheduleSummaryCardProps) => (
   <div className="flex justify-between items-center rounded gap-4 border border-[#756CD6] px-3 py-3 body-xs text-[#363146] ">
     <SummaryItem
       label={schedule.name}
@@ -20,8 +23,10 @@ export const ScheduleSummaryCard = ({ schedule }: ScheduleSummaryCardProps) => (
     <SummaryItem label="Frequency" value={schedule.frequency} />
     <SummaryItem label="Payment Period" value={schedule.paymentPeriod} />
     <SummaryItem label="Pay Date" value={schedule.payDate} />
-    <p className="h-fit rounded bg-[#D6F5D3] px-1 py-0.5 text-[10px] text-[#078900]">
-      {schedule.status}
-    </p>
+    {action ?? (
+      <p className="h-fit rounded bg-[#D6F5D3] px-1 py-0.5 text-[10px] text-[#078900]">
+        {schedule.status}
+      </p>
+    )}
   </div>
 );
