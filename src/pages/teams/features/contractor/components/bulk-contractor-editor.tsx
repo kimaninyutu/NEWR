@@ -12,6 +12,10 @@ import SearchableSelect from "@/components/shared/form/searchable-select";
 import PhoneInput from "@/components/shared/form/phone-input";
 import { CloseIcon } from "@/components/shared/icons";
 import {
+  formatImportError,
+  importColumnKey,
+  importErrorColumns,
+  importFieldNoun,
   importFieldOptions,
   normalizeImportValues,
   type BulkContractor,
@@ -22,6 +26,7 @@ import {
   selectOptions,
 } from "../../../hooks/hiring-form-context";
 import { useState } from "react";
+import { cn } from "@/utils/utils";
 import {
   getErrorMessage,
   getServerValidationErrors,
@@ -35,18 +40,76 @@ const SEARCHABLE_COLUMNS = new Set([
   "currency",
 ]);
 
+const article = (noun: string) => (/^[aeiou]/i.test(noun) ? "an" : "a");
+
+// "per month" for a pay frequency key or label.
+const PAY_UNITS: Record<string, string> = {
+  hourly: "hour",
+  daily: "day",
+  weekly: "week",
+  biweekly: "two weeks",
+  semi_monthly: "half month",
+  monthly: "month",
+  annual: "year",
+  annually: "year",
+  yearly: "year",
+};
+const payUnit = (frequency: string | undefined) => {
+  const key = frequency?.trim().toLowerCase().replaceAll(" ", "_");
+  return key ? (PAY_UNITS[key] ?? key.replaceAll("_", " ")) : "";
+};
+const rate = (amount = "", currency = "", frequency?: string) =>
+  [currency, amount.trim()].filter(Boolean).join(" ") +
+  (payUnit(frequency) ? ` per ${payUnit(frequency)}` : "");
+
+// `fix` opens on just the fields with problems, with their CSV values. If an
+// error can't be tied to a column, it shows every field. Both modes can
+// exclude the row.
 export default function BulkContractorEditor({
   row,
+  fileName,
+  fix = false,
   onClose,
   onSave,
+  onExclude,
 }: {
   row: BulkContractor;
+  fileName?: string;
+  fix?: boolean;
   onClose: () => void;
   onSave: (values: Record<string, string>) => Promise<BulkContractor>;
+  onExclude?: () => void;
 }) {
   const metadata = useHiringMetadata();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fixFields] = useState(() =>
+    fix ? importErrorColumns(row, metadata) : [],
+  );
+  const [showAll, setShowAll] = useState(false);
+  const fixing = fixFields.length > 0 && !showAll;
+  const shown = fixing
+    ? metadata.import_columns.filter((column) => fixFields.includes(column.key))
+    : metadata.import_columns;
+  const name = row.values.full_name?.trim() || `Row ${row.row}`;
+  const fieldLabel = (key: string, fallback: string) => {
+    if (!fixing) return fallback;
+    if (key === "currency") return "Contract currency";
+    const noun = importFieldNoun(key, metadata);
+    return noun.charAt(0).toUpperCase() + noun.slice(1);
+  };
+  const single = fixing && fixFields.length === 1 ? fixFields[0] : undefined;
+  const title = single
+    ? `${importFieldOptions(single, metadata) ? "Choose" : "Enter"} ${fieldLabel(single, "").toLowerCase()}`
+    : fixing
+      ? `Fix ${name}`
+      : "Contractor Details";
+  const fieldProblem = (key: string) => {
+    const entry = Object.entries(row.errors).find(
+      ([field]) => importColumnKey(field, metadata) === key,
+    );
+    return entry && formatImportError(entry[0], entry[1], row, metadata);
+  };
   const methods = useForm<Record<string, string>>({
     defaultValues: normalizeImportValues(row.values, metadata),
     mode: "onChange",
@@ -64,7 +127,38 @@ export default function BulkContractorEditor({
     },
   });
   const country = useWatch({ control: methods.control, name: "country" });
+  const current = useWatch({ control: methods.control });
   const configuration = useHireCountryConfiguration(country);
+  // What the CSV held, and why it can't be used as it is.
+  const original = (key: string) => {
+    const value = row.values[key]?.trim();
+    if (value) return { value, note: fieldProblem(key) };
+    if (key === "currency" && row.values.pay_rate?.trim())
+      return {
+        value: rate(row.values.pay_rate, "", row.values.pay_frequency),
+        note: "The file includes an amount but no currency.",
+      };
+    return {
+      value: "Empty",
+      note: `The file has no ${importFieldNoun(key, metadata)}.`,
+    };
+  };
+  // No one-click currency: nothing ties a work country to a currency yet, and
+  // a wrong default here would set what the contractor is paid in.
+  const hint = (key: string) =>
+    key === "currency" && !current[key]?.trim()
+      ? "Select the currency stated in the contract."
+      : undefined;
+  const updatedRate =
+    fixing &&
+    methods.formState.isDirty &&
+    fixFields.some((key) =>
+      ["currency", "pay_rate", "pay_frequency"].includes(key),
+    ) &&
+    current.currency?.trim() &&
+    current.pay_rate?.trim()
+      ? rate(current.pay_rate, current.currency, current.pay_frequency)
+      : "";
   return (
     <Modal
       isOpen
@@ -72,7 +166,7 @@ export default function BulkContractorEditor({
         if (!busy) onClose();
       }}
       closeOnOutsideClick={!busy}
-      className="max-w-[440px] rounded-[3px]"
+      className={cn("rounded-[3px]", fix ? "max-w-[516px]" : "max-w-[440px]")}
       overlayClassName="bg-black/20 backdrop-blur-none"
     >
       <form
@@ -83,8 +177,20 @@ export default function BulkContractorEditor({
           try {
             const updated = await onSave(values);
             if (Object.keys(updated.errors).length) {
+              // A correction can surface problems in fields not shown here.
+              const keys = Object.keys(updated.errors).map((key) =>
+                importColumnKey(key, metadata),
+              );
+              if (
+                fixing &&
+                keys.some((key) => !key || !fixFields.includes(key))
+              )
+                setShowAll(true);
               for (const [key, message] of Object.entries(updated.errors))
-                methods.setError(key, { type: "server", message });
+                methods.setError(importColumnKey(key, metadata) ?? key, {
+                  type: "server",
+                  message,
+                });
               setError("Correct the highlighted fields before continuing.");
             } else onClose();
           } catch (failure) {
@@ -97,100 +203,158 @@ export default function BulkContractorEditor({
             setBusy(false);
           }
         })}
-        className="max-h-[90vh] space-y-5 overflow-y-auto p-6 body-sm text-(--color-text-body)"
+        className={cn(
+          "max-h-[90vh] overflow-y-auto body-sm text-(--color-text-body)",
+          fix ? "space-y-6 p-7" : "space-y-5 p-6",
+        )}
       >
-        <div className="flex items-center justify-between">
-          <h2 className="body-md-semibold">Contractor Details</h2>
-          <button
-            type="button"
-            aria-label="Close contractor details"
-            onClick={onClose}
-            disabled={busy}
-          >
-            <CloseIcon color="var(--color-text-error)" />
-          </button>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2
+              className={cn(
+                "text-(--color-text-heading)",
+                fix ? "body-lg-semibold" : "body-md-semibold",
+              )}
+            >
+              {title}
+            </h2>
+            {fix && (
+              <p className="mt-1 body-sm text-(--color-text-body)">
+                {name} · Row {row.row}
+                {fileName ? ` in ${fileName}` : ""}
+              </p>
+            )}
+          </div>
+          {!fix && (
+            <button
+              type="button"
+              aria-label="Close contractor details"
+              onClick={onClose}
+              disabled={busy}
+            >
+              <CloseIcon color="var(--color-text-error)" />
+            </button>
+          )}
         </div>
         <fieldset disabled={busy} className="space-y-5">
-          {metadata.import_columns.map((column) => (
-            <Controller
-              key={column.key}
-              name={column.key}
-              control={methods.control}
-              render={({ field, fieldState }) => {
-                const errorMessage =
-                  fieldState.error?.message ??
-                  (field.value === row.values[column.key]
-                    ? row.errors[column.key]
-                    : undefined);
-                const options =
-                  column.key === "state_province"
-                    ? configuration.data?.provinces
-                    : importFieldOptions(column.key, metadata);
-                if (column.key === "phone")
-                  return (
-                    <PhoneInput
-                      {...field}
-                      label={column.label}
-                      optional={!column.required}
-                      errorMessage={errorMessage}
-                    />
-                  );
-                if (options) {
-                  const value =
-                    options.find(
-                      (option) =>
-                        option.key === field.value ||
-                        option.label === field.value,
-                    )?.key ?? field.value;
-                  const select = (next: string) => {
-                    field.onChange(next);
-                    if (column.key === "country")
-                      methods.setValue("state_province", "", {
-                        shouldValidate: true,
-                      });
-                  };
-                  return SEARCHABLE_COLUMNS.has(column.key) ? (
-                    <SearchableSelect
-                      name={field.name}
-                      value={value ?? ""}
-                      onBlur={field.onBlur}
-                      label={column.label}
-                      optional={!column.required}
-                      options={selectOptions(options)}
-                      searchPlaceholder={`Search ${column.label.toLowerCase()}`}
-                      errorMessage={errorMessage}
-                      onChange={select}
-                    />
-                  ) : (
-                    <Select
-                      {...field}
-                      value={value}
-                      label={column.label}
-                      optional={!column.required}
-                      options={selectOptions(options)}
-                      errorMessage={errorMessage}
-                      onChange={(event) => select(event.target.value)}
-                    />
-                  );
-                }
-                return (
-                  <Input
-                    {...field}
-                    label={column.label}
-                    optional={!column.required}
-                    type={
-                      column.key.endsWith("date")
-                        ? "date"
-                        : column.key === "email"
-                          ? "email"
-                          : "text"
+          {shown.map((column) => {
+            const label = fieldLabel(column.key, column.label);
+            const noun = importFieldNoun(column.key, metadata);
+            const fieldHint = fixing ? hint(column.key) : undefined;
+            return (
+              <div key={column.key} className="space-y-4">
+                {fixing && (
+                  <div className="rounded border border-[#E6E6EE] bg-[#F8F8FB] px-4 py-5">
+                    <p className="body-xs text-(--color-text-body)">
+                      Original CSV value
+                    </p>
+                    <p className="mt-2 break-all body-lg-semibold text-(--color-text-heading)">
+                      {original(column.key).value}
+                    </p>
+                    {original(column.key).note && (
+                      <p className="mt-2 body-sm text-(--color-text-body)">
+                        {original(column.key).note}
+                      </p>
+                    )}
+                  </div>
+                )}
+                <Controller
+                  name={column.key}
+                  control={methods.control}
+                  render={({ field, fieldState }) => {
+                    const errorMessage =
+                      fieldState.error?.message ??
+                      // In fix mode the problem already shows above the field.
+                      (!fixing && field.value === row.values[column.key]
+                        ? row.errors[column.key]
+                        : undefined);
+                    const options =
+                      column.key === "state_province"
+                        ? configuration.data?.provinces
+                        : importFieldOptions(column.key, metadata);
+                    if (column.key === "phone")
+                      return (
+                        <PhoneInput
+                          {...field}
+                          label={label}
+                          optional={!column.required}
+                          errorMessage={errorMessage}
+                        />
+                      );
+                    if (options) {
+                      const value =
+                        options.find(
+                          (option) =>
+                            option.key === field.value ||
+                            option.label === field.value,
+                        )?.key ?? field.value;
+                      const select = (next: string) => {
+                        field.onChange(next);
+                        if (column.key === "country")
+                          methods.setValue("state_province", "", {
+                            shouldValidate: true,
+                          });
+                      };
+                      return SEARCHABLE_COLUMNS.has(column.key) ? (
+                        <SearchableSelect
+                          name={field.name}
+                          value={value ?? ""}
+                          onBlur={field.onBlur}
+                          label={label}
+                          optional={!column.required}
+                          options={selectOptions(options)}
+                          placeholder={
+                            fixing
+                              ? `Select ${article(noun)} ${noun}`
+                              : undefined
+                          }
+                          searchPlaceholder={`Search ${column.label.toLowerCase()}`}
+                          errorMessage={errorMessage}
+                          onChange={select}
+                        />
+                      ) : (
+                        <Select
+                          {...field}
+                          value={value}
+                          label={label}
+                          optional={!column.required}
+                          options={selectOptions(options)}
+                          errorMessage={errorMessage}
+                          onChange={(event) => select(event.target.value)}
+                        />
+                      );
                     }
-                    errorMessage={errorMessage}
-                  />
-                );
-              }}
-            />
-          ))}
+                    return (
+                      <Input
+                        {...field}
+                        label={label}
+                        optional={!column.required}
+                        type={
+                          column.key.endsWith("date")
+                            ? "date"
+                            : column.key === "email"
+                              ? "email"
+                              : "text"
+                        }
+                        errorMessage={errorMessage}
+                      />
+                    );
+                  }}
+                />
+                {fieldHint && (
+                  <p className="body-sm text-(--color-text-body)">
+                    {fieldHint}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+          {updatedRate && (
+            <p className="body-sm text-(--color-text-active)">
+              Updated rate<span className="mx-2">·</span>
+              {updatedRate}
+            </p>
+          )}
         </fieldset>
         {error && (
           <p role="alert" className="body-xs text-(--color-text-error)">
@@ -209,14 +373,66 @@ export default function BulkContractorEditor({
             </button>
           </div>
         )}
-        <div className="grid grid-cols-2 gap-6">
-          <Button size="SMALL" color="WHITE" onClick={onClose} disabled={busy}>
-            Cancel
-          </Button>
-          <Button size="SMALL" type="submit" disabled={busy}>
-            {busy ? "Saving…" : "Save"}
-          </Button>
-        </div>
+        {fix ? (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between gap-4">
+              <Button
+                size="SMALL"
+                color="WHITE"
+                variant="SECONDARY"
+                className="px-4 normal-case body-md-semibold"
+                onClick={onExclude}
+                disabled={busy || !onExclude}
+              >
+                Exclude row
+              </Button>
+              <Button
+                size="SMALL"
+                variant="SECONDARY"
+                type="submit"
+                className="px-4 normal-case body-md-semibold"
+                disabled={busy || !methods.formState.isDirty}
+              >
+                {busy ? "Saving…" : "Save correction"}
+              </Button>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={busy}
+              className="body-sm text-(--color-text-active) hover:underline"
+            >
+              Back to review
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-6">
+              <Button
+                size="SMALL"
+                color="WHITE"
+                onClick={onClose}
+                disabled={busy}
+              >
+                Cancel
+              </Button>
+              <Button size="SMALL" type="submit" disabled={busy}>
+                {busy ? "Saving…" : "Save"}
+              </Button>
+            </div>
+            {/* A ready row can be left out too, not just one with problems. */}
+            {onExclude && (
+              <button
+                type="button"
+                onClick={onExclude}
+                disabled={busy}
+                className="block w-full text-center body-sm text-(--color-text-error) hover:underline disabled:opacity-50"
+              >
+                Exclude row
+              </button>
+            )}
+          </div>
+        )}
       </form>
     </Modal>
   );

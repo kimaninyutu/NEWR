@@ -43,17 +43,29 @@ export const DetailField = ({
 }: {
   label: string;
   value?: ReactNode;
-}) => (
-  <div className="min-w-0">
-    <p className="text-sm text-[#514A68]">{label}</p>
-    <p className="mt-1.5 text-base font-medium text-[#1D1A27] wrap-anywhere">
-      {value === undefined || value === null || value === "" ? "Nil" : value}
-    </p>
-  </div>
-);
+}) => {
+  const empty = value === undefined || value === null || value === "";
+  return (
+    <div className="min-w-0">
+      <p className="text-sm text-[#514A68]">{label}</p>
+      {/* One line in aligned columns from md up (cut off with an ellipsis,
+          full value on hover); smaller screens wrap long values instead. */}
+      <p
+        className="mt-1.5 text-base font-medium text-[#1D1A27] wrap-anywhere md:truncate"
+        title={
+          typeof value === "string" || typeof value === "number"
+            ? String(value)
+            : undefined
+        }
+      >
+        {empty ? "Nil" : value}
+      </p>
+    </div>
+  );
+};
 
 export const DetailGrid = ({ children }: { children: ReactNode }) => (
-  <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+  <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 md:grid-cols-3">
     {children}
   </div>
 );

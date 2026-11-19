@@ -5,7 +5,6 @@ import Modal from "@/components/shared/modal";
 import SuccessModal from "@/components/shared/success-modal";
 import HireWizardProgress from "../../common/hire-wizard-progress";
 import AgreementChoice from "./components/agreement-choice";
-import AgreementDocumentRow from "./components/agreement-document-row";
 import AgreementSigning from "./components/agreement-signing";
 import BulkContractorUpload from "./components/bulk-contractor-upload";
 import BulkContractorReview from "./components/bulk-contractor-review";
@@ -22,7 +21,7 @@ import { useHiringMetadata } from "../../hooks/hiring-form-context";
 import { LoadingState } from "@/components/shared/rolla-loader";
 
 const steps = [
-  { label: "Upload" },
+  { label: "Import" },
   { label: "Review" },
   { label: "Agreement" },
 ];
@@ -49,7 +48,15 @@ function BulkContractorContent() {
     rows,
     record,
     editing,
-    setEditing,
+    fixing,
+    openEditor,
+    closeEditor,
+    excludedRows,
+    includedRows,
+    rowsToFix,
+    excludeRows,
+    restoreRows,
+    continueWithReady,
     error,
     setError,
     busy,
@@ -65,9 +72,6 @@ function BulkContractorContent() {
     upload,
     confirmUpload,
     invite,
-    removing,
-    setRemoving,
-    removeRow,
     saveRow,
     discardOpen,
     setDiscardOpen,
@@ -89,6 +93,34 @@ function BulkContractorContent() {
   useEffect(() => {
     scrollToTop("dashboard-scroll-container");
   }, [step, recordStatus]);
+  // Straight after upload, rows with problems get their own feedback view
+  // (good rows and rows to fix). Once the admin starts fixing, the review
+  // shows every row in one table.
+  const [checkedImport, setCheckedImport] = useState<string>();
+  const reviewing = step === 1 && !!record?.rows.length;
+  const feedback =
+    reviewing && !!rowsToFix.length && checkedImport !== record?.import_id;
+  const fixRow = (row: (typeof rows)[number]) => {
+    setCheckedImport(record?.import_id);
+    openEditor(row, true);
+  };
+  const detailsToResolve = rowsToFix.reduce(
+    (total, row) => total + Math.max(Object.keys(row.errors).length, 1),
+    0,
+  );
+  const title =
+    feedback
+      ? "Check your rows"
+      : step === 1
+        ? "Review contractors"
+        : titles[step];
+  const description =
+    feedback
+      ? `We checked every row in ${record?.file_name}. Fix the rows with problems, or continue with the good rows only.`
+      : step === 1
+        ? "Check the details from your CSV before continuing to Agreement."
+        : descriptions[step];
+  const readyCount = includedRows.length - rowsToFix.length;
   if (loadingImport)
     return (
       <LoadingState label="Loading import" className="min-h-[60vh]" />
@@ -114,14 +146,13 @@ function BulkContractorContent() {
           variant="contractor-updated"
         />
         <header className="mx-auto mb-12 max-w-[430px] text-center">
-          <h1 className="h6 text-(--color-text-heading)">{titles[step]}</h1>
+          <h1 className="h6 text-(--color-text-heading)">{title}</h1>
           <p className="mt-4 body-sm text-(--color-text-caption)">
-            {descriptions[step]}
+            {description}
           </p>
         </header>
-        {/* QA: discard sits at the top. Step 1 shows it beside the row
-            counts, so the other steps show it here. */}
-        {record?.status === "review" && step !== 1 && (
+        {/* QA: discard sits at the top of every step. */}
+        {record?.status === "review" && (
           <div className="-mt-4 mb-6 text-center">
             <button
               type="button"
@@ -153,45 +184,16 @@ function BulkContractorContent() {
         )}
         {step === 1 && (
           <div className="mx-auto max-w-[1100px]">
-            <div className="flex items-center justify-between mb-4">
-
-              {record && (
-                <p className="body-sm">
-                  {record.counts.total} contractors · {record.counts.ready} ready
-                  · {record.counts.errors} with errors
-                </p>
-              )}
-              {record?.status === "review" && (
-                <div className="text-center">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      setError("");
-                      setDiscardOpen(true);
-                    }}
-                    className="body-md-semibold text-(--color-text-error) "
-                  >
-                    Discard Import
-                  </button>
-                </div>
-              )}
-            </div>
             <BulkContractorReview
+              mode={feedback ? "feedback" : "records"}
+              fileName={record?.file_name ?? "your CSV"}
               rows={rows}
-              onEdit={setEditing}
-              onRemove={(row) => {
-                setError("");
-                setRemoving(row);
-              }}
+              excluded={excludedRows}
+              onFix={fixRow}
+              onEdit={(row) => openEditor(row)}
+              onRestore={restoreRows}
               disabled={busy}
             />
-            {record && record.counts.ready_to_invite < record.counts.total && (
-              <p className="mt-4 body-xs text-(--color-text-caption)">
-                Contractors with incomplete details will need to be completed
-                before they can be invited.
-              </p>
-            )}
           </div>
         )}
         {step === 2 && record?.status !== "committed" && (
@@ -202,16 +204,6 @@ function BulkContractorContent() {
                 value={agreement}
                 onChange={selectAgreement}
               />
-              {agreement === "standard" && (
-                <div>
-                  <h2 className="mb-3 body-sm-medium">Rolla Agreement</h2>
-                  <AgreementDocumentRow />
-                  <p className="mt-2 body-xs text-(--color-text-caption)">
-                    Agreement previews are available after the contractors are
-                    uploaded.
-                  </p>
-                </div>
-              )}
               {agreement === "upload" && agreementFile && (
                 <div className="flex items-center justify-between gap-4 rounded bg-(--color-secondary) p-4">
                   <div>
@@ -307,8 +299,71 @@ function BulkContractorContent() {
             {error}
           </p>
         )}
+        {reviewing && (
+          <div className="mx-auto mt-4 flex max-w-[1100px] flex-wrap items-center justify-end gap-5">
+            <p className="body-sm text-(--color-text-body)">
+              {feedback
+                ? `${readyCount} of ${includedRows.length} rows ready`
+                : rowsToFix.length
+                  ? `${detailsToResolve} ${detailsToResolve === 1 ? "detail" : "details"} to resolve`
+                  : `${includedRows.length} ${includedRows.length === 1 ? "contractor" : "contractors"} included`}
+            </p>
+            {feedback ? (
+              <>
+                <Button
+                  size="SMALL"
+                  color="WHITE"
+                  variant="SECONDARY"
+                  className="px-4 normal-case body-md-semibold"
+                  disabled={busy || !readyCount}
+                  onClick={continueWithReady}
+                >
+                  Continue with {readyCount} {readyCount === 1 ? "row" : "rows"}
+                </Button>
+                <Button
+                  size="SMALL"
+                  variant="SECONDARY"
+                  className="px-4 normal-case body-md-semibold"
+                  disabled={busy}
+                  onClick={() => fixRow(rowsToFix[0])}
+                >
+                  Fix {rowsToFix.length} {rowsToFix.length === 1 ? "row" : "rows"}
+                </Button>
+              </>
+            ) : (
+              <>
+                {/* Leaving the feedback view must not take away skipping the
+                    rows with problems. */}
+                {rowsToFix.length > 0 && readyCount > 0 && (
+                  <Button
+                    size="SMALL"
+                    color="WHITE"
+                    variant="SECONDARY"
+                    className="px-4 normal-case body-md-semibold"
+                    disabled={busy}
+                    onClick={continueWithReady}
+                  >
+                    Continue with {readyCount}{" "}
+                    {readyCount === 1 ? "row" : "rows"}
+                  </Button>
+                )}
+                <Button
+                  size="SMALL"
+                  variant="SECONDARY"
+                  className="px-4 normal-case body-md-semibold"
+                  disabled={busy || !includedRows.length || !!rowsToFix.length}
+                  onClick={() => void next()}
+                >
+                  Continue to Agreement
+                </Button>
+              </>
+            )}
+          </div>
+        )}
         {record?.status !== "committed" &&
-          (step < 2 || agreement || needsRecovery) && (
+          (step === 0 ||
+            (step === 1 && !reviewing) ||
+            (step === 2 && (agreement || needsRecovery))) && (
             <Button
               className="mx-auto mt-12"
               disabled={busy}
@@ -325,10 +380,16 @@ function BulkContractorContent() {
           )}
         {editing && (
           <BulkContractorEditor
-            key={editing.row}
+            key={`${editing.row}-${fixing}`}
             row={editing}
-            onClose={() => setEditing(undefined)}
+            fix={fixing}
+            fileName={record?.file_name}
+            onClose={closeEditor}
             onSave={saveRow}
+            onExclude={() => {
+              excludeRows([editing.row]);
+              closeEditor();
+            }}
           />
         )}
         {dialog && (
@@ -410,42 +471,6 @@ function BulkContractorContent() {
             ) : null}
           </div>
         )}
-        <Modal
-          isOpen={!!removing}
-          onClose={() => {
-            if (!busy) setRemoving(undefined);
-          }}
-          closeOnOutsideClick={!busy}
-          className="max-w-[400px] p-6"
-        >
-          <h2 className="body-lg-semibold">Remove contractor</h2>
-          <p className="my-5 body-sm">
-            Remove {removing?.values.full_name || `row ${removing?.row}`} from
-            this import?
-          </p>
-          {error && (
-            <p role="alert" className="body-xs text-(--color-text-error)">
-              {error}
-            </p>
-          )}
-          <div className="mt-6 flex gap-6">
-            <Button
-              color="WHITE"
-              disabled={busy}
-              onClick={() => setRemoving(undefined)}
-              className="flex-1"
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={busy}
-              onClick={() => void removeRow()}
-              className="flex-1"
-            >
-              {busy ? "Removing…" : "Remove"}
-            </Button>
-          </div>
-        </Modal>
         <Modal
           isOpen={discardOpen}
           onClose={() => {

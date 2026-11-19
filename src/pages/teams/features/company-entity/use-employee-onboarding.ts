@@ -44,6 +44,8 @@ import {
 import { buildOnboardingDocuments } from "./employee-documents";
 import { getEmployeeSteps } from "./employee-steps";
 import {
+  readDraftStep,
+  resumeDraftStep,
   showDraftInAddressBar,
   useDraftAutosave,
 } from "../../common/use-draft-autosave";
@@ -78,14 +80,20 @@ export function useEmployeeOnboarding() {
   // Autosave only ever writes drafts: once the hire is submitted, going back
   // and pressing Next must not save over it.
   const hireStatus = useRef("draft");
+  // The stage the address bar pointed at, e.g. after a session timeout.
+  const [savedStep] = useState(readDraftStep);
   const onDraftLoaded = useCallback(
     (hire: Hire) => {
       hireStatus.current = hire.status;
       setServerHire(hire);
       if (employmentEntity === "rolla" && hire.status !== "draft")
         setActiveStep(5);
+      else if (hire.status === "draft")
+        setActiveStep(
+          resumeDraftStep(getEmployeeSteps(employmentEntity), savedStep),
+        );
     },
-    [employmentEntity],
+    [employmentEntity, savedStep],
   );
   // Tracks the hire this wizard is writing to — seeded from the route when
   // resuming a draft, or set once createHire succeeds so a retry after a
@@ -127,6 +135,18 @@ export function useEmployeeOnboarding() {
     mapHireToFormValues,
     onDraftLoaded,
   );
+  // Keep the draft and its stage in the address bar. Waits for the draft to
+  // load, so the stage being resumed isn't overwritten with Stage 1.
+  useEffect(() => {
+    if (!hireId || draft.loading || draft.error) return;
+    showDraftInAddressBar(
+      (employmentEntity === "rolla"
+        ? teamRoutes.rollaDraft
+        : teamRoutes.companyDraft
+      ).replace(":id", hireId),
+      activeStep,
+    );
+  }, [hireId, activeStep, employmentEntity, draft.loading, draft.error]);
 
   const isLastStep = activeStep === steps.length - 1;
   const isFirstStep = activeStep === 0;
@@ -214,15 +234,8 @@ export function useEmployeeOnboarding() {
       hireIdRef.current,
       payload,
     );
-    if (!hireIdRef.current) {
-      rememberHireId(savedHireId);
-      showDraftInAddressBar(
-        (employmentEntity === "rolla"
-          ? teamRoutes.rollaDraft
-          : teamRoutes.companyDraft
-        ).replace(":id", savedHireId),
-      );
-    }
+    // The address bar follows from the effect above.
+    if (!hireIdRef.current) rememberHireId(savedHireId);
   };
 
   const { autosave, settle } = useDraftAutosave(async () => {
