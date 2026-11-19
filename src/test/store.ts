@@ -3,6 +3,7 @@ import { createAppStore, rootReducer, type RootState } from "@/utils/lib/store/c
 export type TestState = {
   auth?: Partial<RootState["auth"]>;
   business?: Partial<RootState["business"]>;
+  network?: Partial<RootState["network"]>;
 };
 
 export function createTestStore(state: TestState = {}) {
@@ -11,6 +12,7 @@ export function createTestStore(state: TestState = {}) {
     preloadedState: {
       auth: { ...defaults.auth, ...state.auth },
       business: { ...defaults.business, ...state.business },
+      network: { ...defaults.network, ...state.network },
     },
   });
 }

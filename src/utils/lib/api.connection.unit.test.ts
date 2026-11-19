@@ -1,19 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 
-// The store persists through localStorage, which Node doesn't provide.
-vi.hoisted(() => {
-  const memory = new Map<string, string>();
-  Object.defineProperty(globalThis, "localStorage", {
-    configurable: true,
-    value: {
-      getItem: (key: string) => memory.get(key) ?? null,
-      setItem: (key: string, value: string) => void memory.set(key, value),
-      removeItem: (key: string) => void memory.delete(key),
-    },
-  });
-});
-
 vi.mock("./connection", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./connection")>()),
   canReachServer: vi.fn(),
@@ -21,7 +8,7 @@ vi.mock("./connection", async (importOriginal) => ({
 
 import { axiosInstance, apiService } from "./api";
 import { canReachServer, watchConnection } from "./connection";
-import { store } from "./store/store";
+import { getTestStore } from "@/test/store";
 import {
   connectionRestored,
   resetConnection,
@@ -29,7 +16,7 @@ import {
 
 const reachable = vi.mocked(canReachServer);
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve));
-const isOffline = () => store.getState().network.isOffline;
+const isOffline = () => getTestStore().getState().network.isOffline;
 
 // Stands in for the network: each request either gets no reply (the browser's
 // "Network Error") or a 200 with { ok: true }.
@@ -58,7 +45,7 @@ describe("No connection handling", () => {
     stopWatching?.();
     stopWatching = null;
     // Releases anything still held, as leaving the dashboard does.
-    store.dispatch(resetConnection());
+    getTestStore().dispatch(resetConnection());
     await flushPromises();
   });
 
@@ -74,7 +61,7 @@ describe("No connection handling", () => {
     expect(settled).not.toHaveBeenCalled();
 
     online = true;
-    store.dispatch(connectionRestored());
+    getTestStore().dispatch(connectionRestored());
     await expect(load).resolves.toMatchObject({ data: { ok: true } });
     expect(adapter).toHaveBeenCalledTimes(2);
     expect(isOffline()).toBe(false);
@@ -86,7 +73,7 @@ describe("No connection handling", () => {
     const load = apiService.get("/wallets");
     await flushPromises();
 
-    store.dispatch(resetConnection());
+    getTestStore().dispatch(resetConnection());
     await expect(load).rejects.toMatchObject({ code: AxiosError.ERR_NETWORK });
   });
 
@@ -133,7 +120,7 @@ describe("No connection handling", () => {
     expect(adapter).toHaveBeenCalledTimes(4);
 
     online = true;
-    store.dispatch(connectionRestored());
+    getTestStore().dispatch(connectionRestored());
     await Promise.all([...loads, other]);
     // One replay for the three identical loads, one for the other page.
     expect(adapter).toHaveBeenCalledTimes(6);

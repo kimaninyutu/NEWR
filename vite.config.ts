@@ -1,4 +1,3 @@
-/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -12,11 +11,6 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
-  },
-  test: {
-    // *.spec.ts only: the *.test.mjs files run under `node --test`.
-    include: ["src/**/*.spec.{ts,tsx}"],
-    environment: "node",
   },
   server: {
     port: 4200,
