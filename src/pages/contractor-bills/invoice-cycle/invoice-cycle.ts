@@ -6,7 +6,8 @@ import {
 } from "@/api/services/contractor-bills.service";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import type { BillUpload } from "@/utils/lib/types/contractor-bills.types";
-import { useContractorRead } from "./use-contractor-read";
+import { useContractorRead } from "../shared/use-contractor-read";
+import { bareAmount } from "../invoices/invoice-actions";
 
 // The invoice cycle on the Payments tab. When the business issues invoices
 // itself, an ended cycle waits as `ready` drafts until it generates them;
@@ -33,7 +34,8 @@ export interface CycleDraftInvoice {
   status: "ready";
 }
 
-export type InvoiceChangeType = "rate_increase" | "rate_decrease" | "correction";
+export type InvoiceChangeType =
+  "rate_increase" | "rate_decrease" | "correction";
 
 export const invoiceChangeTypes: { value: InvoiceChangeType; label: string }[] =
   [
@@ -67,19 +69,68 @@ export function useInvoiceCycle() {
   };
 }
 
+export type PrepareSkipReason =
+  "paid_through_payroll" | "pending_items" | "nothing_to_bill";
+export interface PrepareSkip {
+  hire_id: string;
+  contract_number: string;
+  reason: PrepareSkipReason;
+}
+export const prepareSkipReasons: Record<PrepareSkipReason, string> = {
+  paid_through_payroll: "Paid through payroll",
+  pending_items: "Has invoice items waiting for a decision",
+  nothing_to_bill: "Nothing to bill this cycle",
+};
+
+// Every cycle action answers with the business's full list of ready drafts.
+interface DraftsResult {
+  drafts: CycleDraftInvoice[];
+}
+export interface PrepareResult extends DraftsResult {
+  prepared: number;
+  skipped: PrepareSkip[];
+}
+export interface RegenerateResult extends DraftsResult {
+  regenerated: number;
+}
+export interface BackfillResult extends DraftsResult {
+  created: number;
+}
+export interface BackfillRange {
+  from: string;
+  to: string;
+}
+
 export function useCycleDrafts() {
   const businessId = useSelector(selectBusinessId);
   const read = useContractorRead<CycleDraftInvoice[]>(DRAFTS);
-  // Saved edits are laid over the read they were made on, so the table keeps
-  // its order; a fresh read drops them.
-  const [edited, setEdited] = useState<{
+  // The latest drafts a write returned, laid over the read it was made on;
+  // a fresh read replaces them.
+  const [written, setWritten] = useState<{
     source?: CycleDraftInvoice[];
-    rows: Record<string, CycleDraftInvoice>;
-  }>({ rows: {} });
+    drafts: CycleDraftInvoice[];
+  }>({ drafts: [] });
   const uploads = useRef(new Map<File, BillUpload>());
-  const rows = edited.source === read.data ? edited.rows : {};
-  const drafts = (read.data ?? []).map(
-    (draft) => rows[draft.invoice_id] ?? draft,
+  const drafts =
+    written.source && written.source === read.data
+      ? written.drafts
+      : (read.data ?? []);
+  const write = useCallback(
+    async <T extends object>(resource: string, body: object) => {
+      if (!businessId) throw new Error("Select a business first.");
+      const response = await contractorBillsService.post<T>(
+        `${CYCLE}/${resource}`,
+        body,
+        businessId,
+      );
+      return response.data.data;
+    },
+    [businessId],
+  );
+  const show = useCallback(
+    (next: CycleDraftInvoice[]) =>
+      setWritten({ source: read.data, drafts: next }),
+    [read.data],
   );
   const adjust = useCallback(
     async (draft: CycleDraftInvoice, adjustment: InvoiceAdjustment) => {
@@ -101,32 +152,52 @@ export function useCycleDrafts() {
         `${DRAFTS}/${encodeURIComponent(draft.invoice_id)}`,
         {
           ...values,
-          amount: values.amount.replaceAll(",", ""),
+          amount: bareAmount(values.amount),
           reason: values.reason.trim(),
           agreement_file_key: upload?.file_key ?? null,
         },
         businessId,
       );
       const updated = response.data.data;
-      setEdited((current) => ({
+      setWritten((state) => ({
         source: read.data,
-        rows: {
-          ...(current.source === read.data ? current.rows : {}),
-          [updated.invoice_id]: updated,
-        },
+        drafts: (state.source && state.source === read.data
+          ? state.drafts
+          : (read.data ?? [])
+        ).map((row) => (row.invoice_id === updated.invoice_id ? updated : row)),
       }));
     },
     [businessId, read.data],
   );
   const generate = useCallback(
-    async (invoiceIds: string[]) => {
-      if (!businessId) throw new Error("Select a business first.");
-      const response = await contractorBillsService.post<{
-        generated: number;
-      }>(`${CYCLE}/generate`, { invoice_ids: invoiceIds }, businessId);
-      return response.data.data.generated;
+    async (invoiceIds: string[]) =>
+      (
+        await write<{ generated: number }>("generate", {
+          invoice_ids: invoiceIds,
+        })
+      ).generated,
+    [write],
+  );
+  // Closes every started cycle as a ready draft now, ahead of its end date.
+  const prepare = useCallback(async () => {
+    const result = await write<PrepareResult>("prepare", {});
+    show(result.drafts);
+    return result;
+  }, [write, show]);
+  // Reprices the ready drafts at each contract's current rate.
+  const regenerate = useCallback(async () => {
+    const result = await write<RegenerateResult>("regenerate", {});
+    show(result.drafts);
+    return result;
+  }, [write, show]);
+  // Bills past periods that were never invoiced.
+  const backfill = useCallback(
+    async (range: BackfillRange) => {
+      const result = await write<BackfillResult>("backfill", range);
+      show(result.drafts);
+      return result;
     },
-    [businessId],
+    [write, show],
   );
   return {
     drafts,
@@ -135,6 +206,9 @@ export function useCycleDrafts() {
     reload: read.reload,
     adjust,
     generate,
+    prepare,
+    regenerate,
+    backfill,
   };
 }
 
@@ -158,7 +232,8 @@ export function cycleDay(value: string, withYear = false) {
 export const cyclePeriod = (
   cycle: Pick<InvoiceCycle, "period_start" | "period_end">,
   withYear = false,
-) => `${cycleDay(cycle.period_start)} - ${cycleDay(cycle.period_end, withYear)}`;
+) =>
+  `${cycleDay(cycle.period_start)} - ${cycleDay(cycle.period_end, withYear)}`;
 // "Oct 1 - Oct 28"
 export function shortPeriod(start: string, end: string) {
   const format = (value: string) =>

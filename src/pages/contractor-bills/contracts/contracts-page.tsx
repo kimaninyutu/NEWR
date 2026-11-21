@@ -1,12 +1,12 @@
 import { Link } from "react-router";
-import { billContractPath } from "./routes";
+import { billContractPath } from "../routes";
 import type { BillMetadata } from "@/utils/lib/types/contractor-bills.types";
 import {
   billDate,
   billMoney,
   billLabel,
   contractorName,
-} from "./read-formatters";
+} from "../shared/read-formatters";
 import { useState } from "react";
 import Input from "@/components/shared/form/input";
 import Button from "@/components/shared/form/button";
@@ -19,9 +19,9 @@ import type {
   ContractorContract,
   ContractorContractsData,
 } from "@/utils/lib/types/contractor-bills.types";
-import { useContractorRead } from "./use-contractor-read";
-import { BillReadError, BillReadTable } from "./read-components";
-import { BillPanel, Status, StatusFilter } from "./components";
+import { useContractorRead } from "../shared/use-contractor-read";
+import { BillReadError, BillReadTable } from "../shared/read-components";
+import { BillPanel, Status, StatusFilter } from "../shared/components";
 
 export default function BillContracts() {
   const metadata = useContractorRead<BillMetadata>("metadata");

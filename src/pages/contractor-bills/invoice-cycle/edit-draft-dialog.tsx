@@ -3,12 +3,13 @@ import { Controller, useForm } from "react-hook-form";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
 import Textarea from "@/components/shared/form/textarea";
-import Button from "@/components/shared/form/button";
 import Toggle from "@/components/shared/toggle";
-import { BillDialog } from "./components";
-import { BillFileField } from "./bill-item-form";
-import { billMoney, localDate } from "./read-formatters";
-import { billError } from "./bill-error";
+import { BillDialog, BillFormActions } from "../shared/components";
+import { BillFileField } from "../contracts/bill-item-form";
+import { localDate } from "@/utils/lib/dates";
+import { billMoney } from "../shared/read-formatters";
+import { billError } from "../shared/bill-error";
+import { validInvoiceAmount } from "../invoices/invoice-actions";
 import {
   invoiceChangeTypes,
   type CycleDraftInvoice,
@@ -17,7 +18,7 @@ import {
 
 type Values = Omit<InvoiceAdjustment, "agreement">;
 
-export default function EditInvoiceDialog({
+export default function EditDraftDialog({
   invoice,
   onClose,
   onSave,
@@ -48,11 +49,7 @@ export default function EditInvoiceDialog({
     if (!busy) onClose();
   };
   return (
-    <BillDialog
-      title="Edit invoice"
-      onClose={close}
-      className="max-w-[500px]"
-    >
+    <BillDialog title="Edit invoice" onClose={close} className="max-w-[500px]">
       <p className="-mt-2 mb-6 body-sm text-(--color-text-body)">
         {invoice.contractor} · {invoice.contract_number} · Current amount{" "}
         {billMoney(invoice.amount, invoice.currency)}
@@ -104,10 +101,7 @@ export default function EditInvoiceDialog({
             control={control}
             rules={{
               required: "Enter the new amount",
-              validate: (value) =>
-                (/^\d+(\.\d{1,2})?$/.test(value.replaceAll(",", "")) &&
-                  Number(value.replaceAll(",", "")) > 0) ||
-                "Enter a positive amount with at most two decimal places",
+              validate: validInvoiceAmount,
             }}
             render={({ field }) => (
               <Input
@@ -133,7 +127,10 @@ export default function EditInvoiceDialog({
             {...register("reason", {
               validate: (value) =>
                 value.trim() !== "" || "Add a reason for this change",
-              maxLength: { value: 1000, message: "Use at most 1000 characters" },
+              maxLength: {
+                value: 1000,
+                message: "Use at most 1000 characters",
+              },
             })}
             errorMessage={errors.reason?.message}
           />
@@ -157,19 +154,13 @@ export default function EditInvoiceDialog({
             )}
           />
         </fieldset>
-        {error && (
-          <p role="alert" className="body-xs text-(--color-text-error)">
-            {error}
-          </p>
-        )}
-        <div className="grid grid-cols-2 gap-6">
-          <Button size="SMALL" color="WHITE" disabled={busy} onClick={close}>
-            Cancel
-          </Button>
-          <Button size="SMALL" type="submit" disabled={busy}>
-            {busy ? "Saving..." : "Save changes"}
-          </Button>
-        </div>
+        <BillFormActions
+          busy={busy}
+          error={error}
+          submitLabel="Save changes"
+          busyLabel="Saving..."
+          onCancel={close}
+        />
       </form>
     </BillDialog>
   );

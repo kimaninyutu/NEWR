@@ -1,4 +1,7 @@
-import type { ContractorParty } from "@/utils/lib/types/contractor-bills.types";
+import type {
+  ContractorInvoice,
+  ContractorParty,
+} from "@/utils/lib/types/contractor-bills.types";
 
 export function contractorName(
   party: string | ContractorParty | null | undefined,
@@ -36,14 +39,26 @@ export function billDate(value: string | null | undefined) {
         year: "numeric",
       }).format(date);
 }
+// "20 Nov 2026, 13:08"
+export function billDateTime(value: string | null | undefined) {
+  const date = value ? new Date(value) : undefined;
+  return !date || Number.isNaN(date.getTime())
+    ? "-"
+    : new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(date);
+}
 export const billLabel = (value: string) =>
   value
     ? value.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase())
     : "-";
 
-// Today's date as YYYY-MM-DD in the user's time zone; toISOString() is UTC
-// and can be a day ahead in the evening in the Americas.
-export function localDate(value = new Date()) {
-  const pad = (part: number) => String(part).padStart(2, "0");
-  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
-}
+// Rows an invoice's contract fee takes: one per base line, or one for an
+// older invoice that has a base amount but no lines.
+export const baseLineCount = (
+  invoice: Pick<ContractorInvoice, "base_lines" | "base_amount">,
+) => invoice.base_lines.length || (Number(invoice.base_amount) > 0 ? 1 : 0);

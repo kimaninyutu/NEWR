@@ -11,11 +11,11 @@ import {
   ACCEPTED_DOCUMENT_MIME_TYPES,
   MAX_DOCUMENT_SIZE_BYTES,
 } from "@/utils/lib/form-validation/contractor-validation";
-import { BillDialog } from "./components";
-import { BillReadError } from "./read-components";
-import { useContractorRead } from "./use-contractor-read";
-import { useBillMutation } from "./use-bill-mutation";
-import { localDate } from "./read-formatters";
+import { BillDialog } from "../shared/components";
+import { BillReadError } from "../shared/read-components";
+import { useContractorRead } from "../shared/use-contractor-read";
+import { useBillMutation } from "../shared/use-bill-mutation";
+import { localDate } from "@/utils/lib/dates";
 import {
   contractorBillsService,
   billHireResource,

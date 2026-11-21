@@ -2,10 +2,10 @@ import { useNavigate } from "react-router";
 import type { Column } from "@/components/shared/table";
 import { EyeIcon } from "@/components/shared/icons";
 import type { ContractorPayment } from "@/utils/lib/types/contractor-bills.types";
-import { Status, RowMenu } from "./components";
-import { billMoney, billLabel, contractorName } from "./read-formatters";
-import { BillReadTable } from "./read-components";
-import { billPaymentPath } from "./routes";
+import { Status, RowMenu } from "../shared/components";
+import { billMoney, billLabel, contractorName } from "../shared/read-formatters";
+import { BillReadTable } from "../shared/read-components";
+import { billPaymentPath } from "../routes";
 export default function PaymentsTable({
   payments,
   loading = false,

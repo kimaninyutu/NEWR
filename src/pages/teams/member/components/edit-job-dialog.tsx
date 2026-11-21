@@ -25,6 +25,7 @@ import {
 import { getHireRateLabel } from "../../common/hire-display";
 import { formatDecimalForForm } from "@/utils/lib/hiring-form-utils";
 import CompensationEntries from "./compensation-entries";
+import { localDate } from "@/utils/lib/dates";
 
 interface Field {
   key: string;
@@ -39,11 +40,14 @@ const MONEY_FIELDS = new Set(["amount", "signup_bonus"]);
 export default function EditJobDialog({
   hire,
   section,
+  latestEffectiveDate,
   onClose,
   onUpdate,
 }: {
   hire: Hire;
   section: "employment" | "compensation";
+  /** The open invoice cycle's last day: a rate change can't start later. */
+  latestEffectiveDate?: string;
   onClose: () => void;
   onUpdate: (hire: Hire) => void;
 }) {
@@ -233,6 +237,15 @@ export default function EditJobDialog({
     ),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // A new amount for an active fixed-rate contractor starts on a date, which
+  // reprices the open invoice cycle from that day.
+  const datedRateChange =
+    section === "compensation" &&
+    hire.worker_type === "contractor" &&
+    hire.status === "active" &&
+    values.contract_type === "fixed_rate" &&
+    values.amount !== String(source.amount ?? "");
+  const [effectiveFrom, setEffectiveFrom] = useState(() => localDate());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const writing = useRef(false);
@@ -272,18 +285,33 @@ export default function EditJobDialog({
         if (field.startsWith("time_off.")) delete changes[field];
       if (Object.keys(leaveChanges).length)
         changes.time_off = { ...hire.compensation?.time_off, ...leaveChanges };
-      if (
-        JSON.stringify(allowances) !== JSON.stringify(initialAllowances)
-      )
+      if (JSON.stringify(allowances) !== JSON.stringify(initialAllowances))
         changes.allowances = allowances;
-      if (
-        JSON.stringify(deductions) !== JSON.stringify(initialDeductions)
-      )
+      if (JSON.stringify(deductions) !== JSON.stringify(initialDeductions))
         changes.deductions = deductions;
     }
     if (!Object.keys(changes).length) {
       onClose();
       return;
+    }
+    if (datedRateChange) {
+      if (!effectiveFrom) {
+        setErrors({ effective_from: "Choose the date the new rate starts" });
+        return;
+      }
+      if (latestEffectiveDate && effectiveFrom > latestEffectiveDate) {
+        setErrors({
+          effective_from: `Choose a date on or before ${new Date(
+            `${latestEffectiveDate}T12:00:00`,
+          ).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })}, the end of the current cycle`,
+        });
+        return;
+      }
+      changes.effective_from = effectiveFrom;
     }
     writing.current = true;
     setBusy(true);
@@ -416,6 +444,21 @@ export default function EditJobDialog({
                 onChange={(event) => change(field.key, event.target.value)}
               />
             ),
+          )}
+          {datedRateChange && (
+            <Input
+              name="effective_from"
+              label="Effective From"
+              type="date"
+              max={latestEffectiveDate}
+              value={effectiveFrom}
+              errorMessage={errors.effective_from}
+              helperText="The open invoice uses the new rate from this day. A date inside the current cycle splits it into two prorated lines."
+              onChange={(event) => {
+                setEffectiveFrom(event.target.value);
+                setErrors((previous) => ({ ...previous, effective_from: "" }));
+              }}
+            />
           )}
           {section === "compensation" &&
             hire.worker_type === "employee" &&

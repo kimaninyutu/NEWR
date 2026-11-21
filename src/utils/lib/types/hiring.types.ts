@@ -581,6 +581,12 @@ export interface HireDraftInput {
     pay_frequency?: string;
     type?: "salary" | "hourly";
     contract_type?: "fixed_rate" | "pay_as_you_go";
+    /**
+     * PATCH of an active fixed-rate contractor only: the day a new `amount`
+     * starts (YYYY-MM-DD, default today). It reprices the open invoice cycle
+     * and can't be after that cycle's end.
+     */
+    effective_from?: string;
     signup_bonus?: string | null;
     allowances?: AllowanceInput[];
     deductions?: DeductionInput[];

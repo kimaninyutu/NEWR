@@ -13,18 +13,20 @@ import type {
   BillPaymentQuote,
   BillPaymentResult,
 } from "@/utils/lib/types/contractor-bills.types";
-import { useContractorRead } from "./use-contractor-read";
-import { billError } from "./bill-error";
-import { billsRoutes } from "./routes";
+import { useContractorRead } from "../shared/use-contractor-read";
+import { billError } from "../shared/bill-error";
+import { billsRoutes } from "../routes";
 
 // Mirrors the backend's status=payable: issued (overdue is a display_status
 // of issued), billed by invoice, something to pay, and no payment on its way.
-// A failed payment can be paid again; only one in flight blocks it.
+// A failed payment can be paid again; only one in flight blocks it. What is
+// paid is `balance_due`: a replacement for a paid invoice is credited with
+// what the original collected.
 export function canPayInvoice(invoice: ContractorInvoice) {
   return (
     invoice.status === "issued" &&
     invoice.payment_channel === "invoice" &&
-    Number(invoice.total) > 0 &&
+    Number(invoice.balance_due) > 0 &&
     !invoice.pending_items &&
     (!invoice.payment.status || invoice.payment.status === "failed")
   );

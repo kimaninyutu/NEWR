@@ -1,4 +1,4 @@
-import type { BillInvoice, BillWallet } from "./types";
+import type { BillInvoice, BillWallet } from "../shared/types";
 
 export const paymentTotal = (invoices: Pick<BillInvoice, "amount">[]) =>
   invoices.reduce(

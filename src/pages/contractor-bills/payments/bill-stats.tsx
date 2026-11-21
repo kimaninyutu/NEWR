@@ -1,7 +1,7 @@
 import { StatsCard, StatsCardSkeleton } from "@/components/common/cards";
 import { InfoIcon, PaidIcon } from "@/components/shared/icons";
 import type { ContractorPayments } from "@/utils/lib/types/contractor-bills.types";
-import { billMoney } from "./read-formatters";
+import { billMoney } from "../shared/read-formatters";
 export default function BillStats({
   summary,
   loading,

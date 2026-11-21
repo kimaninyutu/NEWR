@@ -12,12 +12,15 @@ import EditJobDialog from "@/pages/teams/member/components/edit-job-dialog";
 export default function EditRateButton({
   hireId,
   businessId,
+  latestEffectiveDate,
   disabled,
   onError,
   onUpdated,
 }: {
   hireId: string;
   businessId?: string | null;
+  /** The open cycle's last day, the latest a rate change can start. */
+  latestEffectiveDate?: string;
   disabled?: boolean;
   onError: (message: string) => void;
   onUpdated: () => void;
@@ -70,6 +73,7 @@ export default function EditRateButton({
           <EditJobDialog
             hire={editing.hire}
             section="compensation"
+            latestEffectiveDate={latestEffectiveDate}
             onClose={() => setEditing(undefined)}
             onUpdate={onUpdated}
           />

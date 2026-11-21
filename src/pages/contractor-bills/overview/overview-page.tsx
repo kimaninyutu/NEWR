@@ -1,11 +1,11 @@
 import { Link, useNavigate } from "react-router";
-import { billContractPath, billPaymentPath, billsRoutes } from "./routes";
+import { billContractPath, billPaymentPath, billsRoutes } from "../routes";
 import {
   billDate,
   billMoney,
   billLabel,
   contractorName,
-} from "./read-formatters";
+} from "../shared/read-formatters";
 import Button from "@/components/shared/form/button";
 import { StatsCard, StatsCardSkeleton } from "@/components/common/cards";
 import { InfoIcon, RevenueIcon, PaidIcon } from "@/components/shared/icons";
@@ -15,9 +15,9 @@ import type {
   ContractorOverviewPayment,
   ContractorCurrencyTotal,
 } from "@/utils/lib/types/contractor-bills.types";
-import { BillPanel, Status } from "./components";
-import { BillEmpty, BillReadError, BillReadTable } from "./read-components";
-import { useContractorRead } from "./use-contractor-read";
+import { BillPanel, Status } from "../shared/components";
+import { BillEmpty, BillReadError, BillReadTable } from "../shared/read-components";
+import { useContractorRead } from "../shared/use-contractor-read";
 
 const totals = (values?: ContractorCurrencyTotal[]) =>
   values

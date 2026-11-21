@@ -6,14 +6,14 @@ import ProcessingModal from "@/components/shared/processing-modal";
 import type { Column } from "@/components/shared/table";
 import { Pagination } from "@/components/shared/pagination";
 import HireWizardProgress from "@/pages/teams/common/hire-wizard-progress";
-import { BillPanel, CurrencyFlag, Status } from "./components";
-import { BillReadTable, BillReadError, BillEmpty } from "./read-components";
+import { BillPanel, CurrencyFlag, Status } from "../shared/components";
+import { BillReadTable, BillReadError, BillEmpty } from "../shared/read-components";
 import {
   billDate,
   billMoney,
   billLabel,
   contractorName,
-} from "./read-formatters";
+} from "../shared/read-formatters";
 import { useBillPayment, canPayInvoice } from "./use-bill-payment";
 import BillPaymentOtp from "./payment-otp-dialog";
 import type { ContractorInvoice } from "@/utils/lib/types/contractor-bills.types";
@@ -70,6 +70,21 @@ function WalletCard({
     </div>
   );
 }
+// The balance to pay; a credited replacement also shows how it is reached.
+function AmountDue({ invoice }: { invoice: ContractorInvoice }) {
+  const credited = Number(invoice.credited_amount) > 0;
+  return (
+    <>
+      {billMoney(invoice.balance_due, invoice.currency)}
+      {credited && (
+        <span className="mt-1 block body-xs text-(--color-text-caption)">
+          {billMoney(invoice.total, invoice.currency)} less{" "}
+          {billMoney(invoice.credited_amount, invoice.currency)} paid
+        </span>
+      )}
+    </>
+  );
+}
 export default function BillPaymentFlow() {
   const payment = useBillPayment();
   const columns: Column<ContractorInvoice>[] = [
@@ -83,8 +98,8 @@ export default function BillPaymentFlow() {
     },
     { header: "Due Date", render: (invoice) => billDate(invoice.due_date) },
     {
-      header: "Amount",
-      render: (invoice) => billMoney(invoice.total, invoice.currency),
+      header: "Amount Due",
+      render: (invoice) => <AmountDue invoice={invoice} />,
     },
     {
       header: "Status",

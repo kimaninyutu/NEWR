@@ -3,12 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import Button from "@/components/shared/form/button";
 import Modal from "@/components/shared/modal";
 import SuccessModal from "@/components/shared/success-modal";
-import type { Column } from "@/components/shared/table";
-import {
-  TrashIcon,
-  EyeIcon,
-  DownloadDocsIcon,
-} from "@/components/shared/icons";
+import { TrashIcon } from "@/components/shared/icons";
 import { initials } from "@/utils/utils";
 import {
   contractorBillsService,
@@ -19,28 +14,26 @@ import type {
   ContractorInvoice,
   ContractorItem,
 } from "@/utils/lib/types/contractor-bills.types";
-import {
-  BillConfirm,
-  BillPanel,
-  RowMenu,
-  Status,
-  TextAction,
-} from "./components";
-import { BillEmpty, BillReadError, BillReadTable } from "./read-components";
+import { BillConfirm, BillPanel, TextAction } from "../shared/components";
+import { BillEmpty, BillReadError } from "../shared/read-components";
 import {
   billDate,
   billMoney,
   billLabel,
+  baseLineCount,
   contractorName,
-} from "./read-formatters";
-import { useContractorRead } from "./use-contractor-read";
-import { billError } from "./bill-error";
-import { useBillMutation } from "./use-bill-mutation";
+} from "../shared/read-formatters";
+import { useContractorRead } from "../shared/use-contractor-read";
+import { billError } from "../shared/bill-error";
+import { useBillMutation } from "../shared/use-bill-mutation";
 import BillItemForm, { type BillItemFormMode } from "./bill-item-form";
 import { InvoiceItemDialog, RejectInvoiceItem } from "./invoice-item-dialog";
-import BillInvoicePreview from "./invoice-preview";
+import BillInvoicePreview from "../invoices/invoice-preview";
 import EditRateButton from "./edit-rate-button";
-import { billsRoutes, billContractPath } from "./routes";
+import ContractInvoiceHistory from "../invoices/contract-invoice-history";
+import { invoiceResource } from "../invoices/invoice-actions";
+import InvoiceBaseLines from "./invoice-base-lines";
+import { billsRoutes, billContractPath } from "../routes";
 import { LoadingState } from "@/components/shared/rolla-loader";
 
 export default function BillContractDetails() {
@@ -77,11 +70,7 @@ export default function BillContractDetails() {
   const post = async <T,>(resource: string, body: unknown = {}) => {
     if (!read.businessId) throw new Error("Select a business first.");
     return (
-      await contractorBillsService.post<T>(
-        billHireResource(id, resource),
-        body,
-        read.businessId,
-      )
+      await contractorBillsService.post<T>(resource, body, read.businessId)
     ).data.data;
   };
   const decide = async (
@@ -90,7 +79,11 @@ export default function BillContractDetails() {
     note?: string,
   ) => {
     await post(
-      `invoices/${encodeURIComponent(item.invoice_id)}/items/${encodeURIComponent(item.item_id)}/decide`,
+      invoiceResource(
+        id,
+        item.invoice_id,
+        `items/${encodeURIComponent(item.item_id)}/decide`,
+      ),
       { decision: value, ...(note ? { note } : {}) },
     );
     closeItem();
@@ -110,10 +103,7 @@ export default function BillContractDetails() {
     setDownloadError("");
     try {
       const response = await contractorBillsService.read<{ url: string }>(
-        billHireResource(
-          id,
-          `invoices/${encodeURIComponent(value.invoice_id)}/pdf`,
-        ),
+        invoiceResource(id, value.invoice_id, "pdf"),
         read.businessId!,
       );
       const link = document.createElement("a");
@@ -125,60 +115,14 @@ export default function BillContractDetails() {
       setDownloadError(billError(failure));
     }
   };
-  // Only an unpaid one-off with no payment on its way can be withdrawn; the
-  // backend answers 409 otherwise, including for cycle invoices.
-  const canCancel = (value: ContractorInvoice) =>
-    value.kind === "one_off" &&
-    value.status === "issued" &&
-    (!value.payment.status || value.payment.status === "failed");
-  const columns: Column<ContractorInvoice>[] = [
-    { header: "Invoice ID", render: (value) => value.number || "Not issued" },
-    {
-      header: "Payment Period",
-      render: (value) =>
-        `${billDate(value.period_start)} - ${billDate(value.period_end)}`,
-    },
-    {
-      header: "Status",
-      render: (value) => <Status value={billLabel(value.display_status)} />,
-    },
-    {
-      header: "",
-      render: (value) => (
-        <RowMenu
-          label={`Actions for ${value.number || "invoice"}`}
-          actions={[
-            {
-              label: "View Invoice",
-              icon: <EyeIcon />,
-              onClick: () => setPreview(value.invoice_id),
-            },
-            {
-              label: "Download Invoice",
-              icon: <DownloadDocsIcon />,
-              onClick: () => download(value),
-            },
-            ...(canCancel(value)
-              ? [
-                  {
-                    label: "Cancel Invoice",
-                    icon: <TrashIcon />,
-                    onClick: () =>
-                      void mutation.run(
-                        () =>
-                          post<{ invoice: ContractorInvoice }>(
-                            `invoices/${encodeURIComponent(value.invoice_id)}/cancel`,
-                          ),
-                        () => read.reload(),
-                      ),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      ),
-    },
-  ];
+  const cancel = (value: ContractorInvoice) =>
+    void mutation.run(
+      () =>
+        post<{ invoice: ContractorInvoice }>(
+          invoiceResource(id, value.invoice_id, "cancel"),
+        ),
+      () => read.reload(),
+    );
   if (read.loading)
     return (
       <BillPanel>
@@ -284,6 +228,11 @@ export default function BillContractDetails() {
                     <EditRateButton
                       hireId={id}
                       businessId={read.businessId}
+                      latestEffectiveDate={
+                        invoice.status === "open"
+                          ? invoice.period_end
+                          : undefined
+                      }
                       disabled={mutation.busy}
                       onError={setRateError}
                       onUpdated={read.reload}
@@ -356,7 +305,7 @@ export default function BillContractDetails() {
                   </p>
                   <p className="mt-2 text-(--color-text-caption)">
                     {items.filter((item) => item.status === "approved").length +
-                      (Number(invoice.base_amount) > 0 ? 1 : 0)}{" "}
+                      baseLineCount(invoice)}{" "}
                     items
                   </p>
                 </div>
@@ -372,20 +321,10 @@ export default function BillContractDetails() {
                   </p>
                 </div>
               </div>
-              {Number(invoice.base_amount) > 0 && (
-                <div className="mb-4 flex items-center justify-between gap-4 rounded border border-(--color-primary) p-4 body-xs">
-                  <div>
-                    <p>
-                      {billLabel(contract.details.compensation.pay_frequency)}{" "}
-                      payment
-                    </p>
-                    <p className="mt-1 text-(--color-text-caption)">
-                      Fixed Rate
-                    </p>
-                  </div>
-                  <p>{billMoney(invoice.base_amount, invoice.currency)}</p>
-                </div>
-              )}
+              <InvoiceBaseLines
+                invoice={invoice}
+                fallbackLabel={`${billLabel(contract.details.compensation.pay_frequency)} payment`}
+              />
               {items
                 .filter((item) => item.status === "approved")
                 .map((item) => (
@@ -522,18 +461,15 @@ export default function BillContractDetails() {
                 </div>
               ))}
           </BillPanel>
-          <BillPanel>
-            <h2 className="mb-5 body-sm-medium">Invoice history</h2>
-            <BillReadTable
-              rows={contract.history}
-              columns={columns}
-              loading={false}
-              onRetry={read.reload}
-              keyExtractor={(value) => value.invoice_id}
-              emptyTitle="No invoices yet"
-              emptyDescription="Previous invoices will appear here."
-            />
-          </BillPanel>
+          <ContractInvoiceHistory
+            invoices={contract.history}
+            busy={mutation.busy || mutation.uncertain}
+            onPreview={setPreview}
+            onDownload={(value) => void download(value)}
+            onCancel={cancel}
+            onPay={pay}
+            onChanged={read.reload}
+          />
         </div>
       </div>
       {form && (
@@ -576,7 +512,7 @@ export default function BillContractDetails() {
             void mutation.run(
               () =>
                 post<{ invoice: ContractorInvoice }>(
-                  `invoices/${encodeURIComponent(invoice.invoice_id)}/finalize`,
+                  invoiceResource(id, invoice.invoice_id, "finalize"),
                 ),
               ({ invoice: finalized }) => {
                 setConfirmFinalize(false);

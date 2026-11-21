@@ -3,11 +3,12 @@ import { useNavigate } from "react-router";
 import Button from "@/components/shared/form/button";
 import { ArrowLeft } from "@/components/shared/icons";
 import type { Column } from "@/components/shared/table";
-import { BillPanel, TextAction } from "./components";
-import { BillReadTable } from "./read-components";
-import { billMoney } from "./read-formatters";
-import { billError } from "./bill-error";
-import EditInvoiceDialog from "./edit-invoice-dialog";
+import { BillPanel, TextAction } from "../shared/components";
+import { BillReadTable } from "../shared/read-components";
+import { billMoney } from "../shared/read-formatters";
+import { billError } from "../shared/bill-error";
+import EditDraftDialog from "./edit-draft-dialog";
+import CycleDraftActions from "./cycle-draft-actions";
 import {
   cyclePeriod,
   shortPeriod,
@@ -15,7 +16,7 @@ import {
   useInvoiceCycle,
   type CycleDraftInvoice,
 } from "./invoice-cycle";
-import { billsRoutes } from "./routes";
+import { billsRoutes } from "../routes";
 
 export interface GeneratedState {
   generated?: number;
@@ -24,12 +25,24 @@ export interface GeneratedState {
 export default function GenerateInvoices() {
   const navigate = useNavigate();
   const { cycle } = useInvoiceCycle();
-  const { drafts, loading, error: readError, reload, adjust, generate } =
-    useCycleDrafts();
+  const {
+    drafts,
+    loading,
+    error: readError,
+    reload,
+    adjust,
+    generate,
+    prepare,
+    regenerate,
+    backfill,
+  } = useCycleDrafts();
   // Everything starts selected; ids not yet loaded are dropped on use.
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<CycleDraftInvoice>();
   const [busy, setBusy] = useState(false);
+  // A cycle action (prepare, regenerate, backfill) is replacing the drafts.
+  const [updating, setUpdating] = useState(false);
+  const locked = busy || updating;
   const [error, setError] = useState("");
   const selected = drafts.filter((draft) => !excluded.has(draft.invoice_id));
   const allSelected = drafts.length > 0 && selected.length === drafts.length;
@@ -53,7 +66,7 @@ export default function GenerateInvoices() {
             if (element)
               element.indeterminate = selected.length > 0 && !allSelected;
           }}
-          disabled={busy || !drafts.length}
+          disabled={locked || !drafts.length}
           onChange={() =>
             setExcluded(
               allSelected
@@ -69,7 +82,7 @@ export default function GenerateInvoices() {
           type="checkbox"
           aria-label={`Select ${draft.contract_number}`}
           checked={!excluded.has(draft.invoice_id)}
-          disabled={busy}
+          disabled={locked}
           onChange={() => toggle(draft.invoice_id)}
           className={checkboxClass}
         />
@@ -89,13 +102,13 @@ export default function GenerateInvoices() {
     {
       header: "",
       render: (draft) =>
-        busy ? null : (
+        locked ? null : (
           <TextAction onClick={() => setEditing(draft)}>Edit</TextAction>
         ),
     },
   ];
   const submit = async () => {
-    if (busy || !selected.length) return;
+    if (locked || !selected.length) return;
     setBusy(true);
     setError("");
     try {
@@ -131,6 +144,13 @@ export default function GenerateInvoices() {
             : ""}
         </p>
       </header>
+      <CycleDraftActions
+        disabled={busy || loading}
+        onBusyChange={setUpdating}
+        prepare={prepare}
+        regenerate={regenerate}
+        backfill={backfill}
+      />
       <BillPanel>
         <BillReadTable
           rows={drafts}
@@ -140,7 +160,7 @@ export default function GenerateInvoices() {
           onRetry={reload}
           keyExtractor={(draft) => draft.invoice_id}
           emptyTitle="No invoices to generate"
-          emptyDescription="Contractors active in this cycle will appear here."
+          emptyDescription="Prepare the current cycle or bill a past period to create draft invoices."
           renderMobileCard={(draft) => (
             <div className="space-y-3 py-4">
               <div className="flex items-center justify-between gap-4 body-sm">
@@ -160,7 +180,7 @@ export default function GenerateInvoices() {
                   </div>
                 ))}
               </dl>
-              {!busy && (
+              {!locked && (
                 <TextAction onClick={() => setEditing(draft)}>
                   Edit invoice
                 </TextAction>
@@ -180,7 +200,7 @@ export default function GenerateInvoices() {
       <Button
         size="SMALL"
         className="mx-auto mt-14 min-w-58"
-        disabled={busy || loading || !selected.length}
+        disabled={locked || loading || !selected.length}
         onClick={() => void submit()}
       >
         {busy
@@ -188,7 +208,7 @@ export default function GenerateInvoices() {
           : `Generate ${selected.length} invoice${selected.length === 1 ? "" : "s"}`}
       </Button>
       {editing && (
-        <EditInvoiceDialog
+        <EditDraftDialog
           invoice={editing}
           onClose={() => setEditing(undefined)}
           onSave={async (adjustment) => {

@@ -2,9 +2,9 @@ import { useState } from "react";
 import Button from "@/components/shared/form/button";
 import Textarea from "@/components/shared/form/textarea";
 import { DownloadDocsIcon } from "@/components/shared/icons";
-import { BillDialog, Status } from "./components";
-import { billDate, billMoney, billLabel } from "./read-formatters";
-import { useBillMutation } from "./use-bill-mutation";
+import { BillDialog, Status } from "../shared/components";
+import { billDate, billMoney, billLabel } from "../shared/read-formatters";
+import { useBillMutation } from "../shared/use-bill-mutation";
 import type { ContractorItem } from "@/utils/lib/types/contractor-bills.types";
 
 export function InvoiceItemDialog({

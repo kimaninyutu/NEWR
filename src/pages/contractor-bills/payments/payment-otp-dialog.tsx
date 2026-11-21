@@ -3,7 +3,7 @@ import axios from "axios";
 import OtpInput from "@/components/shared/otp-input";
 import Button from "@/components/shared/form/button";
 import { getErrorMessage } from "@/utils/lib/error-utils";
-import { BillDialog } from "./components";
+import { BillDialog } from "../shared/components";
 
 // A 429 on resend says how long to wait, in Retry-After or in the message
 // ("Please wait 19 seconds..."). Returns 0 when it says neither.

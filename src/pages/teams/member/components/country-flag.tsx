@@ -1,4 +1,4 @@
-import { CurrencyFlag } from "@/pages/contractor-bills/components";
+import { CurrencyFlag } from "@/pages/contractor-bills/shared/components";
 
 // Emoji flags render as two letters on Windows, so the countries we hire in
 // reuse the drawn currency flags and anything else falls back to the emoji.

@@ -1,7 +1,7 @@
 import Button from "@/components/shared/form/button";
-import { BillDialog } from "./components";
-import { BillReadError } from "./read-components";
-import { useContractorRead } from "./use-contractor-read";
+import { BillDialog } from "../shared/components";
+import { BillReadError } from "../shared/read-components";
+import { useContractorRead } from "../shared/use-contractor-read";
 import { billHireResource } from "@/api/services/contractor-bills.service";
 import { LoadingState } from "@/components/shared/rolla-loader";
 

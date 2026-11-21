@@ -23,20 +23,20 @@ import {
   BillPanel,
   Status,
   StatusFilter,
-} from "./components";
-import { BillReadError } from "./read-components";
+} from "../shared/components";
+import { BillReadError } from "../shared/read-components";
 import {
   billDate,
   billMoney,
   billLabel,
   contractorName,
-} from "./read-formatters";
-import { useContractorRead } from "./use-contractor-read";
-import { useBillMutation } from "./use-bill-mutation";
-import { billsRoutes } from "./routes";
-import { billError } from "./bill-error";
-import { cyclePeriod, useInvoiceCycle } from "./invoice-cycle";
-import type { GeneratedState } from "./generate-invoices-page";
+} from "../shared/read-formatters";
+import { useContractorRead } from "../shared/use-contractor-read";
+import { useBillMutation } from "../shared/use-bill-mutation";
+import { billsRoutes } from "../routes";
+import { billError } from "../shared/bill-error";
+import { cyclePeriod, useInvoiceCycle } from "../invoice-cycle/invoice-cycle";
+import type { GeneratedState } from "../invoice-cycle/generate-invoices-page";
 import { LoadingState } from "@/components/shared/rolla-loader";
 
 export default function BillsPayments() {
@@ -53,7 +53,10 @@ export default function BillsPayments() {
   return (
     <div className="space-y-6">
       <BillStats summary={read.data?.summary} loading={read.loading} />
-      <InvoiceCycleCard due={read.data?.summary.due} />
+      <InvoiceCycleCard
+        due={read.data?.summary.due}
+        dueLoading={read.loading}
+      />
       <BillPanel>
         <h2 className="mb-5 body-sm-medium">Payments</h2>
         <div className="mb-6 flex flex-wrap items-center gap-6">
@@ -112,12 +115,16 @@ export default function BillsPayments() {
 // read) the card falls back to the invoices due, so Pay is always reachable.
 function InvoiceCycleCard({
   due,
+  dueLoading,
 }: {
   due?: ContractorPayments["summary"]["due"];
+  dueLoading: boolean;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { cycle, loading } = useInvoiceCycle();
+  const { cycle, loading: cycleLoading } = useInvoiceCycle();
+  // With no cycle the card shows the invoices due, so wait for those too.
+  const loading = cycleLoading || (!cycle && dueLoading);
   const canPay = !!due?.count;
   const generated = (location.state as GeneratedState | null)?.generated;
   const closeGenerated = () =>
@@ -136,16 +143,26 @@ function InvoiceCycleCard({
               <div className="h-4 w-72 animate-pulse rounded bg-[#EEEEF4]" />
             </div>
           ) : !cycle ? (
-            <>
-              <p className="my-3 h6">
-                {due ? `${due.count} Invoice${due.count === 1 ? "" : "s"}` : "-"}
-              </p>
-              <p className="body-xs text-(--color-text-body)">
-                {due?.overdue
-                  ? `${due.overdue} overdue`
-                  : "Review your invoices before making a payment."}
-              </p>
-            </>
+            due?.count ? (
+              <>
+                <p className="my-3 h6">
+                  {due.count} Invoice{due.count === 1 ? "" : "s"}
+                </p>
+                <p className="body-xs text-(--color-text-body)">
+                  {due.overdue
+                    ? `${due.overdue} overdue`
+                    : "Review your invoices before making a payment."}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="my-3 h6">No invoices yet</p>
+                <p className="body-xs text-(--color-text-body)">
+                  Invoices appear here when a cycle ends. To bill sooner,
+                  prepare the current cycle from Generate Invoices.
+                </p>
+              </>
+            )
           ) : cycle.generated ? (
             <>
               <p className="my-3 h6">
@@ -167,9 +184,7 @@ function InvoiceCycleCard({
             </>
           )}
         </div>
-        {/* {cycle && !cycle.generated ? ( */}
         <div className="flex flex-col gap-1.5">
-
           <Button
             size="SMALL"
             className="min-w-48"
@@ -177,7 +192,6 @@ function InvoiceCycleCard({
           >
             Generate Invoices
           </Button>
-        {/* ) : (  */}
           <Button
             size="SMALL"
             className="min-w-36"
@@ -187,14 +201,8 @@ function InvoiceCycleCard({
             Pay
           </Button>
         </div>
-
-       {/* )} */}
       </BillPanel>
-      <Modal
-        isOpen={!!generated}
-        onClose={closeGenerated}
-        className="max-w-sm"
-      >
+      <Modal isOpen={!!generated} onClose={closeGenerated} className="max-w-sm">
         <SuccessModal
           isOpen
           title={`${generated} invoice${generated === 1 ? "" : "s"} generated`}

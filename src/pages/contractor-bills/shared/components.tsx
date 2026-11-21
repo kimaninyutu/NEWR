@@ -215,8 +215,30 @@ export function RowMenu({
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const menu = useRef<HTMLDivElement | null>(null);
+  // The trigger's on-screen box, taken when the menu opens.
+  const [anchor, setAnchor] = useState<DOMRect>();
+  // Floats the menu beside the trigger once its size is known: below it when
+  // it fits, otherwise above it, and always inside the viewport. Runs before
+  // paint, so the menu never shows in the wrong place.
+  const place = (node: HTMLDivElement | null) => {
+    menu.current = node;
+    if (!node || !anchor) return;
+    const gap = 4;
+    const margin = 8;
+    const { offsetWidth: width, offsetHeight: height } = node;
+    const below = anchor.bottom + gap;
+    const top =
+      below + height <= window.innerHeight - margin
+        ? below
+        : Math.max(margin, anchor.top - gap - height);
+    const left = Math.min(
+      Math.max(margin, anchor.right - width),
+      window.innerWidth - width - margin,
+    );
+    node.style.top = `${top}px`;
+    node.style.left = `${left}px`;
+  };
   useEffect(() => {
     if (!open) return;
     const close = (event: PointerEvent) => {
@@ -250,11 +272,7 @@ export function RowMenu({
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          setPosition({
-            top: Math.min(rect.bottom + 4, window.innerHeight - 120),
-            left: Math.max(8, rect.right - 190),
-          });
+          setAnchor(event.currentTarget.getBoundingClientRect());
           setOpen(!open);
         }}
         className="p-1 text-(--color-text-caption)"
@@ -264,13 +282,12 @@ export function RowMenu({
       {open &&
         createPortal(
           <div
-            ref={menu}
-            style={position}
+            ref={place}
             onKeyDown={(event) => {
               if (event.key === "Escape") setOpen(false);
             }}
             role="menu"
-            className="fixed z-[100] w-[190px] rounded border border-(--color-primary) bg-(--color-surface-primary) p-1 shadow-lg"
+            className="fixed left-0 top-0 z-[100] max-h-[calc(100vh-16px)] w-[190px] overflow-y-auto rounded border border-(--color-primary) bg-(--color-surface-primary) p-1 shadow-lg"
           >
             {actions.map((action) => (
               <button
@@ -291,6 +308,42 @@ export function RowMenu({
           document.body,
         )}
     </div>
+  );
+}
+
+// The error line and Cancel / submit pair at the bottom of a dialog form.
+export function BillFormActions({
+  busy,
+  error,
+  submitLabel,
+  busyLabel,
+  onCancel,
+}: {
+  busy: boolean;
+  error?: string;
+  submitLabel: string;
+  busyLabel: string;
+  onCancel: () => void;
+}) {
+  return (
+    <>
+      {error && (
+        <p
+          role="alert"
+          className="whitespace-pre-line body-xs text-(--color-text-error)"
+        >
+          {error}
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-6">
+        <Button size="SMALL" color="WHITE" disabled={busy} onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button size="SMALL" type="submit" disabled={busy}>
+          {busy ? busyLabel : submitLabel}
+        </Button>
+      </div>
+    </>
   );
 }
 

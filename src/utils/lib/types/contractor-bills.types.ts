@@ -146,6 +146,27 @@ export interface ContractorItem {
   removal_reason: string | null;
   created_at: string;
 }
+/**
+ * One priced stretch of a cycle. A cycle has one line, or two when the rate
+ * changed inside it; `days` of `cycle_days` is the proration.
+ */
+export interface InvoiceBaseLine {
+  label: string;
+  rate: string;
+  from: string;
+  to: string;
+  days: number;
+  cycle_days: number;
+  amount: string;
+}
+export type ContractorInvoiceStatus =
+  | "open"
+  | "ready"
+  | "issued"
+  | "paid"
+  | "settled_by_payroll"
+  | "cancelled"
+  | "void";
 export interface ContractorInvoice {
   invoice_id: string;
   hire_id: string;
@@ -157,9 +178,19 @@ export interface ContractorInvoice {
   due_date: string;
   currency: string;
   base_amount: string;
+  base_lines: InvoiceBaseLine[];
   items_amount: string;
   total: string;
-  status: string;
+  /** A paid original's total, carried over when it is voided and reissued. */
+  credited_amount: string;
+  /** What is still payable: `total` less `credited_amount`. */
+  balance_due: string;
+  version: number;
+  replaces_invoice_id: string | null;
+  replaced_by_invoice_id: string | null;
+  void_reason: string | null;
+  voided_at: string | null;
+  status: ContractorInvoiceStatus;
   display_status: string;
   payment_channel: string | null;
   pending_items: number;
@@ -171,6 +202,34 @@ export interface ContractorInvoice {
   };
   items?: ContractorItem[];
   fee?: string;
+}
+export type InvoiceHistoryAction =
+  | "issued"
+  | "generated"
+  | "prepared"
+  | "edited"
+  | "draft_edited"
+  | "regenerated"
+  | "cancelled"
+  | "voided"
+  | "reissued";
+export interface InvoiceHistoryEvent {
+  event_id: string;
+  action: InvoiceHistoryAction;
+  version: number;
+  changes: {
+    field: string;
+    before: string | number | null;
+    after: string | number | null;
+  }[];
+  reason: string | null;
+  actor: { type: "business" | "system"; id: string | null; name: string };
+  created_at: string;
+}
+export interface VoidInvoiceResult {
+  invoice: ContractorInvoice;
+  /** Null unless the invoice was reissued. */
+  replacement: ContractorInvoice | null;
 }
 export interface ContractorDetail {
   hire_id: string;
