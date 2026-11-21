@@ -8,6 +8,7 @@ import SuccessModal from "@/components/shared/success-modal";
 import { Pagination } from "@/components/shared/pagination";
 import { SearchIcon } from "@/components/shared/icons";
 import { useDebouncedValue } from "@/utils/hooks/useDebouncedValue";
+import { plural } from "@/utils/lib/plural";
 import { contractorBillsService } from "@/api/services/contractor-bills.service";
 import { walletService } from "@/api/services/wallet.service";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
@@ -126,7 +127,8 @@ function InvoiceCycleCard({
   // With no cycle the card shows the invoices due, so wait for those too.
   const loading = cycleLoading || (!cycle && dueLoading);
   const canPay = !!due?.count;
-  const generated = (location.state as GeneratedState | null)?.generated;
+  const generated =
+    (location.state as GeneratedState | null)?.generated ?? 0;
   const closeGenerated = () =>
     navigate(location.pathname, { replace: true, state: null });
   return (
@@ -178,8 +180,9 @@ function InvoiceCycleCard({
               <p className="my-3 h6">{cyclePeriod(cycle)}</p>
               <p className="body-xs text-(--color-text-body)">
                 This cycle&apos;s invoices haven&apos;t been generated yet.
-                Generate them for all {cycle.active_contractors} active
-                contractors.
+                {cycle.active_contractors === 1
+                  ? "Generate it for the 1 active contractor."
+                  : `Generate them for all ${cycle.active_contractors} active contractors.`}
               </p>
             </>
           )}
@@ -205,10 +208,10 @@ function InvoiceCycleCard({
       <Modal isOpen={!!generated} onClose={closeGenerated} className="max-w-sm">
         <SuccessModal
           isOpen
-          title={`${generated} invoice${generated === 1 ? "" : "s"} generated`}
+          title={`${plural(generated, "invoice")} generated`}
           message={
             cycle
-              ? `Invoices for ${cyclePeriod(cycle)} were created for ${generated === cycle.active_contractors ? "all " : ""}${generated} active contractor${generated === 1 ? "" : "s"}. You can now review and pay them.`
+              ? `Invoices for ${cyclePeriod(cycle)} were created for ${generated === cycle.active_contractors && generated > 1 ? "all " : ""}${plural(generated, "active contractor")}. You can now review and pay them.`
               : "The cycle's invoices were created. You can now review and pay them."
           }
           onClose={closeGenerated}

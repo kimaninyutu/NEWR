@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Button from "@/components/shared/form/button";
+import { plural } from "@/utils/lib/plural";
 import { BillConfirm } from "../shared/components";
 import { billError } from "../shared/bill-error";
 import BackfillDialog from "./backfill-dialog";
@@ -17,8 +18,7 @@ interface Notice {
   skipped?: PrepareSkip[];
 }
 
-const drafts = (count: number) =>
-  `${count} draft invoice${count === 1 ? "" : "s"}`;
+const drafts = (count: number) => plural(count, "draft invoice");
 
 // Ways to fill the Generate screen besides waiting for a cycle to end:
 // prepare the current cycle now, reprice drafts after a rate change, or bill

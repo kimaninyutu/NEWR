@@ -24,6 +24,7 @@ import {
   type SigningDetails,
 } from "../../common/hire-signature";
 import {
+  importBlockedMessage,
   readExcludedRows,
   writeExcludedRows,
   type BulkContractor,
@@ -495,7 +496,7 @@ export function useBulkContractorOnboarding() {
         setStep(1);
         throw new Error(
           fresh.counts.total
-            ? "Fix or exclude the rows with problems before continuing."
+            ? importBlockedMessage(fresh.rows, metadata)
             : "Include at least one contractor to continue.",
         );
       }

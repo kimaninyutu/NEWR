@@ -32,6 +32,17 @@ export function canPayInvoice(invoice: ContractorInvoice) {
   );
 }
 
+// Each invoice is paid out separately, so the wallet's minimum transaction
+// applies to every balance; the server only refuses one after the OTP.
+export function belowPaymentMinimum(
+  invoices: ContractorInvoice[],
+  minimum: string | undefined,
+) {
+  const limit = Number(minimum);
+  if (!(limit > 0)) return [];
+  return invoices.filter((invoice) => Number(invoice.balance_due) < limit);
+}
+
 // status=payable returns exactly what the pay endpoints accept: issued or
 // overdue, billed by invoice, with something to pay and no payment on its way.
 function usePayableInvoices(page: number) {

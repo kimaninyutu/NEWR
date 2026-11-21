@@ -154,6 +154,21 @@ export function importProblem(row: BulkContractor, metadata: HireMetadata) {
   return errors.length > 1 ? `${first} (+${errors.length - 1} more)` : first;
 }
 
+export const importRowName = (row: BulkContractor) =>
+  row.values.full_name?.trim() || `Row ${row.row}`;
+
+// Why the upload stopped when rows gained errors after review, e.g. a
+// duplicate email the server only finds once the excluded rows are gone.
+export function importBlockedMessage(
+  rows: BulkContractor[],
+  metadata: HireMetadata,
+) {
+  const blocked = rows.filter((row) => row.status === "has_error");
+  if (blocked.length === 1)
+    return `${importRowName(blocked[0])}: ${importProblem(blocked[0], metadata).replace(/\.$/, "")}. Fix or exclude this row before continuing.`;
+  return `${blocked.map(importRowName).join(", ")} need attention. Fix or exclude these rows before continuing.`;
+}
+
 // Rows left out of the import stay in the browser until the contractors are
 // created, so they can be restored. localStorage, not sessionStorage, so they
 // survive new tabs and restarts on this device; they're cleared on commit,

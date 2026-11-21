@@ -7,6 +7,7 @@ import { BillPanel, TextAction } from "../shared/components";
 import { BillReadTable } from "../shared/read-components";
 import { billMoney } from "../shared/read-formatters";
 import { billError } from "../shared/bill-error";
+import { plural } from "@/utils/lib/plural";
 import EditDraftDialog from "./edit-draft-dialog";
 import CycleDraftActions from "./cycle-draft-actions";
 import {
@@ -24,7 +25,7 @@ export interface GeneratedState {
 
 export default function GenerateInvoices() {
   const navigate = useNavigate();
-  const { cycle } = useInvoiceCycle();
+  const { cycle, reload: reloadCycle } = useInvoiceCycle();
   const {
     drafts,
     loading,
@@ -88,7 +89,7 @@ export default function GenerateInvoices() {
         />
       ),
     },
-    { header: "Invoice ID", render: (draft) => draft.contract_number },
+    { header: "Contract number", render: (draft) => draft.contract_number },
     { header: "Contractor", render: (draft) => draft.contractor },
     {
       header: "Pay period",
@@ -140,13 +141,17 @@ export default function GenerateInvoices() {
         <h1 className="h6 text-(--color-text-heading)">Generate invoices</h1>
         <p className="mt-3 body-sm text-(--color-text-caption)">
           {cycle
-            ? `${cyclePeriod(cycle, true)} · ${cycle.active_contractors} contractors were active in this cycle. `
+            ? `${cyclePeriod(cycle, true)} · ${plural(cycle.active_contractors, "contractor")} ${cycle.active_contractors === 1 ? "was" : "were"} active in this cycle.`
             : ""}
         </p>
       </header>
       <CycleDraftActions
         disabled={busy || loading}
-        onBusyChange={setUpdating}
+        onBusyChange={(running) => {
+          setUpdating(running);
+          // Prepare and backfill move the cycle the header describes.
+          if (!running) reloadCycle();
+        }}
         prepare={prepare}
         regenerate={regenerate}
         backfill={backfill}
@@ -205,7 +210,7 @@ export default function GenerateInvoices() {
       >
         {busy
           ? "Generating..."
-          : `Generate ${selected.length} invoice${selected.length === 1 ? "" : "s"}`}
+          : `Generate ${plural(selected.length, "invoice")}`}
       </Button>
       {editing && (
         <EditDraftDialog

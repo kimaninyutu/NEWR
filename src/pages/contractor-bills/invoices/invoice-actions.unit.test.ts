@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContractorInvoice } from "@/utils/lib/types/contractor-bills.types";
 import { contractorBillsService } from "@/api/services/contractor-bills.service";
-import { canPayInvoice } from "../payments/use-bill-payment";
+import {
+  belowPaymentMinimum,
+  canPayInvoice,
+} from "../payments/use-bill-payment";
 import { baseLineCount } from "../shared/read-formatters";
 import {
   canCancelInvoice,
@@ -125,6 +128,20 @@ describe("sameCents", () => {
   it("treats a 4-decimal total and its rounded cents as the same", () => {
     expect(sameCents("181.67", "181.6667")).toBe(true);
     expect(sameCents("200", "181.6667")).toBe(false);
+  });
+});
+
+describe("belowPaymentMinimum", () => {
+  const small = invoice({ invoice_id: "small", balance_due: "15.0000" });
+  const exact = invoice({ invoice_id: "exact", balance_due: "50.0000" });
+  it("finds balances under the wallet's minimum transaction", () => {
+    expect(belowPaymentMinimum([small, exact, invoice()], "50")).toEqual([
+      small,
+    ]);
+  });
+  it("finds nothing when the wallet has no minimum", () => {
+    expect(belowPaymentMinimum([small], undefined)).toEqual([]);
+    expect(belowPaymentMinimum([small], "0")).toEqual([]);
   });
 });
 

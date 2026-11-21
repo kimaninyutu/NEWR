@@ -14,7 +14,13 @@ import {
   billLabel,
   contractorName,
 } from "../shared/read-formatters";
-import { useBillPayment, canPayInvoice } from "./use-bill-payment";
+import { plural } from "@/utils/lib/plural";
+import { shortPeriod } from "../invoice-cycle/invoice-cycle";
+import {
+  useBillPayment,
+  canPayInvoice,
+  belowPaymentMinimum,
+} from "./use-bill-payment";
 import BillPaymentOtp from "./payment-otp-dialog";
 import type { ContractorInvoice } from "@/utils/lib/types/contractor-bills.types";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
@@ -96,6 +102,11 @@ export default function BillPaymentFlow() {
       header: "Contractor",
       render: (invoice) => contractorName(invoice.contractor),
     },
+    {
+      header: "Pay Period",
+      render: (invoice) =>
+        shortPeriod(invoice.period_start, invoice.period_end),
+    },
     { header: "Due Date", render: (invoice) => billDate(invoice.due_date) },
     {
       header: "Amount Due",
@@ -155,6 +166,8 @@ export default function BillPaymentFlow() {
     ...columns,
   ];
   const quote = payment.quote;
+  const minimum = payment.wallet?.limits?.min_transaction_amount;
+  const tooSmall = quote ? belowPaymentMinimum(quote.invoices, minimum) : [];
   return (
     <div className="pt-4">
       <div className="relative mx-auto max-w-[1000px]">
@@ -316,7 +329,7 @@ export default function BillPaymentFlow() {
             <div className="mb-6 flex items-center justify-between gap-4">
               <h2 className="body-md-medium">Selected invoices</h2>
               <p className="body-sm text-(--color-text-caption)">
-                {quote.invoices.length} invoices
+                {plural(quote.invoices.length, "invoice")}
               </p>
             </div>
             <BillReadTable
@@ -343,7 +356,7 @@ export default function BillPaymentFlow() {
             <WalletCard wallet={quote.wallet} selected summary />
             <dl className="my-6 space-y-5 body-sm">
               {[
-                ["Selected invoices", `${quote.invoices.length} invoices`],
+                ["Selected invoices", plural(quote.invoices.length, "invoice")],
                 [
                   "Invoice total",
                   billMoney(quote.total, quote.wallet.currency),
@@ -386,9 +399,29 @@ export default function BillPaymentFlow() {
             <p className="mb-5 body-sm text-(--color-text-caption)">
               By confirming, you authorize a payment of{" "}
               {billMoney(quote.total_debit, quote.wallet.currency)} from your{" "}
-              {quote.wallet.currency} wallet for these {quote.invoices.length}{" "}
-              invoices.
+              {quote.wallet.currency} wallet for{" "}
+              {quote.invoices.length === 1
+                ? "this invoice"
+                : `these ${plural(quote.invoices.length, "invoice")}`}
+              .
             </p>
+            {tooSmall.length > 0 && (
+              <p
+                role="alert"
+                className="mb-5 rounded bg-[#FDF1EF] p-3 body-xs text-(--color-text-error)"
+              >
+                {tooSmall
+                  .map(
+                    (invoice) =>
+                      `${invoice.number} (${billMoney(invoice.balance_due, invoice.currency)})`,
+                  )
+                  .join(", ")}{" "}
+                {tooSmall.length === 1 ? "is" : "are"} under the{" "}
+                {billMoney(minimum, quote.wallet.currency)} minimum payment and
+                will fail. Go back and deselect{" "}
+                {tooSmall.length === 1 ? "it" : "them"}.
+              </p>
+            )}
             <Button
               className="w-full"
               disabled={payment.busy || payment.uncertain}
