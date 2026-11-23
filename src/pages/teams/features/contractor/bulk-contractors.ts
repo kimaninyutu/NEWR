@@ -115,6 +115,10 @@ export function formatImportError(
   return message;
 }
 
+// The CSV's pay_rate is per pay_frequency period, not per month.
+export const PAY_RATE_HINT =
+  "Pay rate is the amount per pay period: a semimonthly 8000 means 8000 per half-month.";
+
 // How the review screen names a field inside a sentence ("needs a currency").
 const FIELD_NOUNS: Record<string, string> = {
   full_name: "full name",

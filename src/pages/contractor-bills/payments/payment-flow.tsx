@@ -16,11 +16,7 @@ import {
 } from "../shared/read-formatters";
 import { plural } from "@/utils/lib/plural";
 import { shortPeriod } from "../invoice-cycle/invoice-cycle";
-import {
-  useBillPayment,
-  canPayInvoice,
-  belowPaymentMinimum,
-} from "./use-bill-payment";
+import { useBillPayment, canPayInvoice } from "./use-bill-payment";
 import BillPaymentOtp from "./payment-otp-dialog";
 import type { ContractorInvoice } from "@/utils/lib/types/contractor-bills.types";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
@@ -91,6 +87,20 @@ function AmountDue({ invoice }: { invoice: ContractorInvoice }) {
     </>
   );
 }
+// The list draws each invoice twice (table and mobile card), so each place
+// needs its own id for the note its checkbox points to.
+type RowPlace = "table" | "card";
+const refusalId = (place: RowPlace, invoiceId: string) =>
+  `refusal-${place}-${invoiceId}`;
+// Why the pay quote refused this invoice, under its number.
+function RefusalNote({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="mt-1 body-xs text-(--color-text-error)">
+      {message}
+    </p>
+  );
+}
 export default function BillPaymentFlow() {
   const payment = useBillPayment();
   const columns: Column<ContractorInvoice>[] = [
@@ -122,10 +132,15 @@ export default function BillPaymentFlow() {
       canPayInvoice(invoice) &&
       (!payment.currency || invoice.currency === payment.currency),
   );
-  const checkbox = (invoice: ContractorInvoice) => (
+  const checkbox = (invoice: ContractorInvoice, place: RowPlace) => (
     <input
       type="checkbox"
       aria-label={`Select ${invoice.number || "invoice"}`}
+      aria-describedby={
+        payment.refusal(invoice.invoice_id)
+          ? refusalId(place, invoice.invoice_id)
+          : undefined
+      }
       checked={payment.selectedIds.includes(invoice.invoice_id)}
       disabled={
         !canPayInvoice(invoice) ||
@@ -161,13 +176,23 @@ export default function BillPaymentFlow() {
           className="mx-auto block size-4 cursor-pointer accent-(--color-text-active)"
         />
       ),
-      render: checkbox,
+      render: (invoice) => checkbox(invoice, "table"),
     },
-    ...columns,
+    {
+      ...columns[0],
+      render: (invoice) => (
+        <>
+          {columns[0].render?.(invoice)}
+          <RefusalNote
+            id={refusalId("table", invoice.invoice_id)}
+            message={payment.refusal(invoice.invoice_id)}
+          />
+        </>
+      ),
+    },
+    ...columns.slice(1),
   ];
   const quote = payment.quote;
-  const minimum = payment.wallet?.limits?.min_transaction_amount;
-  const tooSmall = quote ? belowPaymentMinimum(quote.invoices, minimum) : [];
   return (
     <div className="pt-4">
       <div className="relative mx-auto max-w-[1000px]">
@@ -214,8 +239,12 @@ export default function BillPaymentFlow() {
                 <div className="space-y-3 py-4">
                   <div className="flex items-center justify-between gap-4 body-sm">
                     <span>{invoice.number || "Not issued"}</span>
-                    <span>{checkbox(invoice)}</span>
+                    <span>{checkbox(invoice, "card")}</span>
                   </div>
+                  <RefusalNote
+                    id={refusalId("card", invoice.invoice_id)}
+                    message={payment.refusal(invoice.invoice_id)}
+                  />
                   <dl className="space-y-3">
                     {columns.slice(1).map((column, index) => (
                       <div
@@ -405,23 +434,6 @@ export default function BillPaymentFlow() {
                 : `these ${plural(quote.invoices.length, "invoice")}`}
               .
             </p>
-            {tooSmall.length > 0 && (
-              <p
-                role="alert"
-                className="mb-5 rounded bg-[#FDF1EF] p-3 body-xs text-(--color-text-error)"
-              >
-                {tooSmall
-                  .map(
-                    (invoice) =>
-                      `${invoice.number} (${billMoney(invoice.balance_due, invoice.currency)})`,
-                  )
-                  .join(", ")}{" "}
-                {tooSmall.length === 1 ? "is" : "are"} under the{" "}
-                {billMoney(minimum, quote.wallet.currency)} minimum payment and
-                will fail. Go back and deselect{" "}
-                {tooSmall.length === 1 ? "it" : "them"}.
-              </p>
-            )}
             <Button
               className="w-full"
               disabled={payment.busy || payment.uncertain}

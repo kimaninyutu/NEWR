@@ -18,6 +18,7 @@ import {
   importFieldNoun,
   importFieldOptions,
   normalizeImportValues,
+  PAY_RATE_HINT,
   type BulkContractor,
 } from "../bulk-contractors";
 import {
@@ -146,9 +147,11 @@ export default function BulkContractorEditor({
   // No one-click currency: nothing ties a work country to a currency yet, and
   // a wrong default here would set what the contractor is paid in.
   const hint = (key: string) =>
-    key === "currency" && !current[key]?.trim()
-      ? "Select the currency stated in the contract."
-      : undefined;
+    key === "pay_rate"
+      ? PAY_RATE_HINT
+      : fixing && key === "currency" && !current[key]?.trim()
+        ? "Select the currency stated in the contract."
+        : undefined;
   const updatedRate =
     fixing &&
     methods.formState.isDirty &&
@@ -240,7 +243,7 @@ export default function BulkContractorEditor({
           {shown.map((column) => {
             const label = fieldLabel(column.key, column.label);
             const noun = importFieldNoun(column.key, metadata);
-            const fieldHint = fixing ? hint(column.key) : undefined;
+            const fieldHint = hint(column.key);
             return (
               <div key={column.key} className="space-y-4">
                 {fixing && (

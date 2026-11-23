@@ -15,6 +15,7 @@ import type {
 } from "@/utils/lib/types/contractor-bills.types";
 import { useContractorRead } from "../shared/use-contractor-read";
 import { billError } from "../shared/bill-error";
+import { getServerValidationErrors } from "@/utils/lib/error-utils";
 import { billsRoutes } from "../routes";
 
 // Mirrors the backend's status=payable: issued (overdue is a display_status
@@ -32,16 +33,29 @@ export function canPayInvoice(invoice: ContractorInvoice) {
   );
 }
 
-// Each invoice is paid out separately, so the wallet's minimum transaction
-// applies to every balance; the server only refuses one after the OTP.
-export function belowPaymentMinimum(
-  invoices: ContractorInvoice[],
-  minimum: string | undefined,
-) {
-  const limit = Number(minimum);
-  if (!(limit > 0)) return [];
-  return invoices.filter((invoice) => Number(invoice.balance_due) < limit);
+// The pay quote refuses an invoice (for example one under the wallet's
+// minimum payment) on `invoice_ids.{id}`, or on `amount` when it was the only
+// one sent. Splits those from any other field errors.
+export function refusedInvoices(failure: unknown, invoiceIds: string[]) {
+  const refused: Record<string, string> = {};
+  const other: string[] = [];
+  for (const [field, message] of Object.entries(
+    getServerValidationErrors(failure),
+  )) {
+    const invoiceId = field.startsWith("invoice_ids.")
+      ? field.slice("invoice_ids.".length)
+      : field === "amount" && invoiceIds.length === 1
+        ? invoiceIds[0]
+        : undefined;
+    if (invoiceId && invoiceIds.includes(invoiceId))
+      refused[invoiceId] = message;
+    else other.push(message);
+  }
+  return { refused, other };
 }
+
+const uncertainPaymentMessage =
+  "We could not confirm the payment result. Check Payments before making another payment.";
 
 // status=payable returns exactly what the pay endpoints accept: issued or
 // overdue, billed by invoice, with something to pay and no payment on its way.
@@ -65,6 +79,8 @@ export function useBillPayment() {
   const [selected, setSelected] = useState<Record<string, ContractorInvoice>>(
     {},
   );
+  // Why the pay quote refused an invoice, by invoice id.
+  const [refusals, setRefusals] = useState<Record<string, string>>({});
   const [walletData, setWalletData] = useState<{
     businessId: string;
     wallets: WalletData[];
@@ -222,19 +238,25 @@ export function useBillPayment() {
     writing.current = true;
     setBusy(true);
     setError("");
+    setRefusals({});
+    const invoiceIds = selectedInvoices.map((invoice) => invoice.invoice_id);
     try {
       const response = await contractorBillsService.post<BillPaymentQuote>(
         "invoices/pay",
-        {
-          invoice_ids: selectedInvoices.map((invoice) => invoice.invoice_id),
-          wallet_account_id: wallet.account_id,
-        },
+        { invoice_ids: invoiceIds, wallet_account_id: wallet.account_id },
         businessId,
       );
       setQuote(response.data.data);
       setStep(2);
     } catch (failure) {
-      setError(billError(failure));
+      const { refused, other } = refusedInvoices(failure, invoiceIds);
+      if (Object.keys(refused).length) {
+        // Back to the list, where each refused invoice shows why and can be
+        // unticked.
+        setRefusals(refused);
+        setStep(0);
+        setError(other.join("\n"));
+      } else setError(billError(failure));
     } finally {
       writing.current = false;
       setBusy(false);
@@ -263,9 +285,6 @@ export function useBillPayment() {
       ) {
         setUncertain(true);
         setOtpOpen(false);
-        setError(
-          "We could not confirm the payment result. Check Payments before making another payment.",
-        );
       } else if (status === 410 || status === 429) {
         setQuote(undefined);
         setOtpOpen(false);
@@ -303,6 +322,9 @@ export function useBillPayment() {
     available,
     selectedInvoices,
     selectedIds: Object.keys(selected),
+    // An unticked invoice is no longer refused.
+    refusal: (invoiceId: string) =>
+      selected[invoiceId] ? refusals[invoiceId] : undefined,
     select,
     selectAll,
     currency,
@@ -333,7 +355,9 @@ export function useBillPayment() {
             : billsRoutes.payments,
         );
     },
-    error,
+    // While the outcome is unknown, no later action may hide why paying is
+    // blocked.
+    error: uncertain ? uncertainPaymentMessage : error,
     busy,
     processing,
     quote,

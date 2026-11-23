@@ -28,8 +28,9 @@ interface Values {
 const FIELDS = ["reason", "amount"] as const;
 
 // Voids an invoice, optionally replacing it with a new one in the same call.
-// A paid invoice can only be voided with a replacement: its payment carries
-// over as a credit, so only an increase is left to pay.
+// A paid invoice can only be voided with a replacement: what was collected for
+// the period carries over as a credit, so only an increase is left to pay, and
+// any extra comes off the contractor's next invoice.
 export default function VoidInvoiceDialog({
   invoice,
   onClose,
@@ -92,7 +93,9 @@ export default function VoidInvoiceDialog({
           {paid ? (
             <p className="body-xs text-(--color-text-caption)">
               This invoice is paid, so it can only be voided with a replacement.
-              The amount already paid is credited to the new invoice.
+              The amount already paid is credited to the new invoice, and
+              anything above the new total comes off the contractor&apos;s next
+              invoice.
             </p>
           ) : (
             <Controller
@@ -156,6 +159,10 @@ function VoidResult({
   const credited = replacement
     ? Number(replacement.credited_amount) > 0
     : false;
+  // Collected beyond the new total; kept as the contract's invoice credit.
+  const extra = replacement
+    ? Number(replacement.credited_amount) - Number(replacement.total)
+    : 0;
   return (
     <BillDialog
       title={replacement ? "Invoice replaced" : "Invoice voided"}
@@ -199,8 +206,10 @@ function VoidResult({
       </dl>
       {credited && !due && (
         <p className="mt-4 body-xs text-(--color-text-caption)">
-          The credit covers the new total, so nothing is left to pay. Credits
-          above the new total are not refunded.
+          The credit covers the new total, so nothing is left to pay.
+          {replacement &&
+            extra > 0 &&
+            ` The remaining ${billMoney(extra, replacement.currency)} comes off the contractor's next invoice automatically.`}
         </p>
       )}
       <div className="mt-6 grid grid-cols-2 gap-6">

@@ -91,7 +91,7 @@ export default function CycleDraftActions({
   const blocked = disabled || running;
   return (
     <div className="mb-6">
-      <div className="flex flex-wrap justify-end gap-3">
+      <div className="flex flex-wrap justify-start gap-3">
         <Button
           size="SMALL"
           color="WHITE"

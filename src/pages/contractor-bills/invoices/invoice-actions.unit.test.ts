@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ContractorInvoice } from "@/utils/lib/types/contractor-bills.types";
+import { makeContractorInvoice } from "@/test/factories/contractor-invoice";
 import { contractorBillsService } from "@/api/services/contractor-bills.service";
-import {
-  belowPaymentMinimum,
-  canPayInvoice,
-} from "../payments/use-bill-payment";
+import { canPayInvoice } from "../payments/use-bill-payment";
 import { baseLineCount } from "../shared/read-formatters";
 import {
   canCancelInvoice,
@@ -22,43 +19,7 @@ vi.mock("@/api/services/contractor-bills.service", () => ({
   contractorBillsService: { patch: vi.fn(), post: vi.fn() },
 }));
 
-function invoice(
-  overrides: Partial<ContractorInvoice> = {},
-): ContractorInvoice {
-  return {
-    invoice_id: "invoice_06",
-    hire_id: "hire_04",
-    number: "CN-2026-001-005",
-    kind: "cycle",
-    contractor: null,
-    period_start: "2026-11-06",
-    period_end: "2026-11-19",
-    due_date: "2026-11-24",
-    currency: "CAD",
-    base_amount: "8000.0000",
-    base_lines: [],
-    items_amount: "0.0000",
-    total: "8000.0000",
-    credited_amount: "0.0000",
-    balance_due: "8000.0000",
-    version: 1,
-    replaces_invoice_id: null,
-    replaced_by_invoice_id: null,
-    void_reason: null,
-    voided_at: null,
-    status: "issued",
-    display_status: "issued",
-    payment_channel: "invoice",
-    pending_items: 0,
-    payment: {
-      status: null,
-      failure_reason: null,
-      paid_at: null,
-      settled_run_id: null,
-    },
-    ...overrides,
-  };
-}
+const invoice = makeContractorInvoice;
 const payment = (status: string | null) => ({
   status,
   failure_reason: null,
@@ -128,20 +89,6 @@ describe("sameCents", () => {
   it("treats a 4-decimal total and its rounded cents as the same", () => {
     expect(sameCents("181.67", "181.6667")).toBe(true);
     expect(sameCents("200", "181.6667")).toBe(false);
-  });
-});
-
-describe("belowPaymentMinimum", () => {
-  const small = invoice({ invoice_id: "small", balance_due: "15.0000" });
-  const exact = invoice({ invoice_id: "exact", balance_due: "50.0000" });
-  it("finds balances under the wallet's minimum transaction", () => {
-    expect(belowPaymentMinimum([small, exact, invoice()], "50")).toEqual([
-      small,
-    ]);
-  });
-  it("finds nothing when the wallet has no minimum", () => {
-    expect(belowPaymentMinimum([small], undefined)).toEqual([]);
-    expect(belowPaymentMinimum([small], "0")).toEqual([]);
   });
 });
 

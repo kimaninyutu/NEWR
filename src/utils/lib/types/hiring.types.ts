@@ -442,12 +442,20 @@ export interface HireImportInvitations {
   skipped_invited: number;
   failed: string[];
 }
+// A row the commit did not create, and why.
+export interface HireImportSkippedRow {
+  row: number;
+  reason: string;
+}
 // invitations is null with invite: false and on a repeat commit.
-export type CommitHireImportResponse = BaseResponse<{
+export interface CommitHireImportResult {
   import: HireImport;
   hires: Hire[];
   invitations: HireImportInvitations | null;
-}>;
+  // Normally empty; absent before backend PR #182.
+  skipped?: HireImportSkippedRow[];
+}
+export type CommitHireImportResponse = BaseResponse<CommitHireImportResult>;
 export type InviteHireImportResponse = BaseResponse<{
   import: HireImport;
   hires: Hire[];
