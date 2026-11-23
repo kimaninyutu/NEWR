@@ -179,7 +179,7 @@ function InvoiceCycleCard({
             <>
               <p className="my-3 h6">{cyclePeriod(cycle)}</p>
               <p className="body-xs text-(--color-text-body)">
-                This cycle&apos;s invoices haven&apos;t been generated yet.
+                This cycle&apos;s invoices haven&apos;t been generated yet.{" "}
                 {cycle.active_contractors === 1
                   ? "Generate it for the 1 active contractor."
                   : `Generate them for all ${cycle.active_contractors} active contractors.`}
