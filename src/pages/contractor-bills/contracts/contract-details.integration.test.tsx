@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { Route, Routes, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -315,7 +315,8 @@ describe("adjusting the open invoice", { timeout: 15_000 }, () => {
     await user.type(dialog.getByLabelText(/^Description/), "Q4 performance bonus");
     await user.click(dialog.getByRole("button", { name: "Add Item" }));
 
-    await vi.waitFor(() => expect(reads.contract).toBe(2));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await waitFor(() => expect(reads.contract).toBe(2));
     expect(sent).toEqual([
       {
         type: "bonus",
@@ -385,8 +386,10 @@ describe("adjusting the open invoice", { timeout: 15_000 }, () => {
     );
     await user.click(dialog.getByRole("button", { name: "Remove" }));
 
-    await vi.waitFor(() => expect(reads.contract).toBe(2));
-    expect(sent).toEqual([{ reason: "Duplicate of the launch bonus" }]);
+    await waitFor(() =>
+      expect(sent).toEqual([{ reason: "Duplicate of the launch bonus" }]),
+    );
+    await waitFor(() => expect(reads.contract).toBe(2));
   });
 });
 
@@ -560,7 +563,7 @@ describe("finalizing the open invoice", { timeout: 15_000 }, () => {
     expect(finalizeButton).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Refresh status" }));
 
-    await vi.waitFor(() => expect(reads.contract).toBe(2));
+    await waitFor(() => expect(reads.contract).toBe(2));
     expect(
       await screen.findByRole("button", { name: "Finalize invoice and pay" }),
     ).toBeEnabled();
@@ -678,10 +681,10 @@ describe("one-off payments", { timeout: 15_000 }, () => {
 
     await addTravelExpense(user, "300");
 
-    await vi.waitFor(() => expect(reads.contract).toBe(2));
+    await waitFor(() => expect(sent).toEqual([travelExpense("300")]));
+    await waitFor(() => expect(reads.contract).toBe(2));
     expect(presigned).toEqual([receiptReference]);
     expect(uploaded).toEqual(["receipt"]);
-    expect(sent).toEqual([travelExpense("300")]);
     expect(
       screen.queryByRole("status", { name: "Pay flow" }),
     ).not.toBeInTheDocument();
@@ -717,10 +720,12 @@ describe("one-off payments", { timeout: 15_000 }, () => {
     await user.type(amount, "250");
     await user.click(dialog.getByRole("button", { name: "Add Item" }));
 
-    await vi.waitFor(() => expect(reads.contract).toBe(2));
+    await waitFor(() =>
+      expect(sent).toEqual([travelExpense("300"), travelExpense("250")]),
+    );
+    await waitFor(() => expect(reads.contract).toBe(2));
     expect(presigned).toHaveLength(1);
     expect(uploaded).toHaveLength(1);
-    expect(sent).toEqual([travelExpense("300"), travelExpense("250")]);
   });
 
   async function cancelTicket(user: UserEvent) {
@@ -743,8 +748,8 @@ describe("one-off payments", { timeout: 15_000 }, () => {
 
     await cancelTicket(user);
 
-    await vi.waitFor(() => expect(reads.contract).toBe(2));
-    expect(sent).toEqual([{}]);
+    await waitFor(() => expect(sent).toEqual([{}]));
+    await waitFor(() => expect(reads.contract).toBe(2));
   });
 
   // The doc's "Already cancelled", e.g. from another tab.
@@ -838,7 +843,8 @@ describe("changing the pay rate", { timeout: 15_000 }, () => {
     expect(form.queryByLabelText(/^Effective From/)).not.toBeInTheDocument();
     await newRate(form, user, "9000", "2026-11-26");
 
-    await vi.waitFor(() => expect(reads.contract).toBe(2));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await waitFor(() => expect(reads.contract).toBe(2));
     expect(sent).toEqual([
       { compensation: { amount: "9000", effective_from: "2026-11-26" } },
     ]);
@@ -856,7 +862,7 @@ describe("changing the pay rate", { timeout: 15_000 }, () => {
     const form = await openPencil(user);
     await newRate(form, user, "9000");
 
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent).toEqual([
       { compensation: { amount: "9000", effective_from: "2026-11-23" } },
     ]);
@@ -908,7 +914,7 @@ describe("changing the pay rate", { timeout: 15_000 }, () => {
     // The field's error sits in the same block as the date input.
     const field = form.getByLabelText(/^Effective From/).closest("div")!
       .parentElement!;
-    await vi.waitFor(() => expect(field).toHaveTextContent(message));
+    await waitFor(() => expect(field).toHaveTextContent(message));
   });
 
   // The doc: an active hire only accepts the fields listed in

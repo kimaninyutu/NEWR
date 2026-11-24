@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -192,7 +192,7 @@ describe("a completed payment", () => {
     await loaded();
     await user.click(screen.getByRole("button", { name: "Download receipt" }));
 
-    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    await waitFor(() => expect(opened).toHaveLength(1));
     expect(opened[0]).toHaveAttribute("href", url);
     expect(opened[0]).toHaveAttribute("target", "_blank");
   });
@@ -249,7 +249,7 @@ describe("retrying a failed payment", () => {
 
     expect(await screen.findByText("Payment Submitted")).toBeInTheDocument();
     expect(sent).toEqual([{}]);
-    await vi.waitFor(() => expect(reads.payment).toBe(2));
+    await waitFor(() => expect(reads.payment).toBe(2));
   });
 
   // The doc: retry uses the original wallet unless another one is sent.
@@ -350,7 +350,7 @@ describe("retrying a failed payment", () => {
     ).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Refresh status" }));
 
-    await vi.waitFor(() => expect(reads.payment).toBe(2));
+    await waitFor(() => expect(reads.payment).toBe(2));
     expect(
       await screen.findByRole("button", { name: "Retry payment" }),
     ).toBeEnabled();

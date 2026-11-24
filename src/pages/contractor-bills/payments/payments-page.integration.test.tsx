@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { Route, Routes, useLocation } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { server } from "@/test/mocks/server";
 import { renderWithProviders } from "@/test/render";
 import { makeAuthState } from "@/test/factories/user";
@@ -204,7 +204,7 @@ describe("the payments list", () => {
 
     await paymentsTable();
     await user.click(screen.getByRole("button", { name: "2" }));
-    await vi.waitFor(() => expect(queries.at(-1)?.page).toBe("2"));
+    await waitFor(() => expect(queries.at(-1)?.page).toBe("2"));
     await user.click(screen.getByRole("button", { name: "Filter" }));
     await user.click(
       within(screen.getByRole("listbox", { name: "Payment status" })).getByRole(
@@ -216,7 +216,7 @@ describe("the payments list", () => {
     expect(
       await screen.findByRole("button", { name: "Filter: Failed" }),
     ).toBeInTheDocument();
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(queries.at(-1)).toEqual({ status: "failed", page: "1", limit: "20" }),
     );
   });
@@ -227,13 +227,13 @@ describe("the payments list", () => {
 
     await paymentsTable();
     await user.click(screen.getByRole("button", { name: "2" }));
-    await vi.waitFor(() => expect(queries.at(-1)?.page).toBe("2"));
+    await waitFor(() => expect(queries.at(-1)?.page).toBe("2"));
     await user.type(
       screen.getByRole("textbox", { name: "Search payments" }),
       "CN-2026-001-004",
     );
 
-    await vi.waitFor(
+    await waitFor(
       () =>
         expect(queries.at(-1)).toEqual({
           search: "CN-2026-001-004",
@@ -315,7 +315,7 @@ describe("the invoice cycle card", () => {
     renderPayments();
 
     // The cycle has answered "none" while the payments are still on their way.
-    await vi.waitFor(() => expect(cycleRead).toBe(true));
+    await waitFor(() => expect(cycleRead).toBe(true));
     await expect(
       screen.findByText("No invoices yet", undefined, { timeout: 300 }),
     ).rejects.toThrow();

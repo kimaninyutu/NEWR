@@ -8,16 +8,19 @@ import Toggle from "@/components/shared/toggle";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import type {
   ContractorInvoice,
+  InvoiceHistoryEvent,
   VoidInvoiceResult,
 } from "@/utils/lib/types/contractor-bills.types";
 import { BillDialog, BillFormActions } from "../shared/components";
 import { billMoney } from "../shared/read-formatters";
 import {
   bareAmount,
+  invoiceResource,
   isPaidInvoice,
   validInvoiceAmount,
   voidInvoice,
 } from "./invoice-actions";
+import { useContractorRead } from "../shared/use-contractor-read";
 import { useDialogSubmit } from "../shared/use-dialog-submit";
 
 interface Values {
@@ -159,10 +162,6 @@ function VoidResult({
   const credited = replacement
     ? Number(replacement.credited_amount) > 0
     : false;
-  // Collected beyond the new total; kept as the contract's invoice credit.
-  const extra = replacement
-    ? Number(replacement.credited_amount) - Number(replacement.total)
-    : 0;
   return (
     <BillDialog
       title={replacement ? "Invoice replaced" : "Invoice voided"}
@@ -207,9 +206,7 @@ function VoidResult({
       {credited && !due && (
         <p className="mt-4 body-xs text-(--color-text-caption)">
           The credit covers the new total, so nothing is left to pay.
-          {replacement &&
-            extra > 0 &&
-            ` The remaining ${billMoney(extra, replacement.currency)} comes off the contractor's next invoice automatically.`}
+          {replacement && <CarriedCredit replacement={replacement} />}
         </p>
       )}
       <div className="mt-6 grid grid-cols-2 gap-6">
@@ -229,4 +226,19 @@ function VoidResult({
       </div>
     </BillDialog>
   );
+}
+
+// What was collected beyond the replacement's total. The backend caps the
+// replacement's credit at its total and keeps the rest on the contract, so the
+// amount is only recorded as `carried_credit` on its `reissued` history event.
+// Nothing is added while that loads or if it fails: the rest still reads right.
+function CarriedCredit({ replacement }: { replacement: ContractorInvoice }) {
+  const { data } = useContractorRead<{ events: InvoiceHistoryEvent[] }>(
+    invoiceResource(replacement.hire_id, replacement.invoice_id, "history"),
+  );
+  const carried = data?.events
+    .find((event) => event.action === "reissued")
+    ?.changes.find((change) => change.field === "carried_credit")?.after;
+  if (!carried || !Number(carried)) return null;
+  return ` The remaining ${billMoney(carried, replacement.currency)} comes off the contractor's next invoice automatically.`;
 }

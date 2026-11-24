@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
@@ -47,7 +47,8 @@ const paid = makeContractorInvoice({
 });
 
 // The replacement a reissue of `paid` returns: the 9,000 already paid is
-// carried over as credit, so only what the new total adds is due.
+// carried over as credit, so only what the new total adds is due. The backend
+// caps the credit at the new total and keeps the rest on the contract.
 const replacementOf = (total: string, balanceDue: string) =>
   makeContractorInvoice({
     invoice_id: "invoice_09",
@@ -56,7 +57,7 @@ const replacementOf = (total: string, balanceDue: string) =>
     period_end: "2026-09-30",
     base_amount: "9000.0000",
     total,
-    credited_amount: "9000.0000",
+    credited_amount: Math.min(9000, Number(total)).toFixed(4),
     balance_due: balanceDue,
     replaces_invoice_id: "invoice_08",
     status: Number(balanceDue) ? "issued" : "paid",
@@ -171,7 +172,7 @@ describe("editing an issued invoice", () => {
 
     await submitEdit(user, "8900", "  Two more review days agreed by email. ");
 
-    await vi.waitFor(() => expect(onChanged).toHaveBeenCalledOnce());
+    await waitFor(() => expect(onChanged).toHaveBeenCalledOnce());
     expect(sent).toEqual([
       { amount: "8900", reason: "Two more review days agreed by email." },
     ]);
@@ -341,12 +342,40 @@ describe("voiding an invoice", () => {
 
   // The doc: a lower total leaves balance_due 0, the replacement is paid at
   // once and the extra comes off the contractor's next invoices.
+  // The extra is only on the replacement's `reissued` history event.
   it("tells the business when the credit covers a lower replacement", async () => {
     useVoidApi("invoice_08", () =>
       ok({
         invoice: { ...paid, status: "void", display_status: "void" },
         replacement: replacementOf("8500.0000", "0.0000"),
       }),
+    );
+    server.use(
+      http.get(`${api}/invoice_09/history`, () =>
+        ok({
+          events: [
+            {
+              event_id: "u2Lq9Xn4WbTz0cKeRj7m",
+              action: "reissued",
+              version: 1,
+              changes: [
+                { field: "status", before: null, after: "paid" },
+                { field: "number", before: null, after: "CN-2026-001-007" },
+                { field: "total", before: "9000.0000", after: "8500.0000" },
+                {
+                  field: "credited_amount",
+                  before: "0.0000",
+                  after: "8500.0000",
+                },
+                { field: "carried_credit", before: null, after: "500.0000" },
+              ],
+              reason: "Rate was lower.",
+              actor: { type: "business", id: "user_03", name: "Rain Olive" },
+              created_at: "2026-11-23T12:19:36.500Z",
+            },
+          ],
+        }),
+      ),
     );
     const { user } = renderHistory([paid]);
 
@@ -362,7 +391,7 @@ describe("voiding an invoice", () => {
       await screen.findByRole("dialog", { name: "Invoice replaced" }),
     );
     expect(
-      result.getByText(
+      await result.findByText(
         `The credit covers the new total, so nothing is left to pay. The remaining ${cad("500.00")} comes off the contractor's next invoice automatically.`,
       ),
     ).toBeInTheDocument();

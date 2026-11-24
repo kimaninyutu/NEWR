@@ -1,8 +1,8 @@
 import { http, HttpResponse } from "msw";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { Route, Routes, useLocation } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { server } from "@/test/mocks/server";
 import { renderWithProviders } from "@/test/render";
 import { makeAuthState } from "@/test/factories/user";
@@ -179,7 +179,7 @@ describe("generating draft invoices", { timeout: 15_000 }, () => {
     await user.click(screen.getByRole("button", { name: "Generate 2 invoices" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
-    await vi.waitFor(() => expect(sent.draftReads).toBe(2));
+    await waitFor(() => expect(sent.draftReads).toBe(2));
     expect(screen.queryByText(/Payments tab/)).not.toBeInTheDocument();
   });
 

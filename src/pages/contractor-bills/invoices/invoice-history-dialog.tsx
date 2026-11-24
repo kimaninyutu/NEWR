@@ -26,6 +26,7 @@ const fieldLabels: Record<string, string> = {
   total: "Total",
   base_amount: "Contract fee",
   credited_amount: "Credit",
+  carried_credit: "Credit for next invoices",
   balance_due: "Balance due",
   items_amount: "Items",
   number: "Invoice number",
@@ -34,6 +35,7 @@ const MONEY_FIELDS = new Set([
   "total",
   "base_amount",
   "credited_amount",
+  "carried_credit",
   "balance_due",
   "items_amount",
 ]);
