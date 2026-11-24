@@ -21,6 +21,7 @@ import {
   UmbrellaIcon,
 } from "@/components/shared/icons";
 import { formatFileSize, humanizeKey } from "@/utils/utils";
+import { plural } from "@/utils/lib/plural";
 import { LoadingState } from "@/components/shared/rolla-loader";
 
 export const TimeOffTab = ({ hire }: { hire: Hire }) => {
@@ -151,8 +152,6 @@ export const TimeOffTab = ({ hire }: { hire: Hire }) => {
   // days_used counts approved leave that hasn't started yet, so leave it out.
   const upcoming = data.summary.days_upcoming;
   const taken = Math.max(0, data.summary.days_used - upcoming);
-  const plural = (value: number, word: string) =>
-    `${value} ${word}${value === 1 ? "" : "s"}`;
   const cards = [
     {
       label: "Days per year",

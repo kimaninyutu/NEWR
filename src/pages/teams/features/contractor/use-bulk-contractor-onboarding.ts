@@ -13,9 +13,11 @@ import {
   type ContractorFullType,
 } from "@/utils/lib/form-validation/contractor-validation";
 import type {
+  CommitHireImportResult,
   Hire,
   HireImport,
   HireImportInvitations,
+  HireImportSkippedRow,
   HireSignatureInput,
   HireDocumentInput,
 } from "@/utils/lib/types/hiring.types";
@@ -24,6 +26,7 @@ import {
   type SigningDetails,
 } from "../../common/hire-signature";
 import {
+  importBlockedMessage,
   readExcludedRows,
   writeExcludedRows,
   type BulkContractor,
@@ -78,6 +81,8 @@ export function useBulkContractorOnboarding() {
   const [invitedCount, setInvitedCount] = useState(0);
   const [skippedCount, setSkippedCount] = useState(0);
   const [failedInvites, setFailedInvites] = useState<string[]>([]);
+  // Rows the commit left out, only known from the commit response itself.
+  const [skippedRows, setSkippedRows] = useState<HireImportSkippedRow[]>([]);
   const [inviteUnavailable, setInviteUnavailable] = useState(false);
   const [dialog, setDialog] = useState<"confirm" | "uploaded" | "invited">();
   const [agreementFile, setAgreementFile] = useState<File | null>(null);
@@ -405,17 +410,22 @@ export function useBulkContractorOnboarding() {
     setFailedInvites(outcome.failed);
     return outcome;
   }
+  // `result` is the commit response; an import found already committed on a
+  // read has none.
   function committed(
     saved: HireImport,
-    invitations: HireImportInvitations | null = null,
-    hires: Hire[] = [],
+    result?: CommitHireImportResult,
     inviteRequested = false,
   ) {
     writeExcludedRows(saved.import_id, []);
     setRecord(saved);
     setNeedsRecovery(false);
     setStep(2);
-    const outcome = applyInvitations(invitations, hires);
+    setSkippedRows(result?.skipped ?? []);
+    const outcome = applyInvitations(
+      result?.invitations ?? null,
+      result?.hires,
+    );
     // "Send later" lands on the uploaded section without asking again.
     setDialog(inviteRequested ? getInvitationDialog(outcome) : undefined);
   }
@@ -495,7 +505,7 @@ export function useBulkContractorOnboarding() {
         setStep(1);
         throw new Error(
           fresh.counts.total
-            ? "Fix or exclude the rows with problems before continuing."
+            ? importBlockedMessage(fresh.rows, metadata)
             : "Include at least one contractor to continue.",
         );
       }
@@ -548,12 +558,7 @@ export function useBulkContractorOnboarding() {
         },
         businessId,
       );
-      committed(
-        data.data.import,
-        data.data.invitations,
-        data.data.hires,
-        inviteContractors,
-      );
+      committed(data.data.import, data.data, inviteContractors);
     } catch (failure) {
       try {
         const { data } = await hiringService.getImport(
@@ -672,6 +677,7 @@ export function useBulkContractorOnboarding() {
     invitedCount,
     skippedCount,
     failedInvites,
+    skippedRows,
     inviteUnavailable,
     needsRecovery,
     agreementFile,

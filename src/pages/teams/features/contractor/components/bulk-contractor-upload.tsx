@@ -1,6 +1,7 @@
 import Button from "@/components/shared/form/button";
 import FileInput from "@/components/shared/form/file-input";
 import { CloseIcon } from "@/components/shared/icons";
+import { PAY_RATE_HINT } from "../bulk-contractors";
 
 export default function BulkContractorUpload({
   file,
@@ -25,6 +26,9 @@ export default function BulkContractorUpload({
         <h2 className="body-sm-semibold">Empty CSV File</h2>
         <p className="mb-3 mt-1 body-xs text-(--color-text-caption)">
           Download the template and fill it then upload it below
+        </p>
+        <p className="mb-3 body-xs text-(--color-text-caption)">
+          {PAY_RATE_HINT}
         </p>
         <div className="flex items-center justify-center gap-4 rounded-lg bg-(--color-secondary)/30 p-5">
           <Button

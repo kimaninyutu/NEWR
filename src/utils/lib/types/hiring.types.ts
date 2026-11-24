@@ -442,12 +442,20 @@ export interface HireImportInvitations {
   skipped_invited: number;
   failed: string[];
 }
+// A row the commit did not create, and why.
+export interface HireImportSkippedRow {
+  row: number;
+  reason: string;
+}
 // invitations is null with invite: false and on a repeat commit.
-export type CommitHireImportResponse = BaseResponse<{
+export interface CommitHireImportResult {
   import: HireImport;
   hires: Hire[];
   invitations: HireImportInvitations | null;
-}>;
+  // Normally empty; absent before backend PR #182.
+  skipped?: HireImportSkippedRow[];
+}
+export type CommitHireImportResponse = BaseResponse<CommitHireImportResult>;
 export type InviteHireImportResponse = BaseResponse<{
   import: HireImport;
   hires: Hire[];
@@ -581,6 +589,12 @@ export interface HireDraftInput {
     pay_frequency?: string;
     type?: "salary" | "hourly";
     contract_type?: "fixed_rate" | "pay_as_you_go";
+    /**
+     * PATCH of an active fixed-rate contractor only: the day a new `amount`
+     * starts (YYYY-MM-DD, default today). It reprices the open invoice cycle
+     * and can't be after that cycle's end.
+     */
+    effective_from?: string;
     signup_bonus?: string | null;
     allowances?: AllowanceInput[];
     deductions?: DeductionInput[];

@@ -19,6 +19,7 @@ import { useBulkContractorOnboarding } from "./use-bulk-contractor-onboarding";
 import HiringFormProvider from "../../common/hiring-form-provider";
 import { useHiringMetadata } from "../../hooks/hiring-form-context";
 import { LoadingState } from "@/components/shared/rolla-loader";
+import { plural } from "@/utils/lib/plural";
 
 const steps = [
   { label: "Import" },
@@ -85,6 +86,7 @@ function BulkContractorContent() {
     needsRecovery,
     skippedCount,
     failedInvites,
+    skippedRows,
     inviteUnavailable,
   } = useBulkContractorOnboarding();
   // Each step (and the "uploaded" screen) starts at the top of the page, as
@@ -263,7 +265,23 @@ function BulkContractorContent() {
         {record?.status === "committed" && (
           <section className="mx-auto max-w-[584px] space-y-5 bg-white p-6">
             <h2 className="body-lg-semibold">Contractors Uploaded</h2>
-            <p>{record.hire_ids.length} contractors created.</p>
+            <p>{plural(record.hire_ids.length, "contractor")} created.</p>
+            {skippedRows.length > 0 && (
+              <div role="status">
+                <p>
+                  {skippedRows.length === 1
+                    ? "1 row was not created:"
+                    : `${skippedRows.length} rows were not created:`}
+                </p>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {skippedRows.map(({ row, reason }) => (
+                    <li key={row}>
+                      Row {row}: {reason}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {skippedCount > 0 && (
               <p>
                 {skippedCount} need finishing on the Onboarding board before

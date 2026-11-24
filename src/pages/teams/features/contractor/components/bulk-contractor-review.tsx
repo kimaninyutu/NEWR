@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 import Button from "@/components/shared/form/button";
 import { cn } from "@/utils/utils";
+import { plural } from "@/utils/lib/plural";
 import {
   importProblem,
+  importRowName,
   importRowNeed,
   type BulkContractor,
 } from "../bulk-contractors";
 import { useHiringMetadata } from "../../../hooks/hiring-form-context";
 
-const plural = (count: number, word: string) =>
-  `${count} ${word}${count === 1 ? "" : "s"}`;
 const WORDS = [
   "no",
   "one",
@@ -205,8 +205,6 @@ export default function BulkContractorReview({
           year: "numeric",
         });
   };
-  const fullName = (row: BulkContractor) =>
-    row.values.full_name?.trim() || `Row ${row.row}`;
   const firstName = (row: BulkContractor) =>
     row.values.full_name?.trim().split(/\s+/)[0] || `row ${row.row}`;
 
@@ -326,7 +324,7 @@ export default function BulkContractorReview({
             <button
               type="button"
               disabled={disabled}
-              aria-label={`Restore ${fullName(row)}`}
+              aria-label={`Restore ${importRowName(row)}`}
               onClick={(event) => {
                 event.stopPropagation();
                 onRestore([row.row]);
@@ -343,7 +341,7 @@ export default function BulkContractorReview({
         <button
           type="button"
           disabled={disabled}
-          aria-label={`Fix ${fullName(row)}`}
+          aria-label={`Fix ${importRowName(row)}`}
           onClick={(event) => {
             event.stopPropagation();
             onFix(row);
@@ -392,7 +390,7 @@ export default function BulkContractorReview({
         title={`${plural(included.length, "contractor")} included`}
         description={`${
           left.length === 1
-            ? `${fullName(left[0])} is excluded.`
+            ? `${importRowName(left[0])} is excluded.`
             : `${left.length} rows are excluded.`
         } Review the ${inWords(included.length)} included ${included.length === 1 ? "record" : "records"} before continuing.`}
         action={left.length === 1 ? "Restore row" : "Restore all"}
