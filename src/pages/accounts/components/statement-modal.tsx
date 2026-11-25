@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useSelector } from "react-redux";
 import axios from "axios";
 import Button from "@/components/shared/form/button";
@@ -10,10 +10,6 @@ import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice
 import { selectAuthUser } from "@/utils/lib/store/auth-store/authSlice";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
-import type { Statement } from "@/utils/lib/types/statement.types";
-
-const POLL_INTERVAL_MS = 3000;
-const POLL_MAX_MS = 60000;
 
 type Preset = "30d" | "3m" | "6m" | "12m" | "custom";
 
@@ -78,15 +74,6 @@ const formatDay = (s: string) =>
     year: "numeric",
   });
 
-const STATUS_BADGE: Record<
-  Statement["status"],
-  { label: string; className: string }
-> = {
-  pending: { label: "Preparing", className: "bg-[#FFF4DB] text-[#B27B00]" },
-  completed: { label: "Ready", className: "bg-[#E3F7EA] text-[#1B8A47]" },
-  failed: { label: "Failed", className: "bg-[#FFE5E5] text-[#FF4B4B]" },
-};
-
 const dateInputClass =
   "w-full border border-[#DFDFEA] rounded px-[10px] py-2 bg-white text-sm text-(--color-text-body) focus:outline-none focus:border-primary";
 
@@ -96,7 +83,7 @@ interface StatementModalProps {
 
 const StatementModal = ({ wallet }: StatementModalProps) => {
   const { closeModal } = useModal();
-  const { showError } = useToast();
+  const { showError, showSuccess } = useToast();
   const businessId = useSelector(selectBusinessId);
   const email = useSelector(selectAuthUser)?.email;
 
@@ -105,84 +92,8 @@ const StatementModal = ({ wallet }: StatementModalProps) => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [rateLimited, setRateLimited] = useState(false);
-  const [notice, setNotice] = useState("");
-
-  const [statements, setStatements] = useState<Statement[]>([]);
-  const [listLoading, setListLoading] = useState(true);
-  const [pollKey, setPollKey] = useState(0);
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
-
-  const statementsRef = useRef<Statement[]>([]);
-  useEffect(() => {
-    statementsRef.current = statements;
-  }, [statements]);
 
   const today = toISODate(new Date());
-  const hasPending = statements.some((s) => s.status === "pending");
-
-  const loadList = useCallback(async () => {
-    if (!businessId) return;
-    try {
-      const res = await statementService.getStatements(
-        { account_id: wallet.account_id, limit: 10 },
-        businessId,
-      );
-      setStatements(res.data.data.results);
-      setPollKey((k) => k + 1);
-    } catch (err) {
-      showError(getErrorMessage(err));
-    } finally {
-      setListLoading(false);
-    }
-  }, [businessId, wallet.account_id, showError]);
-
-  useEffect(() => {
-    void Promise.resolve().then(loadList);
-  }, [loadList]);
-
-  // Poll pending statements every 3s for up to 60s; restarts on each list load.
-  useEffect(() => {
-    if (!hasPending || !businessId) return;
-    const startedAt = Date.now();
-    let inFlight = false;
-    let cancelled = false;
-
-    const timer = setInterval(async () => {
-      if (Date.now() - startedAt >= POLL_MAX_MS) {
-        clearInterval(timer);
-        return;
-      }
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const pendingIds = statementsRef.current
-          .filter((s) => s.status === "pending")
-          .map((s) => s.statement_id);
-        const updated = await Promise.all(
-          pendingIds.map((id) =>
-            statementService
-              .getStatementById(id, businessId)
-              .then((r) => r.data.data)
-              .catch(() => null),
-          ),
-        );
-        if (cancelled) return;
-        setStatements((prev) =>
-          prev.map(
-            (s) => updated.find((u) => u?.statement_id === s.statement_id) ?? s,
-          ),
-        );
-      } finally {
-        inFlight = false;
-      }
-    }, POLL_INTERVAL_MS);
-
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-    // statementsRef is read at tick time; restart only on a new list load.
-  }, [pollKey, hasPending, businessId]);
 
   const selectPreset = (p: Preset) => {
     setPreset(p);
@@ -209,9 +120,8 @@ const StatementModal = ({ wallet }: StatementModalProps) => {
   const handleSubmit = async () => {
     if (!businessId || submitting || !validate()) return;
     setSubmitting(true);
-    setNotice("");
     try {
-      await statementService.requestStatement(
+      const res = await statementService.requestStatement(
         {
           account_id: wallet.account_id,
           start_date: range.start,
@@ -220,10 +130,11 @@ const StatementModal = ({ wallet }: StatementModalProps) => {
         },
         businessId,
       );
-      setNotice(
-        `We're preparing your statement. We'll email it to ${email ?? "you"} and you can download it below.`,
+      showSuccess(
+        res.data.message ||
+          `We'll email your statement to ${email ?? "you"} shortly.`,
       );
-      await loadList();
+      closeModal();
     } catch (err) {
       if (axios.isAxiosError(err)) {
         const serverErrors = err.response?.data?.errors as
@@ -241,53 +152,6 @@ const StatementModal = ({ wallet }: StatementModalProps) => {
       showError(getErrorMessage(err));
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const openUrl = (url: string) => {
-    const a = document.createElement("a");
-    a.href = url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  };
-
-  const handleDownload = async (statement: Statement) => {
-    if (!businessId) return;
-    const FIVE_MIN_MS = 5 * 60 * 1000;
-    if (
-      statement.download_url &&
-      statement.download_url_expires_at &&
-      new Date(statement.download_url_expires_at).getTime() - new Date().getTime() >
-        FIVE_MIN_MS
-    ) {
-      openUrl(statement.download_url);
-      return;
-    }
-
-    // Open synchronously to stay inside the user gesture (popup blockers).
-    const win = window.open("", "_blank");
-    setDownloadingId(statement.statement_id);
-    try {
-      const res = await statementService.getStatementById(
-        statement.statement_id,
-        businessId,
-      );
-      const url = res.data.data.download_url;
-      if (!url) {
-        win?.close();
-        showError("The statement is not available for download yet.");
-        return;
-      }
-      if (win) win.location.href = url;
-      else openUrl(url);
-    } catch (err) {
-      win?.close();
-      showError(getErrorMessage(err));
-    } finally {
-      setDownloadingId(null);
     }
   };
 
@@ -389,12 +253,6 @@ const StatementModal = ({ wallet }: StatementModalProps) => {
           </span>
         )}
 
-        {notice && (
-          <p className="body-sm text-[#1B8A47] bg-[#E3F7EA] rounded px-3 py-2">
-            {notice}
-          </p>
-        )}
-
         <Button
           className="w-full normal-case"
           onClick={handleSubmit}
@@ -406,64 +264,6 @@ const StatementModal = ({ wallet }: StatementModalProps) => {
             You have reached the hourly limit. Please try again later.
           </span>
         )}
-
-        <div className="flex flex-col gap-2 pt-2 border-t border-[#EEEEF4]">
-          <span className="body-sm font-semibold text-(--color-text-heading)">
-            Recent statements
-          </span>
-          {listLoading ? (
-            <span className="body-sm text-(--color-text-caption)">
-              Loading...
-            </span>
-          ) : statements.length === 0 ? (
-            <span className="body-sm text-(--color-text-caption)">
-              No statements yet.
-            </span>
-          ) : (
-            <ul className="flex flex-col divide-y divide-[#EEEEF4]">
-              {statements.map((s) => {
-                const badge = STATUS_BADGE[s.status];
-                return (
-                  <li
-                    key={s.statement_id}
-                    className="flex items-center justify-between gap-3 py-3">
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="body-sm font-medium text-(--color-text-heading)">
-                        {formatDay(s.start_date)} – {formatDay(s.end_date)}
-                      </span>
-                      <span className="text-xs text-(--color-text-caption)">
-                        Requested{" "}
-                        {new Date(s.created_at).toLocaleDateString("en-GB", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                        {s.status === "failed" && " · Please try again"}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span
-                        className={`px-2 py-0.5 rounded-[20px] text-xs font-medium ${badge.className}`}>
-                        {badge.label}
-                      </span>
-                      {s.status === "completed" && (
-                        <button
-                          type="button"
-                          onClick={() => handleDownload(s)}
-                          disabled={downloadingId === s.statement_id}
-                          className="text-[13px] font-semibold text-(--color-text-active) underline cursor-pointer disabled:opacity-60">
-                          {downloadingId === s.statement_id
-                            ? "Opening..."
-                            : "Download"}
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
       </div>
     </div>
   );
