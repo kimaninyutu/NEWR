@@ -222,6 +222,7 @@ export const ScheduleFormModal = ({
           Cancel
         </Button>
         <Button
+          type="submit"
           className="w-full"
           form="edit-schedule"
           disabled={saving.busy || !values.name.trim()}
