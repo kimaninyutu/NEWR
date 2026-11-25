@@ -65,7 +65,7 @@ const WalletCard = ({
         return (
           <div className="flex items-center gap-1">
             <NGNIcon />
-            <span className="text-base font-semibold text-(--color-text-body)">
+            <span className="text-xs font-semibold text-(--color-text-body)">
               Nigerian Naira (NGN)
             </span>
           </div>
@@ -74,7 +74,7 @@ const WalletCard = ({
         return (
           <div className="flex items-center gap-1">
             <CADIcon />
-            <span className="text-base font-semibold text-(--color-text-body)">
+            <span className="text-xs font-semibold text-(--color-text-body)">
               Canadian Dollar (CAD)
             </span>
           </div>
@@ -83,7 +83,7 @@ const WalletCard = ({
         return (
           <div className="flex items-center gap-1">
             <USDIcon />
-            <span className="text-base font-semibold text-(--color-text-body)">
+            <span className="text-xs font-semibold text-(--color-text-body)">
               United States Dollars (USD)
             </span>
           </div>
@@ -92,7 +92,7 @@ const WalletCard = ({
         return (
           <div className="flex items-center gap-1">
             <EURIcon />
-            <span className="text-base font-semibold text-(--color-text-body)">
+            <span className="text-xs font-semibold text-(--color-text-body)">
               Euro (EUR)
             </span>
           </div>
@@ -101,7 +101,7 @@ const WalletCard = ({
         return (
           <div className="flex items-center gap-1">
             <GBPIcon />
-            <span className="text-base font-semibold text-(--color-text-body)">
+            <span className="text-xs font-semibold text-(--color-text-body)">
               British Pound (GBP)
             </span>
           </div>
@@ -115,15 +115,9 @@ const WalletCard = ({
     <>
       <div className="flex items-center justify-between">
         {renderCurrency(currency)}
-        {/* {account_name && (
-            <span className="body-sm text-(--color-text-caption)">
-              {account_name}
-            </span>
-          )} */}
 
-        {/* Status Badge */}
         <span
-          className={`flex items-center justify-center text-xs px-2 h-5 rounded capitalize ${
+          className={`flex items-center justify-center text-xs px-2 rounded capitalize ${
             needsVerificationAction
               ? (STATUS_BADGE_CLASSES[currencyVerificationStatus!] ??
                 "bg-(--color-surface-warning) text-(--color-text-warning)")

@@ -19,6 +19,8 @@ export type Beneficiary =
       bank_name: string;
       account_number: string;
       account_name: string;
+      bridge_external_account_id?: string | null;
+      payment_rail?: string | null;
     }
   | {
       beneficiary_id: string;
@@ -48,6 +50,7 @@ export interface Bank {
 export interface PayoutBreakdown {
   currency: string;
   payout_type: "internal" | "external";
+  payment_rail?: string | null;
   amount: number;
   fee_amount: number;
   total_debit: number;

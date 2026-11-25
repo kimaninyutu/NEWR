@@ -56,7 +56,7 @@ export const SearchIcon = () => (
     />
   </svg>
 );
-export const ArrowLeft = () => (
+export const ArrowLeft = ({ color = "#1D1A27" }) => (
   <svg
     width="16"
     height="16"
@@ -65,7 +65,7 @@ export const ArrowLeft = () => (
     xmlns="http://www.w3.org/2000/svg">
     <path
       d="M15 8H1M8 1L1 8L8 15"
-      stroke="#1D1A27"
+      stroke={color}
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
@@ -138,10 +138,16 @@ export const TrashIcon = () => (
   </svg>
 );
 
-export const CloseIcon = ({ color = "#FF4B4B" , size="16"}) => (
+export const CloseIcon = ({
+  color = "#FF4B4B",
+  size = "16",
+}: {
+  color?: string;
+  size?: string;
+}) => (
   <svg
-    width={ size}
-    height={ size}
+    width={size}
+    height={size}
     viewBox="0 0 16 16"
     fill="none"
     xmlns="http://www.w3.org/2000/svg">
@@ -398,7 +404,7 @@ export const PaidIcon = () => (
     />
   </svg>
 );
-export const CheckIcon = () => (
+export const CheckIcon = ({ color = "#FFFFFF" }) => (
   <svg
     width="15"
     height="11"
@@ -409,7 +415,7 @@ export const CheckIcon = () => (
       fill-rule="evenodd"
       clip-rule="evenodd"
       d="M14.7559 0.244078C15.0814 0.569515 15.0814 1.09715 14.7559 1.42259L5.58926 10.5893C5.26382 10.9147 4.73618 10.9147 4.41074 10.5893L0.244078 6.42259C-0.0813593 6.09715 -0.0813593 5.56951 0.244078 5.24408C0.569515 4.91864 1.09715 4.91864 1.42259 5.24408L5 8.82149L13.5774 0.244078C13.9028 -0.0813593 14.4305 -0.0813593 14.7559 0.244078Z"
-      fill="white"
+      fill={color}
     />
   </svg>
 );
@@ -558,7 +564,8 @@ export const InfoIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className="mb-2 text-(--color-text-disabled)">
+    className=" text-(--color-text-disabled)"
+  >
     <path
       d="M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22Z"
       stroke="currentColor"
@@ -584,7 +591,8 @@ export const UserIcon = () => (
     height="16"
     viewBox="0 0 19 16"
     fill="none"
-    xmlns="http://www.w3.org/2000/svg">
+    xmlns="http://www.w3.org/2000/svg"
+  >
     <path
       d="M12.4999 1.22574C13.7347 1.83936 14.5833 3.11355 14.5833 4.58594C14.5833 6.05832 13.7347 7.33251 12.4999 7.94614M14.1666 12.3079C15.4261 12.8779 16.5604 13.8068 17.4999 15.0026M0.833252 15.0026C2.45533 12.9381 4.65757 11.6693 7.08325 11.6693C9.50894 11.6693 11.7112 12.9381 13.3333 15.0026M10.8333 4.58594C10.8333 6.65701 9.15432 8.33594 7.08325 8.33594C5.01218 8.33594 3.33325 6.65701 3.33325 4.58594C3.33325 2.51487 5.01218 0.835938 7.08325 0.835938C9.15432 0.835938 10.8333 2.51487 10.8333 4.58594Z"
       stroke="#363146"
@@ -597,8 +605,8 @@ export const UserIcon = () => (
 
 export const USDIcon = () => (
   <svg
-    width="19"
-    height="19"
+    width="16"
+    height="16"
     viewBox="0 0 19 19"
     fill="none"
     xmlns="http://www.w3.org/2000/svg">
@@ -614,8 +622,8 @@ export const USDIcon = () => (
 
 export const GBPIcon = () => (
   <svg
-    width="19"
-    height="19"
+    width="16"
+    height="16"
     viewBox="0 0 19 19"
     fill="none"
     xmlns="http://www.w3.org/2000/svg">
@@ -631,8 +639,8 @@ export const GBPIcon = () => (
 
 export const NGNIcon = () => (
   <svg
-    width="17"
-    height="17"
+    width="16"
+    height="16"
     viewBox="0 0 17 17"
     fill="none"
     xmlns="http://www.w3.org/2000/svg">
@@ -652,8 +660,8 @@ export const NGNIcon = () => (
 
 export const CADIcon = () => (
   <svg
-    width="19"
-    height="19"
+    width="16"
+    height="16"
     viewBox="0 0 19 19"
     fill="none"
     xmlns="http://www.w3.org/2000/svg">
@@ -672,7 +680,8 @@ export const SentIcon = () => (
     height="18"
     viewBox="0 0 18 18"
     fill="none"
-    xmlns="http://www.w3.org/2000/svg">
+    xmlns="http://www.w3.org/2000/svg"
+  >
     <path
       d="M7.60182 10.0939L16.3518 1.34389M7.70813 10.3673L9.89823 15.9989C10.0912 16.4951 10.1876 16.7431 10.3266 16.8156C10.4471 16.8783 10.5907 16.8784 10.7112 16.8158C10.8503 16.7435 10.9471 16.4956 11.1406 15.9997L16.6326 1.92656C16.8073 1.47891 16.8946 1.25508 16.8468 1.11206C16.8053 0.987853 16.7079 0.890379 16.5836 0.848886C16.4406 0.801106 16.2168 0.888452 15.7692 1.06314L1.69603 6.55509C1.20013 6.74861 0.952186 6.84538 0.879928 6.98446C0.817288 7.10504 0.817372 7.24858 0.880154 7.36908C0.952576 7.50808 1.20064 7.60455 1.69676 7.79748L7.32843 9.98758C7.42913 10.0267 7.47949 10.0463 7.52189 10.0766C7.55947 10.1034 7.59234 10.1362 7.61914 10.1738C7.64939 10.2162 7.66897 10.2666 7.70813 10.3673Z"
       stroke="#3C329D"
@@ -685,8 +694,8 @@ export const SentIcon = () => (
 
 export const EURIcon = () => (
   <svg
-    width="19"
-    height="19"
+    width="16"
+    height="16"
     viewBox="0 0 19 19"
     fill="none"
     xmlns="http://www.w3.org/2000/svg">
@@ -712,7 +721,8 @@ export const BackArrowIcon = () => (
     height="24"
     viewBox="0 0 24 24"
     fill="none"
-    xmlns="http://www.w3.org/2000/svg">
+    xmlns="http://www.w3.org/2000/svg"
+  >
     <path
       d="M19 12H5M5 12L12 19M5 12L12 5"
       stroke="#1D1A27"
@@ -729,7 +739,8 @@ export const SwapArrowIcon = () => (
     height="20"
     viewBox="0 0 24 24"
     fill="none"
-    xmlns="http://www.w3.org/2000/svg">
+    xmlns="http://www.w3.org/2000/svg"
+  >
     <path
       d="M12 5V19M12 19L6 13M12 19L18 13"
       stroke="white"
@@ -749,7 +760,8 @@ export const SpinnerIcon = ({
     className={`animate-spin ${className}`}
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
-    viewBox="0 0 24 24">
+    viewBox="0 0 24 24"
+  >
     <circle
       className="opacity-25"
       cx="12"
@@ -768,9 +780,9 @@ export const SpinnerIcon = ({
 
 export const CheckSquare = ({ checked }: { checked: boolean }) => (
   <div
-    className={`w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors border ${
-      checked ? "bg-[#3C329D] border-[#3C329D]" : "bg-white border-[#D1D5DB]"
-    }`}>
+    className={`w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors border ${checked ? "bg-[#3C329D] border-[#3C329D]" : "bg-white border-[#D1D5DB]"
+      }`}
+  >
     {checked && (
       <svg width="11" height="8" viewBox="0 0 11 8" fill="none">
         <path
@@ -791,7 +803,8 @@ export const SwapIcon = () => (
     height="32"
     viewBox="0 0 32 32"
     fill="none"
-    xmlns="http://www.w3.org/2000/svg">
+    xmlns="http://www.w3.org/2000/svg"
+  >
     <path
       d="M8.00008 2.66406L10.6667 5.33073L8.00008 7.9974M10.6667 5.33073H8.00008C5.05456 5.33073 2.66675 7.71854 2.66675 10.6641M24.0001 29.3307L21.3334 26.6641L24.0001 23.9974M21.3334 26.6641H24.0001C26.9456 26.6641 29.3334 24.2762 29.3334 21.3307M17.8896 17.887C18.9326 18.3851 20.1005 18.6641 21.3334 18.6641C25.7517 18.6641 29.3334 15.0823 29.3334 10.6641C29.3334 6.24578 25.7517 2.66406 21.3334 2.66406C16.9151 2.66406 13.3334 6.24578 13.3334 10.6641C13.3334 11.897 13.6123 13.0648 14.1105 14.1078M18.6667 21.3307C18.6667 25.749 15.085 29.3307 10.6667 29.3307C6.24847 29.3307 2.66675 25.749 2.66675 21.3307C2.66675 16.9125 6.24847 13.3307 10.6667 13.3307C15.085 13.3307 18.6667 16.9125 18.6667 21.3307Z"
       stroke="#3C329D"
@@ -814,21 +827,6 @@ export const Bank = () => (
       stroke-width="1.66667"
       stroke-linecap="round"
       stroke-linejoin="round"
-    />
-  </svg>
-);
-export const FilterIcon = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 16 16"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M2 4h12M4.5 8h7M7 12h2"
-      stroke="#363146"
-      strokeWidth="1.5"
-      strokeLinecap="round"
     />
   </svg>
 );
@@ -899,3 +897,147 @@ export const MinusIcon = () => (
     />
   </svg>
 );
+
+export const ClockIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <circle cx="8" cy="8" r="6.25" stroke="#514A68" strokeWidth="1.25" />
+    <path
+      d="M8 4.75V8L10.25 9.5"
+      stroke="#514A68"
+      strokeWidth="1.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const FilterIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M2 4h12M4.5 8h7M7 12h2"
+      stroke="#363146"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+export const EyeCloseIcon = () => (
+  <svg
+    width="19"
+    height="14"
+    viewBox="0 0 19 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M1.0529 7.26098C0.939413 7.08128 0.882668 6.99143 0.850903 6.85285C0.827043 6.74875 0.827043 6.58459 0.850903 6.48049C0.882668 6.3419 0.939412 6.25205 1.0529 6.07235C1.99074 4.58737 4.7823 0.833336 9.03647 0.833336C13.2906 0.833336 16.0822 4.58737 17.02 6.07235C17.1335 6.25205 17.1903 6.3419 17.222 6.48049C17.2459 6.58459 17.2459 6.74875 17.222 6.85285C17.1903 6.99143 17.1335 7.08128 17.02 7.26098C16.0822 8.74597 13.2906 12.5 9.03647 12.5C4.7823 12.5 1.99074 8.74597 1.0529 7.26098Z"
+      stroke="#3C329D"
+      stroke-width="1.66667"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M9.03647 9.16667C10.4172 9.16667 11.5365 8.04738 11.5365 6.66667C11.5365 5.28596 10.4172 4.16667 9.03647 4.16667C7.65576 4.16667 6.53647 5.28596 6.53647 6.66667C6.53647 8.04738 7.65576 9.16667 9.03647 9.16667Z"
+      stroke="#3C329D"
+      stroke-width="1.66667"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+);
+
+export const DocumentIcon = () => {
+  return (
+    <svg
+      width="19"
+      height="22"
+      viewBox="0 0 19 22"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M4 9V3.5C4 2.67157 4.67157 2 5.5 2C6.32843 2 7 2.67157 7 3.5V9C7 10.6569 5.65685 12 4 12C2.34315 12 1 10.6569 1 9V5M10.5 1H13.2C14.8802 1 15.7202 1 16.362 1.32698C16.9265 1.6146 17.3854 2.07354 17.673 2.63803C18 3.27976 18 4.11984 18 5.8V16.2C18 17.8802 18 18.7202 17.673 19.362C17.3854 19.9265 16.9265 20.3854 16.362 20.673C15.7202 21 14.8802 21 13.2 21H6.8C5.11984 21 4.27976 21 3.63803 20.673C3.07354 20.3854 2.6146 19.9265 2.32698 19.362C2 18.7202 2 17.8802 2 16.2V15.5"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke="#514A68"
+      />
+    </svg>
+  );
+};
+
+export const EyeDocumentIcon = () => {
+  return (
+    <svg
+      width="19"
+      height="14"
+      viewBox="0 0 19 14"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M9.20346 1C4.94929 1 2.15773 4.75403 1.21989 6.23902C1.1064 6.41872 1.04966 6.50857 1.01789 6.64715C0.994035 6.75125 0.994035 6.91542 1.01789 7.01951C1.04966 7.1581 1.1064 7.24795 1.21989 7.42765C2.15773 8.91263 4.94929 12.6667 9.20346 12.6667C13.4576 12.6667 16.2492 8.91263 17.187 7.42765C17.3005 7.24795 17.3573 7.1581 17.389 7.01951C17.4129 6.91542 17.4129 6.75125 17.389 6.64715C17.3573 6.50857 17.3005 6.41872 17.187 6.23902C16.2492 4.75403 13.4576 1 9.20346 1ZM11.7035 6.83333C11.7035 8.21405 10.5842 9.33333 9.20346 9.33333C7.82275 9.33333 6.70346 8.21405 6.70346 6.83333C6.70346 5.45262 7.82275 4.33333 9.20346 4.33333C10.5842 4.33333 11.7035 5.45262 11.7035 6.83333Z"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke="#514A68"
+      />
+    </svg>
+  );
+};
+
+export const DownloadDocsIcon = () => (
+  <svg
+    width="17"
+    height="17"
+    viewBox="0 0 17 17"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M16 16H1M3.5 7.66667L8.5 12.6667L13.5 7.66667M8.5 12.6667V1"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke="#514A68"
+    />
+  </svg>
+);
+
+export const VerifiedIcon = () => (
+  <svg
+    width="19"
+    height="19"
+    viewBox="0 0 19 19"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M6.66659 9.16927L8.33325 10.8359L12.0833 7.08594M14.0842 3.33469C14.2558 3.74971 14.5852 4.0796 15 4.25183L16.4543 4.85425C16.8693 5.02617 17.1991 5.35593 17.371 5.77099C17.5429 6.18604 17.5429 6.65239 17.371 7.06744L16.769 8.52077C16.597 8.93601 16.5968 9.40283 16.7696 9.81787L17.3705 11.2708C17.4557 11.4763 17.4996 11.6967 17.4996 11.9192C17.4997 12.1418 17.4558 12.3621 17.3707 12.5677C17.2855 12.7733 17.1607 12.9601 17.0033 13.1175C16.8459 13.2748 16.6591 13.3996 16.4535 13.4847L15.0002 14.0867C14.5852 14.2583 14.2553 14.5877 14.0831 15.0024L13.4807 16.4568C13.3088 16.8718 12.979 17.2016 12.564 17.3735C12.149 17.5454 11.6826 17.5454 11.2676 17.3735L9.81432 16.7715C9.39927 16.6 8.93311 16.6004 8.51831 16.7725L7.064 17.3741C6.64919 17.5456 6.18326 17.5454 5.76856 17.3737C5.35386 17.2019 5.0243 16.8725 4.85226 16.4579L4.24968 15.0031C4.07809 14.5881 3.74871 14.2582 3.33396 14.086L1.87964 13.4835C1.46478 13.3117 1.13513 12.9821 0.963154 12.5673C0.791176 12.1525 0.790942 11.6864 0.962505 11.2714L1.56447 9.81806C1.73596 9.403 1.73561 8.93681 1.5635 8.52201L0.962395 7.06659C0.877171 6.86102 0.833288 6.64067 0.833252 6.41813C0.833216 6.19559 0.877029 5.97523 0.962188 5.76963C1.04735 5.56403 1.17218 5.37723 1.32956 5.2199C1.48694 5.06257 1.67377 4.93779 1.87939 4.85269L3.33267 4.2507C3.74731 4.07925 4.07699 3.75027 4.24934 3.33598L4.85174 1.88161C5.02365 1.46656 5.3534 1.1368 5.76844 0.964878C6.18348 0.792957 6.64981 0.792957 7.06485 0.964878L8.51812 1.56687C8.93317 1.73836 9.39934 1.73801 9.81413 1.56589L11.2691 0.965812C11.684 0.793987 12.1503 0.794022 12.5652 0.96591C12.9802 1.1378 13.3099 1.46746 13.4818 1.88241L14.0844 3.33721L14.0842 3.33469Z"
+      stroke="#0DB200"
+      stroke-width="1.66667"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+);
+
+
+export const UmbrellaIcon = () => (
+  <svg width="19" height="19" viewBox="0 0 19 19" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M4.37565 17.4701L9.16732 9.17066M13.334 1.95378C9.73967 -0.121396 5.24201 0.785348 2.70565 3.90644C2.45809 4.21107 2.33431 4.36339 2.2983 4.58163C2.26965 4.75526 2.3121 4.98537 2.4008 5.13736C2.5123 5.32839 2.70991 5.44248 3.10514 5.67066L15.2295 12.6707C15.6247 12.8988 15.8223 13.0129 16.0435 13.014C16.2195 13.0148 16.44 12.9365 16.576 12.8249C16.747 12.6846 16.8171 12.5012 16.9571 12.1345C18.3919 8.37742 16.9283 4.02896 13.334 1.95378ZM13.334 1.95378C11.7397 1.03331 8.58175 3.51822 6.28057 7.504M13.334 1.95378C14.9283 2.87426 14.3553 6.85156 12.0541 10.8373M17.5007 17.504H0.833984" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" />
+  </svg>
+
+)

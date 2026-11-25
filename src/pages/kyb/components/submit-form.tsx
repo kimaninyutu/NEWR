@@ -1,6 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable no-useless-assignment */
 import { useState, useEffect } from "react";
+import { State } from "country-state-city";
+import { toStateName } from "@/hooks/use-location";
 import { useNavigate } from "react-router";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,26 +21,22 @@ import {
 } from "@/utils/lib/error-utils";
 
 import BusinessDetailsForm from "./business-detail-form";
-import BusinessDocuments from "./business-document";
-import BusinessOwnersForm from "./business-owners-form";
 import KybReview from "./kyb-review";
 import Button from "@/components/shared/form/button";
 import { CheckIcon } from "@/components/shared/icons";
 import {
   kybFullSchema,
-  BACK_ID_REQUIRED_DOCUMENT_TYPES,
+  businessDetailSchema,
+  BUSINESS_DETAIL_FIELDS,
   type KybFullType,
 } from "@/utils/lib/form-validation/kyb-validation";
-import type {
-  OnboardingOwner,
-  OnboardingDocument,
-  OnboardingMetadataData,
-} from "@/utils/lib/types/kyb.types";
+import type { OnboardingMetadataData } from "@/utils/lib/types/kyb.types";
 import {
   formatDateToYyyyMmDd,
   parsePhoneForApi,
   scrollToTop,
 } from "@/utils/utils";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 const initialBusinessData: Partial<KybFullType> = {
   business_name: "",
@@ -49,21 +45,66 @@ const initialBusinessData: Partial<KybFullType> = {
   trading_name: "",
   incorporation_country: "",
   incorporation_date: "",
-  industry_type: "",
+  industry_code: "",
   business_description: "",
+  website: "",
   source_of_funds: "",
+  source_of_funds_description: "",
   estimated_annual_revenue: "",
   expected_monthly_payments: "",
   account_purpose: "",
+  account_purpose_other: "",
   email: "",
   phone: "",
   street: "",
   state: "",
   city: "",
   zip_code: "",
-  owners: [],
-  documents: [],
+  operating_same_as_registered: true,
+  operating_street: "",
+  operating_city: "",
+  operating_state: "",
+  operating_zip_code: "",
+  operating_country: "",
+  high_risk_activities: [],
+  high_risk_activities_explanation: "",
+  operates_in_prohibited_countries: null,
+  conducts_money_services: null,
+  money_services_description: "",
+  money_services_through_platform: null,
+  has_material_intermediary_ownership: null,
+  ownership_attested: false,
 };
+
+// Provider KYB values sent with the business details; operating address fields are cleared when
+// the business says it operates from its registered address.
+const toKybPayload = (data: Partial<KybFullType>) => {
+  const sameAddress = data.operating_same_as_registered !== false;
+  const conductsMoneyServices = data.conducts_money_services === true;
+  const activities = data.high_risk_activities ?? [];
+  return {
+    industry_code: data.industry_code,
+    source_of_funds_description: data.source_of_funds_description,
+    website: data.website?.trim() || null,
+    account_purpose_other: data.account_purpose === "other" ? data.account_purpose_other : null,
+    operating_street: sameAddress ? null : data.operating_street || null,
+    operating_city: sameAddress ? null : data.operating_city || null,
+    operating_state: sameAddress ? null : data.operating_state || null,
+    operating_zip_code: sameAddress ? null : data.operating_zip_code || null,
+    operating_country: sameAddress ? null : data.operating_country || null,
+    high_risk_activities: activities,
+    high_risk_activities_explanation: activities.includes("none_of_the_above")
+      ? null
+      : data.high_risk_activities_explanation,
+    operates_in_prohibited_countries: data.operates_in_prohibited_countries,
+    conducts_money_services: data.conducts_money_services,
+    money_services_description: conductsMoneyServices ? data.money_services_description : null,
+    money_services_through_platform: conductsMoneyServices ? data.money_services_through_platform : null,
+    has_material_intermediary_ownership: data.has_material_intermediary_ownership,
+  };
+};
+
+const REVIEW_STEP = 1;
 
 const SubmitForm = () => {
   const navigate = useNavigate();
@@ -75,7 +116,7 @@ const SubmitForm = () => {
   } = useSelector((state: RootState) => state.business);
   const { showError, showSuccess } = useToast();
 
-  const [currentStep, setCurrentStep] = useState(savedStep || 0);
+  const [currentStep, setCurrentStep] = useState(Math.min(savedStep || 0, REVIEW_STEP));
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [metadata, setMetadata] = useState<OnboardingMetadataData | null>(null);
@@ -89,14 +130,11 @@ const SubmitForm = () => {
   const {
     trigger,
     watch,
-    setValue,
     setError,
-    formState: { errors },
+    getValues,
   } = methods;
 
   const formData = watch();
-  const owners = watch("owners") || [];
-  const documents = watch("documents") || [];
 
   useEffect(() => {
     const recoverSessionAndMetadata = async () => {
@@ -118,9 +156,18 @@ const SubmitForm = () => {
             dispatch(
               setBusinessStatusFields({
                 kyc_status: business.kyc_status,
-                blaaiz_kyc_status: business.blaaiz_kyc_status,
+                onboarding_step: progress.current_step,
               }),
             );
+
+            if (progress.current_step === "approved") {
+              navigate("/", { replace: true });
+              return;
+            }
+            if (progress.current_step === "submitted" || progress.current_step === "failed") {
+              navigate("/auth/kyb-review", { replace: true });
+              return;
+            }
 
             const mappedData: Partial<KybFullType> = {
               business_name: business.business_name || "",
@@ -130,83 +177,53 @@ const SubmitForm = () => {
               incorporation_country: business.incorporation_country || "",
               incorporation_date:
                 formatDateToYyyyMmDd(business.incorporation_date) || "",
-              industry_type: business.industry_type || "",
+              industry_code: business.industry_code || "",
               business_description: business.business_description || "",
+              website: business.website || "",
               source_of_funds: business.source_of_funds || "",
+              source_of_funds_description: business.source_of_funds_description || "",
               estimated_annual_revenue: business.estimated_annual_revenue || "",
               expected_monthly_payments:
                 business.expected_monthly_payments !== undefined
                   ? String(business.expected_monthly_payments)
                   : "",
               account_purpose: business.account_purpose || "",
+              account_purpose_other: business.account_purpose_other || "",
+              operating_same_as_registered: !business.operating_street,
+              operating_street: business.operating_street || "",
+              operating_city: business.operating_city || "",
+              operating_state: toStateName(business.operating_country, business.operating_state),
+              operating_zip_code: business.operating_zip_code || "",
+              operating_country: business.operating_country || "",
+              high_risk_activities: business.high_risk_activities || [],
+              high_risk_activities_explanation:
+                business.high_risk_activities_explanation || "",
+              operates_in_prohibited_countries:
+                business.operates_in_prohibited_countries ?? null,
+              conducts_money_services: business.conducts_money_services ?? null,
+              money_services_description: business.money_services_description || "",
+              money_services_through_platform:
+                business.money_services_through_platform ?? null,
+              has_material_intermediary_ownership:
+                business.has_material_intermediary_ownership ?? null,
+              ownership_attested: Boolean(business.ownership_attested_at),
               email: business.email || "",
               phone: business.phone || "",
+              phone_country_code: business.phone_country_code || "",
               street: business.street || "",
-              state: business.state || "",
+              state: toStateName(business.incorporation_country, business.state),
               city: business.city || "",
               zip_code: business.zip_code || "",
-              owners: (progress.owners || []).map((o: OnboardingOwner) => ({
-                owner_id: o.owner_id,
-                first_name: o.first_name || "",
-                last_name: o.last_name || "",
-                ownership_percentage: String(o.ownership_percentage ?? ""),
-                email: o.email || "",
-                phone: o.phone || "",
-                dob: formatDateToYyyyMmDd(o.dob) || "",
-                nationality: o.nationality || "",
-                id_document_type: o.id_document_type || "",
-                id_document_number: o.id_document_number || "",
-                id_expiry_date: formatDateToYyyyMmDd(o.id_expiry_date) || "",
-                street: o.street || "",
-                city: o.city || "",
-                state: o.state || "",
-                zip_code: o.zip_code || "",
-                country: o.country || "",
-                id_document_front_file_id: o.id_document_front_file_id || null,
-                id_document_back_file_id: o.id_document_back_file_id || null,
-                id_document_front_url: o.documents?.id_document_front_url || null,
-                id_document_back_url: o.documents?.id_document_back_url || null,
-                idDocument: null,
-                idDocumentBack: null,
-                documents: {
-                  id_document_front_url:
-                    o.documents?.id_document_front_url || null,
-                  id_document_back_url:
-                    o.documents?.id_document_back_url || null,
-                  proof_of_address_url:
-                    o.documents?.proof_of_address_url || null,
-                },
-              })),
-              documents: (progress.documents || []).map(
-                (d: OnboardingDocument) => ({
-                  document_id: d.document_id,
-                  documentType: d.type || "",
-                  documentName: d.name || "",
-                  file: null,
-                }),
-              ),
+              tin_label: business.tin_label || "",
+              tin_value: business.tin_value || "",
             };
 
             methods.reset(mappedData);
             dispatch(setKybData(mappedData));
 
-            let targetStepIndex = 0;
-            if (
-              progress.current_step === "owners" ||
-              progress.current_step === "owner_files"
-            ) {
-              targetStepIndex = 1;
-            } else if (progress.current_step === "documents") {
-              targetStepIndex = 2;
-            } else if (progress.current_step === "submit") {
-              targetStepIndex = 3;
-            } else if (progress.current_step === "submitted") {
-              navigate("/auth/kyb-review", { replace: true });
-              return;
-            }
-
-            setCurrentStep(targetStepIndex);
-            dispatch(setKybStep(targetStepIndex));
+            // A saved business goes straight to review, where submitting resumes Didit's flow.
+            setCurrentStep(REVIEW_STEP);
+            dispatch(setKybStep(REVIEW_STEP));
           }
         }
       } catch (err) {
@@ -229,45 +246,9 @@ const SubmitForm = () => {
       component: <BusinessDetailsForm metadata={metadata} />,
     },
     {
-      title: "Business Owners Details",
-      desc: "Add individuals who own or control the business",
-      component: (
-        <BusinessOwnersForm
-          owners={owners}
-          setOwners={(newOwners) =>
-            setValue("owners", newOwners, { shouldValidate: true })
-          }
-          errors={errors}
-          metadata={metadata}
-          businessId={business_id ?? undefined}
-        />
-      ),
-    },
-    {
-      title: "Business Documents",
-      desc: "Upload official business registration and licensing documents",
-      component: (
-        <BusinessDocuments
-          documents={documents}
-          setDocuments={(newDocs) =>
-            setValue("documents", newDocs, { shouldValidate: true })
-          }
-          errors={errors}
-          metadata={metadata}
-        />
-      ),
-    },
-    {
       title: "Review and Submit",
-      desc: "Review your information before submitting for verification",
-      component: (
-        <KybReview
-          formData={formData}
-          owners={owners}
-          documents={documents}
-          onEdit={handleEdit}
-        />
-      ),
+      desc: "Review your details, then verify your business, documents and owners with our verification partner",
+      component: <KybReview formData={formData} onEdit={handleEdit} />,
     },
   ];
 
@@ -279,398 +260,81 @@ const SubmitForm = () => {
     scrollToTop();
   }, [currentStep]);
 
+  const saveBusinessDetails = async (): Promise<boolean> => {
+    let isStepValid = await trigger(BUSINESS_DETAIL_FIELDS);
+    // The full-form schema skips its cross-field checks until submission, so run the step-1
+    // schema on its own to surface them now.
+    const detailCheck = businessDetailSchema.safeParse(getValues());
+    if (!detailCheck.success) {
+      detailCheck.error.issues.forEach((issue) => {
+        setError(issue.path.join(".") as keyof KybFullType, { type: "manual", message: issue.message });
+      });
+      isStepValid = false;
+    }
+    if (!isStepValid) {
+      showError("Please fill in all required fields correctly.");
+      return false;
+    }
+
+    const businessPayload = {
+      business_name: formData.business_name,
+      business_type: formData.business_type,
+      registration_number: formData.registration_number,
+      trading_name: formData.trading_name || null,
+      incorporation_country: formData.incorporation_country,
+      incorporation_date: formatDateToYyyyMmDd(formData.incorporation_date) as string,
+      business_description: formData.business_description,
+      source_of_funds: formData.source_of_funds,
+      estimated_annual_revenue: formData.estimated_annual_revenue,
+      expected_monthly_payments: Number(formData.expected_monthly_payments),
+      account_purpose: formData.account_purpose,
+      email: formData.email,
+      ...parsePhoneForApi(formData.phone),
+      street: formData.street,
+      state: State.getStateByCodeAndCountry(formData.state, formData.incorporation_country)?.name || formData.state,
+      city: formData.city,
+      zip_code: formData.zip_code,
+      tin_label: formData.tin_label,
+      tin_value: formData.tin_value,
+      ...toKybPayload(formData),
+    };
+
+    try {
+      if (!business_id) {
+        const res = await kybService.submitBusinessDetails(businessPayload);
+        const business = res.data.data.business;
+        dispatch(setBusinessId(business.business_id));
+        dispatch(
+          setBusinessStatusFields({
+            kyc_status: business.kyc_status,
+            onboarding_step: "verify",
+          }),
+        );
+        showSuccess(res.data.message);
+      } else {
+        const res = await kybService.updateBusinessDetails(business_id, businessPayload);
+        showSuccess(res?.data?.message || "Business details updated successfully.");
+      }
+      dispatch(setKybData(formData));
+      return true;
+    } catch (error) {
+      if (!handleServerValidationError(error, setError, showError)) {
+        showError(getErrorMessage(error));
+      }
+      return false;
+    }
+  };
+
   const handleNext = async () => {
     setIsSubmitting(true);
     try {
-      let isStepValid = false;
-      if (currentStep === 0) {
-        isStepValid = await trigger([
-          "business_name",
-          "business_type",
-          "registration_number",
-          "trading_name",
-          "industry_type",
-          "business_description",
-          "source_of_funds",
-          "estimated_annual_revenue",
-          "expected_monthly_payments",
-          "account_purpose",
-          "email",
-          "phone",
-          "street",
-          "state",
-          "city",
-          "zip_code",
-          "tin_value",
-        ]);
-        if (isStepValid) {
-          try {
-            const businessPayload = {
-              business_name: formData.business_name,
-              business_type: formData.business_type,
-              registration_number: formData.registration_number,
-              trading_name: formData.trading_name || null,
-              incorporation_country: formData.incorporation_country,
-              incorporation_date: formatDateToYyyyMmDd(
-                formData.incorporation_date,
-              ) as string,
-              industry_type: formData.industry_type,
-              business_description: formData.business_description,
-              source_of_funds: formData.source_of_funds,
-              estimated_annual_revenue: formData.estimated_annual_revenue,
-              expected_monthly_payments: Number(
-                formData.expected_monthly_payments,
-              ),
-              account_purpose: formData.account_purpose,
-              email: formData.email,
-              ...parsePhoneForApi(formData.phone),
-              street: formData.street,
-              state: formData.state,
-              city: formData.city,
-              zip_code: formData.zip_code,
-              tin_label: formData.tin_label,
-              tin_value: formData.tin_value,
-            };
-
-            if (!business_id) {
-              const res =
-                await kybService.submitBusinessDetails(businessPayload);
-              const business = res.data.data.business;
-
-              dispatch(setBusinessId(business.business_id));
-              dispatch(
-                setBusinessStatusFields({
-                  kyc_status: business.kyc_status,
-                  blaaiz_kyc_status: business.blaaiz_kyc_status,
-                }),
-              );
-              showSuccess(res.data.message);
-            } else {
-              // Update existing business details (new PATCH endpoint)
-              const res = await kybService.updateBusinessDetails(
-                business_id,
-                businessPayload,
-              );
-              showSuccess(
-                res?.data?.message || "Business details updated successfully.",
-              );
-            }
-            dispatch(setKybData(formData));
-          } catch (error: any) {
-            console.error("Failed to submit business details", error);
-            const status = error?.response?.status;
-            if (status === 409) {
-              const existingId =
-                error?.response?.data?.data?.business_id ||
-                error?.response?.data?.data?.business?.business_id ||
-                error?.response?.data?.business_id;
-
-              if (existingId) {
-                dispatch(setBusinessId(existingId));
-                try {
-                  const recoverRes = await kybService.getKybStatus(existingId);
-                  const business = recoverRes.data?.data?.business;
-                  if (business) {
-                    dispatch(
-                      setBusinessStatusFields({
-                        kyc_status: business.kyc_status,
-                        blaaiz_kyc_status: business.blaaiz_kyc_status,
-                      }),
-                    );
-                    showSuccess(
-                      recoverRes?.data?.message ||
-                        "Business session recovered successfully!",
-                    );
-                  }
-                } catch (recoveryError) {
-                  console.error(
-                    "Failed to recover business session on 409",
-                    recoveryError,
-                  );
-                }
-              } else {
-                isStepValid = false;
-              }
-
-              if (isStepValid) {
-                showError(
-                  error?.response?.data?.message ||
-                    "A business is already registered for this account. Please continue to the next step.",
-                );
-                dispatch(setKybData(formData));
-              } else {
-                showError(
-                  error?.response?.data?.message ||
-                    "A business is registered but failed to recover its ID.",
-                );
-              }
-            } else {
-              const isValidationError = handleServerValidationError(
-                error,
-                setError,
-                showError,
-              );
-              if (!isValidationError) {
-                showError(getErrorMessage(error));
-              }
-              isStepValid = false;
-            }
-          }
-        } else {
-          showError(`Please fill in all required fields correctly. `);
-        }
-      } else if (currentStep === 1) {
-        isStepValid = await trigger("owners");
-        if (isStepValid) {
-          if (!business_id) {
-            showError(
-              "No business details session found. Please go back to Step 1 to register your business first.",
-            );
-            isStepValid = false;
-          } else {
-            try {
-              const updatedOwners = [];
-              let lastMessage =
-                "Owners details and documents submitted successfully.";
-              for (const owner of owners) {
-                const updatedOwner = { ...owner };
-                let owner_id = updatedOwner.owner_id;
-
-                const ownerPhoneFields = updatedOwner.phone
-                  ? parsePhoneForApi(updatedOwner.phone)
-                  : { phone: null };
-
-                const ownerPayload = {
-                  first_name: updatedOwner.first_name,
-                  last_name: updatedOwner.last_name,
-                  ownership_percentage: parseFloat(
-                    updatedOwner.ownership_percentage,
-                  ),
-                  email: updatedOwner.email,
-                  ...ownerPhoneFields,
-                  dob: formatDateToYyyyMmDd(updatedOwner.dob) as string,
-                  nationality: updatedOwner.nationality,
-                  id_document_type: updatedOwner.id_document_type,
-                  id_document_number: updatedOwner.id_document_number || null,
-                  id_expiry_date:
-                    formatDateToYyyyMmDd(updatedOwner.id_expiry_date) || null,
-                  street: updatedOwner.street || null,
-                  city: updatedOwner.city || null,
-                  state: updatedOwner.state || null,
-                  zip_code: updatedOwner.zip_code || null,
-                  country: updatedOwner.country || null,
-                  is_beneficial_owner: updatedOwner.is_beneficial_owner ?? true,
-                  is_signer: updatedOwner.is_signer ?? true,
-                  has_control: updatedOwner.has_control ?? true,
-                };
-
-                if (!owner_id) {
-                  // Step 2: Submit owner info → get owner_id
-                  const ownerRes = await kybService.submitBusinessOwners(
-                    business_id,
-                    ownerPayload,
-                  );
-                  owner_id = ownerRes.data.data.owner_id;
-                  updatedOwner.owner_id = owner_id;
-                  if (ownerRes?.data?.message)
-                    lastMessage = ownerRes.data.message;
-                } else {
-                  // Step 2b: Update existing owner info
-                  const ownerRes = await kybService.updateBusinessOwner(
-                    business_id,
-                    owner_id,
-                    ownerPayload,
-                  );
-                  if (ownerRes?.data?.message)
-                    lastMessage = ownerRes.data.message;
-                }
-
-                // Step 3: Upload files if provided
-                const fileUploads: Record<string, string> = {};
-
-                if (updatedOwner.idDocument instanceof File) {
-                  // 3a: Get presigned URL for ID document
-                  const idUrlRes = await kybService.getOwnerFileUrl(
-                    business_id,
-                    owner_id,
-                    { file_category: "id_document_front" },
-                  );
-                  const {
-                    url: idUrl,
-                    file_key: idFileKey,
-                    file_id: idFileId,
-                    headers: idHeaders,
-                  } = idUrlRes.data.data;
-                  const finalIdFileKey = idFileKey ?? idFileId;
-                  if (!finalIdFileKey) {
-                    throw new Error(
-                      "Presigned URL response missing file_key/file_id for id_document_front",
-                    );
-                  }
-
-                  const uploadRes = await fetch(idUrl, {
-                    method: "PUT",
-                    headers: idHeaders as Record<string, string> | undefined,
-                    body: updatedOwner.idDocument,
-                  });
-                  if (!uploadRes.ok)
-                    throw new Error("Failed to upload ID document (front)");
-
-                  fileUploads["id_document_front"] = finalIdFileKey;
-                  updatedOwner.id_document_front_file_id = finalIdFileKey;
-                }
-
-                if (
-                  BACK_ID_REQUIRED_DOCUMENT_TYPES.includes(
-                    updatedOwner.id_document_type,
-                  ) &&
-                  updatedOwner.idDocumentBack instanceof File
-                ) {
-                  // 3a: Get presigned URL for ID document (back)
-                  const idBackUrlRes = await kybService.getOwnerFileUrl(
-                    business_id,
-                    owner_id,
-                    { file_category: "id_document_back" },
-                  );
-                  const {
-                    url: idBackUrl,
-                    file_key: idBackFileKey,
-                    file_id: idBackFileId,
-                    headers: idBackHeaders,
-                  } = idBackUrlRes.data.data;
-                  const finalIdBackFileKey = idBackFileKey ?? idBackFileId;
-                  if (!finalIdBackFileKey) {
-                    throw new Error(
-                      "Presigned URL response missing file_key/file_id for id_document_back",
-                    );
-                  }
-
-                  const uploadBackRes = await fetch(idBackUrl, {
-                    method: "PUT",
-                    headers: idBackHeaders as
-                      | Record<string, string>
-                      | undefined,
-                    body: updatedOwner.idDocumentBack,
-                  });
-                  if (!uploadBackRes.ok)
-                    throw new Error("Failed to upload ID document (back)");
-
-                  fileUploads["id_document_back"] = finalIdBackFileKey;
-                  updatedOwner.id_document_back_file_id = finalIdBackFileKey;
-                }
-
-                // 3b: Register uploaded file IDs with backend
-                if (Object.keys(fileUploads).length > 0) {
-                  const regRes = await kybService.registerOwnerFiles(
-                    business_id,
-                    owner_id,
-                    fileUploads,
-                  );
-                  if (regRes?.data?.message) lastMessage = regRes.data.message;
-                }
-
-                updatedOwners.push(updatedOwner);
-              }
-
-              setValue("owners", updatedOwners, { shouldValidate: true });
-              dispatch(setKybData({ owners: updatedOwners }));
-              showSuccess(lastMessage);
-            } catch (error) {
-              // console.error("Failed to submit business owners", error);
-              const isValidationError = handleServerValidationError(
-                error,
-                setError,
-                showError,
-              );
-              if (!isValidationError) {
-                showError(getErrorMessage(error));
-              }
-              isStepValid = false;
-            }
-          }
-        } else {
-          showError(`Please fill in all required fields correctly. `);
-        }
-      } else if (currentStep === 2) {
-        isStepValid = await trigger("documents");
-        if (isStepValid) {
-          if (!business_id) {
-            showError(
-              "No business details session found. Please go back to Step 1 to register your business first.",
-            );
-            isStepValid = false;
-          } else {
-            try {
-              let lastMessage = "Documents uploaded successfully.";
-              for (const doc of documents) {
-                if (!(doc.file instanceof File)) continue;
-
-                // Step 4a: Get presigned URL with descriptive category label (e.g. certificate_of_incorporation)
-                const fileCategory = doc.documentType
-                  ? doc.documentType.toLowerCase()
-                  : "certificate_of_incorporation";
-                const urlRes = await kybService.getDocumentFileUrl(
-                  business_id,
-                  {
-                    file_category: fileCategory,
-                  },
-                );
-                const { url, file_key, file_id, headers } = urlRes.data.data;
-                const finalFileKey = file_key ?? file_id;
-                if (!finalFileKey) {
-                  throw new Error(
-                    "Presigned URL response missing file_key/file_id for KYB document",
-                  );
-                }
-
-                // Upload file directly to S3 using the presigned URL and any required headers
-                const uploadRes = await fetch(url, {
-                  method: "PUT",
-                  headers: headers as Record<string, string> | undefined,
-                  body: doc.file,
-                });
-                if (!uploadRes.ok)
-                  throw new Error("Failed to upload KYB document");
-
-                // Step 4b: Register the document with the backend — backend expects `file_id` even though presigned URL response returns `file_key`
-                const regRes = await kybService.registerDocument(business_id, {
-                  type: doc.documentType,
-                  name: doc.documentName,
-                  file_id: finalFileKey,
-                });
-                if (regRes?.data?.message) lastMessage = regRes.data.message;
-              }
-
-              dispatch(setKybData({ documents }));
-              showSuccess(lastMessage);
-            } catch (error) {
-              // console.error("Failed to submit business documents", error);
-              const isValidationError = handleServerValidationError(
-                error,
-                setError,
-                showError,
-              );
-              if (!isValidationError) {
-                showError(getErrorMessage(error));
-              }
-              isStepValid = false;
-            }
-          }
-        } else {
-          showError(`Please fill in all required fields correctly. `);
-        }
-      } else {
-        isStepValid = true;
+      if (isLastStep) {
+        await onSubmit(formData as KybFullType);
+        return;
       }
-
-      if (isStepValid) {
-        if (isLastStep) {
-          onSubmit(formData as KybFullType);
-        } else {
-          const nextStep = currentStep + 1;
-          setCurrentStep(nextStep);
-          dispatch(setKybStep(nextStep));
-        }
+      if (await saveBusinessDetails()) {
+        setCurrentStep(REVIEW_STEP);
+        dispatch(setKybStep(REVIEW_STEP));
       }
     } finally {
       setIsSubmitting(false);
@@ -678,26 +342,28 @@ const SubmitForm = () => {
   };
 
   const onSubmit = async (data: KybFullType) => {
-    setIsSubmitting(true);
+    if (!data.ownership_attested) {
+      setError("ownership_attested", {
+        type: "manual",
+        message: "Confirm the ownership information before submitting",
+      });
+      showError("Confirm the ownership information before submitting.");
+      return;
+    }
+    if (!business_id) {
+      showError("Save your business details before submitting.");
+      setCurrentStep(0);
+      return;
+    }
     try {
-      if (business_id) {
-        const res = await kybService.submitKybReview(business_id);
-        showSuccess(res?.data?.message || "KYB submitted successfully.");
-      }
-      console.log("Final KYB Data:", data);
-      navigate("/auth/kyb-review");
+      const res = await kybService.submitKybReview(business_id, { ownership_attested: true });
+      // Didit's hosted flow collects documents, owners and their identity checks, then
+      // returns the business to /auth/kyb-review.
+      window.location.assign(res.data.data.session_url);
     } catch (error) {
-      // console.error("Failed to submit final review", error);
-      const isValidationError = handleServerValidationError(
-        error,
-        setError,
-        showError,
-      );
-      if (!isValidationError) {
+      if (!handleServerValidationError(error, setError, showError)) {
         showError(getErrorMessage(error));
       }
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -711,25 +377,7 @@ const SubmitForm = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center font-semibold text-[#514A68]">
-        <svg
-          className="animate-spin h-10 w-10 text-[#3c329d]"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24">
-          <circle
-            className="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="4"></circle>
-          <path
-            className="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-        </svg>
-      </div>
+      <LoadingState label="Loading business details" className="min-h-[400px]" />
     );
   }
 
@@ -788,7 +436,7 @@ const SubmitForm = () => {
               {isSubmitting
                 ? "Submitting..."
                 : isLastStep
-                  ? "Submit"
+                  ? "Continue to verification"
                   : "Continue"}
             </Button>
           </div>

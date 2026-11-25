@@ -19,8 +19,8 @@ export const LimitRow = ({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="body-md-medium text-[#363146]">{label}</p>
-        <p className="body-lg-medium text-[#363146]">
+        <p className="body-sm-medium text-[#363146]">{label}</p>
+        <p className="body-sm-medium text-[#363146]">
           <FormatCurrency amount={Number(total)} code={currency} />
         </p>
       </div>

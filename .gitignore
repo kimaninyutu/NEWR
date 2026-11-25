@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+coverage/
+.vitest/
 *.local
 .env
 .env.local
@@ -37,3 +39,10 @@ dist-ssr
 /business-invoicing-interac-ui-handoff.md
 /business-onboarding-api.md
 /invoicing-frontend-handoff.md
+/b2b-account-settings-frontend.
+/b2b-account-settings-frontend.md
+/business-hires-api.md
+/business-transactions-frontend.md
+/Hiring_API.md
+/docs/testing-architecture.md
+/QA_REVIEW.md

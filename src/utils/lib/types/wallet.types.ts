@@ -13,6 +13,9 @@ export interface CapabilityField {
   label: string;
   readonly?: boolean;
   max_length?: number;
+  pattern?: string;
+  validation_message?: string;
+  placeholder?: string;
   options?: string[];
   pair?: {
     name: string;
@@ -113,7 +116,7 @@ export interface WalletPendingData {
   verification: WalletVerificationData; // reuse the type from directive 1
 }
 
-//  Stats & Transactions
+//  Stats
 
 export interface WalletStats {
   total_transactions: number;
@@ -125,19 +128,6 @@ export interface WalletStats {
   period_options: { label: string; value: string }[];
 }
 
-export type TransactionStatus = "completed" | "pending" | "failed";
-
-export interface Transaction {
-  transaction_id: string;
-  created_at: string;
-  type: "credit" | "debit" | "swap" | "transfer";
-  amount: number;
-  currency: string;
-  status: TransactionStatus;
-  description?: string;
-  reference?: string;
-}
-
 export interface CurrencyVerification {
   status: string;
   can_open: boolean;
@@ -145,10 +135,21 @@ export interface CurrencyVerification {
   requirements: string[];
 }
 
+export type WalletVerificationActionType =
+  | "none"
+  | "wait"
+  | "open_hosted_verification"
+  | "complete_profile"
+  | "accept_terms"
+  | "contact_support"
+  | "unavailable";
+
 export interface WalletVerificationAction {
-  type: "none" | "open_hosted_verification" | string;
+  type: WalletVerificationActionType | string;
   verification_url: string | null;
   terms_url: string | null;
+  /** Provider-neutral field keys, e.g. `business.industry_code` or `owner:<id>.title`. */
+  required_fields: string[];
 }
 
 export interface WalletVerificationData {
@@ -162,10 +163,6 @@ export interface WalletVerificationData {
     EUR?: CurrencyVerification;
     GBP?: CurrencyVerification;
   };
-  action: {
-    type: string;
-    verification_url: string | null;
-    terms_url: string | null;
-  };
+  action: WalletVerificationAction;
   last_synced_at: string;
 }

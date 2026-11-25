@@ -6,7 +6,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export const formatFileSize = (bytes?: number) => {
+export const formatFileSize = (bytes?: number | null) => {
   if (bytes === undefined || bytes === null) return "Unknown size";
   if (bytes === 0) return "0 Bytes";
   const k = 1024;
@@ -93,6 +93,16 @@ export const initials = (name: string) =>
   name
     .split(" ")
     .filter(Boolean)
-    .slice(0, 2)
+    .slice(0, 3)
     .map((w) => w[0]?.toUpperCase())
     .join("");
+
+
+export const humanizeKey = (key?: string | null) =>
+  key
+    ? key
+        .split("_")
+        .filter(Boolean)
+        .map((w) => w[0].toUpperCase() + w.slice(1))
+        .join(" ")
+    : "";

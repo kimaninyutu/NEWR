@@ -313,6 +313,22 @@ button {
   cursor: pointer;
 }
 
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type="time"] {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
 ::-webkit-scrollbar {
   height: 4px;
   width: 0px;
@@ -378,4 +394,66 @@ button {
 
 .sectionImg {
   @apply flex-1 flex justify-center items-center md:ml-10 ml-0 md:mt-0 mt-10 relative;
+}
+/* RollaPay loader (rollapay-loading.json): a 2.4s loop at 60fps. The pink
+   triangle traces over frames 0–60 and the purple slash over 9–69, then they
+   fill over 66–90 and 75–99, and both fade out over 120–138. */
+.rolla-loader path {
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  fill-opacity: 0;
+  animation-duration: 2.4s;
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
+}
+.rolla-loader g {
+  animation: rolla-loader-fade 2.4s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+}
+.rolla-loader-triangle {
+  fill: #d94f8e;
+  stroke: #d94f8e;
+  animation-name: rolla-loader-trace-triangle, rolla-loader-fill-triangle;
+}
+.rolla-loader-slash {
+  fill: #3c329d;
+  stroke: #3c329d;
+  animation-name: rolla-loader-trace-slash, rolla-loader-fill-slash;
+}
+@keyframes rolla-loader-trace-triangle {
+  0% { stroke-dashoffset: 1; }
+  41.667%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes rolla-loader-trace-slash {
+  0%, 6.25% { stroke-dashoffset: 1; }
+  47.917%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes rolla-loader-fill-triangle {
+  0%, 45.833% { fill-opacity: 0; }
+  62.5%, 100% { fill-opacity: 1; }
+}
+@keyframes rolla-loader-fill-slash {
+  0%, 52.083% { fill-opacity: 0; }
+  68.75%, 100% { fill-opacity: 1; }
+}
+@keyframes rolla-loader-fade {
+  0%, 83.333% { opacity: 1; }
+  95.833%, 100% { opacity: 0; }
+}
+/* Without motion the mark stays filled and gently pulses. */
+@keyframes rolla-loader-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rolla-loader path {
+    animation: none;
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+  .rolla-loader g {
+    animation: rolla-loader-pulse 2.4s ease-in-out infinite;
+  }
 }

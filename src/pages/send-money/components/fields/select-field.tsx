@@ -11,8 +11,12 @@ interface SelectFieldProps {
 
 /** A dropdown field (field.type === "select") — `bank_id` pulls its options from bankOptions, everything else from field.options. */
 const SelectField = ({ field, value, onChange, error, bankOptions }: SelectFieldProps) => {
-  const options =
-    field.name === "bank_id" ? (bankOptions ?? []) : (field.options ?? []).map((o) => ({ label: o, value: o }));
+  const options = field.name === "bank_id"
+    ? (bankOptions ?? [])
+    : (field.options ?? []).map((option) => ({
+        label: option,
+        value: option,
+      }));
 
   return (
     <Select

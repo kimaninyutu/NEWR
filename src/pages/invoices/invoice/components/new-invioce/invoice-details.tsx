@@ -18,6 +18,7 @@ import Select from "@/components/shared/form/select";
 import { useModal } from "@/utils/hooks/useModal";
 import AddInteracEmailModal from "@/pages/accounts/components/interac-email/add-interac-email-modal";
 import type { BusinessInteracEmailStatus } from "@/utils/lib/types/wallet.types";
+import { isCadPaused } from "@/pages/accounts/components/cad-paused";
 
 const reminderOptions = [
   { value: "none", label: "No reminder" },
@@ -59,7 +60,9 @@ const InvoiceDetails = () => {
     const fetchOptions = async () => {
       try {
         const res = await invoiceService.getPaymentOptions(businessId);
-        const wallets = res.data.data.wallets;
+        const wallets = res.data.data.wallets.filter(
+          (w) => !isCadPaused(w.currency),
+        );
 
         setWalletOptions(
           wallets.map((w) => ({
@@ -183,7 +186,7 @@ const InvoiceDetails = () => {
             <Select
               name="currency"
               label="Currency"
-              options={currencies}
+              options={currencies.filter((c) => !isCadPaused(c.value))}
               value={field.value}
               onChange={(e) => {
                 field.onChange(e);
@@ -292,6 +295,7 @@ const InvoiceDetails = () => {
                               Interac e-Transfer
                             </span>
                             {cur.interacStatus.status === "processing" ||
+                            cur.interacStatus.status === "pending_verification" ||
                             cur.interacStatus.status === null ? (
                               <span className="text-xs font-medium text-(--color-text-warning) bg-[#FFF6E9] rounded px-2 py-1">
                                 Under review
@@ -302,27 +306,28 @@ const InvoiceDetails = () => {
                               </span>
                             ) : null}
                           </div>
-                          <Button
-                            type="button"
-                            variant="SECONDARY"
-                            color="WHITE"
-                            size="SMALL"
-                            className="w-fit"
-                            onClick={() =>
-                              openModal(
-                                <AddInteracEmailModal
-                                  currency="CAD"
-                                  interacEmailStatus={cur.interacStatus!.status}
-                                  onLinked={() => setRefreshKey((k) => k + 1)}
-                                />,
-                              )
-                            }>
-                            {cur.interacStatus.status === "pending_verification"
-                              ? "Continue Verification"
-                              : cur.interacStatus.status === "rejected"
-                                ? "Try a Different Email"
-                                : "Add Email"}
-                          </Button>
+                          {cur.interacStatus.status !== "pending_verification" &&
+                            cur.interacStatus.status !== "processing" && (
+                              <Button
+                                type="button"
+                                variant="SECONDARY"
+                                color="WHITE"
+                                size="SMALL"
+                                className="w-fit"
+                                onClick={() =>
+                                  openModal(
+                                    <AddInteracEmailModal
+                                      currency="CAD"
+                                      interacEmailStatus={cur.interacStatus!.status}
+                                      onLinked={() => setRefreshKey((k) => k + 1)}
+                                    />,
+                                  )
+                                }>
+                                {cur.interacStatus.status === "rejected"
+                                  ? "Try a Different Email"
+                                  : "Add Email"}
+                              </Button>
+                            )}
                         </div>
                       )}
                     </div>

@@ -48,10 +48,15 @@ const OtpInput = ({
   };
 
   return (
-    <div className={cn("flex justify-between gap-2", className)}>
+    <div
+      role="group"
+      aria-label="Verification code"
+      className={cn("flex justify-between gap-2", className)}
+    >
       {digits.map((digit, index) => (
         <input
           key={index}
+          aria-label={`Digit ${index + 1} of ${digitCount}`}
           ref={(el) => {
             inputRefs.current[index] = el;
           }}

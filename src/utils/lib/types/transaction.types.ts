@@ -1,18 +1,21 @@
+export type TransactionCurrency = "CAD" | "USD" | "NGN" | "EUR" | "GBP";
+
+export type TransactionStatus = "pending" | "completed" | "failed";
+
+export type TransactionFilterType = "deposit" | "withdrawal" | "swap";
+
+export type TransactionType =
+  | TransactionFilterType
+  | "swap_debit"
+  | "swap_credit"
+  | (string & {});
+
 export interface TransactionWallet {
   account_id: string;
   currency: string;
   account_number: string | null;
   bank_name: string | null;
 }
-
-export type TransactionType =
-  | "deposit"
-  | "withdrawal"
-  | "swap_debit"
-  | "swap_credit"
-  | (string & {});
-
-export type TransactionStatus = "pending" | "completed" | "failed";
 
 export interface Transaction {
   transaction_id: string;
@@ -31,6 +34,16 @@ export interface Transaction {
   created_at: string;
 }
 
+export interface TransactionListQuery {
+  page?: number;
+  limit?: number;
+  status?: TransactionStatus;
+  type?: TransactionFilterType;
+  currency?: TransactionCurrency;
+  start_date?: string;
+  end_date?: string;
+}
+
 export interface TransactionPagination {
   page: number;
   limit: number;
@@ -38,13 +51,37 @@ export interface TransactionPagination {
   pages: number;
 }
 
-export interface TransactionListResponse {
-  status: "success" | "error";
-  message: string;
-  data: {
-    results: Transaction[];
-    pagination: TransactionPagination;
-  };
+export interface TransactionListData {
+  results: Transaction[];
+  pagination: TransactionPagination;
+}
+
+export interface TransactionStatsQuery {
+  currency?: TransactionCurrency;
+}
+
+export interface TransactionStatsTotals {
+  total_transactions: number;
+  pending: number;
+  completed: number;
+  failed: number;
+  deposits: number;
+  withdrawals: number;
+  swaps: number;
+  total_deposited: string;
+  total_withdrawn: string;
+  total_swapped: string;
+  total_fees_collected: string;
+}
+
+export interface TransactionMonthlyStats extends TransactionStatsTotals {
+  month: string;
+  currency: string;
+}
+
+export interface TransactionStatsData {
+  total: TransactionStatsTotals;
+  by_currency: TransactionMonthlyStats[];
 }
 
 export interface FilterOption {
@@ -58,14 +95,14 @@ export interface TransactionMetadata {
   types: FilterOption[];
 }
 
-export interface TransactionMetadataResponse {
+export interface TransactionResponse<T> {
   status: "success" | "error";
   message: string;
-  data: TransactionMetadata;
+  data: T;
+  errors?: Record<string, string>;
 }
 
-export interface GenerateReceiptResponse {
-  status: "success" | "error";
-  message: string;
-  data: { url: string };
-}
+export type TransactionListResponse = TransactionResponse<TransactionListData>;
+
+export type TransactionMetadataResponse =
+  TransactionResponse<TransactionMetadata>;

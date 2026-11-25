@@ -2,7 +2,7 @@ import AuthLayout from "@/components/layout/auth-layout";
 import GoogleSignIn from "@/pages/auth/login/google-sign-in";
 import LoginForm from "./login-form";
 import { FormProvider, useForm } from "react-hook-form";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useDispatch } from "react-redux";
 import { useToast } from "@/utils/hooks/useToast";
 import useRequest from "@/api/hooks/useRequest";
@@ -19,10 +19,13 @@ import {
   getErrorMessage,
   handleServerValidationError,
 } from "@/utils/lib/error-utils";
+import { getRedirect } from "@/utils/lib/auth-redirect";
+import { markActivity } from "@/utils/lib/session";
 
 const LoginPage = () => {
   const { showSuccess, showError } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
 
   const { queryFn: LoginFn, loading } = useRequest(apiService.login, "login");
@@ -44,7 +47,25 @@ const LoginPage = () => {
   const onSubmit = (values: SignInFormValues) => {
     LoginFn(values, {
       onSuccess: (data, message) => {
-        const { account: user, token, is_verified } = data as LoginResponseData;
+        const loginData = data as LoginResponseData;
+
+        if (loginData.two_fa_required) {
+          navigate(`/auth/login/2fa${location.search}`, {
+            state: {
+              challengeToken: loginData.challenge_token,
+              twoFaMethod: loginData.two_fa_method,
+            },
+          });
+          return;
+        }
+
+        const {
+          account: user,
+          token,
+          is_verified,
+          refresh_token,
+          idle_timeout_seconds,
+        } = loginData;
         if (!is_verified) {
           showSuccess(message!);
           navigate("/auth/verify-email", { state: { email: values.email } });
@@ -53,8 +74,17 @@ const LoginPage = () => {
 
         showSuccess(message!);
         dispatch(clearBusinessData());
-        dispatch(setAuthUser({ user, token, is_verified }));
-        navigate("/");
+        markActivity();
+        dispatch(
+          setAuthUser({
+            user,
+            token,
+            is_verified,
+            refresh_token,
+            idle_timeout_seconds,
+          }),
+        );
+        navigate(getRedirect(location.search), { replace: true });
       },
       onError: (_, __, rawError) => {
         const handled = handleServerValidationError(rawError, methods.setError);

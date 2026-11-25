@@ -5,12 +5,11 @@ import type { ApiOptions } from "./api-options";
 
 export const axiosInstance = axios.create();
 
-import { getStoreState, store } from "./store/store";
-import { clearAuthUser } from "./store/auth-store/authSlice";
-import { clearBusinessData } from "./store/business-store/businessSlice";
+import { getStoreState } from "./store/store";
+import { expireSession, isIdle, refreshAccessToken } from "./session";
 import type {
   SubmitBusinessResponse,
-  AddOwnerResponse,
+  UpdateOwnerResponse,
   PresignedUrlResponse,
   RegisterFilesResponse,
   RegisterDocumentResponse,
@@ -18,6 +17,7 @@ import type {
   OnboardingProgressResponse,
   OnboardingMetadataResponse,
 } from "./types/kyb.types";
+import type { LoginResponse } from "./types/user.types";
 
 // Dynamically apply the runtime base URL on every request
 axiosInstance.interceptors.request.use((config) => {
@@ -42,20 +42,50 @@ axiosInstance.interceptors.request.use((config) => {
   return config;
 });
 
-// Handle 401 Unauthorized globally
+let sessionExpiry: Promise<void> | null = null;
+
+// Handle 401 Unauthorized globally: refresh once and retry, else expire the session
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error) => {
-    const isPublicRequest = error.config?.meta?.skipAuth === true;
-    const skipRedirect = error.config?.meta?.skip401Redirect === true;
+  async (error) => {
+    const config = error.config;
+    const isPublicRequest = config?.meta?.skipAuth === true;
+    const skipRedirect = config?.meta?.skip401Redirect === true;
 
     if (error.response?.status === 401 && !isPublicRequest && !skipRedirect) {
-      store.dispatch(clearAuthUser());
-      store.dispatch(clearBusinessData());
+      const idle = isIdle();
+      const sentAuth = String(
+        config?.headers?.Authorization ?? config?.headers?.get?.("Authorization") ?? "",
+      );
+      const currentToken = getStoreState().auth.token;
+      const canRefresh =
+        !!getStoreState().auth.refreshToken &&
+        !config?._retry &&
+        config?.meta?.skipTokenRefresh !== true &&
+        !idle;
 
-      // Redirect to login if not already there
-      if (!window.location.pathname.includes("/auth/login")) {
-        window.location.href = "/auth/login";
+      if (canRefresh) {
+        config._retry = true;
+        // another request already refreshed: just retry with the new token
+        if (currentToken && sentAuth && sentAuth !== `Bearer ${currentToken}`) {
+          return axiosInstance(config);
+        }
+        const outcome = await refreshAccessToken();
+        // "rejected" already expired the session; "failed" keeps it for a later retry
+        if (outcome === "ok") return axiosInstance(config);
+        return Promise.reject(error);
+      }
+
+      // Legacy sessions (no refresh token), retried requests and idle sessions end here.
+      // One shared expiry so concurrent 401s don't each redirect.
+      if (!sessionExpiry) {
+        sessionExpiry = expireSession(idle ? "idle" : "expired");
+      }
+
+      try {
+        await sessionExpiry;
+      } finally {
+        sessionExpiry = null;
       }
     }
     return Promise.reject(error);
@@ -90,6 +120,14 @@ export const apiService = {
   login: (credentials: unknown) =>
     axiosInstance.post("/auth/login", credentials, {
       meta: { skipAuth: true, skipTokenRefresh: true },
+    }),
+
+  // Completes a login that returned two_fa_required. `code` accepts a
+  // 6-digit authenticator/email code or a 10-character backup code.
+  loginTwoFa: (data: { challenge_token: string; code: string }) =>
+    apiService.post<LoginResponse>("/auth/login/2fa", data, {
+      skipAuth: true,
+      skipTokenRefresh: true,
     }),
 
   signup: (userData: unknown) =>
@@ -136,7 +174,10 @@ export const apiService = {
       meta: { skipAuth: true, skipTokenRefresh: true },
     }),
 
-  logout: () => axiosInstance.post("/auth/logout"),
+  logout: () =>
+    axiosInstance.post("/auth/logout", undefined, {
+      meta: { skip401Redirect: true },
+    }),
 };
 
 export const kybService = {
@@ -155,30 +196,15 @@ export const kybService = {
       { skipAuth: false, skipTokenRefresh: false },
     ),
 
-  // Step 2 - Add Beneficial Owners
-  submitBusinessOwners: (businessId: string, data: unknown) =>
-    apiService.post<AddOwnerResponse>(
-      `/onboarding/${businessId}/owners`,
-      data,
-      { skipAuth: false, skipTokenRefresh: false },
-    ),
-
-  // Step 2b - Update Beneficial Owner
+  // Owners come from Didit; global wallet top-ups can still add provider-only details.
   updateBusinessOwner: (businessId: string, ownerId: string, data: unknown) =>
-    apiService.patch<AddOwnerResponse>(
+    apiService.patch<UpdateOwnerResponse>(
       `/onboarding/${businessId}/owners/${ownerId}`,
       data,
       { skipAuth: false, skipTokenRefresh: false },
     ),
 
-  // Step 2c - Delete Beneficial Owner
-  deleteBusinessOwner: (businessId: string, ownerId: string) =>
-    apiService.delete<{ status: string; message: string }>(
-      `/onboarding/${businessId}/owners/${ownerId}`,
-      { skipAuth: false, skipTokenRefresh: false },
-    ),
-
-  // Step 3a - Owner Presigned URL
+  // Owner Presigned URL
   getOwnerFileUrl: (
     businessId: string,
     ownerId: string,
@@ -190,7 +216,7 @@ export const kybService = {
       { skipAuth: false, skipTokenRefresh: false },
     ),
 
-  // Step 3b - Register Owner Files
+  // Register Owner Files
   registerOwnerFiles: (businessId: string, ownerId: string, data: unknown) =>
     apiService.post<RegisterFilesResponse>(
       `/onboarding/${businessId}/owners/${ownerId}/files`,
@@ -198,7 +224,7 @@ export const kybService = {
       { skipAuth: false, skipTokenRefresh: false },
     ),
 
-  // Step 4a - KYB Document Presigned URL
+  // KYB Document Presigned URL
   getDocumentFileUrl: (businessId: string, data: { file_category: string }) =>
     apiService.post<PresignedUrlResponse>(
       `/onboarding/${businessId}/documents/presigned-url`,
@@ -206,7 +232,7 @@ export const kybService = {
       { skipAuth: false, skipTokenRefresh: false },
     ),
 
-  // Step 4b - Register KYB Document
+  // Register KYB Document
   registerDocument: (businessId: string, data: unknown) =>
     apiService.post<RegisterDocumentResponse>(
       `/onboarding/${businessId}/documents`,
@@ -214,11 +240,11 @@ export const kybService = {
       { skipAuth: false, skipTokenRefresh: false },
     ),
 
-  // Step 5 - Submit for Verification
-  submitKybReview: (businessId: string) =>
+  // Step 2 - Submit for Verification; returns the Didit link to continue in
+  submitKybReview: (businessId: string, data: { ownership_attested: boolean }) =>
     apiService.post<SubmitReviewResponse>(
       `/onboarding/${businessId}/submit`,
-      {},
+      data,
       { skipAuth: false, skipTokenRefresh: false },
     ),
 

@@ -1,7 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { type ReactNode, useEffect, useState } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "@/utils/lib/store/store";
 import { kybService } from "@/utils/lib/api";
@@ -9,12 +8,20 @@ import {
   clearBusinessData,
   setBusinessId,
   setBusinessStatusFields,
+  setKybData,
 } from "@/utils/lib/store/business-store/businessSlice";
+import { currentPath, withRedirect } from "@/utils/lib/auth-redirect";
+import { LoadingState } from "@/components/shared/rolla-loader";
 
 const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
   const dispatch = useDispatch();
-  const { token } = useSelector((state: RootState) => state.auth);
-  const { business_id, blaaiz_kyc_status } = useSelector(
+  // Re-render on navigation. The redirect reads window.location: hire wizards
+  // update the address bar (draft id and stage) without telling the router.
+  useLocation();
+  const { token, sessionExpired } = useSelector(
+    (state: RootState) => state.auth,
+  );
+  const { business_id, onboarding_step } = useSelector(
     (state: RootState) => state.business,
   );
   const [loading, setLoading] = useState(true);
@@ -35,12 +42,24 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
             dispatch(
               setBusinessStatusFields({
                 kyc_status: progress.business.kyc_status,
-                blaaiz_kyc_status: progress.business.blaaiz_kyc_status,
+                onboarding_step: progress.current_step,
+              }),
+            );
+            dispatch(
+              setKybData({
+                ...progress.business,
+                trading_name: progress.business.trading_name ?? undefined,
+                industry_code: progress.business.industry_code ?? undefined,
+                source_of_funds_description: progress.business.source_of_funds_description ?? undefined,
+                high_risk_activities: progress.business.high_risk_activities ?? [],
+                tin_label: progress.business.tin_label ?? undefined,
+                tin_value: progress.business.tin_value ?? undefined,
+                owners: progress.owners,
               }),
             );
           } else {
             // Server is authoritative: no business means any stale
-            // business_id/blaaiz_kyc_status left over from a previous
+            // business_id/onboarding_step left over from a previous
             // session must not leak into this one.
             dispatch(clearBusinessData());
           }
@@ -56,54 +75,32 @@ const ProtectBusinessRoute = ({ children }: { children: ReactNode }) => {
   }, [token, dispatch]);
 
   if (!token) {
-    return <Navigate to="/auth/login" replace />;
+    return (
+      <Navigate
+        to={withRedirect(
+          sessionExpired ? "/session-expired" : "/auth/login",
+          currentPath(),
+        )}
+        replace
+      />
+    );
   }
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <svg
-          className="animate-spin h-10 w-10 text-[#3c329d]"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-        >
-          <circle
-            className="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="4"
-          ></circle>
-          <path
-            className="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-          ></path>
-        </svg>
-      </div>
+      <LoadingState className="h-screen" size={80} />
     );
   }
 
-  if (
-    !business_id ||
-    blaaiz_kyc_status === null ||
-    blaaiz_kyc_status === "PENDING"
-  ) {
-    // Needs to complete KYB form
-    return <Navigate to="/auth/kyb" replace />;
-  }
-
-  if (blaaiz_kyc_status === "PROCESSING" || blaaiz_kyc_status === "REJECTED") {
+  if (onboarding_step === "submitted" || onboarding_step === "failed") {
     return <Navigate to="/auth/kyb-review" replace />;
   }
 
-  if (blaaiz_kyc_status !== "VERIFIED") {
+  if (!business_id || onboarding_step !== "approved") {
+    // Still filling in business details or completing Didit's verification
     return <Navigate to="/auth/kyb" replace />;
   }
 
-  // Allowed to see dashboard if VERIFIED, or if we assume VERIFIED for now
   return children;
 };
 

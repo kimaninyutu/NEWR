@@ -19,6 +19,7 @@ export interface BreakdownQuery {
   amount?: string;
   amount_to?: string;
   to_currency?: string;
+  payment_rail?: string;
   [key: string]: unknown;
 }
 
@@ -43,8 +44,9 @@ export const payoutService = {
       params: query,
     }),
 
+  // `currency` picks the provider: NGN accounts resolve through Paga.
   resolveAccount: (
-    data: { bank_id: string; account_number: string },
+    data: { bank_id: string; account_number: string; currency: string },
     businessId: string,
   ) =>
     apiService.post<ApiResponse<Record<string, unknown>>>(
@@ -77,9 +79,6 @@ export const payoutService = {
     apiService.post<ApiResponse<ConfirmResult>>(
       `/${businessId}/payouts/confirm`,
       data,
-      // 401 here means the token expired or hit 3 failed attempts, not an
-      // invalid session — handle it locally instead of logging the user out.
-      { skip401Redirect: true },
     ),
 
   resendOtp: (data: { confirm_token: string }, businessId: string) =>

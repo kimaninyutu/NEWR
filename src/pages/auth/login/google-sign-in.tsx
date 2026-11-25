@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { useDispatch } from "react-redux";
 import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
 import useRequest from "@/api/hooks/useRequest";
@@ -9,6 +9,8 @@ import type { LoginResponseData } from "@/utils/lib/types/user.types";
 import { setAuthUser } from "@/utils/lib/store/auth-store/authSlice";
 import { clearBusinessData } from "@/utils/lib/store/business-store/businessSlice";
 import { getErrorMessage } from "@/utils/lib/error-utils";
+import { getRedirect } from "@/utils/lib/auth-redirect";
+import { markActivity } from "@/utils/lib/session";
 
 interface GoogleSignInProps {
   type: "login" | "signup";
@@ -16,26 +18,28 @@ interface GoogleSignInProps {
 
 const GoogleSignIn = ({ type }: GoogleSignInProps) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
   const { showSuccess, showError } = useToast();
-  const googleHiddenButtonRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [buttonWidth, setButtonWidth] = useState(0);
+
+  // GIS only accepts a fixed pixel width (max 400), so track the container's width.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      setButtonWidth(Math.min(Math.floor(entry.contentRect.width), 400));
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
 
   const { queryFn: SsoFn, loading: googleLoading } = useRequest(
     apiService.sso,
     "sso"
   );
-
-  const handleCustomButtonClick = () => {
-    const actualBtn = googleHiddenButtonRef.current?.querySelector(
-      'div[role="button"]'
-    ) as HTMLElement;
-
-    if (actualBtn) {
-      actualBtn.click();
-    } else {
-      showError("Google Login is initializing, please try again.");
-    }
-  };
 
   const handleSuccess = (credentialResponse: CredentialResponse) => {
     if (!credentialResponse.credential) return;
@@ -44,11 +48,25 @@ const GoogleSignIn = ({ type }: GoogleSignInProps) => {
       { id_token: credentialResponse.credential, provider: "google" },
       {
         onSuccess: (data, message) => {
+          const loginData = data as LoginResponseData;
+
+          if (loginData.two_fa_required) {
+            navigate(`/auth/login/2fa${location.search}`, {
+              state: {
+                challengeToken: loginData.challenge_token,
+                twoFaMethod: loginData.two_fa_method,
+              },
+            });
+            return;
+          }
+
           const {
             account: user,
             token,
             is_verified,
-          } = data as LoginResponseData;
+            refresh_token,
+            idle_timeout_seconds,
+          } = loginData;
 
           if (!is_verified) {
             showSuccess(message!);
@@ -58,8 +76,17 @@ const GoogleSignIn = ({ type }: GoogleSignInProps) => {
 
           showSuccess(message!);
           dispatch(clearBusinessData());
-          dispatch(setAuthUser({ user, token, is_verified }));
-          navigate("/");
+          markActivity();
+          dispatch(
+            setAuthUser({
+              user,
+              token,
+              is_verified,
+              refresh_token,
+              idle_timeout_seconds,
+            }),
+          );
+          navigate(getRedirect(location.search), { replace: true });
         },
         onError: (_, __, rawError) => {
           const actualMessage = getErrorMessage(rawError);
@@ -70,30 +97,25 @@ const GoogleSignIn = ({ type }: GoogleSignInProps) => {
   };
 
   return (
-    <div className="flex items-center justify-center border-t border-[#EEEEF4] rounded relative mt-6">
-      <button
-        type="button"
-        onClick={handleCustomButtonClick}
-        disabled={googleLoading}
-        className="flex items-center justify-center gap-2 py-6 cursor-pointer w-full disabled:opacity-50"
-        aria-label={type === "login" ? "Log in with Google" : "Sign up with Google"}
-        aria-disabled={googleLoading}
-        aria-live="polite"
-      >
-        <span className="text-base font-semibold text-[#363146]">
-          {type === "login" ? "Log in with Google" : "Sign up with Google"}
-        </span>
-        <img src="/assets/google.svg" alt="google icon" />
-      </button>
+    <div className="border-t border-[#EEEEF4] mt-6 py-6">
       <div
-        ref={googleHiddenButtonRef}
-        className="absolute inset-0 opacity-0 pointer-events-none z-[-1]"
+        ref={containerRef}
+        className={`flex justify-center w-full ${googleLoading ? "opacity-50 pointer-events-none" : ""}`}
+        aria-busy={googleLoading}
       >
-        <GoogleLogin
-          onSuccess={handleSuccess}
-          onError={() => showError("Google Login Failed")}
-          useOneTap
-        />
+        {buttonWidth > 0 && (
+          <GoogleLogin
+            onSuccess={handleSuccess}
+            onError={() => showError("Google Login Failed")}
+            theme="outline"
+            size="large"
+            shape="rectangular"
+            text="continue_with"
+            context={type === "login" ? "signin" : "signup"}
+            width={buttonWidth}
+            useOneTap
+          />
+        )}
       </div>
     </div>
   );

@@ -3,12 +3,16 @@ import axios from "axios";
 import { useNavigate, useParams } from "react-router";
 import { useSelector } from "react-redux";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
+import { scrollToTop } from "@/utils/utils";
 import { useToast } from "@/utils/hooks/useToast";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 import useRequest from "@/api/hooks/useRequest";
 import { walletService } from "@/api/services/wallet.service";
 import { payoutService } from "@/api/services/payout.service";
-import { getPayoutCapabilities } from "@/utils/lib/payout-capabilities";
+import {
+  getPayoutCapabilities,
+  supportsBridgePayout,
+} from "@/utils/lib/payout-capabilities";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import type { WalletData } from "@/utils/lib/types/wallet.types";
 import type {
@@ -22,6 +26,9 @@ import { CURRENCY_NAMES } from "@/utils/constants/currency-names";
 import ConfirmOtpModal from "@/components/shared/confirm-otp-modal";
 import TransferForm from "./components/transfer-form";
 import SendReview from "./components/send-review";
+import { useModal } from "@/utils/hooks/useModal";
+import CadUnavailableModal from "@/pages/accounts/components/cad-unavailable-modal";
+import { isCadPaused } from "@/pages/accounts/components/cad-paused";
 
 const TAB_ORDER = [
   "external_transfer",
@@ -41,6 +48,7 @@ const SendMoney = () => {
   const navigate = useNavigate();
   const businessId = useSelector(selectBusinessId) as string;
   const { showError, showSuccess } = useToast();
+  const { openModal } = useModal();
 
   const {
     queryFn: fetchWallet,
@@ -57,15 +65,24 @@ const SendMoney = () => {
 
   useDocumentTitle(`Rolla Business - Send Money`);
 
-  // capabilities: null means the wallet can't move money out yet — never
-  // derive send actions from currency alone. See wallet-hero.tsx for the
-  // same contract on the wallet-details actions.
+  const cadPaused = isCadPaused(wallet?.currency);
+  useEffect(() => {
+    if (!cadPaused) return;
+    navigate(`/wallet/${id}`, { replace: true });
+    openModal(<CadUnavailableModal />);
+  }, [cadPaused, id, navigate, openModal]);
+
+  // Use the API's capabilities, with a fallback for older Bridge responses.
   const capabilities = useMemo(
     () =>
-      wallet?.capabilities != null
-        ? getPayoutCapabilities(wallet.currency)
-        : undefined,
-    [wallet],
+      cadPaused
+        ? undefined
+        : (wallet?.capabilities ??
+          (wallet?.status === "active" &&
+          supportsBridgePayout(wallet.currency, wallet.provider)
+            ? getPayoutCapabilities(wallet.currency, wallet.provider)
+            : undefined)),
+    [wallet, cadPaused],
   );
 
   const availableTabs = useMemo(
@@ -81,6 +98,10 @@ const SendMoney = () => {
   const capability = activeTab ? capabilities?.[activeTab] : undefined;
 
   const [step, setStep] = useState<1 | 2>(1);
+  // Moving between form and review starts at the top of the page.
+  useEffect(() => {
+    scrollToTop("dashboard-scroll-container");
+  }, [step]);
   const [reviewValues, setReviewValues] = useState<Record<string, string>>({});
   const [breakdown, setBreakdown] = useState<PayoutBreakdown | null>(null);
   const [description, setDescription] = useState("");
@@ -94,6 +115,7 @@ const SendMoney = () => {
     nextBreakdown: PayoutBreakdown,
   ) => {
     setReviewValues(values);
+    setDescription(values.description ?? "");
     setBreakdown(nextBreakdown);
     setStep(2);
   };
@@ -106,7 +128,7 @@ const SendMoney = () => {
     };
 
     capability.fields.forEach((field) => {
-      if (field.readonly) return;
+      if (field.readonly || field.name === "save_as_beneficiary" || field.name === "description") return;
 
       if (field.type === "decimal" || field.type === "dual_decimal") {
         const val = reviewValues[field.name];
@@ -117,6 +139,9 @@ const SendMoney = () => {
       const val = reviewValues[field.name];
       if (val !== undefined && val !== "") payload[field.name] = val;
     });
+
+    if (reviewValues.beneficiary_id) payload.beneficiary_id = reviewValues.beneficiary_id;
+    if (reviewValues.save_as_beneficiary === "true") payload.save_as_beneficiary = true;
 
     if (description.trim()) payload.description = description.trim();
 
@@ -141,6 +166,7 @@ const SendMoney = () => {
   };
 
   const getRecipientLabel = () => {
+    if (reviewValues.full_name) return reviewValues.full_name;
     if (reviewValues.name) return reviewValues.name;
     if (reviewValues.account_name) return reviewValues.account_name;
     if (reviewValues.first_name || reviewValues.last_name)
@@ -151,6 +177,7 @@ const SendMoney = () => {
   };
 
   const getRecipientSub = () =>
+    reviewValues.account_number_display ||
     reviewValues.account_number ||
     reviewValues.email ||
     reviewValues.recipient ||
@@ -269,6 +296,7 @@ const SendMoney = () => {
             recipientCurrency={reviewValues.to_currency || wallet.currency}
             recipientLabel={getRecipientLabel()}
             recipientSub={getRecipientSub()}
+            paymentRail={breakdown.payment_rail || reviewValues.payment_rail}
             description={description}
             onDescriptionChange={setDescription}
             onBack={() => setStep(1)}
@@ -282,8 +310,8 @@ const SendMoney = () => {
         isOpen={otpOpen}
         confirmToken={payoutData?.confirm_token}
         twoFaMethod={payoutData?.two_fa_method}
-        successTitle="Transaction Successful"
-        successMessage="Your transfer has been completed successfully."
+        successTitle={capability?.payout_type === "external" && ["USD", "EUR", "GBP"].includes(wallet?.currency ?? "") ? "Payout submitted" : "Transaction Successful"}
+        successMessage={capability?.payout_type === "external" && ["USD", "EUR", "GBP"].includes(wallet?.currency ?? "") ? "Your payout is processing. Its status will update when Bridge confirms the transfer." : "Your transfer has been completed successfully."}
         onConfirm={async (code) => {
           if (!payoutData) return { success: false };
           try {
@@ -293,7 +321,7 @@ const SendMoney = () => {
             );
             return { success: true };
           } catch (err) {
-            if (axios.isAxiosError(err) && err.response?.status === 401) {
+            if (axios.isAxiosError(err) && (err.response?.status === 410 || err.response?.status === 429)) {
               // Token expired or hit 3 failed attempts — the contract requires
               // starting over, not retrying with the now-dead confirm_token.
               setPayoutData(null);
