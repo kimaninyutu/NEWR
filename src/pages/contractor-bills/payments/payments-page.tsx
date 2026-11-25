@@ -33,9 +33,9 @@ import {
   contractorName,
 } from "../shared/read-formatters";
 import { useContractorRead } from "../shared/use-contractor-read";
-import { useBillMutation } from "../shared/use-bill-mutation";
+import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import { billsRoutes } from "../routes";
-import { billError } from "../shared/bill-error";
+import { apiError } from "@/api/hooks/api-error";
 import { cyclePeriod, useInvoiceCycle } from "../invoice-cycle/invoice-cycle";
 import type { GeneratedState } from "../invoice-cycle/generate-invoices-page";
 import { LoadingState } from "@/components/shared/rolla-loader";
@@ -226,7 +226,7 @@ export function BillPaymentDetails() {
   const read = useContractorRead<{ payment: ContractorPayment }>(
     `payments/${encodeURIComponent(id)}`,
   );
-  const mutation = useBillMutation();
+  const mutation = useGuardedMutation();
   const [success, setSuccess] = useState(false);
   const [receiptBusy, setReceiptBusy] = useState(false);
   const [receiptError, setReceiptError] = useState("");
@@ -273,7 +273,7 @@ export function BillPaymentDetails() {
       },
       (failure) => {
         if (!cancelled)
-          setRetryWallets({ wallets: [], error: billError(failure) });
+          setRetryWallets({ wallets: [], error: apiError(failure) });
       },
     );
     return () => {
@@ -315,7 +315,7 @@ export function BillPaymentDetails() {
       link.rel = "noopener noreferrer";
       link.click();
     } catch (failure) {
-      setReceiptError(billError(failure));
+      setReceiptError(apiError(failure));
     } finally {
       setReceiptBusy(false);
     }

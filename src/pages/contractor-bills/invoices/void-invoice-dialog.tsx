@@ -21,7 +21,7 @@ import {
   voidInvoice,
 } from "./invoice-actions";
 import { useContractorRead } from "../shared/use-contractor-read";
-import { useDialogSubmit } from "../shared/use-dialog-submit";
+import { useDialogSubmit } from "@/api/hooks/use-dialog-submit";
 
 interface Values {
   reason: string;

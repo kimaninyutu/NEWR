@@ -1,7 +1,7 @@
 import axios from "axios";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 
-export function billError(failure: unknown) {
+export function apiError(failure: unknown) {
   if (axios.isAxiosError(failure)) {
     const body = failure.response?.data;
     const fields = body?.data?.errors ?? body?.errors;

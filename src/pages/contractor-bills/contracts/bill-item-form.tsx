@@ -14,7 +14,7 @@ import {
 import { BillDialog } from "../shared/components";
 import { BillReadError } from "../shared/read-components";
 import { useContractorRead } from "../shared/use-contractor-read";
-import { useBillMutation } from "../shared/use-bill-mutation";
+import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import { localDate } from "@/utils/lib/dates";
 import {
   contractorBillsService,
@@ -91,7 +91,7 @@ export default function BillItemForm({
   hireId: string;
 }) {
   const metadata = useContractorRead<BillMetadata>("metadata");
-  const mutation = useBillMutation();
+  const mutation = useGuardedMutation();
   const [file, setFile] = useState<File | null>(null);
   const uploads = useRef(new Map<File, BillUpload>());
   const {

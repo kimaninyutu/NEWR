@@ -12,7 +12,7 @@ import {
   sameCents,
   validInvoiceAmount,
 } from "./invoice-actions";
-import { useDialogSubmit } from "../shared/use-dialog-submit";
+import { useDialogSubmit } from "@/api/hooks/use-dialog-submit";
 
 interface Values {
   amount: string;

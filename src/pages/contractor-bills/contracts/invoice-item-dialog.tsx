@@ -4,7 +4,7 @@ import Textarea from "@/components/shared/form/textarea";
 import { DownloadDocsIcon } from "@/components/shared/icons";
 import { BillDialog, Status } from "../shared/components";
 import { billDate, billMoney, billLabel } from "../shared/read-formatters";
-import { useBillMutation } from "../shared/use-bill-mutation";
+import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import type { ContractorItem } from "@/utils/lib/types/contractor-bills.types";
 
 export function InvoiceItemDialog({
@@ -20,7 +20,7 @@ export function InvoiceItemDialog({
   onReject: () => void;
   canDecide: boolean;
 }) {
-  const mutation = useBillMutation();
+  const mutation = useGuardedMutation();
   return (
     <BillDialog
       title="Invoice item"
@@ -137,7 +137,7 @@ export function RejectInvoiceItem({
   removing?: boolean;
 }) {
   const [reason, setReason] = useState("");
-  const mutation = useBillMutation();
+  const mutation = useGuardedMutation();
   return (
     <BillDialog
       title={removing ? "Remove invoice item" : "Reject Invoice item"}

@@ -1,8 +1,6 @@
 import { apiService } from "@/utils/lib/api";
-import type {
-  ContractorBillsResponse,
-  BillUpload,
-} from "@/utils/lib/types/contractor-bills.types";
+import type { ApiEnvelope } from "@/utils/lib/types/api.types";
+import type { BillUpload } from "@/utils/lib/types/contractor-bills.types";
 
 export const billHireResource = (hireId: string, resource: string) =>
   `${encodeURIComponent(hireId)}/${resource}`;
@@ -14,21 +12,21 @@ export const contractorBillsService = {
     businessId: string,
     params: Record<string, string | number | undefined> = {},
   ) =>
-    apiService.get<ContractorBillsResponse<T>>(path(businessId, resource), {
+    apiService.get<ApiEnvelope<T>>(path(businessId, resource), {
       params,
     }),
   post: <T>(resource: string, body: unknown, businessId: string) =>
-    apiService.post<ContractorBillsResponse<T>>(
+    apiService.post<ApiEnvelope<T>>(
       path(businessId, resource),
       body,
     ),
   patch: <T>(resource: string, body: unknown, businessId: string) =>
-    apiService.patch<ContractorBillsResponse<T>>(
+    apiService.patch<ApiEnvelope<T>>(
       path(businessId, resource),
       body,
     ),
   remove: (resource: string, body: unknown, businessId: string) =>
-    apiService.deleteWithBody<ContractorBillsResponse<unknown>>(
+    apiService.deleteWithBody<ApiEnvelope<unknown>>(
       path(businessId, resource),
       body,
     ),

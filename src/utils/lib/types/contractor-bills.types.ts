@@ -111,12 +111,6 @@ export interface ContractorOverview {
   today: string;
 }
 
-export interface ContractorBillsResponse<T> {
-  status: string;
-  message: string;
-  data: T;
-}
-
 export interface BillAttachment {
   file_name: string;
   content_type: string;

@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import axios from "axios";
-import { billError } from "./bill-error";
+import { apiError } from "./api-error";
 
-export function useBillMutation() {
+export function useGuardedMutation() {
   const writing = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -26,7 +26,7 @@ export function useBillMutation() {
       setError(
         unknownOutcome
           ? "We could not confirm the result. Refresh the status before trying again."
-          : billError(failure),
+          : apiError(failure),
       );
     } finally {
       writing.current = false;

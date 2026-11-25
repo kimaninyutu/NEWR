@@ -14,7 +14,7 @@ import type {
   BillPaymentResult,
 } from "@/utils/lib/types/contractor-bills.types";
 import { useContractorRead } from "../shared/use-contractor-read";
-import { billError } from "../shared/bill-error";
+import { apiError } from "@/api/hooks/api-error";
 import { getServerValidationErrors } from "@/utils/lib/error-utils";
 import { billsRoutes } from "../routes";
 
@@ -108,7 +108,7 @@ export function useBillPayment() {
       },
       (failure) => {
         if (!cancelled)
-          setWalletData({ businessId, wallets: [], error: billError(failure) });
+          setWalletData({ businessId, wallets: [], error: apiError(failure) });
       },
     );
     return () => {
@@ -157,7 +157,7 @@ export function useBillPayment() {
       (failure) => {
         if (!cancelled) {
           setPresetResult(originIds);
-          setError(billError(failure));
+          setError(apiError(failure));
         }
       },
     );
@@ -256,7 +256,7 @@ export function useBillPayment() {
         setRefusals(refused);
         setStep(0);
         setError(other.join("\n"));
-      } else setError(billError(failure));
+      } else setError(apiError(failure));
     } finally {
       writing.current = false;
       setBusy(false);
@@ -289,8 +289,8 @@ export function useBillPayment() {
         setQuote(undefined);
         setOtpOpen(false);
         setStep(1);
-        setError(billError(failure));
-      } else throw new Error(billError(failure), { cause: failure });
+        setError(apiError(failure));
+      } else throw new Error(apiError(failure), { cause: failure });
     } finally {
       writing.current = false;
       setProcessing(false);
@@ -306,7 +306,7 @@ export function useBillPayment() {
         businessId,
       );
     } catch (failure) {
-      throw new Error(billError(failure), { cause: failure });
+      throw new Error(apiError(failure), { cause: failure });
     } finally {
       writing.current = false;
     }
