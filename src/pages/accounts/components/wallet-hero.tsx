@@ -13,6 +13,7 @@ interface WalletHeroProps {
   onSwap?: () => void;
   onSendMoney?: () => void;
   onFundWallet?: () => void;
+  onStatement?: () => void;
 }
 
 const WalletCardSkeleton = () => (
@@ -43,6 +44,7 @@ const WalletHero = ({
   onSwap,
   onSendMoney,
   onFundWallet,
+  onStatement,
 }: WalletHeroProps) => {
   const [balanceHidden, setBalanceHidden] = useState(false);
 
@@ -116,6 +118,12 @@ const WalletHero = ({
           className="flex-1 h-[36px] text-[14px] leading-5 font-semibold bg-(--color-surface-button-default) text-white rounded-sm hover:opacity-90 transition-opacity"
         >
           Fund Wallet
+        </button>
+        <button
+          onClick={onStatement}
+          className="flex-1 h-[36px] text-[14px] leading-5 font-semibold bg-[#EEEEF4] text-[#514A68] rounded-sm hover:opacity-90 transition-opacity"
+        >
+          Statement
         </button>
       </div>
     </>
