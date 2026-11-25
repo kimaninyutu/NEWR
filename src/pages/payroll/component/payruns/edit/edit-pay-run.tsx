@@ -5,6 +5,8 @@ import FormatCurrency from "@/components/shared/format-currency";
 import { BackArrowIcon } from "@/components/shared/icons";
 import { useModal } from "@/utils/hooks/useModal";
 import {
+  availableEmployees,
+  employeeFromAvailable,
   payRunEmployees,
   payRunSchedule,
   payrunWallets,
@@ -62,9 +64,13 @@ export const EditPayRun = () => {
   const openAddEmployee = () =>
     openModal(
       <AddEmployeeModal
+        employees={availableEmployees}
         existingIds={employees.map((employee) => employee.id)}
         onAdd={(added) =>
-          setEmployees((current) => [...current, ...added])
+          setEmployees((current) => [
+            ...current,
+            ...added.map(employeeFromAvailable),
+          ])
         }
       />,
     );

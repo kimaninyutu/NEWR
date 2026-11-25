@@ -1,4 +1,8 @@
 import type { SelectOption } from "@/components/shared/form/select";
+import type {
+  PayrollTaxCountry,
+  PayrollTaxDetails,
+} from "@/utils/lib/types/payroll.types";
 import type { PayRunStep } from "../payruns/data";
 
 export const setupSteps: PayRunStep[] = [
@@ -9,29 +13,45 @@ export const setupSteps: PayRunStep[] = [
   { id: 5, label: "Authorization" },
 ];
 
+/** The step that signs the tax authorization, shown only while tax filing is on. */
+export const AUTHORIZATION_STEP = 5;
+
 export interface TaxInfo {
+  country: PayrollTaxCountry | "";
   businessNumber: string;
   referenceNumber: string;
   taxForm: string;
+  /** Remittance frequency keys from the payroll metadata ("monthly"). */
   federalFrequency: string;
   provincialFrequency: string;
 }
 
-export const emptyTaxInfo: TaxInfo = {
-  businessNumber: "",
-  referenceNumber: "",
-  taxForm: "",
-  federalFrequency: "Monthly",
-  provincialFrequency: "Monthly",
+export const taxInfoFromDetails = (details: PayrollTaxDetails): TaxInfo => ({
+  country: details.country ?? "",
+  businessNumber: details.business_number ?? "",
+  referenceNumber: details.reference_number ?? "",
+  taxForm: details.tax_form ?? "",
+  federalFrequency: details.federal_remittance_frequency ?? "",
+  provincialFrequency: details.provincial_remittance_frequency ?? "",
+});
+
+/** PUT /payroll/settings `tax_details`. Blank fields are sent as null. */
+export const toTaxDetails = (info: TaxInfo): PayrollTaxDetails => {
+  const value = (text: string) => text.trim() || null;
+  return {
+    country: info.country || null,
+    business_number: value(info.businessNumber),
+    reference_number: value(info.referenceNumber),
+    tax_form: value(info.taxForm),
+    federal_remittance_frequency: info.federalFrequency || null,
+    provincial_remittance_frequency: info.provincialFrequency || null,
+  };
 };
 
-export const isTaxInfoComplete = (info: TaxInfo) =>
-  [info.businessNumber, info.referenceNumber, info.taxForm].every(
-    (value) => value.trim() !== "",
-  );
+/** Setup only needs the business number; the rest is optional. */
+export const isTaxInfoComplete = (info: TaxInfo) => info.businessNumber.trim() !== "";
 
-export const taxPaymentFrequencyOptions: SelectOption[] = [
-  { label: "Monthly", value: "Monthly" },
-  { label: "Quarterly", value: "Quarterly" },
-  { label: "Annually", value: "Annually" },
+export const taxCountryOptions: SelectOption[] = [
+  { label: "Canada", value: "CA" },
+  { label: "United States", value: "US" },
 ];

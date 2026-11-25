@@ -2,16 +2,14 @@ import { useMemo, useState } from "react";
 import Button from "@/components/shared/form/button";
 import { FilterIcon, SearchIcon } from "@/components/shared/icons";
 import { useModal } from "@/utils/hooks/useModal";
-import {
-  availableEmployees,
-  employeeFromAvailable,
-  type Employee,
-} from "../data";
+import type { AvailableEmployee } from "../data";
 
-interface AddEmployeeModalProps {
+interface AddEmployeeModalProps<T extends AvailableEmployee> {
+  /** Everyone who can be picked. */
+  employees: T[];
   /** Ids already in the pay run — filtered out of the picker. */
   existingIds: string[];
-  onAdd: (employees: Employee[]) => void;
+  onAdd: (employees: T[]) => void;
 }
 
 const columns = ["Name", "Employment Type", "Country", "Start Date"] as const;
@@ -48,22 +46,23 @@ const Checkbox = ({
   </button>
 );
 
-export const AddEmployeeModal = ({
+export const AddEmployeeModal = <T extends AvailableEmployee>({
+  employees,
   existingIds,
   onAdd,
-}: AddEmployeeModalProps) => {
+}: AddEmployeeModalProps<T>) => {
   const { closeModal } = useModal();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
 
   const candidates = useMemo(
     () =>
-      availableEmployees.filter(
+      employees.filter(
         (candidate) =>
           !existingIds.includes(candidate.id) &&
           candidate.name.toLowerCase().includes(search.toLowerCase()),
       ),
-    [existingIds, search],
+    [employees, existingIds, search],
   );
 
   const toggle = (id: string) =>
@@ -74,9 +73,9 @@ export const AddEmployeeModal = ({
     );
 
   const submit = () => {
-    const picked = availableEmployees
-      .filter((candidate) => selected.includes(candidate.id))
-      .map(employeeFromAvailable);
+    const picked = employees.filter((candidate) =>
+      selected.includes(candidate.id),
+    );
     if (picked.length) onAdd(picked);
     closeModal();
   };

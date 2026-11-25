@@ -16,7 +16,8 @@ import type {
   ContractorCurrencyTotal,
 } from "@/utils/lib/types/contractor-bills.types";
 import { BillPanel, Status } from "../shared/components";
-import { BillEmpty, BillReadError, BillReadTable } from "../shared/read-components";
+import { BillEmpty, BillReadTable } from "../shared/read-components";
+import { ReadError } from "@/components/shared/read-error";
 import { useContractorRead } from "../shared/use-contractor-read";
 
 const totals = (values?: ContractorCurrencyTotal[]) =>
@@ -123,7 +124,7 @@ export default function BillsOverview() {
       </div>
       {read.error ? (
         <BillPanel>
-          <BillReadError error={read.error} onRetry={read.reload} />
+          <ReadError error={read.error} onRetry={read.reload} />
         </BillPanel>
       ) : (
         <>

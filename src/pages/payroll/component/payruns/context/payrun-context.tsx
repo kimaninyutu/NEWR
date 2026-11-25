@@ -15,9 +15,6 @@ import { payrunWallets } from "../data";
 export type ScheduleStatus = "none" | "active" | "processed" | "skipped";
 
 export interface PayrunContextValue {
-  /** False until the payroll setup wizard has been completed. */
-  setupComplete: boolean;
-  setSetupComplete: (complete: boolean) => void;
   scheduleStatus: ScheduleStatus;
   setScheduleStatus: (status: ScheduleStatus) => void;
   selectedWalletId: string;
@@ -37,15 +34,12 @@ const defaultWalletId =
  * the `/payroll` tab screen and the standalone `/payroll/pay-runs/*` routes.
  */
 export const PayrunProvider = ({ children }: { children: ReactNode }) => {
-  const [setupComplete, setSetupComplete] = useState(false);
   const [scheduleStatus, setScheduleStatus] = useState<ScheduleStatus>("none");
   const [selectedWalletId, setSelectedWalletId] = useState(defaultWalletId);
   const [payslipSent, setPayslipSent] = useState(false);
 
   const value = useMemo(
     () => ({
-      setupComplete,
-      setSetupComplete,
       scheduleStatus,
       setScheduleStatus,
       selectedWalletId,
@@ -53,7 +47,7 @@ export const PayrunProvider = ({ children }: { children: ReactNode }) => {
       payslipSent,
       setPayslipSent,
     }),
-    [setupComplete, scheduleStatus, selectedWalletId, payslipSent],
+    [scheduleStatus, selectedWalletId, payslipSent],
   );
 
   return (

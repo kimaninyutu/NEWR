@@ -8,9 +8,18 @@ interface ScheduleStepProps {
   onChange: (values: ScheduleValues) => void;
   onBack: () => void;
   onContinue: () => void;
+  busy: boolean;
+  error?: string;
 }
 
-export const ScheduleStep = ({ values, onChange, onBack, onContinue }: ScheduleStepProps) => (
+export const ScheduleStep = ({
+  values,
+  onChange,
+  onBack,
+  onContinue,
+  busy,
+  error,
+}: ScheduleStepProps) => (
   <StepLayout
     title="Set your first pay schedule"
     descriptionClassName="max-w-[352px] mx-auto"
@@ -19,7 +28,8 @@ export const ScheduleStep = ({ values, onChange, onBack, onContinue }: ScheduleS
       <ActionFooter
         onBack={onBack}
         onPrimary={onContinue}
-        primaryDisabled={!isScheduleValid(values)}
+        primaryDisabled={busy || !isScheduleValid(values)}
+        error={error}
       />
     }>
     <StepCard>

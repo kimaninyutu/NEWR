@@ -1,22 +1,41 @@
 import useDocumentTitle from "@/utils/hooks/useDocuments";
 import { useState } from "react";
 import { useLocation } from "react-router";
+import { RollaLoader } from "@/components/shared/rolla-loader";
+import { ReadError } from "@/components/shared/read-error";
+import type { PayrollSettings } from "@/utils/lib/types/payroll.types";
 import PayRuns from "./component/payruns/payruns";
-import { usePayrun } from "./component/payruns/context/use-payrun";
 import { PayrollOverview } from "./component/overview/payroll-overview";
 import { Payments } from "./component/payments/payments";
 import { PayrollReports } from "./component/reports/payroll-reports";
 import { PayrollSetup } from "./component/setup/payroll-setup";
 import { PayrollTabs, type PayrollTab } from "./component/payroll-tabs";
+import { usePayrollRead } from "./common/use-payroll-read";
 
 const PayRoll = () => {
   useDocumentTitle("Rolla Business - Payroll");
   const location = useLocation();
-  const { setupComplete } = usePayrun();
   const requestedTab = (location.state as { tab?: PayrollTab } | null)?.tab;
   const [tab, setTab] = useState<PayrollTab>(requestedTab ?? "overview");
+  const setup = usePayrollRead<{ settings: PayrollSettings }>("settings");
 
-  if (!setupComplete) return <PayrollSetup />;
+  if (setup.error) return <ReadError error={setup.error} onRetry={setup.reload} />;
+  if (!setup.data || !setup.businessId)
+    return (
+      <div className="grid place-items-center py-24" aria-label="Loading payroll">
+        <RollaLoader />
+      </div>
+    );
+
+  const { settings } = setup.data;
+  if (!settings.setup_completed)
+    return (
+      <PayrollSetup
+        businessId={setup.businessId}
+        settings={settings}
+        onCompleted={setup.reload}
+      />
+    );
 
   return (
     <div className="w-full">

@@ -1,6 +1,6 @@
 import Button from "@/components/shared/form/button";
 import { BillDialog } from "../shared/components";
-import { BillReadError } from "../shared/read-components";
+import { ReadError } from "@/components/shared/read-error";
 import { useContractorRead } from "../shared/use-contractor-read";
 import { billHireResource } from "@/api/services/contractor-bills.service";
 import { LoadingState } from "@/components/shared/rolla-loader";
@@ -22,7 +22,7 @@ export default function BillInvoicePreview({
       {read.loading ? (
         <LoadingState label="Loading invoice" className="h-80" />
       ) : read.error ? (
-        <BillReadError error={read.error} onRetry={read.reload} />
+        <ReadError error={read.error} onRetry={read.reload} />
       ) : read.data?.url ? (
         <>
           <iframe

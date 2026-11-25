@@ -7,7 +7,8 @@ import type { Column } from "@/components/shared/table";
 import { Pagination } from "@/components/shared/pagination";
 import HireWizardProgress from "@/pages/teams/common/hire-wizard-progress";
 import { BillPanel, CurrencyFlag, Status } from "../shared/components";
-import { BillReadTable, BillReadError, BillEmpty } from "../shared/read-components";
+import { BillReadTable, BillEmpty } from "../shared/read-components";
+import { ReadError } from "@/components/shared/read-error";
 import {
   billDate,
   billMoney,
@@ -304,7 +305,7 @@ export default function BillPaymentFlow() {
               ))}
             </div>
           ) : payment.walletsError ? (
-            <BillReadError
+            <ReadError
               error={payment.walletsError}
               onRetry={payment.reloadWallets}
             />

@@ -15,7 +15,8 @@ import type {
   ContractorItem,
 } from "@/utils/lib/types/contractor-bills.types";
 import { BillConfirm, BillPanel, TextAction } from "../shared/components";
-import { BillEmpty, BillReadError } from "../shared/read-components";
+import { BillEmpty } from "../shared/read-components";
+import { ReadError } from "@/components/shared/read-error";
 import {
   billDate,
   billMoney,
@@ -132,7 +133,7 @@ export default function BillContractDetails() {
   if (read.error || !contract)
     return (
       <BillPanel>
-        <BillReadError
+        <ReadError
           error={read.error || "Contract not found"}
           onRetry={read.reload}
         />

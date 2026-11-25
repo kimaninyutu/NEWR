@@ -1,7 +1,25 @@
-import { addDays, addMonths, endOfMonth, isValid, parseISO, subDays } from "date-fns";
+import { addDays, addMonths, endOfMonth, format, isValid, parseISO, subDays } from "date-fns";
+import type {
+  CreateScheduleRequest,
+  PayrollFrequency,
+} from "@/utils/lib/types/payroll.types";
 import { monthlyStartOptions, payPeriodStartDayOptions } from "./data";
 
 export type ScheduleFrequency = "Weekly" | "Bi-weekly" | "Monthly";
+
+const API_FREQUENCY: Record<ScheduleFrequency, PayrollFrequency> = {
+  Weekly: "weekly",
+  "Bi-weekly": "biweekly",
+  Monthly: "monthly",
+};
+
+/** The form frequency for an API pay frequency the form offers, else undefined. */
+export const scheduleFrequencyFor = (frequency: string | null | undefined) =>
+  (Object.keys(API_FREQUENCY) as ScheduleFrequency[]).find(
+    (key) => API_FREQUENCY[key] === frequency,
+  );
+
+const isoDate = (date: Date) => format(date, "yyyy-MM-dd");
 
 export interface ScheduleValues {
   name: string;
@@ -40,7 +58,7 @@ export const createScheduleValues = (
   name: frequency === "Monthly" ? "Monthly Schedule" : "Bi-Weekly Schedule",
   frequency,
   periodStartsOn: defaultPeriodStartsOn(frequency),
-  periodStart: "2026-03-01",
+  periodStart: isoDate(new Date()),
 });
 
 export const isScheduleValid = (values: ScheduleValues) =>
@@ -71,3 +89,25 @@ export const upcomingPeriods = (values: ScheduleValues, count: number): Schedule
 
 export const fundingDeadline = (firstPayDate: Date) =>
   subDays(firstPayDate, FUNDING_LEAD_DAYS);
+
+/** The first payment date, as the API's yyyy-MM-dd. Undefined until the period start is valid. */
+export const firstPayDate = (values: ScheduleValues) => {
+  const [first] = upcomingPeriods(values, 1);
+  return first && isoDate(first.payDate);
+};
+
+/**
+ * POST /payroll/schedules body. `pay_period_start_day` is left out so the API
+ * takes it from the period start date, which is what the preview shows.
+ */
+export const toCreateScheduleRequest = (
+  values: ScheduleValues,
+  payDate: string,
+  walletAccountId?: string,
+): CreateScheduleRequest => ({
+  name: values.name.trim(),
+  frequency: API_FREQUENCY[values.frequency],
+  first_period_start: values.periodStart,
+  first_pay_date: payDate,
+  wallet_account_id: walletAccountId,
+});

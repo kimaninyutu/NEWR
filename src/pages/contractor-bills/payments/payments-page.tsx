@@ -25,7 +25,7 @@ import {
   Status,
   StatusFilter,
 } from "../shared/components";
-import { BillReadError } from "../shared/read-components";
+import { ReadError } from "@/components/shared/read-error";
 import {
   billDate,
   billMoney,
@@ -327,7 +327,7 @@ export function BillPaymentDetails() {
         {read.loading ? (
           <LoadingState label="Loading payment" className="min-h-64" />
         ) : read.error || !payment ? (
-          <BillReadError
+          <ReadError
             error={read.error || "Payment not found"}
             onRetry={read.reload}
           />

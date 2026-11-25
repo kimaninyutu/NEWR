@@ -5,6 +5,8 @@ interface ActionFooterProps {
   onPrimary: () => void;
   primaryLabel?: string;
   primaryDisabled?: boolean;
+  /** Why the primary action failed, shown above the buttons. */
+  error?: string;
 }
 
 /** Centred "Back" + primary action pair that ends the setup and pay run screens. */
@@ -13,16 +15,26 @@ export const ActionFooter = ({
   onPrimary,
   primaryLabel = "Continue",
   primaryDisabled = false,
+  error,
 }: ActionFooterProps) => (
-  <div className="flex items-center justify-center gap-8">
-    <Button color="WHITE" className="w-full max-w-[276px]" onClick={onBack}>
-      Back
-    </Button>
-    <Button
-      className="w-full max-w-[276px] normal-case"
-      disabled={primaryDisabled}
-      onClick={onPrimary}>
-      {primaryLabel}
-    </Button>
+  <div className="space-y-4">
+    {error && (
+      <p
+        role="alert"
+        className="whitespace-pre-line text-center body-sm text-(--color-text-error)">
+        {error}
+      </p>
+    )}
+    <div className="flex items-center justify-center gap-8">
+      <Button color="WHITE" className="w-full max-w-[276px]" onClick={onBack}>
+        Back
+      </Button>
+      <Button
+        className="w-full max-w-[276px] normal-case"
+        disabled={primaryDisabled}
+        onClick={onPrimary}>
+        {primaryLabel}
+      </Button>
+    </div>
   </div>
 );

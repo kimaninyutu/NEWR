@@ -1,19 +1,27 @@
+import { useMemo } from "react";
+import { useBusinessRead } from "@/api/hooks/use-business-read";
+import { businessApi } from "@/api/services/business-api.service";
 import Button from "@/components/shared/form/button";
+import { ReadError } from "@/components/shared/read-error";
 import { useModal } from "@/utils/hooks/useModal";
+import type { Hire } from "@/utils/lib/types/hiring.types";
 import { ActionFooter } from "../../common/action-footer";
-import { availableEmployees, type AvailableEmployee } from "../payruns/data";
 import { AddEmployeeModal } from "../payruns/modals/add-employee-modal";
 import { AddTeamIllustration } from "./illustrations";
 import { StepLayout } from "./step-layout";
+import { teamMemberFromHire, type TeamMember } from "./team-members";
 
 interface TeamStepProps {
-  members: AvailableEmployee[];
-  onMembersChange: (members: AvailableEmployee[]) => void;
+  members: TeamMember[];
+  onMembersChange: (members: TeamMember[]) => void;
   onBack: () => void;
   onContinue: () => void;
 }
 
-const columns: { key: keyof AvailableEmployee; label: string }[] = [
+// Payroll pays active hires only. One page covers the team for now.
+const ACTIVE_HIRES = { status: "active", limit: 100 };
+
+const columns: { key: keyof TeamMember; label: string }[] = [
   { key: "name", label: "Name" },
   { key: "employmentType", label: "Employment Type" },
   { key: "country", label: "Country" },
@@ -22,7 +30,7 @@ const columns: { key: keyof AvailableEmployee; label: string }[] = [
   { key: "role", label: "Role" },
 ];
 
-const TeamTable = ({ members }: { members: AvailableEmployee[] }) => (
+const TeamTable = ({ members }: { members: TeamMember[] }) => (
   <div className="overflow-x-auto">
     <table className="w-full min-w-[720px] text-center body-md text-[#363146]">
       <thead className="bg-[#F8FAFC]">
@@ -51,18 +59,22 @@ const TeamTable = ({ members }: { members: AvailableEmployee[] }) => (
 
 export const TeamStep = ({ members, onMembersChange, onBack, onContinue }: TeamStepProps) => {
   const { openModal } = useModal();
+  const hires = useBusinessRead<{ hires: Hire[] }>(
+    businessApi.read,
+    "hires",
+    ACTIVE_HIRES,
+  );
+  const candidates = useMemo(
+    () => hires.data?.hires.map(teamMemberFromHire) ?? [],
+    [hires.data],
+  );
 
   const openAddMember = () =>
     openModal(
       <AddEmployeeModal
+        employees={candidates}
         existingIds={members.map((member) => member.id)}
-        onAdd={(added) => {
-          const addedIds = new Set(added.map((employee) => employee.id));
-          const newMembers = availableEmployees.filter((employee) =>
-            addedIds.has(employee.id),
-          );
-          onMembersChange([...members, ...newMembers]);
-        }}
+        onAdd={(added) => onMembersChange([...members, ...added])}
       />,
     );
 
@@ -74,9 +86,13 @@ export const TeamStep = ({ members, onMembersChange, onBack, onContinue }: TeamS
         description="Before you can run payroll, you'll need to add the employees you want to pay. ">
         <div className="mt-16 flex flex-col items-center gap-8">
           <AddTeamIllustration />
-          <Button  onClick={openAddMember}>
-            Add team member
-          </Button>
+          {hires.error ? (
+            <ReadError error={hires.error} onRetry={hires.reload} />
+          ) : (
+            <Button disabled={hires.loading} onClick={openAddMember}>
+              Add team member
+            </Button>
+          )}
         </div>
       </StepLayout>
     );

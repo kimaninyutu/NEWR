@@ -20,7 +20,8 @@ import type {
   ContractorContractsData,
 } from "@/utils/lib/types/contractor-bills.types";
 import { useContractorRead } from "../shared/use-contractor-read";
-import { BillReadError, BillReadTable } from "../shared/read-components";
+import { BillReadTable } from "../shared/read-components";
+import { ReadError } from "@/components/shared/read-error";
 import { BillPanel, Status, StatusFilter } from "../shared/components";
 
 export default function BillContracts() {
@@ -130,7 +131,7 @@ export default function BillContracts() {
         </Button>
       </div>
       {metadata.error && (
-        <BillReadError error={metadata.error} onRetry={metadata.reload} />
+        <ReadError error={metadata.error} onRetry={metadata.reload} />
       )}
       <BillReadTable
         rows={read.data?.contracts ?? []}

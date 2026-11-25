@@ -12,7 +12,7 @@ import {
   MAX_DOCUMENT_SIZE_BYTES,
 } from "@/utils/lib/form-validation/contractor-validation";
 import { BillDialog } from "../shared/components";
-import { BillReadError } from "../shared/read-components";
+import { ReadError } from "@/components/shared/read-error";
 import { useContractorRead } from "../shared/use-contractor-read";
 import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import { localDate } from "@/utils/lib/dates";
@@ -129,7 +129,7 @@ export default function BillItemForm({
       }}
     >
       {metadata.error ? (
-        <BillReadError error={metadata.error} onRetry={metadata.reload} />
+        <ReadError error={metadata.error} onRetry={metadata.reload} />
       ) : (
         <form
           className="space-y-6"
