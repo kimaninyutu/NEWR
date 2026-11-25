@@ -21,6 +21,7 @@ import { transactionService } from "@/api/services/transaction.service";
 import type { Transaction } from "@/utils/lib/types/transaction.types";
 import CadUnavailableModal from "./components/cad-unavailable-modal";
 import { isCadPaused } from "./components/cad-paused";
+import StatementModal from "./components/statement-modal";
 
 interface WalletDetailProps {
   onInteracEmailLinked?: () => void;
@@ -128,6 +129,9 @@ const WalletDetails = ({ onInteracEmailLinked }: WalletDetailProps) => {
               navigate(`/wallet/${id}/send-fund`);
             }}
             onFundWallet={handlerFundWallet}
+            onStatement={() => {
+              if (wallet) openModal(<StatementModal wallet={wallet} />);
+            }}
           />
         </div>
 
