@@ -56,3 +56,94 @@ export interface CreateScheduleRequest {
 export interface PayrollScheduleRef {
   schedule_id: string;
 }
+
+export interface PayrollTotals {
+  gross: string;
+  benefits: string;
+  tax: string;
+  deductions: string;
+  employer_contribution: string;
+  net: string;
+  total_cost: string;
+}
+
+/** A schedule's open run as the schedule endpoints embed it. */
+export interface PayrollRunSummary {
+  run_id: string;
+  period_start: string;
+  period_end: string;
+  pay_date: string;
+  status: string;
+  currency: string;
+  employee_count: number;
+  totals: PayrollTotals;
+}
+
+/** A hire as the schedule and run endpoints show them. */
+export interface PayrollEmployee {
+  hire_id: string;
+  full_name: string | null;
+  email: string | null;
+  category: string | null;
+  country: string | null;
+  job_title: string | null;
+  start_date: string | null;
+  compensation: {
+    currency: string | null;
+    type: "salary" | "hourly" | null;
+    contract_type: "fixed_rate" | "pay_as_you_go" | null;
+    pay_frequency: string | null;
+  } | null;
+  eligible: boolean;
+  ineligible_reason: string | null;
+}
+
+export interface PayrollSchedule {
+  schedule_id: string;
+  name: string;
+  frequency: PayrollFrequency;
+  payment_group: string | null;
+  pay_period_start_day: string | null;
+  tax_year: number;
+  tax_year_range: { start: string; end: string };
+  first_period_start: string;
+  first_pay_date: string;
+  currency: string | null;
+  wallet: PayrollWallet | null;
+  /** `incomplete` until it has a wallet and an employee; `next_run` is null until then. */
+  status: "active" | "incomplete";
+  employee_count: number;
+  next_run: PayrollRunSummary | null;
+}
+
+/** GET /schedules/{id} adds the team. */
+export interface PayrollScheduleDetail extends PayrollSchedule {
+  employees: PayrollEmployee[];
+}
+
+export type UpdateScheduleRequest = Partial<
+  Omit<CreateScheduleRequest, "wallet_account_id">
+> & {
+  wallet_account_id?: string;
+  payment_group?: string | null;
+  pay_period_start_day?: string;
+  tax_year?: number;
+};
+
+export interface PayrollRunItem {
+  item_id: string;
+  employee: PayrollEmployee;
+  status: "included" | "skipped";
+  currency: string;
+  totals: PayrollTotals;
+}
+
+export interface PayrollRun extends PayrollRunSummary {
+  items: PayrollRunItem[];
+}
+
+export interface PayrollCalendarPeriod {
+  period_start: string;
+  period_end: string;
+  pay_date: string;
+}

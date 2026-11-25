@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { ReadError } from "@/components/shared/read-error";
 import { useModal } from "@/utils/hooks/useModal";
+import type { PayrollSchedule } from "@/utils/lib/types/payroll.types";
+import { PayrollLoading } from "../../common/payroll-loading";
+import { usePayrollRead } from "../../common/use-payroll-read";
+import { editSchedulePath, scheduleCalendarPath } from "../../routes";
 import { PayRunEmptyState } from "./components/payrun-empty-state";
 import { CreateScheduleModal } from "./modals/create-schedule-modal";
 import { ActivePayRuns } from "./active-pay-runs";
@@ -17,18 +22,20 @@ const PayRuns = () => {
   const { scheduleStatus, setScheduleStatus, payslipSent, setPayslipSent } =
     usePayrun();
   const [view, setView] = useState<View>("active");
+  const schedules = usePayrollRead<{ schedules: PayrollSchedule[] }>("schedules");
 
   const openCreateSchedule = () =>
     openModal(
       <CreateScheduleModal
-        onCreated={() => {
-          setScheduleStatus("active");
-          setView("active");
-        }}
+        onCreated={(scheduleId) => navigate(editSchedulePath(scheduleId))}
       />,
     );
 
-  if (scheduleStatus === "none") {
+  if (schedules.error)
+    return <ReadError error={schedules.error} onRetry={schedules.reload} />;
+  if (!schedules.data) return <PayrollLoading label="Loading pay runs" />;
+
+  if (schedules.data.schedules.length === 0) {
     return <PayRunEmptyState onCreateSchedule={openCreateSchedule} />;
   }
 
@@ -55,6 +62,7 @@ const PayRuns = () => {
 
   return (
     <ActivePayRuns
+      schedules={schedules.data.schedules}
       processed={scheduleStatus === "processed"}
       payslipSent={payslipSent}
       onNewRun={openCreateSchedule}
@@ -63,12 +71,12 @@ const PayRuns = () => {
         setPayslipSent(false);
         setView("process");
       }}
-      onEdit={() => navigate("/payroll/pay-runs/edit")}
+      onEdit={(scheduleId) => navigate(editSchedulePath(scheduleId))}
       onCancelled={() => {
         setScheduleStatus("active");
         setPayslipSent(false);
       }}
-      onOpenCalendar={() => navigate("/payroll/pay-runs/calendar")}
+      onOpenCalendar={(scheduleId) => navigate(scheduleCalendarPath(scheduleId))}
     />
   );
 };

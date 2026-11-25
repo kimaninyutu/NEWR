@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useModal } from "@/utils/hooks/useModal";
 import type { PayrollSettings } from "@/utils/lib/types/payroll.types";
 import { PayRunStepper } from "../payruns/components/payrun-stepper";
-import { usePayrun } from "../payruns/context/use-payrun";
 import { PayrunStatusModal } from "../payruns/modals/payrun-status-modal";
 import {
   createScheduleValues,
@@ -20,7 +19,7 @@ import {
 import { ScheduleStep } from "./schedule-step";
 import { SetupIntro } from "./setup-intro";
 import { TaxInfoStep } from "./tax-info-step";
-import { sharedPayFrequency, type TeamMember } from "./team-members";
+import { sharedPayFrequency, type TeamMember } from "../payruns/team-members";
 import { TeamStep } from "./team-step";
 import { useSetupActions } from "./use-setup-actions";
 import { WalletStep } from "./wallet-step";
@@ -48,8 +47,6 @@ const scheduleFailedMessage = (reason: string) =>
  */
 export const PayrollSetup = ({ businessId, settings, onCompleted }: PayrollSetupProps) => {
   const { openModal } = useModal();
-  // Until Pay Runs reads the API, it still shows its schedule card from this flag.
-  const { setScheduleStatus } = usePayrun();
   const actions = useSetupActions(businessId);
   const [started, setStarted] = useState(false);
   const [step, setStep] = useState(FIRST_STEP);
@@ -92,10 +89,7 @@ export const PayrollSetup = ({ businessId, settings, onCompleted }: PayrollSetup
             title="Payroll setup completed"
             message={scheduleError ? scheduleFailedMessage(scheduleError) : COMPLETED_MESSAGE}
             buttonText="Go to payroll"
-            onDone={() => {
-              if (!scheduleError) setScheduleStatus("active");
-              onCompleted();
-            }}
+            onDone={onCompleted}
           />,
         ),
     );

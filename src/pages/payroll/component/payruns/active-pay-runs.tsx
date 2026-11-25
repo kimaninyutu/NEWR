@@ -1,20 +1,23 @@
 import { useState } from "react";
 import Button from "@/components/shared/form/button";
-import { payRunSchedule } from "./data";
+import type { PayrollSchedule } from "@/utils/lib/types/payroll.types";
 import { ActivePayRunCard } from "./components/active-pay-run-card";
 import { PayRunHistoryTable } from "./components/pay-run-history-table";
+import { toRunStats, toScheduleSummary } from "./schedule-view";
 
 interface ActivePayRunsProps {
+  schedules: PayrollSchedule[];
   processed: boolean;
   payslipSent?: boolean;
   onNewRun: () => void;
   onProcess: () => void;
-  onEdit: () => void;
+  onEdit: (scheduleId: string) => void;
   onCancelled: () => void;
-  onOpenCalendar?: () => void;
+  onOpenCalendar: (scheduleId: string) => void;
 }
 
 export const ActivePayRuns = ({
+  schedules,
   processed,
   payslipSent = false,
   onNewRun,
@@ -23,7 +26,8 @@ export const ActivePayRuns = ({
   onCancelled,
   onOpenCalendar,
 }: ActivePayRunsProps) => {
-  const [skipped, setSkipped] = useState(false);
+  // Skipping is not connected to the API yet (next slice).
+  const [skippedIds, setSkippedIds] = useState<string[]>([]);
 
   return (
     <section className="space-y-6 py-6">
@@ -34,18 +38,23 @@ export const ActivePayRuns = ({
         </Button>
       </div>
 
-      <ActivePayRunCard
-        schedule={payRunSchedule}
-        processed={processed}
-        payslipSent={payslipSent}
-        skipped={skipped}
-        defaultOpen
-        onProcess={onProcess}
-        onEdit={onEdit}
-        onCancelled={onCancelled}
-        onSkipped={() => setSkipped(true)}
-        onOpenCalendar={onOpenCalendar}
-      />
+      {schedules.map((schedule, index) => (
+        <ActivePayRunCard
+          key={schedule.schedule_id}
+          schedule={toScheduleSummary(schedule)}
+          stats={schedule.next_run && toRunStats(schedule.next_run.totals)}
+          currency={schedule.next_run?.currency ?? schedule.currency ?? ""}
+          processed={processed}
+          payslipSent={payslipSent}
+          skipped={skippedIds.includes(schedule.schedule_id)}
+          defaultOpen={index === 0}
+          onProcess={onProcess}
+          onEdit={() => onEdit(schedule.schedule_id)}
+          onCancelled={onCancelled}
+          onSkipped={() => setSkippedIds((ids) => [...ids, schedule.schedule_id])}
+          onOpenCalendar={() => onOpenCalendar(schedule.schedule_id)}
+        />
+      ))}
 
       <PayRunHistoryTable />
     </section>

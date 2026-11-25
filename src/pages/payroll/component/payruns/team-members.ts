@@ -1,11 +1,14 @@
 import { format, isValid, parseISO } from "date-fns";
-import type { Hire } from "@/utils/lib/types/hiring.types";
-import type { AvailableEmployee } from "../payruns/data";
+import type { PayrollEmployee } from "@/utils/lib/types/payroll.types";
+import type { AvailableEmployee } from "./data";
 
 export interface TeamMember extends AvailableEmployee {
   /** The hire's API pay frequency ("monthly"), used to preset the schedule. */
   payFrequency: string | null;
 }
+
+/** The hire fields both the hires list and the payroll endpoints return. */
+type HireSummary = Omit<PayrollEmployee, "eligible" | "ineligible_reason">;
 
 const NONE = "—";
 
@@ -27,7 +30,7 @@ const displayDate = (value: string | null) => {
   return date && isValid(date) ? format(date, "dd/MM/yyyy") : NONE;
 };
 
-export const teamMemberFromHire = (hire: Hire): TeamMember => {
+export const teamMemberFromHire = (hire: HireSummary): TeamMember => {
   const pay = hire.compensation;
   return {
     id: hire.hire_id,
@@ -41,6 +44,14 @@ export const teamMemberFromHire = (hire: Hire): TeamMember => {
     payFrequency: pay?.pay_frequency ?? null,
   };
 };
+
+/** A schedule candidate; one the API marks ineligible is shown but cannot be picked. */
+export const candidateFromEmployee = (employee: PayrollEmployee): TeamMember => ({
+  ...teamMemberFromHire(employee),
+  unavailableReason: employee.eligible
+    ? null
+    : (employee.ineligible_reason ?? "Cannot be added to this schedule."),
+});
 
 /** The pay frequency every member shares, or null when they differ. */
 export const sharedPayFrequency = (members: TeamMember[]) => {

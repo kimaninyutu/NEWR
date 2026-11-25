@@ -17,10 +17,11 @@ export type BusinessReader = <T>(
  * Reads `resource` for the selected business, re-reading when the business,
  * resource or params change, or when `reload()` is called. A response for an
  * older key is dropped, so a slow earlier request never overwrites a newer one.
+ * A null `resource` reads nothing (for data that depends on another read).
  */
 export function useBusinessRead<T>(
   read: BusinessReader,
-  resource: string,
+  resource: string | null,
   params: ReadParams = {},
   noBusinessMessage = "Select a business to continue.",
 ) {
@@ -34,7 +35,7 @@ export function useBusinessRead<T>(
     error?: string;
   }>();
   useEffect(() => {
-    if (!businessId) return;
+    if (!businessId || resource === null) return;
     let cancelled = false;
     read<T>(resource, businessId, JSON.parse(query)).then(
       ({ data }) => {
@@ -53,7 +54,7 @@ export function useBusinessRead<T>(
     businessId,
     data: current?.data,
     error: businessId ? current?.error : noBusinessMessage,
-    loading: !!businessId && !current,
+    loading: !!businessId && resource !== null && !current,
     reload: () => setRevision((value) => value + 1),
   };
 }

@@ -1,7 +1,6 @@
 import useDocumentTitle from "@/utils/hooks/useDocuments";
 import { useState } from "react";
 import { useLocation } from "react-router";
-import { RollaLoader } from "@/components/shared/rolla-loader";
 import { ReadError } from "@/components/shared/read-error";
 import type { PayrollSettings } from "@/utils/lib/types/payroll.types";
 import PayRuns from "./component/payruns/payruns";
@@ -10,6 +9,7 @@ import { Payments } from "./component/payments/payments";
 import { PayrollReports } from "./component/reports/payroll-reports";
 import { PayrollSetup } from "./component/setup/payroll-setup";
 import { PayrollTabs, type PayrollTab } from "./component/payroll-tabs";
+import { PayrollLoading } from "./common/payroll-loading";
 import { usePayrollRead } from "./common/use-payroll-read";
 
 const PayRoll = () => {
@@ -20,12 +20,7 @@ const PayRoll = () => {
   const setup = usePayrollRead<{ settings: PayrollSettings }>("settings");
 
   if (setup.error) return <ReadError error={setup.error} onRetry={setup.reload} />;
-  if (!setup.data || !setup.businessId)
-    return (
-      <div className="grid place-items-center py-24" aria-label="Loading payroll">
-        <RollaLoader />
-      </div>
-    );
+  if (!setup.data || !setup.businessId) return <PayrollLoading label="Loading payroll" />;
 
   const { settings } = setup.data;
   if (!settings.setup_completed)

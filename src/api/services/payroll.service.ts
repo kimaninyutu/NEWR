@@ -13,4 +13,8 @@ export const payrollService = {
     apiService.post<ApiEnvelope<T>>(path(businessId, resource), body),
   put: <T>(resource: string, body: unknown, businessId: string) =>
     apiService.put<ApiEnvelope<T>>(path(businessId, resource), body),
+  patch: <T>(resource: string, body: unknown, businessId: string) =>
+    apiService.patch<ApiEnvelope<T>>(path(businessId, resource), body),
+  remove: <T>(resource: string, businessId: string) =>
+    apiService.delete<ApiEnvelope<T>>(path(businessId, resource)),
 };

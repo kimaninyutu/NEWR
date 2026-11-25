@@ -1,0 +1,383 @@
+import { http, HttpResponse } from "msw";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { Route, Routes, useLocation } from "react-router";
+import { describe, expect, it } from "vitest";
+import { server } from "@/test/mocks/server";
+import { renderWithProviders } from "@/test/render";
+import { makeBusinessState } from "@/test/factories/business";
+import {
+  WALLET_ID,
+  makePayrollEmployee,
+  makeRun,
+  makeSchedule,
+} from "@/test/factories/payroll";
+import type { PayrollScheduleDetail } from "@/utils/lib/types/payroll.types";
+import { payrollRoutes } from "../../routes";
+import { PayRunCalendar } from "./calendar/pay-run-calendar";
+import { PayrunProvider } from "./context/payrun-context";
+import { EditPayRun } from "./edit/edit-pay-run";
+import PayRuns from "./payruns";
+
+// Requests and responses follow Hiring_API.md: "Payroll" (schedules, the
+// schedule's employees, pay run, calendar) and the wallets list.
+const api = "https://api.rolla.test/test-business";
+const payroll = `${api}/payroll`;
+const schedulePath = `${payroll}/schedules/sched_01`;
+
+const ok = (data: unknown) =>
+  HttpResponse.json({ status: "success", message: "OK", data });
+const rejected = (status: number, message: string, errors?: Record<string, string>) =>
+  HttpResponse.json(
+    { status: "error", message, ...(errors && { data: { errors } }) },
+    { status },
+  );
+
+type Write = { method: string; path: string; body?: unknown };
+
+/** Records a write and answers it with `data`. */
+const recordTo = (writes: Write[], data: unknown = {}) =>
+  async ({ request }: { request: Request }) => {
+    const text = await request.text();
+    writes.push({
+      method: request.method,
+      path: new URL(request.url).pathname.replace("/test-business/payroll/", ""),
+      ...(text && { body: JSON.parse(text) }),
+    });
+    return ok(data);
+  };
+
+/** The schedule and its open run, counting how often the schedule is read. */
+function serveSchedule(schedule: PayrollScheduleDetail = makeSchedule()) {
+  const reads = { schedule: 0 };
+  server.use(
+    http.get(schedulePath, () => {
+      reads.schedule++;
+      return ok({ schedule });
+    }),
+    http.get(`${payroll}/runs/run_02`, () => ok({ run: makeRun() })),
+  );
+  return reads;
+}
+
+function LocationProbe() {
+  return <p data-testid="location">{useLocation().pathname}</p>;
+}
+
+const renderPayRuns = (path: string) =>
+  renderWithProviders(
+    <PayrunProvider>
+      <Routes>
+        <Route path={payrollRoutes.home} element={<PayRuns />} />
+        <Route path={payrollRoutes.editSchedule} element={<EditPayRun />} />
+        <Route path={payrollRoutes.calendar} element={<PayRunCalendar />} />
+      </Routes>
+      <LocationProbe />
+    </PayrunProvider>,
+    { preloadedState: { business: makeBusinessState() }, initialEntries: [path] },
+  );
+
+const editPath = "/payroll/pay-runs/sched_01/edit";
+const location = () => screen.getByTestId("location");
+
+describe("Pay Runs tab", () => {
+  it("shows one card per schedule with its next run", async () => {
+    server.use(
+      http.get(`${payroll}/schedules`, () =>
+        ok({
+          schedules: [
+            makeSchedule(),
+            makeSchedule({
+              schedule_id: "sched_02",
+              name: "Weekly contractors",
+              status: "incomplete",
+              employee_count: 0,
+              next_run: null,
+            }),
+          ],
+        }),
+      ),
+    );
+    const { user } = renderPayRuns("/payroll");
+
+    expect(await screen.findByRole("heading", { name: "Monthly payroll" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Weekly contractors" })).toBeInTheDocument();
+    expect(screen.getByText("01/02/2027 - 28/02/2027")).toBeInTheDocument();
+    expect(screen.getByText("CA$10,200.00")).toBeInTheDocument();
+    expect(screen.getByText("CA$10,360.00")).toBeInTheDocument();
+
+    // The incomplete schedule has no run to show or process yet.
+    await user.click(screen.getByRole("button", { name: "Expand schedule" }));
+    expect(screen.getByText(/Add employees and a wallet in Edit pay run/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Process Pay Run" })).toHaveLength(1);
+
+    await user.click(screen.getAllByRole("button", { name: "Edit pay run" })[1]);
+    expect(location()).toHaveTextContent("/payroll/pay-runs/sched_02/edit");
+  });
+
+  it("creates a schedule from the empty state and opens it to add employees", async () => {
+    const writes: Write[] = [];
+    server.use(
+      http.get(`${payroll}/schedules`, () => ok({ schedules: [] })),
+      http.post(`${payroll}/schedules`, recordTo(writes, { schedule: { schedule_id: "sched_09" } })),
+    );
+    const { user } = renderPayRuns("/payroll");
+
+    await user.click(await screen.findByRole("button", { name: "Create Pay run Schedule" }));
+    fireEvent.change(screen.getByLabelText(/Pay Period Start/, { selector: "input" }), {
+      target: { value: "2027-01-01" },
+    });
+    await user.click(screen.getByRole("button", { name: "Create Schedule" }));
+
+    expect(await screen.findByText(/Add the employees you want to pay/)).toBeInTheDocument();
+    expect(writes).toEqual([
+      {
+        method: "POST",
+        path: "schedules",
+        body: {
+          name: "Monthly Schedule",
+          frequency: "monthly",
+          first_period_start: "2027-01-01",
+          first_pay_date: "2027-02-02",
+        },
+      },
+    ]);
+    await user.click(screen.getByRole("button", { name: "View Payrun" }));
+    expect(location()).toHaveTextContent("/payroll/pay-runs/sched_09/edit");
+  });
+});
+
+describe("Edit Pay Run", () => {
+  it("shows the schedule, its wallet and each employee's pay on the open run", async () => {
+    serveSchedule();
+    renderPayRuns(editPath);
+
+    expect(await screen.findByText("Monthly payroll")).toBeInTheDocument();
+    expect(screen.getByText("Canadian Dollar (CAD)")).toBeInTheDocument();
+    const row = screen.getByText("Ada Lovelace").closest("tr")!;
+    expect(row).toHaveTextContent("CA$10,200.00");
+    expect(row).toHaveTextContent("CA$8,870.00");
+  });
+
+  it("lists the team without pay while the schedule has no run yet", async () => {
+    // No run handler: reading a run here would fail the test.
+    server.use(
+      http.get(schedulePath, () =>
+        ok({ schedule: makeSchedule({ status: "incomplete", wallet: null, next_run: null }) }),
+      ),
+    );
+    renderPayRuns(editPath);
+
+    expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose Wallet" })).toBeInTheDocument();
+  });
+
+  it("saves only the schedule fields that changed", async () => {
+    const reads = serveSchedule();
+    const writes: Write[] = [];
+    server.use(http.patch(schedulePath, recordTo(writes)));
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Edit Schedule" }));
+    expect(screen.getByLabelText(/Tax Year Range/)).toHaveValue("01/01/2027 - 31/12/2027");
+    const name = screen.getByLabelText(/Schedule Name/);
+    await user.clear(name);
+    await user.type(name, "Head office payroll");
+    const group = screen.getByLabelText(/Payment Group/);
+    await user.clear(group);
+    await user.type(group, "Salaried staff");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(reads.schedule).toBe(2));
+    expect(writes).toEqual([
+      {
+        method: "PATCH",
+        path: "schedules/sched_01",
+        body: { name: "Head office payroll", payment_group: "Salaried staff" },
+      },
+    ]);
+    expect(screen.queryByText("Edit Payrun Schedule")).not.toBeInTheDocument();
+  });
+
+  it("keeps the schedule form open with the API's reason when a change is refused", async () => {
+    serveSchedule();
+    server.use(
+      http.patch(schedulePath, () =>
+        rejected(422, "Please check the highlighted fields and try again.", {
+          frequency: "frequency cannot change after a run was processed.",
+        }),
+      ),
+    );
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Edit Schedule" }));
+    await user.selectOptions(screen.getByLabelText(/Payrun Frequency/), "weekly");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "frequency cannot change after a run was processed.",
+    );
+    expect(screen.getByText("Edit Payrun Schedule")).toBeInTheDocument();
+  });
+
+  it("changes the wallet the schedule is paid from", async () => {
+    serveSchedule();
+    const writes: Write[] = [];
+    server.use(
+      http.get(`${api}/wallets`, () =>
+        ok([
+          { account_id: WALLET_ID, currency: "CAD", balance: "50000.0000", status: "active" },
+          { account_id: "wallet_usd", currency: "USD", balance: "900.0000", status: "active" },
+        ]),
+      ),
+      http.patch(schedulePath, recordTo(writes)),
+    );
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Change Wallet" }));
+    await user.click(await screen.findByRole("button", { name: /US Dollar \(USD\)/ }));
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() =>
+      expect(writes).toEqual([
+        { method: "PATCH", path: "schedules/sched_01", body: { wallet_account_id: "wallet_usd" } },
+      ]),
+    );
+  });
+
+  it("adds eligible employees and shows why others cannot be added", async () => {
+    const reads = serveSchedule();
+    const writes: Write[] = [];
+    server.use(
+      http.get(`${schedulePath}/eligible-employees`, () =>
+        ok({
+          employees: [
+            makePayrollEmployee({ hire_id: "hire_05", full_name: "Grace Hopper" }),
+            makePayrollEmployee({
+              hire_id: "hire_06",
+              full_name: "Maya Chen",
+              eligible: false,
+              ineligible_reason: "Paid in USD; this schedule pays in CAD.",
+            }),
+          ],
+        }),
+      ),
+      http.post(`${schedulePath}/employees`, recordTo(writes)),
+    );
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Add Employee" }));
+    expect(await screen.findByText("Paid in USD; this schedule pays in CAD.")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Select Maya Chen" })).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: "Select Grace Hopper" }));
+    const dialog = screen.getByText("Add Employee to Pay run").closest("section")!;
+    await user.click(within(dialog).getByRole("button", { name: "Add Employee" }));
+
+    await waitFor(() => expect(reads.schedule).toBe(2));
+    expect(writes).toEqual([
+      { method: "POST", path: "schedules/sched_01/employees", body: { hire_ids: ["hire_05"] } },
+    ]);
+    expect(screen.queryByText("Add Employee to Pay run")).not.toBeInTheDocument();
+  });
+
+  it("keeps the picker open with the reason when adding is refused", async () => {
+    serveSchedule();
+    server.use(
+      http.get(`${schedulePath}/eligible-employees`, () =>
+        ok({ employees: [makePayrollEmployee({ hire_id: "hire_05", full_name: "Grace Hopper" })] }),
+      ),
+      http.post(`${schedulePath}/employees`, () =>
+        rejected(422, "Please check the highlighted fields and try again.", {
+          "hire_ids.hire_05": "Grace Hopper is paid weekly; this schedule is monthly.",
+        }),
+      ),
+    );
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Add Employee" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Select Grace Hopper" }));
+    const dialog = screen.getByText("Add Employee to Pay run").closest("section")!;
+    await user.click(within(dialog).getByRole("button", { name: "Add Employee" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Grace Hopper is paid weekly; this schedule is monthly.",
+    );
+  });
+
+  it("removes an employee from the schedule", async () => {
+    const reads = serveSchedule();
+    const writes: Write[] = [];
+    server.use(http.delete(`${schedulePath}/employees/hire_03`, recordTo(writes)));
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Actions for Ada Lovelace" }));
+    await user.click(screen.getByRole("button", { name: "Remove Employee" }));
+    const confirm = screen.getAllByRole("button", { name: "Remove Employee" }).at(-1)!;
+    await user.click(confirm);
+
+    expect(await screen.findByText("Employee Removed")).toBeInTheDocument();
+    expect(writes).toEqual([{ method: "DELETE", path: "schedules/sched_01/employees/hire_03" }]);
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(reads.schedule).toBe(2));
+  });
+
+  it("deletes the schedule and returns to Pay Runs", async () => {
+    serveSchedule();
+    const writes: Write[] = [];
+    server.use(
+      http.delete(schedulePath, recordTo(writes, { schedule_id: "sched_01" })),
+      http.get(`${payroll}/schedules`, () => ok({ schedules: [] })),
+    );
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Delete Schedule" }));
+    const confirm = screen.getAllByRole("button", { name: "Delete Schedule" }).at(-1)!;
+    await user.click(confirm);
+
+    expect(await screen.findByText("Schedule Deleted")).toBeInTheDocument();
+    expect(writes).toEqual([{ method: "DELETE", path: "schedules/sched_01" }]);
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(location()).toHaveTextContent(/^\/payroll$/);
+  });
+
+  it("keeps the schedule when deleting is refused", async () => {
+    serveSchedule();
+    server.use(
+      http.delete(schedulePath, () => rejected(409, "A pay run is being processed.")),
+    );
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Delete Schedule" }));
+    await user.click(screen.getAllByRole("button", { name: "Delete Schedule" }).at(-1)!);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("A pay run is being processed.");
+    expect(screen.queryByText("Schedule Deleted")).not.toBeInTheDocument();
+  });
+});
+
+describe("Pay run calendar", () => {
+  it("opens on the next pay day's month and reads each month the business picks", async () => {
+    serveSchedule();
+    const months: (string | null)[] = [];
+    server.use(
+      http.get(`${schedulePath}/calendar`, ({ request }) => {
+        const month = new URL(request.url).searchParams.get("month");
+        months.push(month);
+        return ok({
+          month,
+          periods: [
+            { period_start: `${month}-01`, period_end: `${month}-28`, pay_date: `${month}-28` },
+          ],
+        });
+      }),
+    );
+    const { user } = renderPayRuns("/payroll/pay-runs/sched_01/calendar");
+
+    expect(await screen.findByText("February 2027")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("28")).toHaveClass("bg-[#3C329D]"));
+    expect(screen.getAllByText("01")[0]).toHaveClass("bg-[#8B83A4]");
+
+    await user.selectOptions(screen.getByLabelText("Select month"), "2");
+    expect(await screen.findByText("March 2027")).toBeInTheDocument();
+    await waitFor(() => expect(months).toEqual(["2027-02", "2027-03"]));
+  });
+});

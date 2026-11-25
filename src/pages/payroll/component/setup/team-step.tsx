@@ -9,7 +9,7 @@ import { ActionFooter } from "../../common/action-footer";
 import { AddEmployeeModal } from "../payruns/modals/add-employee-modal";
 import { AddTeamIllustration } from "./illustrations";
 import { StepLayout } from "./step-layout";
-import { teamMemberFromHire, type TeamMember } from "./team-members";
+import { teamMemberFromHire, type TeamMember } from "../payruns/team-members";
 
 interface TeamStepProps {
   members: TeamMember[];

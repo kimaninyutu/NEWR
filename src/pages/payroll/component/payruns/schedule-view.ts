@@ -1,0 +1,72 @@
+import { format, isValid, parseISO } from "date-fns";
+import type {
+  PayrollEmployee,
+  PayrollRunItem,
+  PayrollSchedule,
+  PayrollTotals,
+} from "@/utils/lib/types/payroll.types";
+import type { Employee, PayRunSchedule, PayRunStat } from "./data";
+
+const FREQUENCY_LABELS: Record<string, string> = {
+  weekly: "Weekly",
+  biweekly: "Bi-weekly",
+  semimonthly: "Semi-monthly",
+  monthly: "Monthly",
+};
+
+export const frequencyLabel = (frequency: string) =>
+  FREQUENCY_LABELS[frequency] ?? frequency;
+
+/** "2027-01-31" as the design shows dates: "31/01/2027". */
+export const displayDate = (value: string | null | undefined) => {
+  const date = value ? parseISO(value) : undefined;
+  return date && isValid(date) ? format(date, "dd/MM/yyyy") : "—";
+};
+
+/** The card and summary header. An incomplete schedule has no open run yet. */
+export const toScheduleSummary = (schedule: PayrollSchedule): PayRunSchedule => {
+  const run = schedule.next_run;
+  return {
+    name: schedule.name,
+    employeeCount: schedule.employee_count,
+    frequency: frequencyLabel(schedule.frequency),
+    paymentPeriod: run
+      ? `${displayDate(run.period_start)} - ${displayDate(run.period_end)}`
+      : "—",
+    payDate: displayDate(run?.pay_date),
+    status: schedule.status === "active" ? "Active" : "Incomplete",
+  };
+};
+
+export const toRunStats = (totals: PayrollTotals): PayRunStat[] => [
+  { label: "Gross Earnings", amount: totals.gross },
+  { label: "Deductions", amount: totals.deductions },
+  { label: "Contribution", amount: totals.employer_contribution },
+  { label: "Total Cost", amount: totals.total_cost },
+];
+
+/** A schedule member before the schedule has a run to price them in. */
+export const toUnpricedEmployeeRow = (
+  employee: PayrollEmployee,
+  currency: string,
+): Employee => ({
+  id: employee.hire_id,
+  name: employee.full_name ?? employee.email ?? "—",
+  gross: "0",
+  benefits: "0",
+  tax: "0",
+  deductions: "0",
+  netPay: "0",
+  currency: employee.compensation?.currency ?? currency,
+});
+
+export const toEmployeeRow = (item: PayrollRunItem): Employee => ({
+  id: item.employee.hire_id,
+  name: item.employee.full_name ?? item.employee.email ?? "—",
+  gross: item.totals.gross,
+  benefits: item.totals.benefits,
+  tax: item.totals.tax,
+  deductions: item.totals.deductions,
+  netPay: item.totals.net,
+  currency: item.currency,
+});

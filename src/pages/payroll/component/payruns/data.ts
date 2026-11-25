@@ -66,26 +66,10 @@ export const employeePayBreakdown: EmployeePayBreakdown = {
   ],
 };
 
-export const payRunSchedule: PayRunSchedule = {
-  name: "Bi-Weekly Schedule",
-  employeeCount: 5,
-  frequency: "Bi-weekly",
-  paymentPeriod: "1/03/2026 - 15/03/2026",
-  payDate: "15/03/2026",
-  status: "Active",
-};
-
 export interface PayRunStat {
   label: string;
   amount: string;
 }
-
-export const activePayRunStats: PayRunStat[] = [
-  { label: "Gross Earnings", amount: "120000" },
-  { label: "Deductions", amount: "7628" },
-  { label: "Contribution", amount: "2837" },
-  { label: "Total Cost", amount: "125093" },
-];
 
 export type PayRunHistoryStatus =
   | "Pending"
@@ -133,60 +117,7 @@ export const payRunHistory: PayRunHistoryRow[] = [
   },
 ];
 
-export const payRunEmployees: Employee[] = [
-  {
-    id: "john-smith",
-    name: "John Smith",
-    gross: "4800",
-    benefits: "480",
-    tax: "180",
-    deductions: "120",
-    netPay: "4020",
-    currency: "USD",
-  },
-  {
-    id: "jane-doe",
-    name: "Jane Doe",
-    gross: "3200",
-    benefits: "320",
-    tax: "120",
-    deductions: "350",
-    netPay: "2410",
-    currency: "USD",
-  },
-  {
-    id: "robert-jones",
-    name: "Robert Jones",
-    gross: "5600",
-    benefits: "560",
-    tax: "160",
-    deductions: "100",
-    netPay: "4780",
-    currency: "USD",
-  },
-  {
-    id: "mary-brown",
-    name: "Mary Brown",
-    gross: "3000",
-    benefits: "300",
-    tax: "200",
-    deductions: "580",
-    netPay: "1920",
-    currency: "USD",
-  },
-  {
-    id: "michael-davis",
-    name: "Michael Davis",
-    gross: "4900",
-    benefits: "490",
-    tax: "140",
-    deductions: "210",
-    netPay: "4060",
-    currency: "USD",
-  },
-];
-
-/** Directory of people that can be added to a pay run (stands in for the backend). */
+/** A row in the "Add Employee" picker. */
 export interface AvailableEmployee {
   id: string;
   name: string;
@@ -196,103 +127,9 @@ export interface AvailableEmployee {
   payType: string;
   role: string;
   startDate: string;
+  /** Why this person cannot be picked (other currency, no payout method…). */
+  unavailableReason?: string | null;
 }
-
-export const availableEmployees: AvailableEmployee[] = [
-  {
-    id: "john-smith",
-    name: "John Smith",
-    employmentType: "Direct Employee",
-    country: "United States",
-    currency: "USD",
-    payType: "Salary",
-    role: "Developer",
-    startDate: "20/04/2026",
-  },
-  {
-    id: "jane-doe",
-    name: "Jane Doe",
-    employmentType: "Global Employee",
-    country: "Canada",
-    currency: "CAD",
-    payType: "Hourly",
-    role: "Accountant",
-    startDate: "25/04/2026",
-  },
-  {
-    id: "robert-jones",
-    name: "Robert Jones",
-    employmentType: "Global Employee",
-    country: "Mexico",
-    currency: "MXN",
-    payType: "Salary",
-    role: "Technician",
-    startDate: "01/05/2026",
-  },
-  {
-    id: "mary-brown",
-    name: "Mary Brown",
-    employmentType: "Direct Employee",
-    country: "France",
-    currency: "EUR",
-    payType: "Milestone",
-    role: "Analyst",
-    startDate: "15/05/2026",
-  },
-  {
-    id: "michael-davis",
-    name: "Michael Davis",
-    employmentType: "Direct Employee",
-    country: "Germany",
-    currency: "EUR",
-    payType: "Salary",
-    role: "Developer",
-    startDate: "31/05/2026",
-  },
-  {
-    id: "amara-okafor",
-    name: "Amara Okafor",
-    employmentType: "Global Employee",
-    country: "Nigeria",
-    currency: "NGN",
-    payType: "Salary",
-    role: "Designer",
-    startDate: "05/05/2026",
-  },
-  {
-    id: "liam-chen",
-    name: "Liam Chen",
-    employmentType: "Contractor",
-    country: "Singapore",
-    currency: "SGD",
-    payType: "Hourly",
-    role: "Engineer",
-    startDate: "10/05/2026",
-  },
-  {
-    id: "sofia-rossi",
-    name: "Sofia Rossi",
-    employmentType: "Direct Employee",
-    country: "Italy",
-    currency: "EUR",
-    payType: "Salary",
-    role: "Marketer",
-    startDate: "12/05/2026",
-  },
-];
-
-export const employeeFromAvailable = (
-  candidate: AvailableEmployee,
-): Employee => ({
-  id: candidate.id,
-  name: candidate.name,
-  gross: "0",
-  benefits: "0",
-  tax: "0",
-  deductions: "0",
-  netPay: "0",
-  currency: "USD",
-});
 
 export interface WalletOption {
   id: string;
@@ -302,56 +139,7 @@ export interface WalletOption {
   status: string;
 }
 
-export const payrunWallets: WalletOption[] = [
-  {
-    id: "cad",
-    name: "Canadian Dollars (CAD)",
-    currency: "CAD",
-    balance: "23000",
-    status: "Active",
-  },
-  {
-    id: "gbp",
-    name: "British Pounds (GBP)",
-    currency: "GBP",
-    balance: "20",
-    status: "Active",
-  },
-  {
-    id: "usd",
-    name: "United States Dollar (USD)",
-    currency: "USD",
-    balance: "256356",
-    status: "Active",
-  },
-  {
-    id: "ngn",
-    name: "Nigerian Naira (NGN)",
-    currency: "NGN",
-    balance: "400",
-    status: "Active",
-  },
-];
-
 export type PayRunCalendarMark = "cycle-start" | "pay-day";
-
-export interface PayRunCalendarMonth {
-  year: number;
-  /** 0-indexed month (0 = January). */
-  month: number;
-  marks: Record<number, PayRunCalendarMark>;
-}
-
-export const payRunCalendarMonth: PayRunCalendarMonth = {
-  year: 2026,
-  month: 0,
-  marks: {
-    1: "cycle-start",
-    13: "pay-day",
-    15: "cycle-start",
-    26: "pay-day",
-  },
-};
 
 export interface PayrunReviewSummary {
   groupName: string;
@@ -384,12 +172,6 @@ export const scheduleFrequencyOptions = toOptions([
   "Monthly",
 ]);
 
-export const paymentGroupOptions = toOptions([
-  "Bi-weekly",
-  "Monthly",
-  "Contractors",
-]);
-
 export const payPeriodStartDayOptions = toOptions([
   "Monday",
   "Tuesday",
@@ -401,16 +183,4 @@ export const payPeriodStartDayOptions = toOptions([
 export const monthlyStartOptions = toOptions([
   "1st of each month",
   "15th of each month",
-]);
-
-export const taxYearOptions = toOptions(["2026", "2025", "2024"]);
-
-export const taxYearRangeOptions = toOptions([
-  "1/03/2026 - 1/03/2027",
-  "1/03/2025 - 1/03/2026",
-]);
-
-export const firstPayRunPeriodOptions = toOptions([
-  "1/03/2026 - 15/03/2026",
-  "16/03/2026 - 31/03/2026",
 ]);

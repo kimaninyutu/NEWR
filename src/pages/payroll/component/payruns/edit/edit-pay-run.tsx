@@ -1,29 +1,34 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import Button from "@/components/shared/form/button";
-import FormatCurrency from "@/components/shared/format-currency";
 import { BackArrowIcon } from "@/components/shared/icons";
+import { ReadError } from "@/components/shared/read-error";
 import { useModal } from "@/utils/hooks/useModal";
-import {
-  availableEmployees,
-  employeeFromAvailable,
-  payRunEmployees,
-  payRunSchedule,
-  payrunWallets,
-  type Employee,
-} from "../data";
-import { usePayrun } from "../context/use-payrun";
+import type {
+  PayrollRun,
+  PayrollScheduleDetail,
+} from "@/utils/lib/types/payroll.types";
+import { PayrollLoading } from "../../../common/payroll-loading";
+import { usePayrollApi } from "../../../common/use-payroll-api";
+import { usePayrollRead } from "../../../common/use-payroll-read";
+import { payrollRoutes, payRunsTabState } from "../../../routes";
+import type { Employee } from "../data";
 import { ConfirmActionModal } from "../components/confirm-action-modal";
 import { EmployeeTable } from "../components/employee-table";
+import { EmployeeToolbar } from "../components/employee-toolbar";
 import { ScheduleSummaryCard } from "../components/schedule-summary-card";
-import { WalletCurrencyIcon } from "../components/wallet-currency-icon";
-import { AddEmployeeModal } from "../modals/add-employee-modal";
+import { AddScheduleEmployeesModal } from "../modals/add-schedule-employees-modal";
 import { ChangeWalletModal } from "../modals/change-wallet-modal";
 import { EmployeePayDetailModal } from "../modals/employee-pay-detail-modal";
 import { PayrunStatusModal } from "../modals/payrun-status-modal";
 import { ScheduleFormModal } from "../modals/schedule-form-modal";
-import { EmployeeToolbar } from "../components/employee-toolbar";
+import {
+  toEmployeeRow,
+  toScheduleSummary,
+  toUnpricedEmployeeRow,
+} from "../schedule-view";
 import { EmployeeRowMenu } from "./employee-row-menu";
+import { ScheduleWalletCard } from "./schedule-wallet-card";
 
 const SecondaryAction = ({ onClick, children }: { onClick: () => void; children: string }) => (
   <button
@@ -34,52 +39,66 @@ const SecondaryAction = ({ onClick, children }: { onClick: () => void; children:
   </button>
 );
 
-/** Standalone screen at `/payroll/pay-runs/edit`. */
+/** Standalone screen at `/payroll/pay-runs/:scheduleId/edit`. */
 export const EditPayRun = () => {
   const navigate = useNavigate();
   const { openModal } = useModal();
-  const { setScheduleStatus, selectedWalletId, setSelectedWalletId } =
-    usePayrun();
+  const payroll = usePayrollApi();
+  const { scheduleId = "" } = useParams();
+  const schedulePath = `schedules/${encodeURIComponent(scheduleId)}`;
+  const scheduleRead = usePayrollRead<{ schedule: PayrollScheduleDetail }>(schedulePath);
+  const schedule = scheduleRead.data?.schedule;
+  const runId = schedule?.next_run?.run_id;
+  // The open run prices each employee; an incomplete schedule has none yet.
+  const runRead = usePayrollRead<{ run: PayrollRun }>(
+    runId ? `runs/${encodeURIComponent(runId)}` : null,
+  );
   const [search, setSearch] = useState("");
-  const [employees, setEmployees] = useState(payRunEmployees);
   const [rowMenu, setRowMenu] = useState<{
     employee: Employee;
     rect: DOMRect;
   } | null>(null);
 
-  const wallet =
-    payrunWallets.find((option) => option.id === selectedWalletId) ??
-    payrunWallets[0];
+  const backToPayRuns = () => navigate(payrollRoutes.home, { state: payRunsTabState });
 
+  const reload = () => {
+    scheduleRead.reload();
+    runRead.reload();
+  };
+
+  const error = scheduleRead.error ?? runRead.error;
+  if (error) return <ReadError error={error} onRetry={reload} />;
+  if (!schedule || runRead.loading) return <PayrollLoading label="Loading pay run" />;
+
+  const run = runRead.data?.run;
+  const employees = run
+    ? run.items.map(toEmployeeRow)
+    : schedule.employees.map((employee) =>
+        toUnpricedEmployeeRow(employee, schedule.currency ?? ""),
+      );
   const shownEmployees = employees.filter((employee) =>
     employee.name.toLowerCase().includes(search.toLowerCase()),
   );
 
-  const backToPayRuns = () =>
-    navigate("/payroll", { state: { tab: "payrun" } });
-
   const openEditSchedule = () =>
-    openModal(<ScheduleFormModal />);
+    openModal(<ScheduleFormModal schedule={schedule} onSaved={reload} />);
 
   const openAddEmployee = () =>
     openModal(
-      <AddEmployeeModal
-        employees={availableEmployees}
-        existingIds={employees.map((employee) => employee.id)}
-        onAdd={(added) =>
-          setEmployees((current) => [
-            ...current,
-            ...added.map(employeeFromAvailable),
-          ])
-        }
+      <AddScheduleEmployeesModal
+        scheduleId={scheduleId}
+        existingIds={schedule.employees.map(({ hire_id }) => hire_id)}
+        onAdded={reload}
       />,
     );
 
   const openChangeWallet = () =>
     openModal(
       <ChangeWalletModal
-        selectedWalletId={selectedWalletId}
-        onConfirm={setSelectedWalletId}
+        selectedWalletId={schedule.wallet?.account_id ?? ""}
+        onConfirm={(walletId) =>
+          payroll.patch(schedulePath, { wallet_account_id: walletId }).then(reload)
+        }
       />,
     );
 
@@ -90,20 +109,20 @@ export const EditPayRun = () => {
         message="Are you sure you want to delete this pay run schedule?"
         confirmLabel="Delete Schedule"
         onConfirm={() =>
-          openModal(
-            <PayrunStatusModal
-              title="Schedule Deleted"
-              message="You have successfully deleted the bi-weekly pay run schedule."
-              onDone={() => {
-                setScheduleStatus("none");
-                backToPayRuns();
-              }}
-            />,
+          payroll.remove(schedulePath).then(() =>
+            openModal(
+              <PayrunStatusModal
+                title="Schedule Deleted"
+                message={`You have successfully deleted the ${schedule.name} pay run schedule.`}
+                onDone={backToPayRuns}
+              />,
+            ),
           )
         }
       />,
     );
 
+  // Skipping an employee is part of the run and comes with the next slice.
   const skipEmployee = (employee: Employee) =>
     openModal(
       <ConfirmActionModal
@@ -125,20 +144,20 @@ export const EditPayRun = () => {
     openModal(
       <ConfirmActionModal
         title="Remove Employee"
-        message={`Are you sure you want to remove ${employee.name} from this pay run?`}
+        message={`Are you sure you want to remove ${employee.name} from this pay run schedule?`}
         confirmLabel="Remove Employee"
         onConfirm={() =>
-          openModal(
-            <PayrunStatusModal
-              title="Employee Removed"
-              message={`${employee.name} has been removed from this pay run.`}
-              onDone={() =>
-                setEmployees((current) =>
-                  current.filter((item) => item.id !== employee.id),
-                )
-              }
-            />,
-          )
+          payroll
+            .remove(`${schedulePath}/employees/${encodeURIComponent(employee.id)}`)
+            .then(() =>
+              openModal(
+                <PayrunStatusModal
+                  title="Employee Removed"
+                  message={`${employee.name} has been removed from this pay run schedule.`}
+                  onDone={reload}
+                />,
+              ),
+            )
         }
       />,
     );
@@ -162,32 +181,18 @@ export const EditPayRun = () => {
 
       <article className="space-y-6 border border-[#EEEEF4] bg-white p-3 sm:p-6">
         <ScheduleSummaryCard
-          schedule={payRunSchedule}
+          schedule={toScheduleSummary(schedule)}
           action={<SecondaryAction onClick={openEditSchedule}>Edit Schedule</SecondaryAction>}
         />
 
-        <div className="flex items-start justify-between gap-4 border border-[#EEEEF4] p-6">
-          <div className="space-y-4">
-            <p className="flex items-center gap-2 body-md text-[#1D1A27]">
-              <WalletCurrencyIcon currency={wallet.currency} />
-              {wallet.name}
-            </p>
-            <div>
-              <p className="body-sm text-[#514A68]">Available Balance</p>
-              <FormatCurrency
-                amount={Number(wallet.balance)}
-                code={wallet.currency}
-                className="mt-1 block h5 text-[#3C329D]"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col items-end gap-12">
-            <span className="rounded bg-[#D6F5D3] px-1 py-0.5 text-[10px] text-[#078900]">
-              {wallet.status}
-            </span>
-            <SecondaryAction onClick={openChangeWallet}>Change Wallet</SecondaryAction>
-          </div>
-        </div>
+        <ScheduleWalletCard
+          wallet={schedule.wallet}
+          action={
+            <SecondaryAction onClick={openChangeWallet}>
+              {schedule.wallet ? "Change Wallet" : "Choose Wallet"}
+            </SecondaryAction>
+          }
+        />
 
         <EmployeeToolbar
           search={search}

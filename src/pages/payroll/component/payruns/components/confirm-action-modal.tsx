@@ -1,3 +1,4 @@
+import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import Button from "@/components/shared/form/button";
 import { useModal } from "@/utils/hooks/useModal";
 import { ModalShell } from "../../../common/modal-shell";
@@ -7,7 +8,8 @@ interface ConfirmActionModalProps {
   message: string;
   confirmLabel: string;
   cancelLabel?: string;
-  onConfirm: () => void;
+  /** May return the API call; its failure is shown here and the dialog stays open. */
+  onConfirm: () => unknown;
 }
 
 /**
@@ -24,6 +26,7 @@ export const ConfirmActionModal = ({
   onConfirm,
 }: ConfirmActionModalProps) => {
   const { closeModal } = useModal();
+  const confirming = useGuardedMutation();
 
   return (
     <ModalShell title={title} className="w-[373px]">
@@ -53,11 +56,20 @@ export const ConfirmActionModal = ({
 
       <p className="body-sm text-[#363146] my-8">{message}</p>
 
+      {confirming.error && (
+        <p role="alert" className="body-sm text-(--color-text-error)">
+          {confirming.error}
+        </p>
+      )}
+
       <div className="mt-6 flex gap-3">
         <Button color="WHITE"  onClick={closeModal} className="flex-1">
           {cancelLabel}
         </Button>
-        <Button className="flex-1" onClick={onConfirm}>
+        <Button
+          className="flex-1"
+          disabled={confirming.busy}
+          onClick={() => confirming.run(async () => onConfirm(), () => {})}>
           {confirmLabel}
         </Button>
       </div>

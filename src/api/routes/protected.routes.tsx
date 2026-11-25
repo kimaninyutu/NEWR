@@ -36,6 +36,7 @@ import { Navigate, Outlet } from "react-router";
 import { PayrunProvider } from "@/pages/payroll/component/payruns/context/payrun-context";
 import { EditPayRun } from "@/pages/payroll/component/payruns/edit/edit-pay-run";
 import { PayRunCalendar } from "@/pages/payroll/component/payruns/calendar/pay-run-calendar";
+import { payrollRoutes } from "@/pages/payroll/routes";
 import SettingPage from "@/pages/settings/settings-page";
 import PublicRoute from "./public-route";
 import SessionExpiredPage from "@/pages/auth/feedbacks/session-expired";
@@ -197,15 +198,15 @@ export const protectedRoutes = [
         ),
         children: [
           {
-            path: "/payroll",
+            path: payrollRoutes.home,
             element: <PayRoll />,
           },
           {
-            path: "/payroll/pay-runs/edit",
+            path: payrollRoutes.editSchedule,
             element: <EditPayRun />,
           },
           {
-            path: "/payroll/pay-runs/calendar",
+            path: payrollRoutes.calendar,
             element: <PayRunCalendar />,
           },
         ],

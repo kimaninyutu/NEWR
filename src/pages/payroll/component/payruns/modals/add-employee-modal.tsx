@@ -2,14 +2,18 @@ import { useMemo, useState } from "react";
 import Button from "@/components/shared/form/button";
 import { FilterIcon, SearchIcon } from "@/components/shared/icons";
 import { useModal } from "@/utils/hooks/useModal";
+import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import type { AvailableEmployee } from "../data";
 
 interface AddEmployeeModalProps<T extends AvailableEmployee> {
-  /** Everyone who can be picked. */
-  employees: T[];
+  /** Everyone who can be picked; undefined while they load. */
+  employees: T[] | undefined;
   /** Ids already in the pay run — filtered out of the picker. */
   existingIds: string[];
-  onAdd: (employees: T[]) => void;
+  /** May return the API call; the modal stays open with its error if it fails. */
+  onAdd: (employees: T[]) => unknown;
+  /** Why the list could not be loaded. */
+  loadError?: string;
 }
 
 const columns = ["Name", "Employment Type", "Country", "Start Date"] as const;
@@ -18,18 +22,21 @@ const Checkbox = ({
   checked,
   onToggle,
   label,
+  disabled = false,
 }: {
   checked: boolean;
   onToggle: () => void;
   label: string;
+  disabled?: boolean;
 }) => (
   <button
     type="button"
     role="checkbox"
     aria-checked={checked}
     aria-label={label}
+    disabled={disabled}
     onClick={onToggle}
-    className={`grid h-5 w-5 place-items-center rounded-md border transition-colors ${
+    className={`grid h-5 w-5 place-items-center rounded-md border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
       checked ? "border-[#3C329D] bg-[#3C329D]" : "border-[#C7C2E6] bg-white"
     }`}>
     {checked && (
@@ -50,20 +57,23 @@ export const AddEmployeeModal = <T extends AvailableEmployee>({
   employees,
   existingIds,
   onAdd,
+  loadError,
 }: AddEmployeeModalProps<T>) => {
   const { closeModal } = useModal();
+  const adding = useGuardedMutation();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
 
   const candidates = useMemo(
     () =>
-      employees.filter(
+      (employees ?? []).filter(
         (candidate) =>
           !existingIds.includes(candidate.id) &&
           candidate.name.toLowerCase().includes(search.toLowerCase()),
       ),
     [employees, existingIds, search],
   );
+  const emptyMessage = loadError ?? (employees ? "No employees to add" : "Loading employees…");
 
   const toggle = (id: string) =>
     setSelected((current) =>
@@ -73,11 +83,10 @@ export const AddEmployeeModal = <T extends AvailableEmployee>({
     );
 
   const submit = () => {
-    const picked = employees.filter((candidate) =>
+    const picked = candidates.filter((candidate) =>
       selected.includes(candidate.id),
     );
-    if (picked.length) onAdd(picked);
-    closeModal();
+    adding.run(async () => onAdd(picked), closeModal);
   };
 
   return (
@@ -129,9 +138,17 @@ export const AddEmployeeModal = <T extends AvailableEmployee>({
                       checked={selected.includes(candidate.id)}
                       onToggle={() => toggle(candidate.id)}
                       label={`Select ${candidate.name}`}
+                      disabled={!!candidate.unavailableReason}
                     />
                   </td>
-                  <td className="px-3 py-4">{candidate.name}</td>
+                  <td className="px-3 py-4">
+                    {candidate.name}
+                    {candidate.unavailableReason && (
+                      <span className="mt-1 block body-xs text-[#8B83A4]">
+                        {candidate.unavailableReason}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-3 py-4">{candidate.employmentType}</td>
                   <td className="px-3 py-4">{candidate.country}</td>
                   <td className="px-3 py-4">{candidate.startDate}</td>
@@ -139,8 +156,11 @@ export const AddEmployeeModal = <T extends AvailableEmployee>({
               ))}
               {candidates.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-6 text-center text-[#8B83A4]">
-                    No employees to add
+                  <td
+                    colSpan={5}
+                    role={loadError ? "alert" : undefined}
+                    className="py-6 text-center text-[#8B83A4]">
+                    {emptyMessage}
                   </td>
                 </tr>
               )}
@@ -149,6 +169,12 @@ export const AddEmployeeModal = <T extends AvailableEmployee>({
         </div>
       </div>
 
+      {adding.error && (
+        <p role="alert" className="mt-4 whitespace-pre-line body-sm text-(--color-text-error)">
+          {adding.error}
+        </p>
+      )}
+
       <div className="mt-5 flex gap-4">
         <Button color="WHITE" className="flex-1 py-3" onClick={closeModal}>
           Cancel
@@ -156,7 +182,7 @@ export const AddEmployeeModal = <T extends AvailableEmployee>({
         <Button
           className="flex-1 py-3"
           onClick={submit}
-          disabled={selected.length === 0}>
+          disabled={selected.length === 0 || adding.busy}>
           Add Employee
         </Button>
       </div>

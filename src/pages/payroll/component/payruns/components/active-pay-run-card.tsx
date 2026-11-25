@@ -8,7 +8,7 @@ import {
   SkipIcon,
 } from "@/components/shared/icons";
 import { useModal } from "@/utils/hooks/useModal";
-import { activePayRunStats, type PayRunSchedule } from "../data";
+import type { PayRunSchedule, PayRunStat } from "../data";
 import { AddAdjustmentModal } from "../modals/add-adjustment-modal";
 import { PayrunStatusModal } from "../modals/payrun-status-modal";
 import { ConfirmActionModal } from "./confirm-action-modal";
@@ -16,6 +16,9 @@ import { ScheduleSummaryCard } from "./schedule-summary-card";
 
 interface ActivePayRunCardProps {
   schedule: PayRunSchedule;
+  /** The open run's totals; null while the schedule is incomplete (no run yet). */
+  stats: PayRunStat[] | null;
+  currency: string;
   processed?: boolean;
   /** Only after payslips are sent can the processed run be cancelled. */
   payslipSent?: boolean;
@@ -30,6 +33,8 @@ interface ActivePayRunCardProps {
 
 export const ActivePayRunCard = ({
   schedule,
+  stats,
+  currency,
   processed = false,
   payslipSent = false,
   skipped = false,
@@ -155,18 +160,24 @@ export const ActivePayRunCard = ({
           <p className="body-xs-semibold text-[#363146]">Next Pay run</p>
           <ScheduleSummaryCard schedule={schedule} />
 
-          <div className="grid grid-cols-2 divide-x divide-y divide-[#EEEEF4] bg-[#F8FAFC] lg:grid-cols-4 lg:divide-y-0 items-center text-center">
-            {activePayRunStats.map((stat) => (
-              <div key={stat.label} className="px-4 py-3">
-                <p className="body-xs text-[#514A68]">{stat.label}</p>
-                <FormatCurrency
-                  amount={Number(stat.amount)}
-                  code="USD"
-                  className="mt-1 block body-sm text-[#1D1A27]"
-                />
-              </div>
-            ))}
-          </div>
+          {stats ? (
+            <div className="grid grid-cols-2 divide-x divide-y divide-[#EEEEF4] bg-[#F8FAFC] lg:grid-cols-4 lg:divide-y-0 items-center text-center">
+              {stats.map((stat) => (
+                <div key={stat.label} className="px-4 py-3">
+                  <p className="body-xs text-[#514A68]">{stat.label}</p>
+                  <FormatCurrency
+                    amount={Number(stat.amount)}
+                    code={currency}
+                    className="mt-1 block body-sm text-[#1D1A27]"
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="bg-[#F8FAFC] px-4 py-3 body-xs text-[#514A68]">
+              Add employees and a wallet in Edit pay run to start this schedule&rsquo;s pay runs.
+            </p>
+          )}
 
           {processed && payslipSent ? (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -194,9 +205,11 @@ export const ActivePayRunCard = ({
                   </button>
                 ))}
               </div>
-              <Button className="normal-case" size="SMALL" onClick={onProcess}>
-                Process Pay Run
-              </Button>
+              {stats && (
+                <Button className="normal-case" size="SMALL" onClick={onProcess}>
+                  Process Pay Run
+                </Button>
+              )}
             </div>
           )}
         </div>
