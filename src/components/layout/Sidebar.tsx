@@ -159,7 +159,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 </svg>
               }
             />
-            {/* <NavItem
+            <NavItem
             to="/transactions"
             label="Transactions"
             icon={
@@ -179,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 />
               </svg>
             }
-          /> */}
+          />
           </NavSection>
 
           <NavSection title="Operations">
