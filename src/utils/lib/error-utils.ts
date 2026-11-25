@@ -30,7 +30,33 @@ export const getServerValidationErrors = (
   );
 };
 
+// Not "check your internet": this message is shown without confirming the
+// server is unreachable, so the cause may be on our side (the backend is down,
+// or one route is blocked) while the user's connection is fine.
+export const NO_CONNECTION_MESSAGE =
+  "We couldn't reach Rolla. Check your connection and try again.";
+
+export const TIMEOUT_MESSAGE =
+  "This is taking longer than usual. Please try again.";
+
+// The request was sent but no reply came back: offline, timed out, or the
+// backend is unreachable. Cancelled requests don't count.
+export const isConnectionError = (err: unknown): boolean =>
+  axios.isAxiosError(err) &&
+  !err.response &&
+  !!err.request &&
+  err.code !== axios.AxiosError.ERR_CANCELED;
+
+// The request hit its axios `timeout`: the server is slow, not unreachable.
+export const isTimeoutError = (err: unknown): boolean =>
+  axios.isAxiosError(err) &&
+  (err.code === axios.AxiosError.ECONNABORTED ||
+    err.code === axios.AxiosError.ETIMEDOUT);
+
 export const getErrorMessage = (err: unknown): string => {
+  if (isTimeoutError(err)) return TIMEOUT_MESSAGE;
+  if (isConnectionError(err)) return NO_CONNECTION_MESSAGE;
+
   if (axios.isAxiosError(err)) {
     const serverData = err.response?.data as BackendError;
 

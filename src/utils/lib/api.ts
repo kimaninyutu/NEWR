@@ -1,12 +1,20 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import axios from "axios";
+import type {
+  AxiosError,
+  AxiosResponse,
+  InternalAxiosRequestConfig,
+} from "axios";
 import { getConfig } from "./config";
 import type { ApiOptions } from "./api-options";
 
 export const axiosInstance = axios.create();
 
-import { getStoreState } from "./store/store";
+import { getStoreState, store } from "./store/store";
 import { expireSession, isIdle, refreshAccessToken } from "./session";
+import { connectionLost } from "./store/network-store/networkSlice";
+import { isConnectionError } from "./error-utils";
+import { canReachServer, isConnectionWatched } from "./connection";
 import type {
   SubmitBusinessResponse,
   UpdateOwnerResponse,
@@ -44,10 +52,93 @@ axiosInstance.interceptors.request.use((config) => {
 
 let sessionExpiry: Promise<void> | null = null;
 
+// "No reply" can also be a CORS failure or a blocked request while the
+// internet works, so only show No Connection once the server itself can't be
+// reached. One check is shared by every load that fails at the same time.
+// Resolves true when this check put the No Connection screen up.
+let connectionCheck: { epoch: number; done: Promise<boolean> } | null = null;
+const confirmConnectionLost = () => {
+  // A check that started before the last recovery or page change is stale and
+  // must not put the screen back over the page now showing.
+  const startedAt = getStoreState().network.epoch;
+  if (connectionCheck?.epoch === startedAt) return connectionCheck.done;
+
+  const done = canReachServer().then((reachable) => {
+    const stale = getStoreState().network.epoch !== startedAt;
+    if (reachable || stale) return false;
+    store.dispatch(connectionLost());
+    return true;
+  });
+  connectionCheck = { epoch: startedAt, done };
+  void done.finally(() => {
+    if (connectionCheck?.done === done) connectionCheck = null;
+  });
+  return done;
+};
+
+// Resolves true once the connection is back, or false if the user moved to
+// another page (or left the dashboard) first and the load is no longer wanted.
+const waitForConnection = () =>
+  new Promise<boolean>((resolve) => {
+    const start = getStoreState().network;
+    const unsubscribe = store.subscribe(() => {
+      const now = getStoreState().network;
+      if (now.retryKey === start.retryKey && now.epoch === start.epoch) return;
+      unsubscribe();
+      resolve(now.retryKey !== start.retryKey);
+    });
+  });
+
+// Identical loads held at the same time share one replay, so a load fired
+// repeatedly while offline goes out once on reconnect, not once per attempt.
+const heldLoads = new Map<string, Promise<AxiosResponse>>();
+const holdKey = (config: InternalAxiosRequestConfig) =>
+  JSON.stringify([config.baseURL, config.url, config.params]);
+
+const holdUntilReconnect = (error: AxiosError) => {
+  const config = error.config!;
+  const key = holdKey(config);
+  const held = heldLoads.get(key);
+  if (held) return held;
+
+  const replay = waitForConnection()
+    .then((back) =>
+      back ? axiosInstance.request(config) : Promise.reject(error),
+    )
+    .finally(() => heldLoads.delete(key));
+  heldLoads.set(key, replay);
+  return replay;
+};
+
 // Handle 401 Unauthorized globally: refresh once and retry, else expire the session
 axiosInstance.interceptors.response.use(
+  // Recovery only comes from a reachability check (Try again, the automatic
+  // check or the browser's online event), never from an unrelated reply.
   (response) => response,
   async (error) => {
+    // A page load that can't reach the backend shows No Connection. The load
+    // is held, not failed, and replayed when the connection returns, so the
+    // page never shows its own error for it and keeps whatever was typed.
+    // Failed saves keep their form on screen and surface the error as a toast.
+    if (
+      isConnectionError(error) &&
+      error.config &&
+      (error.config.method ?? "get").toLowerCase() === "get"
+    ) {
+      // Outside the dashboard nothing can bring a held load back, so fail
+      // straight away instead of waiting on a reachability check.
+      if (!isConnectionWatched()) return Promise.reject(error);
+
+      const lost =
+        getStoreState().network.isOffline || (await confirmConnectionLost());
+      // Background polls opt out of holding: their next tick fetches fresh
+      // data, so holding every tick would only replay them in a burst.
+      if (!lost || error.config.meta?.holdWhenOffline === false) {
+        return Promise.reject(error);
+      }
+      return holdUntilReconnect(error);
+    }
+
     const config = error.config;
     const isPublicRequest = config?.meta?.skipAuth === true;
     const skipRedirect = config?.meta?.skip401Redirect === true;
