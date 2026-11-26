@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   FilterIcon,
-  PlusIcon,
   SearchIcon,
   SkipIcon,
   TrashIcon,
@@ -12,7 +11,6 @@ import {
   type PayRunHistoryRow,
   type PayRunHistoryStatus,
 } from "../data";
-import { AddAdjustmentModal } from "../modals/add-adjustment-modal";
 import { PayrunStatusModal } from "../modals/payrun-status-modal";
 import { ConfirmActionModal } from "./confirm-action-modal";
 import { RowActionMenu } from "../../../common/row-action-menu";
@@ -169,12 +167,6 @@ export const PayRunHistoryTable = ({ title = "Pay Runs" }: { title?: string }) =
           anchorRect={menu.rect}
           onClose={() => setMenu(null)}
           items={[
-            {
-              key: "adjust",
-              label: "Add Adjustments",
-              icon: <PlusIcon color="#514A68" />,
-              onClick: () => openModal(<AddAdjustmentModal />),
-            },
             {
               key: "skip",
               label: "Skip Employee",

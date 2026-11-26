@@ -1,5 +1,7 @@
 import type {
   PayrollEmployee,
+  PayrollFunding,
+  PayrollQuote,
   PayrollRun,
   PayrollRunItem,
   PayrollScheduleDetail,
@@ -116,4 +118,48 @@ export function makeRunItem(overrides: Partial<PayrollRunItem> = {}): PayrollRun
 export function makeRun(overrides: Partial<PayrollRun> = {}): PayrollRun {
   const { next_run } = makeSchedule();
   return { ...next_run!, items: [makeRunItem()], ...overrides };
+}
+
+/** Funding for `makeRun()`: one employee paid in the wallet currency. */
+export function makeFunding(overrides: Partial<PayrollFunding> = {}): PayrollFunding {
+  return {
+    currency: "CAD",
+    groups: [
+      {
+        currency: "CAD",
+        people: 1,
+        local_net: "8870.0000",
+        payout_fees: "1.5000",
+        rate: null,
+        funding_amount: "8871.5000",
+        fx_fee: "0.0000",
+        failure_reason: null,
+      },
+    ],
+    items: [
+      { item_id: "item_01", hire_id: "hire_03", currency: "CAD", net: "8870.0000", cost: "8870.0000" },
+    ],
+    payout_fees: "1.5000",
+    fx_fees: "0.0000",
+    total_debit: "8871.5000",
+    locked_at: "2027-02-20T12:19:23.208Z",
+    locked_until: "2027-02-20T12:34:23.208Z",
+    ...overrides,
+  };
+}
+
+export function makeQuote(overrides: Partial<PayrollQuote> = {}): PayrollQuote {
+  const funding = overrides.funding ?? makeFunding();
+  const { next_run } = makeSchedule();
+  return {
+    run: next_run!,
+    wallet: { account_id: WALLET_ID, currency: funding.currency, balance: "50000.0000" },
+    fees: funding.payout_fees,
+    total_debit: funding.total_debit,
+    funding,
+    checks: [
+      { key: "tax_details", label: "Payroll tax details are on file", passed: true, detail: null },
+    ],
+    ...overrides,
+  };
 }

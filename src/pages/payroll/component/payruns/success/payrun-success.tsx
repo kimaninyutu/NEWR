@@ -1,19 +1,38 @@
 import { useState } from "react";
+import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import Button from "@/components/shared/form/button";
 import FormatCurrency from "@/components/shared/format-currency";
 import { useModal } from "@/utils/hooks/useModal";
-import { payrunReviewSummary } from "../data";
+import type { PayrollProcessedRun } from "@/utils/lib/types/payroll.types";
+import { usePayrollApi } from "../../../common/use-payroll-api";
 import { PayrunStatusModal } from "../modals/payrun-status-modal";
 
 interface PayrunSuccessProps {
+  run: PayrollProcessedRun;
+  scheduleName: string;
   onClose: () => void;
-  /** Bubbled up so the Active Pay Run card can gate its "Cancel Pay Run" action. */
-  onPayslipSent?: () => void;
 }
 
-export const PayrunSuccess = ({ onClose, onPayslipSent }: PayrunSuccessProps) => {
+/** After the code is confirmed: what was paid, and sending the payslips. */
+export const PayrunSuccess = ({ run, scheduleName, onClose }: PayrunSuccessProps) => {
   const { openModal } = useModal();
+  const payroll = usePayrollApi();
+  const sending = useGuardedMutation();
   const [payslipSent, setPayslipSent] = useState(false);
+
+  const sendPayslips = () =>
+    sending.run(
+      () => payroll.post(`runs/${encodeURIComponent(run.run_id)}/payslips/send`, undefined),
+      () => {
+        setPayslipSent(true);
+        openModal(
+          <PayrunStatusModal
+            title="Payslip Sent"
+            message="You have successfully sent employees payment slips."
+          />,
+        );
+      },
+    );
 
   return (
     <section className="flex flex-col items-center py-10 text-center">
@@ -47,7 +66,7 @@ export const PayrunSuccess = ({ onClose, onPayslipSent }: PayrunSuccessProps) =>
         <div className="space-y-4">
           <p className="font-medium text-[#363146] text-sm">Total Employees</p>
           <p className="mt-1 text-[#514A68] text-base">
-            {payrunReviewSummary.employeeCount} Employees
+            {run.employee_count} Employees
           </p>
         </div>
         <div className="space-y-4">
@@ -55,16 +74,15 @@ export const PayrunSuccess = ({ onClose, onPayslipSent }: PayrunSuccessProps) =>
             Total Payroll Cost
           </p>
           <FormatCurrency
-            amount={Number(payrunReviewSummary.total)}
-            code={payrunReviewSummary.currency}
+            amount={Number(run.funding.total_debit)}
+            code={run.funding.currency}
             className="mt-1 block text-[#514A68] text-base"
           />
         </div>
       </div>
 
       <p className="my-8 body-sm text-[#514A68]">
-        You have successfully completed your {payrunReviewSummary.groupName} pay
-        run.
+        You have successfully completed your {scheduleName} pay run.
       </p>
 
       <div className="flex w-fit items-center justify-between space-x-8 bg-[#FFFFFF] rounded border border-[#DFDFEA] px-4 py-3 text-left">
@@ -79,22 +97,17 @@ export const PayrunSuccess = ({ onClose, onPayslipSent }: PayrunSuccessProps) =>
         <button
           type="button"
           className="bg-[#EEEEF4] text-xs text-[#363146] py-2 px-3 rounded "
-          disabled={payslipSent}
-          onClick={() =>
-            openModal(
-              <PayrunStatusModal
-                title="Payslip Sent"
-                message="You have successfully sent employees payment slips."
-                onDone={() => {
-                  setPayslipSent(true);
-                  onPayslipSent?.();
-                }}
-              />,
-            )
-          }>
+          disabled={payslipSent || sending.busy}
+          onClick={() => void sendPayslips()}>
           Send Payslip
         </button>
       </div>
+
+      {sending.error && (
+        <p role="alert" className="mt-4 body-sm text-(--color-text-error)">
+          {sending.error}
+        </p>
+      )}
 
       <Button className="mt-6 w-full max-w-[360px]" onClick={onClose}>
         Close

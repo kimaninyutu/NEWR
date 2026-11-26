@@ -5,7 +5,6 @@ import { server } from "@/test/mocks/server";
 import { renderWithProviders } from "@/test/render";
 import { makeBusinessState } from "@/test/factories/business";
 import type { PayrollSettings } from "@/utils/lib/types/payroll.types";
-import { PayrunProvider } from "./component/payruns/context/payrun-context";
 import PayRoll from "./payroll";
 
 // Requests and responses follow Hiring_API.md: "Payroll" (setup wizard,
@@ -112,10 +111,7 @@ function serveWrites() {
 }
 
 const renderPayroll = () =>
-  renderWithProviders(
-    <PayrunProvider>
-      <PayRoll />
-    </PayrunProvider>,
+  renderWithProviders(<PayRoll />,
     { preloadedState: { business: makeBusinessState() } },
   );
 

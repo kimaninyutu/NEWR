@@ -1,43 +1,85 @@
+import { ReadError } from "@/components/shared/read-error";
 import { useModal } from "@/utils/hooks/useModal";
-import { adjustmentTypeOptions } from "../data";
-import { AddLineItemForm, type NewLineItem } from "./add-line-item-form";
+import type {
+  CreateAdjustmentRequest,
+  PayrollAdjustmentKind,
+  PayrollScheduleDetail,
+} from "@/utils/lib/types/payroll.types";
+import { PayrollLoading } from "../../../common/payroll-loading";
+import { usePayrollApi } from "../../../common/use-payroll-api";
+import { usePayrollRead } from "../../../common/use-payroll-read";
+import { paySections } from "../data";
+import { AddLineItemForm, type LineItemSelect, type NewLineItem } from "./add-line-item-form";
 import { PayrunStatusModal } from "./payrun-status-modal";
 
-export interface Adjustment {
-  /** One of `adjustmentTypeOptions`: Earnings, Benefits or Deductions. */
-  type: string;
-  name: string;
-  amount: number;
-  /** Also apply the adjustment to future pay runs. */
-  recurring: boolean;
-}
-
 interface AddAdjustmentModalProps {
+  scheduleId: string;
+  /** The employee it is for; without one the form asks, listing the schedule's team. */
+  hireId?: string;
   /** Called once the "Adjustment Added" confirmation is dismissed. */
-  onAdded?: (adjustment: Adjustment) => void;
+  onAdded?: () => void;
 }
 
-const toAdjustment = (item: NewLineItem): Adjustment => ({
-  type: item.type ?? adjustmentTypeOptions[0].value,
-  name: item.label,
-  amount: Number(item.amount),
-  recurring: item.toggled,
-});
+const typeSelect: LineItemSelect = {
+  name: "kind",
+  label: "Adjustment Type",
+  options: paySections.map(({ title, kind }) => ({ label: title, value: kind })),
+  defaultValue: paySections[0].kind,
+};
 
-/** "Add Adjustments" dialog for a pay run or a single employee's pay. */
-export const AddAdjustmentModal = ({ onAdded }: AddAdjustmentModalProps) => {
+/** "Add Adjustments" for one employee on a schedule's upcoming run. */
+export const AddAdjustmentModal = ({ scheduleId, hireId, onAdded }: AddAdjustmentModalProps) => {
   const { openModal, closeModal } = useModal();
+  const payroll = usePayrollApi();
+  const team = usePayrollRead<{ schedule: PayrollScheduleDetail }>(
+    hireId ? null : `schedules/${encodeURIComponent(scheduleId)}`,
+  );
 
-  const confirm = (item: NewLineItem) => {
-    const adjustment = toAdjustment(item);
+  const add = async ({ label, amount, toggled, choices }: NewLineItem) => {
+    const kind = choices.kind as PayrollAdjustmentKind;
+    const body: CreateAdjustmentRequest = {
+      schedule_id: scheduleId,
+      hire_id: hireId ?? choices.employee,
+      kind,
+      name: label,
+      amount,
+      one_time: !toggled,
+    };
+    await payroll.post("adjustments", body);
+    const section = paySections.find((item) => item.kind === kind) ?? paySections[0];
     openModal(
       <PayrunStatusModal
         title="Adjustment Added"
-        message={`You have successfully added ${adjustment.name.toLowerCase()} ${adjustment.type.toLowerCase()} to employee's payment`}
-        onDone={() => onAdded?.(adjustment)}
+        message={`You have successfully added ${label.toLowerCase()} ${section.title.toLowerCase()} to employee's payment`}
+        onDone={onAdded}
       />,
     );
   };
+
+  if (!hireId && !team.data) {
+    return (
+      <div className="w-[calc(100vw-32px)] max-w-[374px] rounded-sm bg-white px-4 py-3 shadow-xl">
+        {team.error ? (
+          <ReadError error={team.error} onRetry={team.reload} />
+        ) : (
+          <PayrollLoading label="Loading employees" />
+        )}
+      </div>
+    );
+  }
+
+  const employeeSelect: LineItemSelect[] = team.data
+    ? [
+        {
+          name: "employee",
+          label: "Employee",
+          options: team.data.schedule.employees.map((employee) => ({
+            label: employee.full_name ?? employee.email ?? employee.hire_id,
+            value: employee.hire_id,
+          })),
+        },
+      ]
+    : [];
 
   return (
     <AddLineItemForm
@@ -47,9 +89,9 @@ export const AddAdjustmentModal = ({ onAdded }: AddAdjustmentModalProps) => {
         label: "Make this a recurring adjustment",
         helperText: "Apply this adjustment to future payruns.",
       }}
-      typeField={{ label: "Adjustment Type", options: adjustmentTypeOptions }}
+      selects={[...employeeSelect, typeSelect]}
       onCancel={closeModal}
-      onSubmit={confirm}
+      onSubmit={add}
     />
   );
 };

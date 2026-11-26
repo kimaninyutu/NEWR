@@ -1,12 +1,10 @@
 import Checkbox from "@/components/shared/form/checkbox";
+import type { PayrollQuote } from "@/utils/lib/types/payroll.types";
 import { formatMoney } from "../../../common/format-money";
-import type { FxRate, PayrunTotals } from "./data";
+import { costInWallet, rateLabel } from "./process-view";
 
 interface PayrunReviewProps {
-  rates: FxRate[];
-  totals: PayrunTotals;
-  ratesLockedUntil: string;
-  disbursementDate: string;
+  quote: PayrollQuote;
   authorized: boolean;
   onAuthorizedChange: (authorized: boolean) => void;
 }
@@ -14,7 +12,7 @@ interface PayrunReviewProps {
 const listFormat = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
 
 const CheckCircleIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+  <svg role="img" aria-label="Passed" width="16" height="16" viewBox="0 0 16 16" fill="none">
     <circle cx="8" cy="8" r="7" stroke="#078900" strokeWidth="1.3" />
     <path
       d="M5.2 8.2l1.9 1.9 3.7-3.9"
@@ -26,32 +24,33 @@ const CheckCircleIcon = () => (
   </svg>
 );
 
-/** Review page content: pre-submit checks, cost by country and what submitting does. */
-export const PayrunReview = ({
-  rates,
-  totals,
-  ratesLockedUntil,
-  disbursementDate,
-  authorized,
-  onAuthorizedChange,
-}: PayrunReviewProps) => {
-  const usd = (amount: number) => formatMoney(amount, totals.currency, 2);
-  const convertedCurrencies = rates
-    .map((rate) => rate.currency)
-    .filter((currency) => currency !== totals.currency);
+const WarningIcon = () => (
+  <svg role="img" aria-label="Warning" width="16" height="16" viewBox="0 0 16 16" fill="none">
+    <circle cx="8" cy="8" r="7" stroke="#C77700" strokeWidth="1.3" />
+    <path d="M8 4.5v4.2M8 11.2h.01" stroke="#C77700" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
 
-  const checks = [
-    "All included people have the tax details they need",
-    `Pay date is a business day in all ${rates.length} countries`,
-    `Wallet covers the total, leaving ${usd(totals.walletBalance - totals.total)}`,
-    `FX rates are locked until ${ratesLockedUntil} today`,
-  ];
+/**
+ * Review page content: the API's pre-submit checks (a failed one warns, it
+ * does not block), cost by pay currency and what submitting does.
+ */
+export const PayrunReview = ({ quote, authorized, onAuthorizedChange }: PayrunReviewProps) => {
+  const { funding, checks } = quote;
+  const inWallet = (amount: number) => formatMoney(amount, funding.currency, 2);
+  const total = inWallet(Number(funding.total_debit));
+  const fees = inWallet(Number(funding.payout_fees) + Number(funding.fx_fees));
+  const convertedCurrencies = funding.groups
+    .map((group) => group.currency)
+    .filter((currency) => currency !== funding.currency);
 
   const submissionSteps = [
-    `${usd(totals.total)} is reserved from your ${totals.currency} wallet now, including ${usd(totals.fxFees)} in FX fees.`,
-    `Amounts are converted to ${listFormat.format(convertedCurrencies)} at the locked rates.`,
-    `The platform pays everyone on ${disbursementDate}, in their local currency.`,
-    "Payslips are generated and shared, and statutory remittances are scheduled.",
+    `${total} is taken from your ${funding.currency} wallet, including ${fees} in payout and FX fees.`,
+    ...(convertedCurrencies.length
+      ? [`Amounts are converted to ${listFormat.format(convertedCurrencies)} at the locked rates.`]
+      : []),
+    "Everyone is paid as soon as you confirm the code we email you, in their own currency.",
+    "You can then send payslips to your employees.",
   ];
 
   return (
@@ -60,9 +59,16 @@ export const PayrunReview = ({
         <h2 className="body-sm-semibold text-[#1D1A27]">Checks</h2>
         <ul className="mt-5 space-y-4">
           {checks.map((check) => (
-            <li key={check} className="flex items-center gap-3 body-xs text-[#363146]">
-              <CheckCircleIcon />
-              {check}
+            <li key={check.key} className="flex items-start gap-3 body-xs text-[#363146]">
+              <span className="mt-0.5 shrink-0">
+                {check.passed ? <CheckCircleIcon /> : <WarningIcon />}
+              </span>
+              <span>
+                {check.label}
+                {!check.passed && check.detail && (
+                  <span className="block text-[#C77700]">{check.detail}</span>
+                )}
+              </span>
             </li>
           ))}
         </ul>
@@ -73,21 +79,27 @@ export const PayrunReview = ({
           <table className="w-full min-w-[620px] text-center body-sm text-[#363146]">
             <thead>
               <tr className="border-b border-[#EEEEF4]">
-                {["Country", "People", "Local Amount", "Rate", "Cost (USD)"].map((column) => (
-                  <th key={column} className="px-3 py-3 font-medium">
-                    {column}
-                  </th>
-                ))}
+                {["Currency", "People", "Local Amount", "Rate", `Cost (${funding.currency})`].map(
+                  (column) => (
+                    <th key={column} className="px-3 py-3 font-medium">
+                      {column}
+                    </th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody>
-              {rates.map((rate) => (
-                <tr key={rate.country} className="border-b border-[#EEEEF4] last:border-0">
-                  <td className="px-3 py-4">{rate.country}</td>
-                  <td className="px-3 py-4">{rate.people}</td>
-                  <td className="px-3 py-4">{formatMoney(rate.localAmount, rate.currency)}</td>
-                  <td className="px-3 py-4">{rate.rate}</td>
-                  <td className="px-3 py-4">{formatMoney(rate.usd, "USD")}</td>
+              {funding.groups.map((group) => (
+                <tr key={group.currency} className="border-b border-[#EEEEF4] last:border-0">
+                  <td className="px-3 py-4">{group.currency}</td>
+                  <td className="px-3 py-4">{group.people}</td>
+                  <td className="px-3 py-4">
+                    {formatMoney(Number(group.local_net), group.currency)}
+                  </td>
+                  <td className="px-3 py-4">{rateLabel(funding.currency, group)}</td>
+                  <td className="px-3 py-4">
+                    {formatMoney(costInWallet(funding, group.currency), funding.currency)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -107,7 +119,7 @@ export const PayrunReview = ({
           className="mt-6"
           checked={authorized}
           onChange={onAuthorizedChange}
-          label={`I have reviewed the figures and authorize this payrun for ${usd(totals.total)}.`}
+          label={`I have reviewed the figures and authorize this payrun for ${total}.`}
         />
       </article>
     </>

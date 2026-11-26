@@ -15,6 +15,7 @@ import { ConfirmActionModal } from "./confirm-action-modal";
 import { ScheduleSummaryCard } from "./schedule-summary-card";
 
 interface ActivePayRunCardProps {
+  scheduleId: string;
   schedule: PayRunSchedule;
   /** The open run's totals; null while the schedule is incomplete (no run yet). */
   stats: PayRunStat[] | null;
@@ -32,6 +33,7 @@ interface ActivePayRunCardProps {
 }
 
 export const ActivePayRunCard = ({
+  scheduleId,
   schedule,
   stats,
   currency,
@@ -48,7 +50,7 @@ export const ActivePayRunCard = ({
   const { openModal } = useModal();
   const [open, setOpen] = useState(defaultOpen);
 
-  const openAdjustmentFlow = () => openModal(<AddAdjustmentModal />);
+  const openAdjustmentFlow = () => openModal(<AddAdjustmentModal scheduleId={scheduleId} />);
 
   const openSkipFlow = () =>
     openModal(

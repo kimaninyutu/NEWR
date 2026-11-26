@@ -166,6 +166,69 @@ export interface PayrollRun extends PayrollRunSummary {
   items: PayrollRunItem[];
 }
 
+/** One pay currency in a quote: who is paid in it and what it costs the wallet. */
+export interface PayrollFundingGroup {
+  currency: string;
+  people: number;
+  local_net: string;
+  payout_fees: string;
+  /** 1 wallet unit = `rate` local units; null when paid in the wallet currency. */
+  rate: string | null;
+  funding_amount: string;
+  fx_fee: string;
+  failure_reason: string | null;
+}
+
+/** An included employee's net pay and its cost in the wallet currency. */
+export interface PayrollFundingItem {
+  item_id: string;
+  hire_id: string;
+  currency: string;
+  net: string;
+  cost: string;
+}
+
+export interface PayrollFunding {
+  /** The funding wallet's currency. */
+  currency: string;
+  groups: PayrollFundingGroup[];
+  items: PayrollFundingItem[];
+  payout_fees: string;
+  fx_fees: string;
+  total_debit: string;
+  locked_at: string;
+  locked_until: string;
+}
+
+/** A pre-submit check. A failed one warns; it does not block processing. */
+export interface PayrollCheck {
+  key: string;
+  label: string;
+  passed: boolean;
+  detail: string | null;
+}
+
+/** POST runs/{id}/quote: the run priced with rates locked for 15 minutes. */
+export interface PayrollQuote {
+  run: PayrollRunSummary;
+  wallet: { account_id: string; currency: string; balance: string };
+  fees: string;
+  total_debit: string;
+  funding: PayrollFunding;
+  checks: PayrollCheck[];
+}
+
+/** POST runs/{id}/process: the quote plus the token the emailed code confirms. */
+export interface PayrollProcessStart extends PayrollQuote {
+  confirm_token: string;
+  expires_at: string;
+}
+
+/** A run after the code is confirmed; `funding` records what was debited. */
+export interface PayrollProcessedRun extends PayrollRun {
+  funding: PayrollFunding;
+}
+
 export interface PayrollCalendarPeriod {
   period_start: string;
   period_end: string;

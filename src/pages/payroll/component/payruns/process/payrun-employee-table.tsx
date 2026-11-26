@@ -1,18 +1,20 @@
 import { Fragment, useState } from "react";
 import { ChevronDownIcon } from "@/components/shared/icons";
+import type { PayrollRunItem } from "@/utils/lib/types/payroll.types";
 import { CountryFlag } from "../../../common/country-flag";
 import { formatMoney } from "../../../common/format-money";
-import type { PayrunEmployee } from "./data";
 import { EmployeePayBreakdown } from "./employee-pay-breakdown";
+import { countryName, employeeDeductions, type PayrunRow } from "./process-view";
 
 interface PayrunEmployeeTableProps {
-  employees: PayrunEmployee[];
+  rows: PayrunRow[];
+  walletCurrency: string;
   payDate: string;
-  onAddAdjustment: (employee: PayrunEmployee) => void;
-  onSkip: (employee: PayrunEmployee) => void;
+  onAddAdjustment: (item: PayrollRunItem) => void;
+  onSkip: (item: PayrollRunItem) => void;
+  onInclude: (item: PayrollRunItem) => void;
 }
 
-const COLUMNS = ["Employee", "Gross pay", "Country", "Deductions", "Net Pay", "Cost (USD)"];
 const ALL_COUNTRIES = "all";
 
 const CountryFilter = ({
@@ -44,19 +46,21 @@ const CountryFilter = ({
 );
 
 export const PayrunEmployeeTable = ({
-  employees,
+  rows,
+  walletCurrency,
   payDate,
   onAddAdjustment,
   onSkip,
+  onInclude,
 }: PayrunEmployeeTableProps) => {
   const [country, setCountry] = useState(ALL_COUNTRIES);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const countries = [...new Set(employees.map((employee) => employee.country))];
-  const visibleEmployees =
-    country === ALL_COUNTRIES
-      ? employees
-      : employees.filter((employee) => employee.country === country);
+  const countryOf = (row: PayrunRow) => countryName(row.item.employee.country);
+  const countries = [...new Set(rows.map(countryOf))];
+  const visibleRows =
+    country === ALL_COUNTRIES ? rows : rows.filter((row) => countryOf(row) === country);
+  const columns = ["Employee", "Gross pay", "Country", "Deductions", "Net Pay", `Cost (${walletCurrency})`];
 
   const toggleExpanded = (id: string) =>
     setExpandedId((current) => (current === id ? null : id));
@@ -69,7 +73,7 @@ export const PayrunEmployeeTable = ({
         <table className="w-full min-w-[760px] border-collapse text-center body-sm">
           <thead className="bg-[#F8FAFC] text-[#363146]">
             <tr>
-              {COLUMNS.map((column) => (
+              {columns.map((column) => (
                 <th key={column} className="px-3 py-3 font-medium">
                   {column}
                 </th>
@@ -80,35 +84,54 @@ export const PayrunEmployeeTable = ({
             </tr>
           </thead>
           <tbody>
-            {visibleEmployees.map((employee, index) => {
-              const isExpanded = expandedId === employee.id;
+            {visibleRows.map((row, index) => {
+              const { item } = row;
+              const name = item.employee.full_name ?? item.employee.email ?? "—";
+              const code = item.employee.country;
+              const isExpanded = expandedId === item.item_id;
               const isStriped = index % 2 === 1 && !isExpanded;
+              const skipped = item.status === "skipped";
 
               return (
-                <Fragment key={employee.id}>
+                <Fragment key={item.item_id}>
                   <tr
                     className={`text-[#363146] ${isStriped ? "bg-[#F8FAFC]" : "bg-white"} ${
                       isExpanded ? "border-b border-[#EEEEF4]" : ""
-                    }`}>
-                    <td className="px-3 py-4">{employee.name}</td>
-                    <td className="px-3 py-4">{formatMoney(employee.gross, employee.currency)}</td>
+                    } ${skipped ? "opacity-50" : ""}`}>
                     <td className="px-3 py-4">
                       <span className="inline-flex items-center gap-2">
-                        <CountryFlag code={employee.flag} />
-                        {employee.country}
+                        {name}
+                        {skipped && (
+                          <span className="rounded bg-[#EEEEF4] px-2 py-0.5 body-xs text-[#514A68]">
+                            Skipped
+                          </span>
+                        )}
                       </span>
                     </td>
                     <td className="px-3 py-4">
-                      {formatMoney(employee.deductions, employee.currency)}
+                      {formatMoney(Number(item.totals.gross), item.currency)}
                     </td>
-                    <td className="px-3 py-4">{formatMoney(employee.netPay, employee.currency)}</td>
-                    <td className="px-3 py-4">{formatMoney(employee.costUsd, "USD")}</td>
+                    <td className="px-3 py-4">
+                      <span className="inline-flex items-center gap-2">
+                        <CountryFlag code={code} />
+                        {countryOf(row)}
+                      </span>
+                    </td>
+                    <td className="px-3 py-4">
+                      {formatMoney(employeeDeductions(item.totals), item.currency)}
+                    </td>
+                    <td className="px-3 py-4">
+                      {formatMoney(Number(item.totals.net), item.currency)}
+                    </td>
+                    <td className="px-3 py-4">
+                      {row.cost === undefined ? "—" : formatMoney(row.cost, walletCurrency)}
+                    </td>
                     <td className="px-3 py-4">
                       <button
                         type="button"
                         aria-expanded={isExpanded}
-                        aria-label={`Pay breakdown for ${employee.name}`}
-                        onClick={() => toggleExpanded(employee.id)}
+                        aria-label={`Pay breakdown for ${name}`}
+                        onClick={() => toggleExpanded(item.item_id)}
                         className={`inline-flex transition-transform ${isExpanded ? "rotate-180" : ""}`}>
                         <ChevronDownIcon />
                       </button>
@@ -116,12 +139,13 @@ export const PayrunEmployeeTable = ({
                   </tr>
                   {isExpanded && (
                     <tr>
-                      <td colSpan={COLUMNS.length + 1} className="text-left">
+                      <td colSpan={columns.length + 1} className="text-left">
                         <EmployeePayBreakdown
-                          employee={employee}
+                          row={row}
                           payDate={payDate}
-                          onAddAdjustment={() => onAddAdjustment(employee)}
-                          onSkip={() => onSkip(employee)}
+                          onAddAdjustment={() => onAddAdjustment(item)}
+                          onSkip={() => onSkip(item)}
+                          onInclude={() => onInclude(item)}
                         />
                       </td>
                     </tr>
@@ -129,9 +153,9 @@ export const PayrunEmployeeTable = ({
                 </Fragment>
               );
             })}
-            {visibleEmployees.length === 0 && (
+            {visibleRows.length === 0 && (
               <tr>
-                <td colSpan={COLUMNS.length + 1} className="py-6 text-[#8B83A4]">
+                <td colSpan={columns.length + 1} className="py-6 text-[#8B83A4]">
                   No employees in this pay run
                 </td>
               </tr>

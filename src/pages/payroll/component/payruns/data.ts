@@ -128,30 +128,8 @@ export interface WalletOption {
 
 export type PayRunCalendarMark = "cycle-start" | "pay-day";
 
-export interface PayrunReviewSummary {
-  groupName: string;
-  employeeCount: number;
-  paymentDate: string;
-  total: string;
-  currency: string;
-}
-
-export const payrunReviewSummary: PayrunReviewSummary = {
-  groupName: "Bi-Weekly Group",
-  employeeCount: 5,
-  paymentDate: "15/06/2026",
-  total: "120000",
-  currency: "USD",
-};
-
 const toOptions = (values: string[]): SelectOption[] =>
   values.map((value) => ({ label: value, value }));
-
-export const adjustmentTypeOptions = toOptions([
-  "Earnings",
-  "Benefits",
-  "Deductions",
-]);
 
 export const scheduleFrequencyOptions = toOptions([
   "Weekly",

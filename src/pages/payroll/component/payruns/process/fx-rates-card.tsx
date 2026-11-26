@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
+import { format, parseISO } from "date-fns";
+import type { PayrollQuote } from "@/utils/lib/types/payroll.types";
 import { formatMoney } from "../../../common/format-money";
-import type { FxRate, PayrunTotals } from "./data";
+import { costInWallet, fundingSubtotal, rateLabel } from "./process-view";
 
 interface FxRatesCardProps {
-  rates: FxRate[];
-  totals: PayrunTotals;
-  lockedAt: string;
+  quote: PayrollQuote;
   onRefreshRates: () => void;
+  refreshing: boolean;
   /** Rendered at the bottom of the card (the page actions). */
   footer: ReactNode;
 }
@@ -28,20 +29,26 @@ const TotalRow = ({
   </div>
 );
 
-export const FxRatesCard = ({ rates, totals, lockedAt, onRefreshRates, footer }: FxRatesCardProps) => {
-  const usd = (amount: number) => formatMoney(amount, totals.currency, 2);
-  const hasSufficientFunds = totals.walletBalance >= totals.total;
+/** One row per pay currency at the locked rate, and the fees that make up the total. */
+export const FxRatesCard = ({ quote, onRefreshRates, refreshing, footer }: FxRatesCardProps) => {
+  const { funding, wallet } = quote;
+  const inWallet = (amount: number) => formatMoney(amount, funding.currency, 2);
+  const total = Number(funding.total_debit);
+  const hasSufficientFunds = Number(wallet.balance) >= total;
 
   return (
     <article className="bg-white p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="body-md text-[#1D1A27]">FX Rates</h2>
         <div className="flex items-center gap-10">
-          <span className="body-xs text-[#363146]">Rates locked at {lockedAt}</span>
+          <span className="body-xs text-[#363146]">
+            Rates locked at {format(parseISO(funding.locked_at), "HH:mm")}
+          </span>
           <button
             type="button"
+            disabled={refreshing}
             onClick={onRefreshRates}
-            className="rounded bg-[#EEEEF4] px-4 py-2.5 body-xs-semibold text-[#363146]">
+            className="rounded bg-[#EEEEF4] px-4 py-2.5 body-xs-semibold text-[#363146] disabled:opacity-50">
             Refresh rates
           </button>
         </div>
@@ -51,7 +58,7 @@ export const FxRatesCard = ({ rates, totals, lockedAt, onRefreshRates, footer }:
         <table className="w-full min-w-[560px] text-center body-sm text-[#363146]">
           <thead>
             <tr>
-              {["Country", "Local Amount", "Rate", "USD"].map((column) => (
+              {["Currency", "Local Amount", "Rate", funding.currency].map((column) => (
                 <th key={column} className="px-3 py-3 font-medium">
                   {column}
                 </th>
@@ -59,12 +66,16 @@ export const FxRatesCard = ({ rates, totals, lockedAt, onRefreshRates, footer }:
             </tr>
           </thead>
           <tbody>
-            {rates.map((rate) => (
-              <tr key={rate.country}>
-                <td className="px-3 py-4">{rate.country}</td>
-                <td className="px-3 py-4">{formatMoney(rate.localAmount, rate.currency)}</td>
-                <td className="px-3 py-4">{rate.rate}</td>
-                <td className="px-3 py-4">{formatMoney(rate.usd, "USD")}</td>
+            {funding.groups.map((group) => (
+              <tr key={group.currency}>
+                <td className="px-3 py-4">{group.currency}</td>
+                <td className="px-3 py-4">
+                  {formatMoney(Number(group.local_net), group.currency)}
+                </td>
+                <td className="px-3 py-4">{rateLabel(funding.currency, group)}</td>
+                <td className="px-3 py-4">
+                  {formatMoney(costInWallet(funding, group.currency), funding.currency)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -72,13 +83,14 @@ export const FxRatesCard = ({ rates, totals, lockedAt, onRefreshRates, footer }:
       </div>
 
       <div className="mt-2 border-t border-[#DFDFEA]">
-        <TotalRow label="Subtotal">{usd(totals.subtotal)}</TotalRow>
-        <TotalRow label={`FX fee (${totals.fxFeeRate})`}>{usd(totals.fxFees)}</TotalRow>
+        <TotalRow label="Subtotal">{inWallet(fundingSubtotal(funding))}</TotalRow>
+        <TotalRow label="Payout fees">{inWallet(Number(funding.payout_fees))}</TotalRow>
+        <TotalRow label="FX fee">{inWallet(Number(funding.fx_fees))}</TotalRow>
         <TotalRow label="Total" emphasised>
-          {usd(totals.total)}
+          {inWallet(total)}
         </TotalRow>
-        <TotalRow label={`${totals.currency} wallet`} emphasised>
-          <p>{usd(totals.walletBalance)}</p>
+        <TotalRow label={`${wallet.currency} wallet`} emphasised>
+          <p>{inWallet(Number(wallet.balance))}</p>
           <p
             className={`text-[11px] font-normal ${
               hasSufficientFunds ? "text-[#078900]" : "text-[#E34343]"

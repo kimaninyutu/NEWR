@@ -13,7 +13,17 @@ export interface NewLineItem {
   amount: string;
   /** State of the form's toggle (see `toggle.label` for its meaning). */
   toggled: boolean;
-  type?: string;
+  /** The value picked in each of `selects`, by its name. */
+  choices: Record<string, string>;
+}
+
+/** A leading dropdown, e.g. the adjustment's type or the employee it is for. */
+export interface LineItemSelect {
+  name: string;
+  label: string;
+  options: SelectOption[];
+  /** Without one the field starts empty and must be picked. */
+  defaultValue?: string;
 }
 
 interface AddLineItemFormProps {
@@ -24,11 +34,7 @@ interface AddLineItemFormProps {
   onCancel: () => void;
   /** May return the API call; its failure is shown here and the form stays open. */
   onSubmit: (item: NewLineItem) => unknown;
-  /** Optional leading dropdown (used by the Add Adjustment flow). */
-  typeField?: {
-    label: string;
-    options: SelectOption[];
-  };
+  selects?: LineItemSelect[];
 }
 
 export const AddLineItemForm = ({
@@ -37,9 +43,11 @@ export const AddLineItemForm = ({
   toggle,
   onCancel,
   onSubmit,
-  typeField,
+  selects = [],
 }: AddLineItemFormProps) => {
-  const [type, setType] = useState(typeField?.options[0]?.value ?? "");
+  const [choices, setChoices] = useState<Record<string, string>>(() =>
+    Object.fromEntries(selects.map(({ name, defaultValue }) => [name, defaultValue ?? ""])),
+  );
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
   const [toggled, setToggled] = useState(true);
@@ -47,6 +55,11 @@ export const AddLineItemForm = ({
 
   const submit = () => {
     const value = parseAmountInput(amount);
+    const unpicked = selects.find(({ name }) => !choices[name]);
+    if (unpicked) {
+      submitting.setError(`Select the ${unpicked.label.toLowerCase()}.`);
+      return;
+    }
     if (!label.trim()) return;
     if (!value) {
       submitting.setError("Enter an amount greater than 0.");
@@ -58,7 +71,7 @@ export const AddLineItemForm = ({
           label: label.trim(),
           amount: value,
           toggled,
-          ...(typeField ? { type } : {}),
+          choices,
         }),
       () => {},
     );
@@ -73,16 +86,19 @@ export const AddLineItemForm = ({
         </button>
       </div>
       <div className="space-y-4">
-        {typeField && (
+        {selects.map((select) => (
           <Select
-            name="lineItemType"
-            label={typeField.label}
+            key={select.name}
+            name={select.name}
+            label={select.label}
             optional
-            options={typeField.options}
-            value={type}
-            onChange={(event) => setType(event.target.value)}
+            options={select.options}
+            value={choices[select.name]}
+            onChange={(event) =>
+              setChoices((current) => ({ ...current, [select.name]: event.target.value }))
+            }
           />
-        )}
+        ))}
         <Input
           name="lineItemName"
           label="Name"
@@ -102,7 +118,7 @@ export const AddLineItemForm = ({
         <div>
           <div className="flex items-center justify-between">
             <p className="body-sm-semibold text-[#363146]">{toggle.label}</p>
-            <Toggle checked={toggled} onChange={setToggled} />
+            <Toggle checked={toggled} onChange={setToggled} label={toggle.label} />
           </div>
           <p className="mt-1 body-xs text-[#8B83A4]">{toggle.helperText}</p>
         </div>

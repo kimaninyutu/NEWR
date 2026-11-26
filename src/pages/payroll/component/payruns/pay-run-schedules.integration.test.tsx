@@ -1,8 +1,9 @@
-import { http, HttpResponse } from "msw";
+import { http } from "msw";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { Route, Routes, useLocation } from "react-router";
 import { describe, expect, it } from "vitest";
 import { server } from "@/test/mocks/server";
+import { ok, payroll, recordTo, rejected, type Write } from "@/test/mocks/payroll-api";
 import { renderWithProviders } from "@/test/render";
 import { makeBusinessState } from "@/test/factories/business";
 import {
@@ -15,7 +16,6 @@ import {
 import type { PayrollRun, PayrollScheduleDetail } from "@/utils/lib/types/payroll.types";
 import { payrollRoutes } from "../../routes";
 import { PayRunCalendar } from "./calendar/pay-run-calendar";
-import { PayrunProvider } from "./context/payrun-context";
 import { EditPayRun } from "./edit/edit-pay-run";
 import PayRuns from "./payruns";
 
@@ -23,30 +23,7 @@ import PayRuns from "./payruns";
 // schedule's employees, pay run, skipping an employee, adjustments, calendar)
 // and the wallets list.
 const api = "https://api.rolla.test/test-business";
-const payroll = `${api}/payroll`;
 const schedulePath = `${payroll}/schedules/sched_01`;
-
-const ok = (data: unknown) =>
-  HttpResponse.json({ status: "success", message: "OK", data });
-const rejected = (status: number, message: string, errors?: Record<string, string>) =>
-  HttpResponse.json(
-    { status: "error", message, ...(errors && { data: { errors } }) },
-    { status },
-  );
-
-type Write = { method: string; path: string; body?: unknown };
-
-/** Records a write and answers it with `data`. */
-const recordTo = (writes: Write[], data: unknown = {}) =>
-  async ({ request }: { request: Request }) => {
-    const text = await request.text();
-    writes.push({
-      method: request.method,
-      path: new URL(request.url).pathname.replace("/test-business/payroll/", ""),
-      ...(text && { body: JSON.parse(text) }),
-    });
-    return ok(data);
-  };
 
 /** The schedule and its open run, counting how often the schedule is read. */
 function serveSchedule(schedule: PayrollScheduleDetail = makeSchedule()) {
@@ -79,14 +56,15 @@ function LocationProbe() {
 
 const renderPayRuns = (path: string) =>
   renderWithProviders(
-    <PayrunProvider>
+    <>
       <Routes>
         <Route path={payrollRoutes.home} element={<PayRuns />} />
         <Route path={payrollRoutes.editSchedule} element={<EditPayRun />} />
         <Route path={payrollRoutes.calendar} element={<PayRunCalendar />} />
+        <Route path={payrollRoutes.process} element={<p>Process page</p>} />
       </Routes>
       <LocationProbe />
-    </PayrunProvider>,
+    </>,
     { preloadedState: { business: makeBusinessState() }, initialEntries: [path] },
   );
 
@@ -157,6 +135,67 @@ describe("Pay Runs tab", () => {
     ]);
     await user.click(screen.getByRole("button", { name: "View Payrun" }));
     expect(location()).toHaveTextContent("/payroll/pay-runs/sched_09/edit");
+  });
+
+  it("opens the schedule's run on its own process page", async () => {
+    server.use(http.get(`${payroll}/schedules`, () => ok({ schedules: [makeSchedule()] })));
+    const { user } = renderPayRuns("/payroll");
+
+    await user.click(await screen.findByRole("button", { name: "Process Pay Run" }));
+
+    expect(location()).toHaveTextContent("/payroll/pay-runs/sched_01/process");
+  });
+
+  it("adds an adjustment from the card for the employee the business picks", async () => {
+    serveSchedule(
+      makeSchedule({
+        employees: [
+          makePayrollEmployee(),
+          makePayrollEmployee({ hire_id: "hire_04", full_name: "Grace Hopper" }),
+        ],
+      }),
+    );
+    const writes: Write[] = [];
+    server.use(
+      http.get(`${payroll}/schedules`, () => ok({ schedules: [makeSchedule()] })),
+      http.post(`${payroll}/adjustments`, recordTo(writes, { adjustment: {}, run: {} })),
+    );
+    const { user } = renderPayRuns("/payroll");
+
+    await user.click(await screen.findByRole("button", { name: "Add Adjustment" }));
+    await user.selectOptions(await screen.findByLabelText(/^Employee/), "Grace Hopper");
+    await user.selectOptions(screen.getByLabelText(/^Adjustment Type/), "Tax");
+    await user.type(screen.getByLabelText(/^Name/), "Provincial tax");
+    await user.type(screen.getByLabelText(/^Amount/), "300");
+    // The card's link has the same name as the form's submit button.
+    await user.click(screen.getAllByRole("button", { name: "Add Adjustment" }).at(-1)!);
+
+    expect(await screen.findByText("Adjustment Added")).toBeInTheDocument();
+    expect(writes).toEqual([
+      {
+        method: "POST",
+        path: "adjustments",
+        body: {
+          schedule_id: "sched_01",
+          hire_id: "hire_04",
+          kind: "tax",
+          name: "Provincial tax",
+          amount: "300",
+          // The form's "recurring" switch starts on.
+          one_time: false,
+        },
+      },
+    ]);
+  });
+
+  it("does not offer adjustments on past pay runs", async () => {
+    server.use(http.get(`${payroll}/schedules`, () => ok({ schedules: [makeSchedule()] })));
+    const { user } = renderPayRuns("/payroll");
+
+    const history = (await screen.findByText("Bi-weekly Schedule")).closest("tr")!;
+    await user.click(within(history).getByRole("button"));
+
+    expect(screen.queryByRole("button", { name: "Add Adjustments" })).not.toBeInTheDocument();
   });
 });
 

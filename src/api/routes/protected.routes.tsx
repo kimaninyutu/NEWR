@@ -32,10 +32,10 @@ import GenerateInvoices from "@/pages/contractor-bills/invoice-cycle/generate-in
 import { billsRoutes } from "@/pages/contractor-bills/routes";
 import Transactions from "@/pages/transactions/transactions";
 import PayRoll from "@/pages/payroll/payroll";
-import { Navigate, Outlet } from "react-router";
-import { PayrunProvider } from "@/pages/payroll/component/payruns/context/payrun-context";
+import { Navigate } from "react-router";
 import { EditPayRun } from "@/pages/payroll/component/payruns/edit/edit-pay-run";
 import { PayRunCalendar } from "@/pages/payroll/component/payruns/calendar/pay-run-calendar";
+import { ProcessPayRun } from "@/pages/payroll/component/payruns/process/process-pay-run";
 import { payrollRoutes } from "@/pages/payroll/routes";
 import SettingPage from "@/pages/settings/settings-page";
 import PublicRoute from "./public-route";
@@ -191,25 +191,20 @@ export const protectedRoutes = [
         element: <Transactions />,
       },
       {
-        element: (
-          <PayrunProvider>
-            <Outlet />
-          </PayrunProvider>
-        ),
-        children: [
-          {
-            path: payrollRoutes.home,
-            element: <PayRoll />,
-          },
-          {
-            path: payrollRoutes.editSchedule,
-            element: <EditPayRun />,
-          },
-          {
-            path: payrollRoutes.calendar,
-            element: <PayRunCalendar />,
-          },
-        ],
+        path: payrollRoutes.home,
+        element: <PayRoll />,
+      },
+      {
+        path: payrollRoutes.editSchedule,
+        element: <EditPayRun />,
+      },
+      {
+        path: payrollRoutes.calendar,
+        element: <PayRunCalendar />,
+      },
+      {
+        path: payrollRoutes.process,
+        element: <ProcessPayRun />,
       },
       {
         path: "/settings",

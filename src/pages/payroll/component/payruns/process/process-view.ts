@@ -1,0 +1,80 @@
+import type {
+  PayrollFunding,
+  PayrollFundingGroup,
+  PayrollLine,
+  PayrollQuote,
+  PayrollRunItem,
+  PayrollTotals,
+} from "@/utils/lib/types/payroll.types";
+import { formatMoney } from "../../../common/format-money";
+
+export interface PayLine {
+  id: string;
+  label: string;
+  amount: number;
+}
+
+/** A run item with what the quote says it costs the wallet. */
+export interface PayrunRow {
+  item: PayrollRunItem;
+  /** Undefined for someone the quote does not pay (skipped). */
+  cost: number | undefined;
+  walletCurrency: string;
+  /** The locked rate when paid in another currency than the wallet's. */
+  rate: string | null;
+}
+
+export interface PayBreakdown {
+  earnings: PayLine[];
+  employeeDeductions: PayLine[];
+  employerContributions: PayLine[];
+}
+
+/** What is taken from employees' pay: benefits, tax and deductions. */
+export const employeeDeductions = (totals: PayrollTotals) =>
+  Number(totals.benefits) + Number(totals.tax) + Number(totals.deductions);
+
+/** The locked rate as "1 CAD = $0.7300": one wallet unit in the pay currency. */
+export const rateLabel = (walletCurrency: string, group: PayrollFundingGroup) =>
+  group.rate === null
+    ? `1 ${walletCurrency} = ${formatMoney(1, group.currency)}`
+    : `1 ${walletCurrency} = ${formatMoney(Number(group.rate), group.currency, 4)}`;
+
+/** The wallet cost of everyone paid in `currency`. */
+export const costInWallet = (funding: PayrollFunding, currency: string) =>
+  funding.items
+    .filter((item) => item.currency === currency)
+    .reduce((sum, item) => sum + Number(item.cost), 0);
+
+/** The wallet cost of everyone's net pay, before payout and FX fees. */
+export const fundingSubtotal = (funding: PayrollFunding) =>
+  funding.items.reduce((sum, item) => sum + Number(item.cost), 0);
+
+const regions = new Intl.DisplayNames(["en"], { type: "region" });
+
+export const countryName = (code: string | null) => (code ? (regions.of(code) ?? code) : "—");
+
+const toPayLines = (lines: PayrollLine[], kinds: PayrollLine["kind"][]): PayLine[] =>
+  lines.flatMap((line, index) =>
+    kinds.includes(line.kind)
+      ? [{ id: `${line.kind}-${index}`, label: line.name, amount: Number(line.amount) }]
+      : [],
+  );
+
+export const toPayBreakdown = ({ lines }: PayrollRunItem): PayBreakdown => ({
+  earnings: toPayLines(lines, ["earning"]),
+  employeeDeductions: toPayLines(lines, ["benefit", "deduction", "tax"]),
+  employerContributions: toPayLines(lines, ["employer_contribution"]),
+});
+
+export const toPayrunRows = (items: PayrollRunItem[], { funding }: PayrollQuote): PayrunRow[] =>
+  items.map((item) => {
+    const paid = funding.items.find(({ item_id }) => item_id === item.item_id);
+    const group = funding.groups.find(({ currency }) => currency === item.currency);
+    return {
+      item,
+      cost: paid && Number(paid.cost),
+      walletCurrency: funding.currency,
+      rate: group?.rate ? rateLabel(funding.currency, group) : null,
+    };
+  });

@@ -49,12 +49,16 @@ const FLAGS: Record<FlagCode, ReactNode> = {
   ),
 };
 
-export const CountryFlag = ({ code, size = 18 }: { code: FlagCode; size?: number }) => (
-  <span
-    className="inline-flex shrink-0 overflow-hidden rounded-full"
-    style={{ width: size, height: size }}>
-    <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
-      {FLAGS[code]}
-    </svg>
-  </span>
-);
+const hasFlag = (code: string | null): code is FlagCode => !!code && code in FLAGS;
+
+/** The country's flag, or nothing for a code there is no artwork for. */
+export const CountryFlag = ({ code, size = 18 }: { code: string | null; size?: number }) =>
+  hasFlag(code) ? (
+    <span
+      className="inline-flex shrink-0 overflow-hidden rounded-full"
+      style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
+        {FLAGS[code]}
+      </svg>
+    </span>
+  ) : null;

@@ -1,12 +1,13 @@
 import Button from "@/components/shared/form/button";
 import { formatMoney } from "../../../common/format-money";
-import type { PayLine, PayrunEmployee } from "./data";
+import { toPayBreakdown, type PayLine, type PayrunRow } from "./process-view";
 
 interface EmployeePayBreakdownProps {
-  employee: PayrunEmployee;
+  row: PayrunRow;
   payDate: string;
   onAddAdjustment: () => void;
   onSkip: () => void;
+  onInclude: () => void;
 }
 
 const PayLineList = ({
@@ -31,40 +32,59 @@ const PayLineList = ({
 
 /** Expanded row content: earnings, deductions and employer contributions for one employee. */
 export const EmployeePayBreakdown = ({
-  employee,
+  row,
   payDate,
   onAddAdjustment,
   onSkip,
+  onInclude,
 }: EmployeePayBreakdownProps) => {
-  const grossPay = employee.earnings.reduce((sum, line) => sum + line.amount, 0);
-  const earnings = [...employee.earnings, { id: "gross-pay", label: "Gross Pay", amount: grossPay }];
+  const { item, cost, walletCurrency, rate } = row;
+  const breakdown = toPayBreakdown(item);
+  const earnings = [
+    ...breakdown.earnings,
+    { id: "gross-pay", label: "Gross Pay", amount: Number(item.totals.gross) },
+  ];
+  const skipped = item.status === "skipped";
 
   return (
     <div className="space-y-6 px-6 pb-6 pt-4">
       <div className="grid gap-8 md:grid-cols-3 md:gap-16">
-        <PayLineList title="Earnings" lines={earnings} currency={employee.currency} />
+        <PayLineList title="Earnings" lines={earnings} currency={item.currency} />
         <PayLineList
           title="Employee deductions"
-          lines={employee.employeeDeductions}
-          currency={employee.currency}
+          lines={breakdown.employeeDeductions}
+          currency={item.currency}
         />
         <PayLineList
           title="Employer contribution"
-          lines={employee.employerContributions}
-          currency={employee.currency}
+          lines={breakdown.employerContributions}
+          currency={item.currency}
         />
       </div>
       <p className="body-xs text-[#363146]">
-        Paid in {employee.currency} on {payDate} &middot; Employer cost &asymp;{" "}
-        {employee.employerCostNote}
+        {skipped || cost === undefined ? (
+          "Not paid on this run"
+        ) : (
+          <>
+            Paid in {item.currency} on {payDate} &middot; Employer cost &asymp;{" "}
+            {formatMoney(cost, walletCurrency, 2)}
+            {rate && ` at ${rate}`}
+          </>
+        )}
       </p>
       <div className="flex gap-5">
         <Button className="normal-case" onClick={onAddAdjustment}>
           Add adjustment
         </Button>
-        <Button color="WHITE" className="normal-case" onClick={onSkip}>
-          Skip from run
-        </Button>
+        {skipped ? (
+          <Button color="WHITE" className="normal-case" onClick={onInclude}>
+            Include
+          </Button>
+        ) : (
+          <Button color="WHITE" className="normal-case" onClick={onSkip}>
+            Skip from run
+          </Button>
+        )}
       </div>
     </div>
   );
