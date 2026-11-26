@@ -274,10 +274,27 @@ export interface PayrollReportMonth extends PayrollTotals {
   runs: number;
 }
 
+/** A department's cost for the year, in one currency. */
+export interface PayrollReportDepartment extends Omit<PayrollTotals, "deductions"> {
+  currency: string;
+  /** Null for people with no department on their hire. */
+  department: string | null;
+  employee_count: number;
+}
+
+/** The year's totals in one currency. */
+export interface PayrollReportTotal extends Omit<PayrollTotals, "deductions"> {
+  currency: string;
+  runs: number;
+  employee_count: number;
+}
+
 export interface PayrollReportsSummary {
   year: number;
   currencies: string[];
   months: PayrollReportMonth[];
+  departments: PayrollReportDepartment[];
+  totals: PayrollReportTotal[];
 }
 
 export type PayrollPaymentStatus = "pending" | "processing" | "completed" | "failed";

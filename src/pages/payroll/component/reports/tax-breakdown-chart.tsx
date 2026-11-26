@@ -1,8 +1,7 @@
-import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { chartAxis } from "./chart-axis";
 import { ChartCard } from "./chart-card";
-import { taxBreakdown, type ReportPeriod } from "./data";
+import type { taxSeries } from "./reports-view";
 
 const SERIES = [
   { key: "gross", label: "Gross", color: "#4636F5" },
@@ -10,32 +9,31 @@ const SERIES = [
   { key: "net", label: "Net", color: "#93A3FA" },
 ] as const;
 
-export const TaxBreakdownChart = () => {
-  const [period, setPeriod] = useState<ReportPeriod>("this-year");
+interface TaxBreakdownChartProps {
+  data: ReturnType<typeof taxSeries>;
+  currency: string;
+}
+
+/** Each month's pay before tax, the tax, and what was left. */
+export const TaxBreakdownChart = ({ data, currency }: TaxBreakdownChartProps) => {
+  const axis = chartAxis(currency);
 
   return (
     <ChartCard
       title="Tax and Deductions Breakdown"
-      legend={SERIES.map(({ label, color }) => ({ label, color }))}
-      period={period}
-      onPeriodChange={setPeriod}>
+      currency={currency}
+      legend={SERIES.map(({ label, color }) => ({ label, color }))}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart
-          data={taxBreakdown[period]}
-          margin={{ left: -16, right: 8 }}
-          barGap={6}
-          barCategoryGap="30%">
+        <BarChart data={data} margin={{ left: 0, right: 8 }} barGap={6} barCategoryGap="30%">
           <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#E5E5EA" />
-          <XAxis dataKey="month" axisLine={false} tickLine={false} tick={chartAxis.tick} />
+          <XAxis dataKey="month" axisLine={false} tickLine={false} tick={axis.tick} />
           <YAxis
-            ticks={chartAxis.ticks}
-            domain={chartAxis.domain}
             axisLine={false}
             tickLine={false}
-            tick={chartAxis.tick}
-            tickFormatter={chartAxis.formatValue}
+            tick={axis.tick}
+            tickFormatter={axis.formatValue}
           />
-          <Tooltip formatter={chartAxis.formatTooltip} cursor={{ fill: "#F8FAFC" }} />
+          <Tooltip formatter={axis.formatTooltip} cursor={{ fill: "#F8FAFC" }} />
           {SERIES.map((series) => (
             <Bar
               key={series.key}

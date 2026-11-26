@@ -13,6 +13,7 @@ export function usePayrollApi() {
   return useMemo(
     () => ({
       read: <T>(resource: string) => payrollService.read<T>(resource, businessId),
+      readText: (resource: string) => payrollService.readText(resource, businessId),
       post: <T>(resource: string, body: unknown) =>
         payrollService.post<T>(resource, body, businessId),
       patch: <T>(resource: string, body: unknown) =>

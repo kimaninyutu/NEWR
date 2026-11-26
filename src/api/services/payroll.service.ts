@@ -9,6 +9,9 @@ const path = (businessId: string, resource: string) =>
 export const payrollService = {
   read: <T>(resource: string, businessId: string, params: ReadParams = {}) =>
     apiService.get<ApiEnvelope<T>>(path(businessId, resource), { params }),
+  /** A file the API answers as text, such as a CSV, not an envelope. */
+  readText: (resource: string, businessId: string) =>
+    apiService.get<string>(path(businessId, resource), { responseType: "text" }),
   post: <T>(resource: string, body: unknown, businessId: string) =>
     apiService.post<ApiEnvelope<T>>(path(businessId, resource), body),
   put: <T>(resource: string, body: unknown, businessId: string) =>

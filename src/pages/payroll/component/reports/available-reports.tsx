@@ -1,10 +1,7 @@
 import { useState } from "react";
-import { EyeIcon } from "@/components/shared/icons";
 import { useModal } from "@/utils/hooks/useModal";
-import { ModalShell } from "../../common/modal-shell";
 import { RowActionMenu } from "../../common/row-action-menu";
-import { PayrunStatusModal } from "../payruns/modals/payrun-status-modal";
-import { payrollReports, type PayrollReport } from "./data";
+import { RegisterDownloadModal } from "./register-download-modal";
 
 const DownloadIcon = () => (
   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
@@ -18,28 +15,17 @@ const DownloadIcon = () => (
   </svg>
 );
 
-const ReportPreviewModal = ({ report }: { report: PayrollReport }) => (
-  <ModalShell title={report.name}>
-    <p className="body-sm text-[#363146]">{report.description}</p>
-    <dl className="mt-6 space-y-3 body-sm text-[#363146]">
-      <div className="flex justify-between">
-        <dt>Period</dt>
-        <dd>January – December 2026</dd>
-      </div>
-      <div className="flex justify-between">
-        <dt>Currency</dt>
-        <dd>USD equivalent</dd>
-      </div>
-    </dl>
-  </ModalShell>
-);
+/** The API has the register; the others are not available yet. */
+const REPORTS = [
+  { name: "Payroll Register", available: true },
+  { name: "Tax Filing Report", available: false },
+  { name: "Pension Report", available: false },
+  { name: "Variance Report", available: false },
+] as const;
 
 export const AvailableReports = () => {
   const { openModal } = useModal();
-  const [menu, setMenu] = useState<{ report: PayrollReport; anchor: DOMRect } | null>(null);
-
-  const toggleMenu = (report: PayrollReport, anchor: DOMRect) =>
-    setMenu((current) => (current?.report.id === report.id ? null : { report, anchor }));
+  const [menu, setMenu] = useState<DOMRect | null>(null);
 
   return (
     <article className="border border-[#EEEEF4] bg-white p-4 sm:p-6">
@@ -48,24 +34,31 @@ export const AvailableReports = () => {
         <thead className="bg-[#F8FAFC]">
           <tr>
             <th className="px-6 py-3 font-normal">Reports</th>
-            <th className="w-16">
+            <th className="w-32">
               <span className="sr-only">Actions</span>
             </th>
           </tr>
         </thead>
         <tbody>
-          {payrollReports.map((report, index) => (
-            <tr key={report.id} className={index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"}>
+          {REPORTS.map((report, index) => (
+            <tr key={report.name} className={index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"}>
               <td className="px-6 py-4">{report.name}</td>
               <td className="px-6 py-4 text-right">
-                <button
-                  type="button"
-                  aria-label={`Actions for ${report.name}`}
-                  onMouseDown={(event) => event.stopPropagation()}
-                  onClick={(event) => toggleMenu(report, event.currentTarget.getBoundingClientRect())}
-                  className="inline-flex text-lg leading-none text-[#514A68]">
-                  &#8943;
-                </button>
+                {report.available ? (
+                  <button
+                    type="button"
+                    aria-label={`Actions for ${report.name}`}
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      setMenu((current) => (current ? null : rect));
+                    }}
+                    className="inline-flex text-lg leading-none text-[#514A68]">
+                    &#8943;
+                  </button>
+                ) : (
+                  <span className="whitespace-nowrap body-xs text-[#8B83A4]">Coming soon</span>
+                )}
               </td>
             </tr>
           ))}
@@ -74,26 +67,14 @@ export const AvailableReports = () => {
 
       {menu && (
         <RowActionMenu
-          anchorRect={menu.anchor}
+          anchorRect={menu}
           onClose={() => setMenu(null)}
           items={[
-            {
-              key: "view",
-              label: "View Report",
-              icon: <EyeIcon />,
-              onClick: () => openModal(<ReportPreviewModal report={menu.report} />),
-            },
             {
               key: "download",
               label: "Download Report",
               icon: <DownloadIcon />,
-              onClick: () =>
-                openModal(
-                  <PayrunStatusModal
-                    title="Report Downloaded"
-                    message={`The ${menu.report.name} has been downloaded.`}
-                  />,
-                ),
+              onClick: () => openModal(<RegisterDownloadModal />),
             },
           ]}
         />

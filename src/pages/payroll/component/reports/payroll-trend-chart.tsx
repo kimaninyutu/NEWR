@@ -1,36 +1,38 @@
-import { useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { chartAxis } from "./chart-axis";
 import { ChartCard } from "./chart-card";
-import { payrollTrend, type ReportPeriod } from "./data";
+import type { trendSeries } from "./reports-view";
 
 const SERIES = [
-  { key: "inflow", label: "Inflow", color: "#0CA30C" },
-  { key: "outflow", label: "Outflow", color: "#2F6BFF" },
+  { key: "totalCost", label: "Total Cost", color: "#2F6BFF" },
+  { key: "net", label: "Net Pay", color: "#0CA30C" },
 ] as const;
 
-export const PayrollTrendChart = () => {
-  const [period, setPeriod] = useState<ReportPeriod>("this-year");
+interface PayrollTrendChartProps {
+  data: ReturnType<typeof trendSeries>;
+  currency: string;
+}
+
+/** What the business spent on payroll each month, and what employees received. */
+export const PayrollTrendChart = ({ data, currency }: PayrollTrendChartProps) => {
+  const axis = chartAxis(currency);
 
   return (
     <ChartCard
       title="Monthly Payroll Trend"
-      legend={SERIES.map(({ label, color }) => ({ label, color }))}
-      period={period}
-      onPeriodChange={setPeriod}>
+      currency={currency}
+      legend={SERIES.map(({ label, color }) => ({ label, color }))}>
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={payrollTrend[period]} margin={{ left: -16, right: 8 }}>
+        <LineChart data={data} margin={{ left: 0, right: 8 }}>
           <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#E5E5EA" />
-          <XAxis dataKey="month" axisLine={false} tickLine={false} tick={chartAxis.tick} />
+          <XAxis dataKey="month" axisLine={false} tickLine={false} tick={axis.tick} />
           <YAxis
-            ticks={chartAxis.ticks}
-            domain={chartAxis.domain}
             axisLine={false}
             tickLine={false}
-            tick={chartAxis.tick}
-            tickFormatter={chartAxis.formatValue}
+            tick={axis.tick}
+            tickFormatter={axis.formatValue}
           />
-          <Tooltip formatter={chartAxis.formatTooltip} />
+          <Tooltip formatter={axis.formatTooltip} />
           {SERIES.map((series) => (
             <Line
               key={series.key}
