@@ -73,6 +73,7 @@ export function makeSchedule(
       pay_date: "2027-02-28",
       cut_off_date: "2027-02-24",
       status: "scheduled",
+      overdue: false,
       currency: "CAD",
       employee_count: 1,
       totals: makeTotals(),

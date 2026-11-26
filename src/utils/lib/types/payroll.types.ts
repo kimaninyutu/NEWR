@@ -67,6 +67,15 @@ export interface PayrollTotals {
   total_cost: string;
 }
 
+export type PayrollRunStatus =
+  | "scheduled"
+  | "processing"
+  | "processed"
+  | "partially_failed"
+  | "completed"
+  | "skipped"
+  | "cancelled";
+
 /** A schedule's open run as the schedule endpoints embed it. */
 export interface PayrollRunSummary {
   run_id: string;
@@ -75,10 +84,17 @@ export interface PayrollRunSummary {
   pay_date: string;
   /** Last day to confirm so a bank transfer lands on time; a cancelled run reopens until then. */
   cut_off_date: string;
-  status: string;
+  status: PayrollRunStatus;
+  /** A scheduled run whose pay date has passed. */
+  overdue: boolean;
   currency: string;
   employee_count: number;
   totals: PayrollTotals;
+}
+
+/** GET runs: the history, each run naming its schedule. */
+export interface PayrollRunListItem extends PayrollRunSummary {
+  schedule: { schedule_id: string; name: string };
 }
 
 /** A hire as the schedule and run endpoints show them. */
@@ -235,4 +251,18 @@ export interface PayrollCalendarPeriod {
   period_start: string;
   period_end: string;
   pay_date: string;
+}
+
+/** One currency's payroll in one month of GET reports/summary. */
+export interface PayrollReportMonth extends PayrollTotals {
+  /** "2027-02" */
+  month: string;
+  currency: string;
+  runs: number;
+}
+
+export interface PayrollReportsSummary {
+  year: number;
+  currencies: string[];
+  months: PayrollReportMonth[];
 }
