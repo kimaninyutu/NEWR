@@ -73,6 +73,8 @@ export interface PayrollRunSummary {
   period_start: string;
   period_end: string;
   pay_date: string;
+  /** Last day to confirm so a bank transfer lands on time; a cancelled run reopens until then. */
+  cut_off_date: string;
   status: string;
   currency: string;
   employee_count: number;

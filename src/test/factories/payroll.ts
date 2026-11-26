@@ -71,6 +71,7 @@ export function makeSchedule(
       period_start: "2027-02-01",
       period_end: "2027-02-28",
       pay_date: "2027-02-28",
+      cut_off_date: "2027-02-24",
       status: "scheduled",
       currency: "CAD",
       employee_count: 1,

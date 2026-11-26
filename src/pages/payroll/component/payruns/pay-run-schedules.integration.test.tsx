@@ -199,6 +199,86 @@ describe("Pay Runs tab", () => {
   });
 });
 
+describe("Pay run actions", () => {
+  /** The schedules list, counting reads: the card moves on to the next run after an action. */
+  function serveSchedules() {
+    const reads = { schedules: 0 };
+    server.use(
+      http.get(`${payroll}/schedules`, () => {
+        reads.schedules++;
+        return ok({ schedules: [makeSchedule()] });
+      }),
+    );
+    return reads;
+  }
+
+  it("skips the upcoming run and shows the schedule's next one", async () => {
+    const reads = serveSchedules();
+    const writes: Write[] = [];
+    server.use(http.post(`${payroll}/runs/run_02/skip`, recordTo(writes, { run: {} })));
+    const { user } = renderPayRuns("/payroll");
+
+    await user.click(await screen.findByRole("button", { name: "Skip pay run" }));
+    await user.click(screen.getByRole("button", { name: "Skip Schedule" }));
+
+    expect(await screen.findByText("Pay Run Skipped")).toBeInTheDocument();
+    expect(screen.getByText(/01\/02\/2027 - 28\/02\/2027 pay cycle/)).toBeInTheDocument();
+    expect(writes).toEqual([{ method: "POST", path: "runs/run_02/skip" }]);
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(reads.schedules).toBe(2));
+    // The card shows the schedule's next run, not a badge for the skipped one.
+    const card = screen.getByRole("heading", { name: "Monthly payroll" }).closest("article")!;
+    expect(within(card).queryByText("Skipped")).not.toBeInTheDocument();
+  });
+
+  it("cancels the upcoming run, saying it can be reopened until the cut-off", async () => {
+    const reads = serveSchedules();
+    const writes: Write[] = [];
+    server.use(http.post(`${payroll}/runs/run_02/cancel`, recordTo(writes, { run: {} })));
+    const { user } = renderPayRuns("/payroll");
+
+    await user.click(await screen.findByRole("button", { name: "Cancel pay run" }));
+    expect(screen.getByText(/reopen it from Pay Run history until 24\/02\/2027/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel Pay Run" }));
+
+    expect(await screen.findByText("Pay Run Cancelled")).toBeInTheDocument();
+    expect(writes).toEqual([{ method: "POST", path: "runs/run_02/cancel" }]);
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(reads.schedules).toBe(2));
+  });
+
+  it("keeps the run with the API's reason when skipping is refused", async () => {
+    serveSchedules();
+    server.use(
+      http.post(`${payroll}/runs/run_02/skip`, () =>
+        rejected(409, "Only the upcoming pay run can be skipped."),
+      ),
+    );
+    const { user } = renderPayRuns("/payroll");
+
+    await user.click(await screen.findByRole("button", { name: "Skip pay run" }));
+    await user.click(screen.getByRole("button", { name: "Skip Schedule" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Only the upcoming pay run can be skipped.",
+    );
+    expect(screen.queryByText("Pay Run Skipped")).not.toBeInTheDocument();
+  });
+
+  it("offers no run actions while the schedule has no run", async () => {
+    server.use(
+      http.get(`${payroll}/schedules`, () =>
+        ok({ schedules: [makeSchedule({ status: "incomplete", next_run: null })] }),
+      ),
+    );
+    renderPayRuns("/payroll");
+
+    expect(await screen.findByRole("button", { name: "Edit pay run" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Skip pay run" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel pay run" })).not.toBeInTheDocument();
+  });
+});
+
 describe("Edit Pay Run", () => {
   it("shows the schedule, its wallet and each employee's pay on the open run", async () => {
     serveSchedule();

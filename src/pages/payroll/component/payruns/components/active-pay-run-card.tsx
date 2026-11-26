@@ -3,11 +3,13 @@ import Button from "@/components/shared/form/button";
 import FormatCurrency from "@/components/shared/format-currency";
 import {
   ChevronDownIcon,
+  CloseIcon,
   PenIcon,
   PlusIcon,
   SkipIcon,
 } from "@/components/shared/icons";
 import { useModal } from "@/utils/hooks/useModal";
+import { usePayrollApi } from "../../../common/use-payroll-api";
 import type { PayRunSchedule, PayRunStat } from "../data";
 import { AddAdjustmentModal } from "../modals/add-adjustment-modal";
 import { PayrunStatusModal } from "../modals/payrun-status-modal";
@@ -20,15 +22,13 @@ interface ActivePayRunCardProps {
   /** The open run's totals; null while the schedule is incomplete (no run yet). */
   stats: PayRunStat[] | null;
   currency: string;
-  processed?: boolean;
-  /** Only after payslips are sent can the processed run be cancelled. */
-  payslipSent?: boolean;
-  skipped?: boolean;
+  /** The open run that Skip and Cancel end; null while the schedule is incomplete. */
+  run: { runId: string; cutOffDate: string } | null;
   defaultOpen?: boolean;
   onProcess?: () => void;
   onEdit?: () => void;
-  onCancelled?: () => void;
-  onSkipped?: () => void;
+  /** After a skip or cancel the schedule's next period opens: re-read it. */
+  onRunEnded?: () => void;
   onOpenCalendar?: () => void;
 }
 
@@ -37,35 +37,52 @@ export const ActivePayRunCard = ({
   schedule,
   stats,
   currency,
-  processed = false,
-  payslipSent = false,
-  skipped = false,
+  run,
   defaultOpen = false,
   onProcess,
   onEdit,
-  onCancelled,
-  onSkipped,
+  onRunEnded,
   onOpenCalendar,
 }: ActivePayRunCardProps) => {
   const { openModal } = useModal();
+  const payroll = usePayrollApi();
   const [open, setOpen] = useState(defaultOpen);
+
+  /** Skip and cancel both end the open run; only a cancelled one can be reopened. */
+  const endRun = (action: "skip" | "cancel", runId: string, done: { title: string; message: string }) =>
+    payroll.post(`runs/${encodeURIComponent(runId)}/${action}`, undefined).then(() =>
+      openModal(<PayrunStatusModal {...done} onDone={onRunEnded} />),
+    );
 
   const openAdjustmentFlow = () => openModal(<AddAdjustmentModal scheduleId={scheduleId} />);
 
-  const openSkipFlow = () =>
+  const openSkipFlow = (runId: string) =>
     openModal(
       <ConfirmActionModal
         title="Skip Pay Run"
         message="Are you sure you want to skip this pay run schedule?"
         confirmLabel="Skip Schedule"
         onConfirm={() =>
-          openModal(
-            <PayrunStatusModal
-              title="Pay Run Skipped"
-              message={`You have successfully skipped this pay run schedule for ${schedule.paymentPeriod} pay cycle.`}
-              onDone={onSkipped}
-            />,
-          )
+          endRun("skip", runId, {
+            title: "Pay Run Skipped",
+            message: `You have successfully skipped this pay run schedule for ${schedule.paymentPeriod} pay cycle.`,
+          })
+        }
+      />,
+    );
+
+  const openCancelFlow = ({ runId, cutOffDate }: { runId: string; cutOffDate: string }) =>
+    openModal(
+      <ConfirmActionModal
+        title="Cancel Pay Run"
+        message={`Are you sure you want to cancel this pay run? You can reopen it from Pay Run history until ${cutOffDate}.`}
+        confirmLabel="Cancel Pay Run"
+        cancelLabel="Don't Cancel"
+        onConfirm={() =>
+          endRun("cancel", runId, {
+            title: "Pay Run Cancelled",
+            message: `You have successfully cancelled the ${schedule.paymentPeriod} pay run. You can reopen it from Pay Run history until ${cutOffDate}.`,
+          })
         }
       />,
     );
@@ -99,48 +116,29 @@ export const ActivePayRunCard = ({
       icon: <PlusIcon color="#3C329D" />,
       onClick: openAdjustmentFlow,
     },
-    {
-      key: "skip",
-      label: "Skip pay run",
-      icon: <SkipIcon />,
-      onClick: openSkipFlow,
-    },
+    ...(run
+      ? [
+          {
+            key: "skip",
+            label: "Skip pay run",
+            icon: <SkipIcon />,
+            onClick: () => openSkipFlow(run.runId),
+          },
+          {
+            key: "cancel",
+            label: "Cancel pay run",
+            icon: <CloseIcon />,
+            onClick: () => openCancelFlow(run),
+          },
+        ]
+      : []),
   ];
-
-  const openCancelFlow = () =>
-    openModal(
-      <ConfirmActionModal
-        title="Cancel Run Schedule"
-        message="Are you sure you want to cancel this pay run schedule?"
-        confirmLabel="Cancel Pay Run"
-        cancelLabel="Don't Cancel"
-        onConfirm={() =>
-          openModal(
-            <PayrunStatusModal
-              title="Pay Run Cancelled"
-              message="You have successfully cancelled this pay run. You can re-process it any time before the cut-off date."
-              onDone={onCancelled}
-            />,
-          )
-        }
-      />,
-    );
 
   return (
     <article className="border border-[#EEEEF4] bg-white p-4 sm:p-5">
       <div className="flex items-center justify-between">
         <h2 className="body-sm-semibold text-[#1D1A27]">{schedule.name}</h2>
         <div className="flex items-center gap-3">
-          {processed && (
-            <span className="rounded bg-[#EEEEF4] px-2 py-0.5 text-[10px] text-[#514A68]">
-              Processed
-            </span>
-          )}
-          {skipped && !processed && (
-            <span className="rounded bg-[#FDECEC] px-2 py-0.5 text-[10px] text-[#E34343]">
-              Skipped
-            </span>
-          )}
           <button
             type="button"
             aria-label={open ? "Collapse schedule" : "Expand schedule"}
@@ -181,39 +179,25 @@ export const ActivePayRunCard = ({
             </p>
           )}
 
-          {processed && payslipSent ? (
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="body-xs text-[#514A68]">
-                You can only cancel this pay run before the cutoff date of March
-                10th.
-              </p>
-              <Button
-                className="normal-case !bg-[#F04C4C] !text-white"
-                onClick={openCancelFlow}>
-                Cancel Pay Run
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              {actionLinks.map((link) => (
+                <button
+                  key={link.key}
+                  type="button"
+                  onClick={link.onClick}
+                  className="flex items-center gap-1.5 body-xs-semibold text-[#3C329D]">
+                  {link.icon}
+                  {link.label}
+                </button>
+              ))}
+            </div>
+            {stats && (
+              <Button className="normal-case" size="SMALL" onClick={onProcess}>
+                Process Pay Run
               </Button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                {actionLinks.map((link) => (
-                  <button
-                    key={link.key}
-                    type="button"
-                    onClick={link.onClick}
-                    className="flex items-center gap-1.5 body-xs-semibold text-[#3C329D]">
-                    {link.icon}
-                    {link.label}
-                  </button>
-                ))}
-              </div>
-              {stats && (
-                <Button className="normal-case" size="SMALL" onClick={onProcess}>
-                  Process Pay Run
-                </Button>
-              )}
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
     </article>
