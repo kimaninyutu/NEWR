@@ -58,52 +58,6 @@ export interface PayRunStat {
   amount: string;
 }
 
-export type PayRunHistoryStatus =
-  | "Pending"
-  | "Processed"
-  | "Skipped"
-  | "Cancelled"
-  | "Completed";
-
-export interface PayRunHistoryRow {
-  id: string;
-  name: string;
-  cycle: string;
-  payDay: string;
-  status: PayRunHistoryStatus;
-}
-
-export const payRunHistory: PayRunHistoryRow[] = [
-  {
-    id: "biweekly",
-    name: "Bi-weekly Schedule",
-    cycle: "01/03/26 - 15/03/26",
-    payDay: "15/03/26",
-    status: "Processed",
-  },
-  {
-    id: "monthly",
-    name: "Monthly Schedule",
-    cycle: "01/03/26 - 30/03/26",
-    payDay: "30/03/26",
-    status: "Skipped",
-  },
-  {
-    id: "weekly",
-    name: "Weekly Schedule",
-    cycle: "01/03/26 - 07/03/26",
-    payDay: "07/03/26",
-    status: "Cancelled",
-  },
-  {
-    id: "quarterly",
-    name: "Quarterly Schedule",
-    cycle: "01/01/26 - 30/03/26",
-    payDay: "30/03/26",
-    status: "Completed",
-  },
-];
-
 /** A row in the "Add Employee" picker. */
 export interface AvailableEmployee {
   id: string;

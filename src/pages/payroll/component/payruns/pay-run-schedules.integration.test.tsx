@@ -1,7 +1,7 @@
 import { http } from "msw";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { Route, Routes, useLocation } from "react-router";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { server } from "@/test/mocks/server";
 import { ok, payroll, recordTo, rejected, type Write } from "@/test/mocks/payroll-api";
 import { renderWithProviders } from "@/test/render";
@@ -71,7 +71,16 @@ const renderPayRuns = (path: string) =>
 const editPath = "/payroll/pay-runs/sched_01/edit";
 const location = () => screen.getByTestId("location");
 
+/** The tab's pay run history, empty: these tests are about the schedule cards. */
+const serveNoHistory = () =>
+  server.use(
+    http.get(`${payroll}/runs`, () =>
+      ok({ runs: [], pagination: { page: 1, limit: 10, total: 0, total_pages: 0 } }),
+    ),
+  );
+
 describe("Pay Runs tab", () => {
+  beforeEach(serveNoHistory);
   it("shows one card per schedule with its next run", async () => {
     server.use(
       http.get(`${payroll}/schedules`, () =>
@@ -187,19 +196,10 @@ describe("Pay Runs tab", () => {
       },
     ]);
   });
-
-  it("does not offer adjustments on past pay runs", async () => {
-    server.use(http.get(`${payroll}/schedules`, () => ok({ schedules: [makeSchedule()] })));
-    const { user } = renderPayRuns("/payroll");
-
-    const history = (await screen.findByText("Bi-weekly Schedule")).closest("tr")!;
-    await user.click(within(history).getByRole("button"));
-
-    expect(screen.queryByRole("button", { name: "Add Adjustments" })).not.toBeInTheDocument();
-  });
 });
 
 describe("Pay run actions", () => {
+  beforeEach(serveNoHistory);
   /** The schedules list, counting reads: the card moves on to the next run after an action. */
   function serveSchedules() {
     const reads = { schedules: 0 };

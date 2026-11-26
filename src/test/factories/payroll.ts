@@ -4,6 +4,7 @@ import type {
   PayrollQuote,
   PayrollRun,
   PayrollRunItem,
+  PayrollRunListItem,
   PayrollScheduleDetail,
   PayrollTotals,
 } from "@/utils/lib/types/payroll.types";
@@ -120,6 +121,16 @@ export function makeRunItem(overrides: Partial<PayrollRunItem> = {}): PayrollRun
 export function makeRun(overrides: Partial<PayrollRun> = {}): PayrollRun {
   const { next_run } = makeSchedule();
   return { ...next_run!, items: [makeRunItem()], ...overrides };
+}
+
+/** A row of the pay run history: the schedule's open run, naming its schedule. */
+export function makeRunListItem(overrides: Partial<PayrollRunListItem> = {}): PayrollRunListItem {
+  const { next_run } = makeSchedule();
+  return {
+    ...next_run!,
+    schedule: { schedule_id: "sched_01", name: "Monthly payroll" },
+    ...overrides,
+  };
 }
 
 /** Funding for `makeRun()`: one employee paid in the wallet currency. */

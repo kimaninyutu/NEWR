@@ -1,9 +1,5 @@
 import { addDays, differenceInMinutes, format, parseISO, subMonths } from "date-fns";
-import type {
-  PayrollReportMonth,
-  PayrollRunStatus,
-  PayrollSchedule,
-} from "@/utils/lib/types/payroll.types";
+import type { PayrollReportMonth, PayrollSchedule } from "@/utils/lib/types/payroll.types";
 
 /** One currency's payroll in one month, as the summary cards add it up. */
 export interface MonthTotal {
@@ -68,15 +64,3 @@ export const cutOffCountdown = (cutOffDate: string, now: Date) => {
     minutes: minutes % 60,
   };
 };
-
-const STATUS_LABELS: Record<PayrollRunStatus, string> = {
-  scheduled: "Pending",
-  processing: "Processing",
-  processed: "Processed",
-  partially_failed: "Partially failed",
-  completed: "Completed",
-  skipped: "Skipped",
-  cancelled: "Cancelled",
-};
-
-export const runStatusLabel = (status: PayrollRunStatus) => STATUS_LABELS[status];

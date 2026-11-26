@@ -8,7 +8,6 @@ import {
   monthKey,
   monthTotals,
   previousMonthKey,
-  runStatusLabel,
   soonestRun,
 } from "./overview-view";
 
@@ -132,14 +131,5 @@ describe("cutOffCountdown", () => {
 
   it("is null once the cut-off day is over", () => {
     expect(cutOffCountdown("2027-02-24", new Date(2027, 1, 25, 0, 0))).toBeNull();
-  });
-});
-
-describe("runStatusLabel", () => {
-  it("names each run status as the tables show it", () => {
-    expect(runStatusLabel("scheduled")).toBe("Pending");
-    expect(runStatusLabel("partially_failed")).toBe("Partially failed");
-    expect(runStatusLabel("completed")).toBe("Completed");
-    expect(runStatusLabel("cancelled")).toBe("Cancelled");
   });
 });

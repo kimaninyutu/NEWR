@@ -1,186 +1,165 @@
 import { useState } from "react";
+import { format } from "date-fns";
+import { CloseIcon, SkipIcon } from "@/components/shared/icons";
+import { Pagination } from "@/components/shared/pagination";
+import { ReadError } from "@/components/shared/read-error";
+import type { PayrollRunListItem } from "@/utils/lib/types/payroll.types";
 import {
-  FilterIcon,
-  SearchIcon,
-  SkipIcon,
-  TrashIcon,
-} from "@/components/shared/icons";
-import { useModal } from "@/utils/hooks/useModal";
-import {
-  payRunHistory,
-  type PayRunHistoryRow,
-  type PayRunHistoryStatus,
-} from "../data";
-import { PayrunStatusModal } from "../modals/payrun-status-modal";
-import { ConfirmActionModal } from "./confirm-action-modal";
-import { RowActionMenu } from "../../../common/row-action-menu";
+  runCycle,
+  runStatusColor,
+  runStatusLabel,
+  shortDate,
+} from "../../../common/pay-run-display";
+import { PayRunFilters } from "../../../common/pay-run-filters";
+import { RowActionMenu, type RowActionItem } from "../../../common/row-action-menu";
+import { ShimmerRows } from "../../../common/shimmer-rows";
+import { usePayRunHistory } from "../../../common/use-pay-run-history";
+import { displayDate } from "../schedule-view";
+import { useRunActions, type RunRef } from "../use-run-actions";
 
-const columns = [
-  { key: "name", label: "Name" },
-  { key: "cycle", label: "Pay Cycle" },
-  { key: "payDay", label: "Pay Day" },
-  { key: "status", label: "Status" },
-] as const;
+const LIMIT = 10;
 
-const statusColor: Record<PayRunHistoryStatus, string> = {
-  Pending: "text-[#F58A07]",
-  Processed: "text-[#3C329D]",
-  Skipped: "text-[#514A68]",
-  Cancelled: "text-[#E34343]",
-  Completed: "text-[#078900]",
-};
+const columns = ["Name", "Pay Cycle", "Pay Day", "Status", ""] as const;
 
-export const PayRunHistoryTable = ({ title = "Pay Runs" }: { title?: string }) => {
-  const { openModal } = useModal();
-  const [search, setSearch] = useState("");
-  const [history, setHistory] = useState(payRunHistory);
-  const [menu, setMenu] = useState<{
-    row: PayRunHistoryRow;
-    rect: DOMRect;
-  } | null>(null);
+const toRunRef = (run: PayrollRunListItem): RunRef => ({
+  runId: run.run_id,
+  period: `${displayDate(run.period_start)} - ${displayDate(run.period_end)}`,
+  cutOffDate: displayDate(run.cut_off_date),
+});
 
-  const rows = history.filter((row) =>
-    row.name.toLowerCase().includes(search.toLowerCase()),
-  );
+interface PayRunHistoryTableProps {
+  /** Every action moves a schedule on: re-read the tab. */
+  onRunChanged: () => void;
+}
 
-  const removeRow = (row: PayRunHistoryRow) =>
-    openModal(
-      <ConfirmActionModal
-        title="Remove Pay Run"
-        message={`Are you sure you want to remove the ${row.name} pay run?`}
-        confirmLabel="Remove"
-        onConfirm={() =>
-          openModal(
-            <PayrunStatusModal
-              title="Pay Run Removed"
-              message={`The ${row.name} pay run has been removed.`}
-              onDone={() =>
-                setHistory((current) =>
-                  current.filter((item) => item.id !== row.id),
-                )
-              }
-            />,
-          )
-        }
-      />,
-    );
+/**
+ * Every pay run, newest first. The upcoming run can be skipped or cancelled,
+ * and a cancelled run reopened until its cut-off day ends.
+ */
+export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) => {
+  const { runs, loading, filters, setPage } = usePayRunHistory(LIMIT);
+  const runActions = useRunActions(onRunChanged);
+  const [menu, setMenu] = useState<{ run: PayrollRunListItem; rect: DOMRect } | null>(null);
+  const today = format(new Date(), "yyyy-MM-dd");
 
-  const skipRow = (row: PayRunHistoryRow) =>
-    openModal(
-      <ConfirmActionModal
-        title="Skip Pay Run"
-        message={`Are you sure you want to skip the ${row.name} pay run?`}
-        confirmLabel="Skip Schedule"
-        onConfirm={() =>
-          openModal(
-            <PayrunStatusModal
-              title="Pay Run Skipped"
-              message={`You have successfully skipped the ${row.name} pay run for the ${row.cycle} pay cycle.`}
-            />,
-          )
-        }
-      />,
-    );
+  const actionsFor = (run: PayrollRunListItem): RowActionItem[] => {
+    const ref = toRunRef(run);
+    if (run.status === "scheduled")
+      return [
+        {
+          key: "skip",
+          label: "Skip pay run",
+          icon: <SkipIcon color="#514A68" />,
+          onClick: () => runActions.skip(ref),
+        },
+        {
+          key: "cancel",
+          label: "Cancel pay run",
+          icon: <CloseIcon />,
+          danger: true,
+          onClick: () => runActions.cancel(ref),
+        },
+      ];
+    if (run.status === "cancelled" && today <= run.cut_off_date)
+      return [{ key: "reopen", label: "Reopen pay run", onClick: () => runActions.reopen(ref) }];
+    return [];
+  };
+
+  const page = runs.data?.pagination;
 
   return (
     <div className="border border-[#EEEEF4] bg-white p-4 sm:p-5">
-      <h2 className="mb-5 body-sm-semibold text-[#1D1A27]">{title}</h2>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex h-9 max-w-[363px] flex-1 items-center gap-2 rounded border border-[#EEEEF4] px-3">
-          <SearchIcon />
-          <input
-            type="text"
-            placeholder="Search pay run"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="h-full w-full text-sm text-[#514A68] focus:outline-none"
-          />
-        </div>
-        <button
-          type="button"
-          className="flex h-9 items-center gap-2 rounded bg-[#EEEEF4] px-3 text-[#363146]">
-          <FilterIcon />
-          Filter
-        </button>
-      </div>
+      <h2 className="mb-5 body-sm-semibold text-[#1D1A27]">Pay Runs</h2>
+      <PayRunFilters {...filters} />
 
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[560px] border-collapse text-left body-xs">
-          <thead className="bg-[#F8FAFC] text-base font-medium text-[#363146]">
-            <tr>
-              {columns.map((column) => (
-                <th
-                  key={column.key}
-                  className={`py-3 font-medium ${
-                    column.key === "name" ? "px-5" : "px-3"
-                  }`}>
-                  {column.label}
-                </th>
-              ))}
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr
-                key={row.id}
-                className="border-b border-[#EEEEF4] text-base text-[#363146]">
-                <td className="px-5 py-3.5">{row.name}</td>
-                <td className="px-3 py-3.5">{row.cycle}</td>
-                <td className="px-3 py-3.5">{row.payDay}</td>
-                <td className={`px-3 py-3.5 ${statusColor[row.status]}`}>
-                  {row.status}
-                </td>
-                <td className="px-3 py-3.5 text-right">
-                  <button
-                    type="button"
-                    aria-label={`Actions for ${row.name}`}
-                    onMouseDown={(event) => event.stopPropagation()}
-                    onClick={(event) => {
-                      const rect =
-                        event.currentTarget.getBoundingClientRect();
-                      setMenu((current) =>
-                        current?.row.id === row.id ? null : { row, rect },
-                      );
-                    }}
-                    className="inline-flex text-lg leading-none text-[#514A68]">
-                    &#8943;
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
+      {runs.error ? (
+        <ReadError error={runs.error} onRetry={runs.reload} />
+      ) : (
+        <div className="mt-3 overflow-x-auto">
+          {loading && (
+            <span role="status" aria-label="Loading pay run history" className="sr-only" />
+          )}
+          <table
+            aria-busy={loading}
+            className="w-full min-w-[560px] border-collapse text-left body-xs"
+          >
+            <thead className="bg-[#F8FAFC] text-base font-medium text-[#363146]">
               <tr>
-                <td
-                  colSpan={5}
-                  className="px-5 py-6 text-center text-[#8B83A4]">
-                  No pay runs found
-                </td>
+                {columns.map((column) => (
+                  <th
+                    key={column}
+                    className={`py-3 font-medium ${column === "Name" ? "px-5" : "px-3"}`}
+                  >
+                    {column}
+                  </th>
+                ))}
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {loading ? (
+                <ShimmerRows rows={LIMIT} columns={columns.length} />
+              ) : (
+                runs.data?.runs.map((run) => {
+                  const actions = actionsFor(run);
+                  const cycle = runCycle(run);
+                  return (
+                    <tr
+                      key={run.run_id}
+                      className="border-b border-[#EEEEF4] text-base text-[#363146]"
+                    >
+                      <td className="px-5 py-3.5">{run.schedule.name}</td>
+                      <td className="px-3 py-3.5">{cycle}</td>
+                      <td className="px-3 py-3.5">{shortDate(run.pay_date)}</td>
+                      <td className={`px-3 py-3.5 ${runStatusColor(run.status)}`}>
+                        {runStatusLabel(run.status)}
+                      </td>
+                      <td className="px-3 py-3.5 text-right">
+                        {actions.length > 0 && (
+                          <button
+                            type="button"
+                            aria-label={`Actions for ${run.schedule.name} ${cycle}`}
+                            onMouseDown={(event) => event.stopPropagation()}
+                            onClick={(event) => {
+                              const rect = event.currentTarget.getBoundingClientRect();
+                              setMenu((current) =>
+                                current?.run.run_id === run.run_id ? null : { run, rect },
+                              );
+                            }}
+                            className="inline-flex text-lg leading-none text-[#514A68]"
+                          >
+                            &#8943;
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+              {!loading && runs.data?.runs.length === 0 && (
+                <tr>
+                  <td colSpan={columns.length} className="px-5 py-6 text-center text-[#8B83A4]">
+                    No pay runs found
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {page && page.total_pages > 1 && (
+        <Pagination
+          currentPage={page.page}
+          totalPages={page.total_pages}
+          onPageChange={setPage}
+        />
+      )}
 
       {menu && (
         <RowActionMenu
           anchorRect={menu.rect}
           onClose={() => setMenu(null)}
-          items={[
-            {
-              key: "skip",
-              label: "Skip Employee",
-              icon: <SkipIcon color="#514A68" />,
-              onClick: () => skipRow(menu.row),
-            },
-            {
-              key: "remove",
-              label: "Remove Employee",
-              icon: <TrashIcon />,
-              danger: true,
-              onClick: () => removeRow(menu.row),
-            },
-          ]}
+          items={actionsFor(menu.run)}
         />
       )}
     </div>

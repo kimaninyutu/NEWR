@@ -9,11 +9,9 @@ import {
   SkipIcon,
 } from "@/components/shared/icons";
 import { useModal } from "@/utils/hooks/useModal";
-import { usePayrollApi } from "../../../common/use-payroll-api";
 import type { PayRunSchedule, PayRunStat } from "../data";
 import { AddAdjustmentModal } from "../modals/add-adjustment-modal";
-import { PayrunStatusModal } from "../modals/payrun-status-modal";
-import { ConfirmActionModal } from "./confirm-action-modal";
+import { useRunActions } from "../use-run-actions";
 import { ScheduleSummaryCard } from "./schedule-summary-card";
 
 interface ActivePayRunCardProps {
@@ -45,47 +43,10 @@ export const ActivePayRunCard = ({
   onOpenCalendar,
 }: ActivePayRunCardProps) => {
   const { openModal } = useModal();
-  const payroll = usePayrollApi();
+  const runActions = useRunActions(onRunEnded);
   const [open, setOpen] = useState(defaultOpen);
 
-  /** Skip and cancel both end the open run; only a cancelled one can be reopened. */
-  const endRun = (action: "skip" | "cancel", runId: string, done: { title: string; message: string }) =>
-    payroll.post(`runs/${encodeURIComponent(runId)}/${action}`, undefined).then(() =>
-      openModal(<PayrunStatusModal {...done} onDone={onRunEnded} />),
-    );
-
   const openAdjustmentFlow = () => openModal(<AddAdjustmentModal scheduleId={scheduleId} />);
-
-  const openSkipFlow = (runId: string) =>
-    openModal(
-      <ConfirmActionModal
-        title="Skip Pay Run"
-        message="Are you sure you want to skip this pay run schedule?"
-        confirmLabel="Skip Schedule"
-        onConfirm={() =>
-          endRun("skip", runId, {
-            title: "Pay Run Skipped",
-            message: `You have successfully skipped this pay run schedule for ${schedule.paymentPeriod} pay cycle.`,
-          })
-        }
-      />,
-    );
-
-  const openCancelFlow = ({ runId, cutOffDate }: { runId: string; cutOffDate: string }) =>
-    openModal(
-      <ConfirmActionModal
-        title="Cancel Pay Run"
-        message={`Are you sure you want to cancel this pay run? You can reopen it from Pay Run history until ${cutOffDate}.`}
-        confirmLabel="Cancel Pay Run"
-        cancelLabel="Don't Cancel"
-        onConfirm={() =>
-          endRun("cancel", runId, {
-            title: "Pay Run Cancelled",
-            message: `You have successfully cancelled the ${schedule.paymentPeriod} pay run. You can reopen it from Pay Run history until ${cutOffDate}.`,
-          })
-        }
-      />,
-    );
 
   const actionLinks = [
     { key: "edit", label: "Edit pay run", icon: <PenIcon />, onClick: onEdit },
@@ -122,13 +83,13 @@ export const ActivePayRunCard = ({
             key: "skip",
             label: "Skip pay run",
             icon: <SkipIcon />,
-            onClick: () => openSkipFlow(run.runId),
+            onClick: () => runActions.skip({ ...run, period: schedule.paymentPeriod }),
           },
           {
             key: "cancel",
             label: "Cancel pay run",
             icon: <CloseIcon />,
-            onClick: () => openCancelFlow(run),
+            onClick: () => runActions.cancel({ ...run, period: schedule.paymentPeriod }),
           },
         ]
       : []),

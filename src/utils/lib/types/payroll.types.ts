@@ -97,6 +97,12 @@ export interface PayrollRunListItem extends PayrollRunSummary {
   schedule: { schedule_id: string; name: string };
 }
 
+/** GET runs: one page of the history. */
+export interface PayrollRunsPage {
+  runs: PayrollRunListItem[];
+  pagination: { page: number; limit: number; total: number; total_pages: number };
+}
+
 /** A hire as the schedule and run endpoints show them. */
 export interface PayrollEmployee {
   hire_id: string;

@@ -9,7 +9,7 @@ interface ActivePayRunsProps {
   onNewRun: () => void;
   onProcess: (scheduleId: string) => void;
   onEdit: (scheduleId: string) => void;
-  /** A run was skipped or cancelled: the schedules have moved on to their next run. */
+  /** A run was skipped, cancelled or reopened: the schedules have moved on. */
   onRunEnded: () => void;
   onOpenCalendar: (scheduleId: string) => void;
 }
@@ -51,6 +51,6 @@ export const ActivePayRuns = ({
       />
     ))}
 
-    <PayRunHistoryTable />
+    <PayRunHistoryTable onRunChanged={onRunEnded} />
   </section>
 );
