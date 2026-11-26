@@ -106,6 +106,8 @@ describe("Payments tab", () => {
     renderPayments();
 
     expect(await screen.findByRole("status", { name: "Loading payments" })).toBeInTheDocument();
+    // The header and five shimmer rows, however many a page holds.
+    expect(screen.getAllByRole("row")).toHaveLength(6);
     expect(screen.getByRole("status", { name: "Loading payment summary" })).toBeInTheDocument();
     for (const text of ["Total Paid", "Pending Transactions", "Failed Transactions", "—"])
       expect(screen.queryByText(text)).not.toBeInTheDocument();

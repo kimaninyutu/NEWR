@@ -75,15 +75,17 @@ export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) =>
   return (
     <div className="border border-[#EEEEF4] bg-white p-4 sm:p-5">
       <h2 className="mb-5 body-sm-semibold text-[#1D1A27]">Pay Runs</h2>
-      <ListFilters placeholder="Search pay run" statuses={RUN_STATUS_OPTIONS} {...filters} />
+      <ListFilters
+        placeholder="Search pay run"
+        statuses={RUN_STATUS_OPTIONS}
+        {...filters}
+      />
 
       {runs.error ? (
         <ReadError error={runs.error} onRetry={runs.reload} />
       ) : (
         <div className="mt-3 overflow-x-auto">
-          {loading && (
-            <LoadingStatus label="Loading pay run history" />
-          )}
+          {loading && <LoadingStatus label="Loading pay run history" />}
           <table
             aria-busy={loading}
             className="w-full min-w-[560px] border-collapse text-left body-xs"
@@ -115,7 +117,9 @@ export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) =>
                       <td className="px-5 py-3.5">{run.schedule.name}</td>
                       <td className="px-3 py-3.5">{cycle}</td>
                       <td className="px-3 py-3.5">{shortDate(run.pay_date)}</td>
-                      <td className={`px-3 py-3.5 ${runStatusColor(run.status)}`}>
+                      <td
+                        className={`px-3 py-3.5 ${runStatusColor(run.status)}`}
+                      >
                         {runStatusLabel(run.status)}
                       </td>
                       <td className="px-3 py-3.5 text-right">
@@ -125,9 +129,12 @@ export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) =>
                             aria-label={`Actions for ${run.schedule.name} ${cycle}`}
                             onMouseDown={(event) => event.stopPropagation()}
                             onClick={(event) => {
-                              const rect = event.currentTarget.getBoundingClientRect();
+                              const rect =
+                                event.currentTarget.getBoundingClientRect();
                               setMenu((current) =>
-                                current?.run.run_id === run.run_id ? null : { run, rect },
+                                current?.run.run_id === run.run_id
+                                  ? null
+                                  : { run, rect },
                               );
                             }}
                             className="inline-flex text-lg leading-none text-[#514A68]"
@@ -142,8 +149,18 @@ export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) =>
               )}
               {!loading && runs.data?.runs.length === 0 && (
                 <tr>
-                  <td colSpan={columns.length} className="px-5 py-6 text-center text-[#8B83A4]">
-                    No pay runs found
+                  <td
+                    colSpan={columns.length}
+                    className="px-5 py-6 text-center text-[#8B83A4]"
+                  >
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <img
+                        src="/assets/wallet-icon.svg"
+                        alt="No pay runs found"
+                        className="mb-4 w-25"
+                      />
+                      <p>No pay runs found</p>
+                    </div>
                   </td>
                 </tr>
               )}

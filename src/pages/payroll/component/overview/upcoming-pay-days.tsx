@@ -9,7 +9,7 @@ interface UpcomingPayDaysProps {
 }
 
 /** The panel drawn entirely in shimmer while the schedules load. */
-const UpcomingPayDaysShimmer = () => (
+export const UpcomingPayDaysShimmer = () => (
   <aside className="h-fit border border-[#EEEEF4] bg-white p-4">
     <LoadingStatus label="Loading upcoming pay days" />
     <div aria-hidden="true">

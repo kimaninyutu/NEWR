@@ -1,4 +1,4 @@
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
@@ -145,6 +145,20 @@ describe("Payroll setup", () => {
   // Each step scrolls to the top, which jsdom does not implement.
   beforeEach(() => {
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  });
+
+  it("shimmers the page in its own shape while the setup state loads", async () => {
+    server.use(http.get(`${payroll}/settings`, () => delay("infinite")));
+    const { container } = renderPayroll();
+
+    expect(await screen.findByRole("status", { name: "Loading payroll" })).toBeInTheDocument();
+    expect(container.querySelector(".rolla-loader")).toBeNull();
+    expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
+    // Shapes only: no tabs, labels or spinner until it is known which page to show.
+    expect(screen.queryByRole("navigation", { name: "Payroll sections" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Overview")).not.toBeInTheDocument();
+    expect(screen.queryByText("Current Period")).not.toBeInTheDocument();
+    expect(screen.queryByText("Setup Payroll")).not.toBeInTheDocument();
   });
 
   it("shows the payroll tabs once setup is complete", async () => {

@@ -20,6 +20,9 @@ import { usePaymentActions } from "./use-payment-actions";
 
 export const PAYMENTS_LIMIT = 20;
 
+/** Rows shimmered while loading: enough to show the table, not a full page. */
+const SHIMMER_ROWS = 5;
+
 const columns = ["Employee", "Pay Date", "Amount", "Currency", "Method", "Status", ""] as const;
 
 interface PaymentsTableProps {
@@ -37,7 +40,11 @@ export const PaymentsTable = ({ payments }: PaymentsTableProps) => {
   return (
     <div className="border border-[#EEEEF4] bg-white p-4">
       <h2 className="body-md-semibold text-[#1D1A27] mb-5 mt-3">Payments</h2>
-      <ListFilters placeholder="Search employee" statuses={PAYMENT_STATUS_OPTIONS} {...filters} />
+      <ListFilters
+        placeholder="Search employee"
+        statuses={PAYMENT_STATUS_OPTIONS}
+        {...filters}
+      />
 
       {receiptError && (
         <p role="alert" className="mt-3 body-sm text-(--color-text-error)">
@@ -65,7 +72,7 @@ export const PaymentsTable = ({ payments }: PaymentsTableProps) => {
             </thead>
             <tbody>
               {loading ? (
-                <ShimmerRows rows={PAYMENTS_LIMIT} columns={columns.length} />
+                <ShimmerRows rows={SHIMMER_ROWS} columns={columns.length} />
               ) : (
                 read.data?.payments.map((payment, index) => {
                   const name = employeeName(payment);
@@ -75,13 +82,23 @@ export const PaymentsTable = ({ payments }: PaymentsTableProps) => {
                       className={`text-[#363146] ${index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"}`}
                     >
                       <td className="px-3 py-4">{name}</td>
-                      <td className="px-3 py-4">{shortDate(payment.run.pay_date)}</td>
                       <td className="px-3 py-4">
-                        {formatMoney(Number(payment.amount), payment.currency, 2)}
+                        {shortDate(payment.run.pay_date)}
+                      </td>
+                      <td className="px-3 py-4">
+                        {formatMoney(
+                          Number(payment.amount),
+                          payment.currency,
+                          2,
+                        )}
                       </td>
                       <td className="px-3 py-4">{payment.currency}</td>
-                      <td className="px-3 py-4">{paymentMethodLabel(payment.method)}</td>
-                      <td className={`px-3 py-4 ${paymentStatusColor(payment.status)}`}>
+                      <td className="px-3 py-4">
+                        {paymentMethodLabel(payment.method)}
+                      </td>
+                      <td
+                        className={`px-3 py-4 ${paymentStatusColor(payment.status)}`}
+                      >
                         {paymentStatusLabel(payment.status)}
                       </td>
                       <td className="px-3 py-4 text-right">
@@ -90,7 +107,8 @@ export const PaymentsTable = ({ payments }: PaymentsTableProps) => {
                           aria-label={`Actions for ${name}`}
                           onMouseDown={(event) => event.stopPropagation()}
                           onClick={(event) => {
-                            const rect = event.currentTarget.getBoundingClientRect();
+                            const rect =
+                              event.currentTarget.getBoundingClientRect();
                             setMenu((current) =>
                               current?.payment.item_id === payment.item_id
                                 ? null
@@ -108,8 +126,18 @@ export const PaymentsTable = ({ payments }: PaymentsTableProps) => {
               )}
               {!loading && read.data?.payments.length === 0 && (
                 <tr>
-                  <td colSpan={columns.length} className="py-6 text-center text-[#8B83A4]">
-                    No payments found
+                  <td
+                    colSpan={columns.length}
+                    className="py-6 text-center text-[#8B83A4]"
+                  >
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <img
+                        src="/assets/wallet-icon.svg"
+                        alt="No pay runs found"
+                        className="mb-4 w-25"
+                      />
+                      <p>No payments found</p>
+                    </div>
                   </td>
                 </tr>
               )}

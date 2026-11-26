@@ -14,7 +14,7 @@ interface UpcomingPayRunProps {
 
 /** The run paid first across schedules, counting down to its cut-off. */
 /** The section drawn entirely in shimmer while the schedules load. */
-const UpcomingPayRunShimmer = () => (
+export const UpcomingPayRunShimmer = () => (
   <section className="flex flex-col gap-3 border border-[#EEEEF4] bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
     <LoadingStatus label="Loading upcoming pay run" />
     <div aria-hidden="true" className="flex flex-col gap-3">

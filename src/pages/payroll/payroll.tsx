@@ -8,8 +8,8 @@ import { PayrollOverview } from "./component/overview/payroll-overview";
 import { Payments } from "./component/payments/payments";
 import { PayrollReports } from "./component/reports/payroll-reports";
 import { PayrollSetup } from "./component/setup/payroll-setup";
+import { PayrollPageShimmer } from "./component/payroll-page-shimmer";
 import { PayrollTabs, type PayrollTab } from "./component/payroll-tabs";
-import { PayrollLoading } from "./common/payroll-loading";
 import { usePayrollRead } from "./common/use-payroll-read";
 
 const PayRoll = () => {
@@ -20,7 +20,7 @@ const PayRoll = () => {
   const setup = usePayrollRead<{ settings: PayrollSettings }>("settings");
 
   if (setup.error) return <ReadError error={setup.error} onRetry={setup.reload} />;
-  if (!setup.data || !setup.businessId) return <PayrollLoading label="Loading payroll" />;
+  if (!setup.data || !setup.businessId) return <PayrollPageShimmer />;
 
   const { settings } = setup.data;
   if (!settings.setup_completed)
