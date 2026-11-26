@@ -20,7 +20,17 @@ const PayRoll = () => {
   const setup = usePayrollRead<{ settings: PayrollSettings }>("settings");
 
   if (setup.error) return <ReadError error={setup.error} onRetry={setup.reload} />;
-  if (!setup.data || !setup.businessId) return <PayrollPageShimmer />;
+  // Both page wrappers are `relative`: it keeps screen-reader-only labels
+  // (absolutely positioned) inside the scrolling page; without it they anchor
+  // to <body> and stretch it. While loading, the tabs are real and the page
+  // under them shimmers.
+  if (!setup.data || !setup.businessId)
+    return (
+      <div className="relative w-full">
+        <PayrollTabs activeTab={tab} onChange={setTab} />
+        <PayrollPageShimmer />
+      </div>
+    );
 
   const { settings } = setup.data;
   if (!settings.setup_completed)
@@ -32,8 +42,6 @@ const PayRoll = () => {
       />
     );
 
-  // `relative` keeps screen-reader-only labels (absolutely positioned) inside
-  // the scrolling page; without it they anchor to <body> and stretch it.
   return (
     <div className="relative w-full">
       <PayrollTabs activeTab={tab} onChange={setTab} />

@@ -147,16 +147,21 @@ describe("Payroll setup", () => {
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   });
 
-  it("shimmers the page in its own shape while the setup state loads", async () => {
+  it("shows the tabs over a shimmer of the page while the setup state loads", async () => {
     server.use(http.get(`${payroll}/settings`, () => delay("infinite")));
     const { container } = renderPayroll();
 
     expect(await screen.findByRole("status", { name: "Loading payroll" })).toBeInTheDocument();
     expect(container.querySelector(".rolla-loader")).toBeNull();
     expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
-    // Shapes only: no tabs, labels or spinner until it is known which page to show.
-    expect(screen.queryByRole("navigation", { name: "Payroll sections" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Overview")).not.toBeInTheDocument();
+    // The tabs are real; everything under them is shimmer.
+    const tabs = within(screen.getByRole("navigation", { name: "Payroll sections" }));
+    expect(tabs.getAllByRole("button").map((tab) => tab.textContent)).toEqual([
+      "Overview",
+      "Pay Runs",
+      "Payments",
+      "Reports",
+    ]);
     expect(screen.queryByText("Current Period")).not.toBeInTheDocument();
     expect(screen.queryByText("Setup Payroll")).not.toBeInTheDocument();
   });
