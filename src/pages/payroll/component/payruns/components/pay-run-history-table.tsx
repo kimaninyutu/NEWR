@@ -3,17 +3,18 @@ import { format } from "date-fns";
 import { CloseIcon, SkipIcon } from "@/components/shared/icons";
 import { Pagination } from "@/components/shared/pagination";
 import { ReadError } from "@/components/shared/read-error";
-import type { PayrollRunListItem } from "@/utils/lib/types/payroll.types";
+import type { PayrollRunListItem, PayrollRunsPage } from "@/utils/lib/types/payroll.types";
 import {
+  RUN_STATUS_OPTIONS,
   runCycle,
   runStatusColor,
   runStatusLabel,
   shortDate,
 } from "../../../common/pay-run-display";
-import { PayRunFilters } from "../../../common/pay-run-filters";
+import { ListFilters } from "../../../common/list-filters";
 import { RowActionMenu, type RowActionItem } from "../../../common/row-action-menu";
 import { ShimmerRows } from "../../../common/shimmer-rows";
-import { usePayRunHistory } from "../../../common/use-pay-run-history";
+import { useSearchedPages } from "../../../common/use-searched-pages";
 import { displayDate } from "../schedule-view";
 import { useRunActions, type RunRef } from "../use-run-actions";
 
@@ -37,7 +38,10 @@ interface PayRunHistoryTableProps {
  * and a cancelled run reopened until its cut-off day ends.
  */
 export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) => {
-  const { runs, loading, filters, setPage } = usePayRunHistory(LIMIT);
+  const { read: runs, loading, filters, setPage } = useSearchedPages<PayrollRunsPage>(
+    "runs",
+    LIMIT,
+  );
   const runActions = useRunActions(onRunChanged);
   const [menu, setMenu] = useState<{ run: PayrollRunListItem; rect: DOMRect } | null>(null);
   const today = format(new Date(), "yyyy-MM-dd");
@@ -70,7 +74,7 @@ export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) =>
   return (
     <div className="border border-[#EEEEF4] bg-white p-4 sm:p-5">
       <h2 className="mb-5 body-sm-semibold text-[#1D1A27]">Pay Runs</h2>
-      <PayRunFilters {...filters} />
+      <ListFilters placeholder="Search pay run" statuses={RUN_STATUS_OPTIONS} {...filters} />
 
       {runs.error ? (
         <ReadError error={runs.error} onRetry={runs.reload} />

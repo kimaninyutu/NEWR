@@ -1,37 +1,72 @@
 import type { ReactNode } from "react";
-import {
-  AlertIcon,
-  MinusIcon,
-  USDIcon
-} from "@/components/shared/icons";
-import { paymentStats } from "./data";
+import { AlertIcon, MinusIcon, USDIcon } from "@/components/shared/icons";
+import type { PayrollPaymentsPage } from "@/utils/lib/types/payroll.types";
+import { formatMoney } from "../../common/format-money";
+import { paidTotals, summaryMonth } from "./payments-view";
 
-const statIcons: ReactNode[] = [
-  <USDIcon />,
-  <AlertIcon />,
-  <MinusIcon />,
+interface StatCardProps {
+  label: string;
+  icon: ReactNode;
+  value: string;
+  /** The same figure in other currencies. */
+  others?: string[];
+  caption: string;
+  primary?: boolean;
+}
 
-];
-
-export const PaymentStatCards = () => (
-  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    {paymentStats.map((stat, index) => (
-      <div
-        key={stat.label}
-        className="min-h-[120px] border border-[#EEEEF4] bg-white px-4 py-3 space-y-3">
-        <div className="flex items-center gap-1.5 body text-[#363146]">
-          <span className="shrink-0">{statIcons[index]}</span>
-          {stat.label}
-        </div>
-        <p
-          className={`mt-3 h5 ${
-            stat.primaryValue ? "text-[#3C329D]" : "text-[#1D1A27]"
-          }`}>
-          {stat.value}
+const StatCard = ({ label, icon, value, others = [], caption, primary }: StatCardProps) => (
+  <article className="min-h-[120px] border border-[#EEEEF4] bg-white px-4 py-3 space-y-3">
+    <div className="flex items-center gap-1.5 body text-[#363146]">
+      <span className="shrink-0">{icon}</span>
+      {label}
+    </div>
+    <div>
+      <p className={`mt-3 h5 ${primary ? "text-[#3C329D]" : "text-[#1D1A27]"}`}>{value}</p>
+      {others.map((other) => (
+        <p key={other} className="body-xs text-[#514A68]">
+          {other}
         </p>
-        <p className="mt-1 body-sm text-(--color-text-caption)">{stat.caption}</p>
-        <p className="mt-1 body-xs text-[#078900]">{stat.delta}</p>
-      </div>
-    ))}
-  </div>
+      ))}
+    </div>
+    <p className="mt-1 body-sm text-(--color-text-caption)">{caption}</p>
+  </article>
 );
+
+const money = (amount: number, currency: string) => formatMoney(amount, currency, 2);
+
+/** The tiles: paid this month (per currency), and payouts pending or failed. */
+export const PaymentStatCards = ({
+  summary,
+}: {
+  /** Undefined until the payments are read. */
+  summary?: PayrollPaymentsPage["summary"];
+}) => {
+  const paid = summary && paidTotals(summary.total_paid);
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <StatCard
+        label="Total Paid"
+        icon={<USDIcon />}
+        primary
+        value={paid ? money(paid.main.amount, paid.main.currency) : "—"}
+        others={paid?.others.map(
+          (other) => `+ ${money(other.amount, other.currency)} ${other.currency}`,
+        )}
+        caption={summary ? summaryMonth(summary.month) : "This month"}
+      />
+      <StatCard
+        label="Pending Transactions"
+        icon={<AlertIcon />}
+        value={summary ? String(summary.pending) : "—"}
+        caption="Waiting on the payment provider"
+      />
+      <StatCard
+        label="Failed Transactions"
+        icon={<MinusIcon />}
+        value={summary ? String(summary.failed) : "—"}
+        caption="Retry from the payment's menu"
+      />
+    </div>
+  );
+};

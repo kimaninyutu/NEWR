@@ -78,7 +78,7 @@ export const toEmployeeRow = (item: PayrollRunItem): Employee => ({
 
 /** An item's lines of one kind, as the pay detail sections list them. */
 export const toPayLines = (
-  item: PayrollRunItem,
+  item: Pick<PayrollRunItem, "lines" | "currency">,
   kind: PayrollAdjustmentKind,
 ): PayLineItem[] =>
   item.lines

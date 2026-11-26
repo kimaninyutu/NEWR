@@ -1,17 +1,6 @@
 import { format, parseISO } from "date-fns";
 import type { PayrollRunStatus, PayrollRunSummary } from "@/utils/lib/types/payroll.types";
 
-/** Every run status, in the order the status filters list them. */
-export const RUN_STATUSES: PayrollRunStatus[] = [
-  "scheduled",
-  "processing",
-  "processed",
-  "partially_failed",
-  "completed",
-  "skipped",
-  "cancelled",
-];
-
 const STATUS_LABELS: Record<PayrollRunStatus, string> = {
   scheduled: "Pending",
   processing: "Processing",
@@ -33,6 +22,12 @@ const STATUS_COLORS: Record<PayrollRunStatus, string> = {
 };
 
 export const runStatusLabel = (status: PayrollRunStatus) => STATUS_LABELS[status];
+
+/** The run status filter's options. */
+export const RUN_STATUS_OPTIONS = Object.entries(STATUS_LABELS).map(([value, label]) => ({
+  value,
+  label,
+}));
 
 export const runStatusColor = (status: PayrollRunStatus) => STATUS_COLORS[status];
 

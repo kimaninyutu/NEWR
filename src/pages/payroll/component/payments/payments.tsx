@@ -1,11 +1,16 @@
+import type { PayrollPaymentsPage } from "@/utils/lib/types/payroll.types";
+import { useSearchedPages } from "../../common/use-searched-pages";
 import { PaymentStatCards } from "./payment-stat-cards";
-import { PaymentsTable } from "./payments-table";
+import { PAYMENTS_LIMIT, PaymentsTable } from "./payments-table";
 
-export const Payments = () => (
-  <div className="space-y-6 py-5">
-    <PaymentStatCards />
-    <div className="space-y-3">
-      <PaymentsTable />
+/** The Payments tab: one read feeds the tiles (its summary) and the table. */
+export const Payments = () => {
+  const payments = useSearchedPages<PayrollPaymentsPage>("payments", PAYMENTS_LIMIT);
+
+  return (
+    <div className="space-y-6 py-5">
+      <PaymentStatCards summary={payments.read.data?.summary} />
+      <PaymentsTable payments={payments} />
     </div>
-  </div>
-);
+  );
+};

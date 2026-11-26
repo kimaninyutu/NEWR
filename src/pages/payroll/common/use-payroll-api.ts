@@ -4,13 +4,15 @@ import { payrollService } from "@/api/services/payroll.service";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 
 /**
- * Payroll writes for the selected business. Screens that write are only
+ * Payroll calls made on demand (writes, and one-off reads such as a receipt
+ * link) for the selected business. Screens that write are only
  * reachable after a read for the same business succeeded, so it is set.
  */
 export function usePayrollApi() {
   const businessId = useSelector(selectBusinessId) ?? "";
   return useMemo(
     () => ({
+      read: <T>(resource: string) => payrollService.read<T>(resource, businessId),
       post: <T>(resource: string, body: unknown) =>
         payrollService.post<T>(resource, body, businessId),
       patch: <T>(resource: string, body: unknown) =>

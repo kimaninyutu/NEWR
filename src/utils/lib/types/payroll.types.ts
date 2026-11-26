@@ -97,10 +97,17 @@ export interface PayrollRunListItem extends PayrollRunSummary {
   schedule: { schedule_id: string; name: string };
 }
 
+export interface PayrollPagination {
+  page: number;
+  limit: number;
+  total: number;
+  total_pages: number;
+}
+
 /** GET runs: one page of the history. */
 export interface PayrollRunsPage {
   runs: PayrollRunListItem[];
-  pagination: { page: number; limit: number; total: number; total_pages: number };
+  pagination: PayrollPagination;
 }
 
 /** A hire as the schedule and run endpoints show them. */
@@ -271,4 +278,53 @@ export interface PayrollReportsSummary {
   year: number;
   currencies: string[];
   months: PayrollReportMonth[];
+}
+
+export type PayrollPaymentStatus = "pending" | "processing" | "completed" | "failed";
+
+/** One employee's payout on a processed run, as the Payments tab lists it. */
+export interface PayrollPayment {
+  item_id: string;
+  run: {
+    run_id: string;
+    schedule_id: string;
+    schedule_name: string;
+    period_start: string;
+    period_end: string;
+    pay_date: string;
+    status: PayrollRunStatus;
+    processed_at: string | null;
+  };
+  employee: {
+    hire_id: string;
+    full_name: string | null;
+    email: string | null;
+    job_title: string | null;
+    department: string | null;
+  };
+  amount: string;
+  currency: string;
+  method: "interac" | "ach";
+  status: PayrollPaymentStatus;
+  /** "TXN-20261123-00001", unique per business. */
+  reference: string | null;
+  failure_reason: string | null;
+  pre_transaction_id: string | null;
+  totals: PayrollTotals;
+  lines: PayrollLine[];
+  updated_at: string;
+}
+
+/** GET payments: the tiles' summary and one page of payouts. */
+export interface PayrollPaymentsPage {
+  summary: {
+    /** "2026-11": the month `total_paid` covers. */
+    month: string;
+    /** Completed this month, per currency. */
+    total_paid: { currency: string; amount: string }[];
+    pending: number;
+    failed: number;
+  };
+  payments: PayrollPayment[];
+  pagination: PayrollPagination;
 }

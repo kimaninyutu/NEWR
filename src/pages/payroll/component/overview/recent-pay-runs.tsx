@@ -1,9 +1,15 @@
 import { ReadError } from "@/components/shared/read-error";
-import type { PayrollRunListItem } from "@/utils/lib/types/payroll.types";
-import { runCycle, runStatusColor, runStatusLabel, shortDate } from "../../common/pay-run-display";
-import { PayRunFilters } from "../../common/pay-run-filters";
+import type { PayrollRunListItem, PayrollRunsPage } from "@/utils/lib/types/payroll.types";
+import {
+  RUN_STATUS_OPTIONS,
+  runCycle,
+  runStatusColor,
+  runStatusLabel,
+  shortDate,
+} from "../../common/pay-run-display";
+import { ListFilters } from "../../common/list-filters";
 import { ShimmerRows } from "../../common/shimmer-rows";
-import { usePayRunHistory } from "../../common/use-pay-run-history";
+import { useSearchedPages } from "../../common/use-searched-pages";
 
 interface RecentPayRunsProps {
   /** "View all": the full history lives on the Pay Runs tab. */
@@ -41,7 +47,7 @@ const EmptyRow = () => (
 
 /** The latest pay runs, searchable by schedule name and filterable by status. */
 export const RecentPayRuns = ({ onViewAll }: RecentPayRunsProps) => {
-  const { runs, loading, filters } = usePayRunHistory(LIMIT);
+  const { read: runs, loading, filters } = useSearchedPages<PayrollRunsPage>("runs", LIMIT);
 
   return (
     <article className="border border-[#EEEEF4] bg-white p-4">
@@ -55,7 +61,7 @@ export const RecentPayRuns = ({ onViewAll }: RecentPayRunsProps) => {
           View all
         </button>
       </div>
-      <PayRunFilters {...filters} />
+      <ListFilters placeholder="Search pay run" statuses={RUN_STATUS_OPTIONS} {...filters} />
 
       {runs.error ? (
         <ReadError error={runs.error} onRetry={runs.reload} />

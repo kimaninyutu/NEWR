@@ -1,6 +1,7 @@
 import type {
   PayrollEmployee,
   PayrollFunding,
+  PayrollPayment,
   PayrollQuote,
   PayrollRun,
   PayrollRunItem,
@@ -173,6 +174,41 @@ export function makeQuote(overrides: Partial<PayrollQuote> = {}): PayrollQuote {
     checks: [
       { key: "tax_details", label: "Payroll tax details are on file", passed: true, detail: null },
     ],
+    ...overrides,
+  };
+}
+
+/** A payout from the Payments tab: the doc's "Right after processing" row. */
+export function makePayment(overrides: Partial<PayrollPayment> = {}): PayrollPayment {
+  return {
+    item_id: "item_01",
+    run: {
+      run_id: "run_01",
+      schedule_id: "sched_01",
+      schedule_name: "Monthly payroll",
+      period_start: "2027-01-01",
+      period_end: "2027-01-31",
+      pay_date: "2027-01-31",
+      status: "processed",
+      processed_at: "2026-11-23T12:19:23.671Z",
+    },
+    employee: {
+      hire_id: "hire_03",
+      full_name: "Ada Lovelace",
+      email: "ada@example.com",
+      job_title: "Backend Engineer",
+      department: "Engineering",
+    },
+    amount: "9120.0000",
+    currency: "CAD",
+    method: "interac",
+    status: "pending",
+    reference: "TXN-20261123-00001",
+    failure_reason: null,
+    pre_transaction_id: WALLET_ID,
+    totals: makeTotals({ gross: "10400.0000", net: "9120.0000", total_cost: "10560.0000" }),
+    lines: makeRunItem().lines,
+    updated_at: "2026-11-23T12:19:23.776Z",
     ...overrides,
   };
 }
