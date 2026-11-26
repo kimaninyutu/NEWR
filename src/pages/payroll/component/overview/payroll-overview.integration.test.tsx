@@ -244,7 +244,7 @@ describe("Payroll Overview", () => {
     expect(searches).toEqual(["Weekly"]);
   });
 
-  it("shows the recent pay runs loading until they arrive", async () => {
+  it("shimmers the recent pay runs table until they arrive", async () => {
     serveOverview();
     server.use(http.get(`${payroll}/runs`, () => delay("infinite")));
     renderOverview();
@@ -252,6 +252,10 @@ describe("Payroll Overview", () => {
     expect(
       await screen.findByRole("status", { name: "Loading recent pay runs" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const table = screen.getByRole("table");
+    expect(table).toHaveAttribute("aria-busy", "true");
+    expect(within(table).getByRole("columnheader", { name: "Pay Cycle" })).toBeInTheDocument();
+    expect(within(table).getAllByRole("row")).toHaveLength(6);
+    expect(within(table).queryByText("Monthly payroll")).not.toBeInTheDocument();
   });
 });

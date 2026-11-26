@@ -7,7 +7,6 @@ import type {
   PayrollRunListItem,
   PayrollRunStatus,
 } from "@/utils/lib/types/payroll.types";
-import { PayrollLoading } from "../../common/payroll-loading";
 import { usePayrollRead } from "../../common/use-payroll-read";
 import { runStatusLabel } from "./overview-view";
 
@@ -39,6 +38,44 @@ const STATUS_COLORS: Partial<Record<PayrollRunStatus, string>> = {
 const columns = ["Name", "Pay Cycle", "Pay Day", "Status"] as const;
 
 const shortDate = (value: string) => format(parseISO(value), "dd/MM/yy");
+
+const rowShade = (index: number) => (index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white");
+
+const ShimmerRows = () =>
+  Array.from({ length: LIMIT }, (_, row) => (
+    <tr key={row} className={rowShade(row)}>
+      {columns.map((column) => (
+        <td key={column} className="px-3 py-4">
+          <div className="h-4 w-20 animate-pulse rounded bg-[#EEEEF4]" />
+        </td>
+      ))}
+    </tr>
+  ));
+
+const RunRows = ({ runs }: { runs: PayrollRunListItem[] }) =>
+  runs.map((run, index) => (
+    <tr key={run.run_id} className={`${rowShade(index)} text-[#363146] text-base`}>
+      <td className="px-3 py-3">{run.schedule.name}</td>
+      <td className="px-3 py-3">
+        {shortDate(run.period_start)} - {shortDate(run.period_end)}
+      </td>
+      <td className="px-3 py-3">{shortDate(run.pay_date)}</td>
+      <td className={`px-3 py-3 ${STATUS_COLORS[run.status] ?? ""}`}>
+        {runStatusLabel(run.status)}
+      </td>
+    </tr>
+  ));
+
+const EmptyRow = () => (
+  <tr>
+    <td colSpan={columns.length} className="px-5 py-6 text-center text-[#8B83A4]">
+      <div className="flex flex-col items-center justify-center gap-2">
+        <img src="/assets/wallet-icon.svg" alt="No pay runs found" className="mb-4 w-25" />
+        <p>No pay runs found</p>
+      </div>
+    </td>
+  </tr>
+);
 
 /** The latest pay runs, searchable by schedule name and filterable by status. */
 export const RecentPayRuns = ({ onViewAll }: RecentPayRunsProps) => {
@@ -95,11 +132,15 @@ export const RecentPayRuns = ({ onViewAll }: RecentPayRunsProps) => {
 
       {runs.error ? (
         <ReadError error={runs.error} onRetry={runs.reload} />
-      ) : loading ? (
-        <PayrollLoading label="Loading recent pay runs" />
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[560px] border-separate border-spacing-y-2 text-left body-xs">
+          {loading && (
+            <span role="status" aria-label="Loading recent pay runs" className="sr-only" />
+          )}
+          <table
+            aria-busy={loading}
+            className="w-full min-w-[560px] border-separate border-spacing-y-2 text-left body-xs"
+          >
             <thead className="text-[#363146] font-medium text-base bg-[#F8FAFC]">
               <tr>
                 {columns.map((column) => (
@@ -113,41 +154,12 @@ export const RecentPayRuns = ({ onViewAll }: RecentPayRunsProps) => {
               </tr>
             </thead>
             <tbody>
-              {runs.data?.runs.map((run, index) => (
-                <tr
-                  key={run.run_id}
-                  className={`${
-                    index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"
-                  } text-[#363146] text-base`}
-                >
-                  <td className="px-3 py-3">{run.schedule.name}</td>
-                  <td className="px-3 py-3">
-                    {shortDate(run.period_start)} - {shortDate(run.period_end)}
-                  </td>
-                  <td className="px-3 py-3">{shortDate(run.pay_date)}</td>
-                  <td
-                    className={`px-3 py-3 ${STATUS_COLORS[run.status] ?? ""}`}
-                  >
-                    {runStatusLabel(run.status)}
-                  </td>
-                </tr>
-              ))}
-              {runs.data?.runs.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={columns.length}
-                    className="px-5 py-6 text-center text-[#8B83A4]"
-                  >
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <img
-                        src="/assets/wallet-icon.svg"
-                        alt="No pay runs found"
-                        className="mb-4 w-25"
-                      />
-                      <p>No pay runs found</p>
-                    </div>
-                  </td>
-                </tr>
+              {loading ? (
+                <ShimmerRows />
+              ) : runs.data?.runs.length ? (
+                <RunRows runs={runs.data.runs} />
+              ) : (
+                <EmptyRow />
               )}
             </tbody>
           </table>
