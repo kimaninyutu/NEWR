@@ -130,12 +130,36 @@ export type UpdateScheduleRequest = Partial<
   tax_year?: number;
 };
 
+/** The kinds a business can add as an adjustment; tax lines are entered this way. */
+export type PayrollAdjustmentKind = "earning" | "benefit" | "deduction" | "tax";
+
+export interface PayrollLine {
+  kind: PayrollAdjustmentKind | "employer_contribution";
+  name: string;
+  amount: string;
+  source: "base" | "allowance" | "hire_deduction" | "adjustment";
+  /** Only on `source: "adjustment"` lines. */
+  adjustment_id?: string;
+}
+
+export interface CreateAdjustmentRequest {
+  schedule_id: string;
+  hire_id: string;
+  kind: PayrollAdjustmentKind;
+  name: string;
+  /** Per pay period, > 0. */
+  amount: string;
+  /** Applies only to the next processed run; otherwise it recurs until deleted. */
+  one_time: boolean;
+}
+
 export interface PayrollRunItem {
   item_id: string;
   employee: PayrollEmployee;
   status: "included" | "skipped";
   currency: string;
   totals: PayrollTotals;
+  lines: PayrollLine[];
 }
 
 export interface PayrollRun extends PayrollRunSummary {

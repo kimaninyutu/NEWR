@@ -20,7 +20,7 @@ interface AddAdjustmentModalProps {
 const toAdjustment = (item: NewLineItem): Adjustment => ({
   type: item.type ?? adjustmentTypeOptions[0].value,
   name: item.label,
-  amount: Number.parseFloat(item.amount.replace(/[^\d.]/g, "")) || 0,
+  amount: Number(item.amount),
   recurring: item.toggled,
 });
 

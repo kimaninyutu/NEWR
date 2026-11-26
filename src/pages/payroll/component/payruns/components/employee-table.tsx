@@ -43,13 +43,20 @@ export const EmployeeTable = ({
             key={employee.id}
             className={`${
               onRowAction ? "cursor-pointer hover:bg-[#FAFAFD]" : ""
-            } border-b border-[#EEEEF4] text-[#363146] text-base transition-colors`}>
+            } ${employee.skipped ? "opacity-50" : ""} border-b border-[#EEEEF4] text-[#363146] text-base transition-colors`}>
             {columns.map((column) => (
               <td
                 key={column.key}
                 className={`py-3.5 ${column.key === "name" ? "px-5" : "px-3"}`}>
                 {column.key === "name" ? (
-                  employee.name
+                  <span className="flex items-center gap-2">
+                    {employee.name}
+                    {employee.skipped && (
+                      <span className="rounded bg-[#EEEEF4] px-2 py-0.5 body-xs text-[#514A68]">
+                        Skipped
+                      </span>
+                    )}
+                  </span>
                 ) : (
                   <FormatCurrency
                     amount={Number(employee[column.key])}

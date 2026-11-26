@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import Button from "@/components/shared/form/button";
 import { BackArrowIcon } from "@/components/shared/icons";
 import { ReadError } from "@/components/shared/read-error";
 import { useModal } from "@/utils/hooks/useModal";
 import type {
   PayrollRun,
+  PayrollRunItem,
   PayrollScheduleDetail,
 } from "@/utils/lib/types/payroll.types";
 import { PayrollLoading } from "../../../common/payroll-loading";
@@ -54,6 +56,7 @@ export const EditPayRun = () => {
     runId ? `runs/${encodeURIComponent(runId)}` : null,
   );
   const [search, setSearch] = useState("");
+  const including = useGuardedMutation();
   const [rowMenu, setRowMenu] = useState<{
     employee: Employee;
     rect: DOMRect;
@@ -65,6 +68,9 @@ export const EditPayRun = () => {
     scheduleRead.reload();
     runRead.reload();
   };
+
+  const itemPath = (run: PayrollRun, item: PayrollRunItem) =>
+    `runs/${encodeURIComponent(run.run_id)}/items/${encodeURIComponent(item.item_id)}`;
 
   const error = scheduleRead.error ?? runRead.error;
   if (error) return <ReadError error={error} onRetry={reload} />;
@@ -122,23 +128,55 @@ export const EditPayRun = () => {
       />,
     );
 
-  // Skipping an employee is part of the run and comes with the next slice.
-  const skipEmployee = (employee: Employee) =>
+  /** The employee's item on the open run; rows without one offer no run actions. */
+  const runItem = (employee: Employee) =>
+    run?.items.find(({ item_id }) => item_id === employee.itemId);
+
+  const openAdjustments = (employee: Employee) => {
+    const item = runItem(employee);
+    if (!run || !item) return;
+    openModal(
+      <EmployeePayDetailModal
+        scheduleId={scheduleId}
+        runId={run.run_id}
+        item={item}
+        onChanged={runRead.reload}
+      />,
+    );
+  };
+
+  const skipEmployee = (employee: Employee) => {
+    const item = runItem(employee);
+    if (!run || !item) return;
     openModal(
       <ConfirmActionModal
         title="Skip Employee"
         message={`Are you sure you want to skip ${employee.name} in this pay run?`}
         confirmLabel="Skip Employee"
         onConfirm={() =>
-          openModal(
-            <PayrunStatusModal
-              title="Employee Skipped"
-              message={`${employee.name} has been skipped for this pay run.`}
-            />,
+          payroll.post(`${itemPath(run, item)}/skip`, {}).then(() =>
+            openModal(
+              <PayrunStatusModal
+                title="Employee Skipped"
+                message={`${employee.name} has been skipped for this pay run.`}
+                onDone={runRead.reload}
+              />,
+            ),
           )
         }
       />,
     );
+  };
+
+  // Including someone again is the undo of a skip, so it needs no confirmation.
+  const includeEmployee = (employee: Employee) => {
+    const item = runItem(employee);
+    if (!run || !item) return;
+    void including.run(
+      () => payroll.post(`${itemPath(run, item)}/unskip`, {}),
+      runRead.reload,
+    );
+  };
 
   const removeEmployee = (employee: Employee) =>
     openModal(
@@ -194,6 +232,11 @@ export const EditPayRun = () => {
           }
         />
 
+        {including.error && (
+          <p role="alert" className="body-sm text-(--color-text-error)">
+            {including.error}
+          </p>
+        )}
         <EmployeeToolbar
           search={search}
           onSearchChange={setSearch}
@@ -218,10 +261,9 @@ export const EditPayRun = () => {
           employee={rowMenu.employee}
           anchorRect={rowMenu.rect}
           onClose={() => setRowMenu(null)}
-          onAddAdjustment={() =>
-            openModal(<EmployeePayDetailModal employee={rowMenu.employee} />)
-          }
+          onAddAdjustment={() => openAdjustments(rowMenu.employee)}
           onSkipEmployee={() => skipEmployee(rowMenu.employee)}
+          onIncludeEmployee={() => includeEmployee(rowMenu.employee)}
           onRemoveEmployee={() => removeEmployee(rowMenu.employee)}
         />
       )}

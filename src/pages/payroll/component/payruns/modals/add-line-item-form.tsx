@@ -1,12 +1,15 @@
 import { useState } from "react";
+import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import Button from "@/components/shared/form/button";
 import Input from "@/components/shared/form/input";
 import Select, { type SelectOption } from "@/components/shared/form/select";
 import Toggle from "@/components/shared/toggle";
 import { CloseIcon } from "@/components/shared/icons";
+import { parseAmountInput } from "../../../common/amount-input";
 
 export interface NewLineItem {
   label: string;
+  /** The typed amount without currency symbols or separators, e.g. "1200.50". */
   amount: string;
   /** State of the form's toggle (see `toggle.label` for its meaning). */
   toggled: boolean;
@@ -19,7 +22,8 @@ interface AddLineItemFormProps {
   /** Switch at the bottom of the form, e.g. "One Time Payment". */
   toggle: { label: string; helperText: string };
   onCancel: () => void;
-  onSubmit: (item: NewLineItem) => void;
+  /** May return the API call; its failure is shown here and the form stays open. */
+  onSubmit: (item: NewLineItem) => unknown;
   /** Optional leading dropdown (used by the Add Adjustment flow). */
   typeField?: {
     label: string;
@@ -39,15 +43,25 @@ export const AddLineItemForm = ({
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
   const [toggled, setToggled] = useState(true);
+  const submitting = useGuardedMutation();
 
   const submit = () => {
-    if (!label.trim() || !amount.trim()) return;
-    onSubmit({
-      label: label.trim(),
-      amount: amount.trim(),
-      toggled,
-      ...(typeField ? { type } : {}),
-    });
+    const value = parseAmountInput(amount);
+    if (!label.trim()) return;
+    if (!value) {
+      submitting.setError("Enter an amount greater than 0.");
+      return;
+    }
+    void submitting.run(
+      async () =>
+        onSubmit({
+          label: label.trim(),
+          amount: value,
+          toggled,
+          ...(typeField ? { type } : {}),
+        }),
+      () => {},
+    );
   };
 
   return (
@@ -93,11 +107,18 @@ export const AddLineItemForm = ({
           <p className="mt-1 body-xs text-[#8B83A4]">{toggle.helperText}</p>
         </div>
       </div>
+      {submitting.error && (
+        <p role="alert" className="mt-4 body-sm text-(--color-text-error)">
+          {submitting.error}
+        </p>
+      )}
       <div className="mt-6 flex justify-between gap-3">
         <Button color="WHITE" className="flex-1" onClick={onCancel}>
           Cancel
         </Button>
-        <Button onClick={submit}>{actionLabel}</Button>
+        <Button disabled={submitting.busy} onClick={submit}>
+          {actionLabel}
+        </Button>
       </div>
     </div>
   );

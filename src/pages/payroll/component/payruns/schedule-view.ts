@@ -1,11 +1,12 @@
 import { format, isValid, parseISO } from "date-fns";
 import type {
+  PayrollAdjustmentKind,
   PayrollEmployee,
   PayrollRunItem,
   PayrollSchedule,
   PayrollTotals,
 } from "@/utils/lib/types/payroll.types";
-import type { Employee, PayRunSchedule, PayRunStat } from "./data";
+import type { Employee, PayLineItem, PayRunSchedule, PayRunStat } from "./data";
 
 const FREQUENCY_LABELS: Record<string, string> = {
   weekly: "Weekly",
@@ -51,6 +52,8 @@ export const toUnpricedEmployeeRow = (
   currency: string,
 ): Employee => ({
   id: employee.hire_id,
+  itemId: null,
+  skipped: false,
   name: employee.full_name ?? employee.email ?? "—",
   gross: "0",
   benefits: "0",
@@ -62,6 +65,8 @@ export const toUnpricedEmployeeRow = (
 
 export const toEmployeeRow = (item: PayrollRunItem): Employee => ({
   id: item.employee.hire_id,
+  itemId: item.item_id,
+  skipped: item.status === "skipped",
   name: item.employee.full_name ?? item.employee.email ?? "—",
   gross: item.totals.gross,
   benefits: item.totals.benefits,
@@ -70,3 +75,18 @@ export const toEmployeeRow = (item: PayrollRunItem): Employee => ({
   netPay: item.totals.net,
   currency: item.currency,
 });
+
+/** An item's lines of one kind, as the pay detail sections list them. */
+export const toPayLines = (
+  item: PayrollRunItem,
+  kind: PayrollAdjustmentKind,
+): PayLineItem[] =>
+  item.lines
+    .filter((line) => line.kind === kind)
+    .map((line, index) => ({
+      id: line.adjustment_id ?? `${line.source}-${index}`,
+      label: line.name,
+      amount: line.amount,
+      currency: item.currency,
+      adjustmentId: line.adjustment_id,
+    }));

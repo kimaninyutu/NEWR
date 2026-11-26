@@ -1,7 +1,11 @@
 import type { SelectOption } from "@/components/shared/form/select";
+import type { PayrollAdjustmentKind } from "@/utils/lib/types/payroll.types";
 
 export interface Employee {
   id: string;
+  /** The employee's item on the open run; null while the schedule has no run. */
+  itemId: string | null;
+  skipped: boolean;
   name: string;
   gross: string;
   benefits: string;
@@ -25,46 +29,29 @@ export interface PayRunStep {
   label: string;
 }
 
-export type PaySectionKey = "earnings" | "benefits" | "deductions" | "tax";
-
 export interface PayLineItem {
   id: string;
   label: string;
   amount: string;
   currency: string;
+  /** Set when the line is a business-entered adjustment, which can be removed. */
+  adjustmentId?: string;
 }
 
-export type EmployeePayBreakdown = Record<PaySectionKey, PayLineItem[]>;
-
-export const paySectionMeta: {
-  key: PaySectionKey;
+/** The pay detail sections, one per adjustment kind, in the design's order. */
+export const paySections: {
+  kind: PayrollAdjustmentKind;
   title: string;
-  addLabel?: string;
+  addLabel: string;
+  /** Singular and plural, for the add form and its confirmation. */
+  noun: string;
+  plural: string;
 }[] = [
-  { key: "earnings", title: "Earnings", addLabel: "Add Earnings" },
-  { key: "benefits", title: "Benefits", addLabel: "Add Benefit" },
-  { key: "deductions", title: "Deductions", addLabel: "Add Deductions" },
-  { key: "tax", title: "Tax" },
+  { kind: "earning", title: "Earnings", addLabel: "Add Earnings", noun: "earning", plural: "earnings" },
+  { kind: "benefit", title: "Benefits", addLabel: "Add Benefit", noun: "benefit", plural: "benefits" },
+  { kind: "deduction", title: "Deductions", addLabel: "Add Deductions", noun: "deduction", plural: "deductions" },
+  { kind: "tax", title: "Tax", addLabel: "Add Tax", noun: "tax", plural: "taxes" },
 ];
-
-export const employeePayBreakdown: EmployeePayBreakdown = {
-  earnings: [
-    { id: "salary", label: "Salary", amount: "4800", currency: "CAD" },
-    { id: "bonus", label: "Bonus", amount: "200", currency: "USD" },
-  ],
-  benefits: [
-    { id: "healthcare", label: "Healthcare", amount: "40", currency: "USD" },
-    { id: "pension", label: "Pension", amount: "20", currency: "USD" },
-  ],
-  deductions: [
-    { id: "healthcare", label: "Healthcare", amount: "40", currency: "USD" },
-    { id: "pension", label: "Pension", amount: "20", currency: "USD" },
-  ],
-  tax: [
-    { id: "paye", label: "PAYE", amount: "600", currency: "USD" },
-    { id: "uif", label: "UIF", amount: "290", currency: "USD" },
-  ],
-};
 
 export interface PayRunStat {
   label: string;

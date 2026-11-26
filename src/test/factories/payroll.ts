@@ -85,6 +85,30 @@ export function makeRunItem(overrides: Partial<PayrollRunItem> = {}): PayrollRun
     status: "included",
     currency: "CAD",
     totals: makeTotals(),
+    lines: [
+      { kind: "earning", name: "Salary", amount: "10000.0000", source: "base" },
+      { kind: "benefit", name: "Alliance HMO", amount: "80.0000", source: "hire_deduction" },
+      {
+        kind: "employer_contribution",
+        name: "Alliance HMO",
+        amount: "160.0000",
+        source: "hire_deduction",
+      },
+      {
+        kind: "earning",
+        name: "Commission",
+        amount: "200.0000",
+        source: "adjustment",
+        adjustment_id: "adj_01",
+      },
+      {
+        kind: "tax",
+        name: "Income tax withheld",
+        amount: "1200.0000",
+        source: "adjustment",
+        adjustment_id: "adj_02",
+      },
+    ],
     ...overrides,
   };
 }
