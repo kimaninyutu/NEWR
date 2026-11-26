@@ -114,6 +114,47 @@ describe("Payroll Overview", () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it("shimmers each section in its own shape until its data arrives", async () => {
+    server.use(
+      http.get(`${payroll}/schedules`, () => delay("infinite")),
+      http.get(`${payroll}/runs`, () => delay("infinite")),
+      http.get(`${payroll}/reports/summary`, () => delay("infinite")),
+      http.get(`${api}/hires`, () => delay("infinite")),
+    );
+    renderOverview();
+
+    for (const section of [
+      "Loading payroll summary",
+      "Loading upcoming pay run",
+      "Loading upcoming pay days",
+      "Loading recent pay runs",
+    ])
+      expect(await screen.findByRole("status", { name: section })).toBeInTheDocument();
+    // Every card is shimmer from edge to edge: no labels, figures or placeholders.
+    for (const text of [
+      "Current Period",
+      "Active Workforce",
+      "Total Deduction",
+      "Total Net Pay",
+      "Upcoming Pay Run",
+      "Upcoming Pay Days",
+      "Days",
+      "—",
+    ])
+      expect(screen.queryByText(text)).not.toBeInTheDocument();
+  });
+
+  it("shows each section as soon as its own data arrives", async () => {
+    serveOverview();
+    server.use(http.get(`${payroll}/reports/summary`, () => delay("infinite")));
+    renderOverview();
+
+    expect(
+      await screen.findByRole("heading", { name: "February 2027 - Weekly contractors" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading payroll summary" })).toBeInTheDocument();
+  });
+
   it("sums this month's payroll in the main currency and compares it with last month", async () => {
     const queries = serveOverview();
     renderOverview();

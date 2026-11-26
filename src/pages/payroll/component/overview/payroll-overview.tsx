@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { ReadError } from "@/components/shared/read-error";
 import type { PayrollSchedule } from "@/utils/lib/types/payroll.types";
-import { PayrollLoading } from "../../common/payroll-loading";
 import { usePayrollRead } from "../../common/use-payroll-read";
 import { PayrollSummaryCards } from "./payroll-summary-cards";
 import { RecentPayRuns } from "./recent-pay-runs";
@@ -27,14 +26,14 @@ const useNow = () => {
 /**
  * The Payroll landing tab. There is no overview endpoint: it is built from the
  * schedules, the pay run history, the reports summary and the hires' counts.
+ * Each section shimmers in its own shape until its data arrives.
  */
 export const PayrollOverview = ({ onOpenPayRuns }: PayrollOverviewProps) => {
   const now = useNow();
   const schedules = usePayrollRead<{ schedules: PayrollSchedule[] }>("schedules");
 
   if (schedules.error) return <ReadError error={schedules.error} onRetry={schedules.reload} />;
-  if (!schedules.data) return <PayrollLoading label="Loading payroll overview" />;
-  const list = schedules.data.schedules;
+  const list = schedules.data?.schedules;
 
   return (
     <div className="space-y-4 pt-5">

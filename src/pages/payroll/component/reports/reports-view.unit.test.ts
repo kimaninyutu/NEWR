@@ -4,6 +4,7 @@ import type { PayrollReportsSummary } from "@/utils/lib/types/payroll.types";
 import {
   compactMoney,
   departmentShares,
+  hasAmounts,
   reportCurrencies,
   taxSeries,
   trendSeries,
@@ -91,5 +92,12 @@ describe("compactMoney", () => {
     expect(compactMoney(10560, "CAD")).toBe("$10.6K");
     expect(compactMoney(2_500_000, "USD")).toBe("$2.5M");
     expect(compactMoney(0, "USD")).toBe("$0");
+  });
+});
+
+describe("hasAmounts", () => {
+  it("tells a series with any amount from an empty year", () => {
+    expect(hasAmounts(trendSeries(summary.months, "CAD"))).toBe(true);
+    expect(hasAmounts(trendSeries([], "CAD"))).toBe(false);
   });
 });

@@ -101,11 +101,14 @@ describe("Payments tab", () => {
     expect(reads.list[0].get("limit")).toBe("20");
   });
 
-  it("shimmers the table until the payouts arrive", async () => {
+  it("shimmers the tiles and the table until the payouts arrive", async () => {
     server.use(http.get(`${payroll}/payments`, () => delay("infinite")));
     renderPayments();
 
     expect(await screen.findByRole("status", { name: "Loading payments" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading payment summary" })).toBeInTheDocument();
+    for (const text of ["Total Paid", "Pending Transactions", "Failed Transactions", "—"])
+      expect(screen.queryByText(text)).not.toBeInTheDocument();
   });
 
   it("searches employees once typing stops, filters by status and pages", async () => {

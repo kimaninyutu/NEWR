@@ -1,13 +1,36 @@
 import { format, parseISO } from "date-fns";
 import type { PayrollSchedule } from "@/utils/lib/types/payroll.types";
+import { LoadingStatus, ShimmerBar } from "../../common/shimmer";
 
 interface UpcomingPayDaysProps {
-  schedules: PayrollSchedule[];
+  /** Undefined while the schedules load. */
+  schedules: PayrollSchedule[] | undefined;
   onOpenPayRuns: () => void;
 }
 
+/** The panel drawn entirely in shimmer while the schedules load. */
+const UpcomingPayDaysShimmer = () => (
+  <aside className="h-fit border border-[#EEEEF4] bg-white p-4">
+    <LoadingStatus label="Loading upcoming pay days" />
+    <div aria-hidden="true">
+      <ShimmerBar className="h-4 w-32" />
+      <div className="mt-4 space-y-3">
+        {[0, 1].map((placeholder) => (
+          <div key={placeholder} className="space-y-2 border border-[#EEEEF4] p-3">
+            <ShimmerBar className="h-4 w-28" />
+            <ShimmerBar className="h-3 w-16" />
+            <ShimmerBar className="mt-3 h-4 w-20" />
+          </div>
+        ))}
+      </div>
+    </div>
+  </aside>
+);
+
 /** Each schedule's next pay day, soonest first. */
 export const UpcomingPayDays = ({ schedules, onOpenPayRuns }: UpcomingPayDaysProps) => {
+  if (!schedules) return <UpcomingPayDaysShimmer />;
+
   const upcoming = schedules
     .flatMap((schedule) => (schedule.next_run ? [{ schedule, run: schedule.next_run }] : []))
     .sort((a, b) => a.run.pay_date.localeCompare(b.run.pay_date));

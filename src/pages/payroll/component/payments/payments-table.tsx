@@ -6,6 +6,7 @@ import { formatMoney } from "../../common/format-money";
 import { ListFilters } from "../../common/list-filters";
 import { shortDate } from "../../common/pay-run-display";
 import { RowActionMenu } from "../../common/row-action-menu";
+import { LoadingStatus } from "../../common/shimmer";
 import { ShimmerRows } from "../../common/shimmer-rows";
 import type { useSearchedPages } from "../../common/use-searched-pages";
 import {
@@ -48,7 +49,7 @@ export const PaymentsTable = ({ payments }: PaymentsTableProps) => {
         <ReadError error={read.error} onRetry={read.reload} />
       ) : (
         <div className="mt-5 overflow-x-auto">
-          {loading && <span role="status" aria-label="Loading payments" className="sr-only" />}
+          {loading && <LoadingStatus label="Loading payments" />}
           <table
             aria-busy={loading}
             className="w-full min-w-[720px] border-collapse text-center text-sm"

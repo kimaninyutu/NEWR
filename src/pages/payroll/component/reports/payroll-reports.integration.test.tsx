@@ -1,4 +1,4 @@
-import { HttpResponse, http } from "msw";
+import { HttpResponse, delay, http } from "msw";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
@@ -132,22 +132,48 @@ describe("Payroll Reports", () => {
     expect(screen.queryByLabelText("Report currency")).not.toBeInTheDocument();
   });
 
-  it("says when nothing was paid that year", async () => {
+  it("shows each chart, empty and pulsing, until the report arrives", async () => {
+    server.use(http.get(`${payroll}/reports/summary`, () => delay("infinite")));
+    renderReports();
+
+    expect(
+      await screen.findByRole("status", { name: "Loading payroll reports" }),
+    ).toBeInTheDocument();
+    for (const title of [
+      "Monthly Payroll Trend",
+      "Department Payroll Cost",
+      "Tax and Deductions Breakdown",
+    ])
+      expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+    expect(screen.getByText("Total Cost")).toBeInTheDocument();
+    expect(screen.getByText("Gross")).toBeInTheDocument();
+    expect(screen.queryByText(/^\(/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the charts, at zero, when nothing was paid that year", async () => {
     serveReports({ ...summary, currencies: [], months: [], departments: [], totals: [] });
     renderReports();
 
-    expect(await screen.findByText("No payroll was paid in 2027.")).toBeInTheDocument();
+    expect(await screen.findByText("No department costs in 2027.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Monthly Payroll Trend" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Tax and Deductions Breakdown" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading payroll reports" })).not.toBeInTheDocument();
   });
 
-  it("marks the reports the API does not have yet", async () => {
+  it("lists only the reports the API has", async () => {
     serveReports();
     renderReports();
 
-    for (const name of ["Tax Filing Report", "Pension Report", "Variance Report"]) {
-      const row = (await screen.findByText(name)).closest("tr")!;
-      expect(row).toHaveTextContent("Coming soon");
-      expect(within(row).queryByRole("button")).not.toBeInTheDocument();
-    }
+    const reports = (await screen.findByRole("heading", { name: "Available Reports" })).closest(
+      "article",
+    )!;
+    const names = within(reports)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell")[0].textContent);
+    expect(names).toEqual(["Payroll Register"]);
   });
 
   it("downloads the payroll register of a paid run", async () => {

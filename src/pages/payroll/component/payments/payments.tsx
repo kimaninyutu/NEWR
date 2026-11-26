@@ -9,7 +9,7 @@ export const Payments = () => {
 
   return (
     <div className="space-y-6 py-5">
-      <PaymentStatCards summary={payments.read.data?.summary} />
+      <PaymentStatCards summary={payments.read.data?.summary} loading={payments.read.loading} />
       <PaymentsTable payments={payments} />
     </div>
   );

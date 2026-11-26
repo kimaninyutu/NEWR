@@ -32,8 +32,10 @@ const PayRoll = () => {
       />
     );
 
+  // `relative` keeps screen-reader-only labels (absolutely positioned) inside
+  // the scrolling page; without it they anchor to <body> and stretch it.
   return (
-    <div className="w-full">
+    <div className="relative w-full">
       <PayrollTabs activeTab={tab} onChange={setTab} />
       {tab === "overview" && <PayrollOverview onOpenPayRuns={() => setTab("payrun")} />}
       {tab === "payrun" && <PayRuns />}

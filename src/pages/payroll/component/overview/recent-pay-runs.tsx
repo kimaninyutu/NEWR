@@ -8,6 +8,7 @@ import {
   shortDate,
 } from "../../common/pay-run-display";
 import { ListFilters } from "../../common/list-filters";
+import { LoadingStatus } from "../../common/shimmer";
 import { ShimmerRows } from "../../common/shimmer-rows";
 import { useSearchedPages } from "../../common/use-searched-pages";
 
@@ -68,7 +69,7 @@ export const RecentPayRuns = ({ onViewAll }: RecentPayRunsProps) => {
       ) : (
         <div className="mt-3 overflow-x-auto">
           {loading && (
-            <span role="status" aria-label="Loading recent pay runs" className="sr-only" />
+            <LoadingStatus label="Loading recent pay runs" />
           )}
           <table
             aria-busy={loading}

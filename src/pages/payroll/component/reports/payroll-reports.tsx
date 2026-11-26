@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ReadError } from "@/components/shared/read-error";
 import type { PayrollReportsSummary } from "@/utils/lib/types/payroll.types";
-import { PayrollLoading } from "../../common/payroll-loading";
+import { LoadingStatus } from "../../common/shimmer";
 import { usePayrollRead } from "../../common/use-payroll-read";
 import { AvailableReports } from "./available-reports";
 import { DepartmentCostChart } from "./department-cost-chart";
@@ -10,24 +10,44 @@ import { ReportFilters, type ReportYear } from "./report-filters";
 import { departmentShares, reportCurrencies, taxSeries, trendSeries } from "./reports-view";
 import { TaxBreakdownChart } from "./tax-breakdown-chart";
 
-const ReportCharts = ({
-  report,
-  currency,
-}: {
-  report: PayrollReportsSummary;
-  currency: string;
-}) => (
-  <>
-    <section className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_392px]">
-      <PayrollTrendChart data={trendSeries(report.months, currency)} currency={currency} />
-      <DepartmentCostChart
-        shares={departmentShares(report.departments, currency)}
+interface ReportChartsProps {
+  /** Undefined while it loads: the charts are drawn empty and pulse. */
+  report: PayrollReportsSummary | undefined;
+  /** Undefined while loading, or for a year with no payroll. */
+  currency: string | undefined;
+  year: number;
+}
+
+/** The three charts, always drawn: empty while loading, at zero for an empty year. */
+const ReportCharts = ({ report, currency, year }: ReportChartsProps) => {
+  const loading = !report;
+  const months = report && currency ? report.months : [];
+  const departments = report && currency ? report.departments : [];
+
+  return (
+    <>
+      {loading && <LoadingStatus label="Loading payroll reports" />}
+      <section className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_392px]">
+        <PayrollTrendChart
+          data={trendSeries(months, currency ?? "")}
+          currency={currency}
+          loading={loading}
+        />
+        <DepartmentCostChart
+          shares={departmentShares(departments, currency ?? "")}
+          currency={currency}
+          year={year}
+          loading={loading}
+        />
+      </section>
+      <TaxBreakdownChart
+        data={taxSeries(months, currency ?? "")}
         currency={currency}
+        loading={loading}
       />
-    </section>
-    <TaxBreakdownChart data={taxSeries(report.months, currency)} currency={currency} />
-  </>
-);
+    </>
+  );
+};
 
 /**
  * The Reports tab: one year's summary charted in one currency (amounts are
@@ -54,14 +74,8 @@ export const PayrollReports = () => {
       />
       {report.error ? (
         <ReadError error={report.error} onRetry={report.reload} />
-      ) : !report.data ? (
-        <PayrollLoading label="Loading payroll reports" />
-      ) : currency ? (
-        <ReportCharts report={report.data} currency={currency} />
       ) : (
-        <p className="border border-[#EEEEF4] bg-white px-6 py-10 text-center body-sm text-[#514A68]">
-          No payroll was paid in {year}.
-        </p>
+        <ReportCharts report={report.data} currency={currency} year={year} />
       )}
       <AvailableReports />
     </div>

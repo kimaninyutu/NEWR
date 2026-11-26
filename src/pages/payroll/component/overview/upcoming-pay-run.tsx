@@ -1,17 +1,43 @@
 import { format, parseISO } from "date-fns";
 import Button from "@/components/shared/form/button";
 import type { PayrollSchedule } from "@/utils/lib/types/payroll.types";
+import { LoadingStatus, ShimmerBar } from "../../common/shimmer";
 import { CutOffPeriod } from "./cut-off-period";
 import { cutOffCountdown, soonestRun } from "./overview-view";
 
 interface UpcomingPayRunProps {
-  schedules: PayrollSchedule[];
+  /** Undefined while the schedules load. */
+  schedules: PayrollSchedule[] | undefined;
   now: Date;
   onOpenPayRuns: () => void;
 }
 
 /** The run paid first across schedules, counting down to its cut-off. */
+/** The section drawn entirely in shimmer while the schedules load. */
+const UpcomingPayRunShimmer = () => (
+  <section className="flex flex-col gap-3 border border-[#EEEEF4] bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <LoadingStatus label="Loading upcoming pay run" />
+    <div aria-hidden="true" className="flex flex-col gap-3">
+      <ShimmerBar className="h-4 w-36" />
+      <ShimmerBar className="h-6 w-64" />
+      <ShimmerBar className="h-4 w-80" />
+    </div>
+    <div aria-hidden="true" className="flex flex-col gap-2">
+      <ShimmerBar className="h-4 w-24" />
+      <div className="flex gap-4">
+        {[0, 1, 2].map((unit) => (
+          <div key={unit} className="flex flex-col items-center gap-1">
+            <ShimmerBar className="h-7 w-8" />
+            <ShimmerBar className="h-3 w-12" />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+);
+
 export const UpcomingPayRun = ({ schedules, now, onOpenPayRuns }: UpcomingPayRunProps) => {
+  if (!schedules) return <UpcomingPayRunShimmer />;
   const schedule = soonestRun(schedules);
   const run = schedule?.next_run;
 

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AlertIcon, MinusIcon, USDIcon } from "@/components/shared/icons";
 import type { PayrollPaymentsPage } from "@/utils/lib/types/payroll.types";
 import { formatMoney } from "../../common/format-money";
+import { LoadingStatus, StatCardShimmer } from "../../common/shimmer";
 import { paidTotals, summaryMonth } from "./payments-view";
 
 interface StatCardProps {
@@ -34,13 +35,30 @@ const StatCard = ({ label, icon, value, others = [], caption, primary }: StatCar
 
 const money = (amount: number, currency: string) => formatMoney(amount, currency, 2);
 
-/** The tiles: paid this month (per currency), and payouts pending or failed. */
+const TILES = 3;
+
+/**
+ * The tiles: paid this month (per currency), and payouts pending or failed.
+ * Each tile is shimmer until the summary arrives, and "—" if the read failed.
+ */
 export const PaymentStatCards = ({
   summary,
+  loading,
 }: {
-  /** Undefined until the payments are read. */
+  /** Undefined until the payments are read, or when the read failed. */
   summary?: PayrollPaymentsPage["summary"];
+  loading: boolean;
 }) => {
+  if (loading)
+    return (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <LoadingStatus label="Loading payment summary" />
+        {Array.from({ length: TILES }, (_, tile) => (
+          <StatCardShimmer key={tile} />
+        ))}
+      </div>
+    );
+
   const paid = summary && paidTotals(summary.total_paid);
 
   return (

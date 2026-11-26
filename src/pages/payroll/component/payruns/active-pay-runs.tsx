@@ -1,11 +1,14 @@
+import { useState } from "react";
 import Button from "@/components/shared/form/button";
 import type { PayrollSchedule } from "@/utils/lib/types/payroll.types";
 import { ActivePayRunCard } from "./components/active-pay-run-card";
+import { ActivePayRunCardShimmer } from "./components/active-pay-run-card-shimmer";
 import { PayRunHistoryTable } from "./components/pay-run-history-table";
 import { displayDate, toRunStats, toScheduleSummary } from "./schedule-view";
 
 interface ActivePayRunsProps {
-  schedules: PayrollSchedule[];
+  /** Undefined while they load: a card shimmers in their place. */
+  schedules: PayrollSchedule[] | undefined;
   onNewRun: () => void;
   onProcess: (scheduleId: string) => void;
   onEdit: (scheduleId: string) => void;
@@ -21,36 +24,47 @@ export const ActivePayRuns = ({
   onEdit,
   onRunEnded,
   onOpenCalendar,
-}: ActivePayRunsProps) => (
-  <section className="space-y-6 py-6">
-    <div className="flex items-center justify-between gap-4">
-      <h1 className="body-md-semibold text-[#1D1A27]">Active Pay Runs</h1>
-      <Button className="normal-case" onClick={onNewRun}>
-        New Pay Run
-      </Button>
-    </div>
+}: ActivePayRunsProps) => {
+  // A skip, cancel or reopen moves the schedules on and changes the history:
+  // re-read the schedules and start the history table afresh.
+  const [historyKey, setHistoryKey] = useState(0);
+  const runChanged = () => {
+    onRunEnded();
+    setHistoryKey((key) => key + 1);
+  };
 
-    {schedules.map((schedule, index) => (
-      <ActivePayRunCard
-        key={schedule.schedule_id}
-        scheduleId={schedule.schedule_id}
-        schedule={toScheduleSummary(schedule)}
-        stats={schedule.next_run && toRunStats(schedule.next_run.totals)}
-        currency={schedule.next_run?.currency ?? schedule.currency ?? ""}
-        run={
-          schedule.next_run && {
-            runId: schedule.next_run.run_id,
-            cutOffDate: displayDate(schedule.next_run.cut_off_date),
+  return (
+    <section className="space-y-6 py-6">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="body-md-semibold text-[#1D1A27]">Active Pay Runs</h1>
+        <Button className="normal-case" onClick={onNewRun}>
+          New Pay Run
+        </Button>
+      </div>
+
+      {!schedules && <ActivePayRunCardShimmer />}
+      {schedules?.map((schedule, index) => (
+        <ActivePayRunCard
+          key={schedule.schedule_id}
+          scheduleId={schedule.schedule_id}
+          schedule={toScheduleSummary(schedule)}
+          stats={schedule.next_run && toRunStats(schedule.next_run.totals)}
+          currency={schedule.next_run?.currency ?? schedule.currency ?? ""}
+          run={
+            schedule.next_run && {
+              runId: schedule.next_run.run_id,
+              cutOffDate: displayDate(schedule.next_run.cut_off_date),
+            }
           }
-        }
-        defaultOpen={index === 0}
-        onProcess={() => onProcess(schedule.schedule_id)}
-        onEdit={() => onEdit(schedule.schedule_id)}
-        onRunEnded={onRunEnded}
-        onOpenCalendar={() => onOpenCalendar(schedule.schedule_id)}
-      />
-    ))}
+          defaultOpen={index === 0}
+          onProcess={() => onProcess(schedule.schedule_id)}
+          onEdit={() => onEdit(schedule.schedule_id)}
+          onRunEnded={runChanged}
+          onOpenCalendar={() => onOpenCalendar(schedule.schedule_id)}
+        />
+      ))}
 
-    <PayRunHistoryTable onRunChanged={onRunEnded} />
-  </section>
-);
+      <PayRunHistoryTable key={historyKey} onRunChanged={runChanged} />
+    </section>
+  );
+};

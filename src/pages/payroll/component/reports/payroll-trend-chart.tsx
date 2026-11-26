@@ -1,7 +1,7 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { chartAxis } from "./chart-axis";
 import { ChartCard } from "./chart-card";
-import type { trendSeries } from "./reports-view";
+import { hasAmounts, type trendSeries } from "./reports-view";
 
 const SERIES = [
   { key: "totalCost", label: "Total Cost", color: "#2F6BFF" },
@@ -10,17 +10,21 @@ const SERIES = [
 
 interface PayrollTrendChartProps {
   data: ReturnType<typeof trendSeries>;
-  currency: string;
+  /** Undefined while loading, or for a year with no payroll. */
+  currency: string | undefined;
+  loading: boolean;
 }
 
 /** What the business spent on payroll each month, and what employees received. */
-export const PayrollTrendChart = ({ data, currency }: PayrollTrendChartProps) => {
-  const axis = chartAxis(currency);
+export const PayrollTrendChart = ({ data, currency, loading }: PayrollTrendChartProps) => {
+  const hasData = hasAmounts(data);
+  const axis = chartAxis(currency, hasData);
 
   return (
     <ChartCard
       title="Monthly Payroll Trend"
       currency={currency}
+      loading={loading}
       legend={SERIES.map(({ label, color }) => ({ label, color }))}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ left: 0, right: 8 }}>
@@ -29,10 +33,11 @@ export const PayrollTrendChart = ({ data, currency }: PayrollTrendChartProps) =>
           <YAxis
             axisLine={false}
             tickLine={false}
-            tick={axis.tick}
+            tick={axis.valueTick}
+            domain={axis.valueDomain}
             tickFormatter={axis.formatValue}
           />
-          <Tooltip formatter={axis.formatTooltip} />
+          {hasData && <Tooltip formatter={axis.formatTooltip} />}
           {SERIES.map((series) => (
             <Line
               key={series.key}

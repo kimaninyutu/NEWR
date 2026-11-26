@@ -154,6 +154,22 @@ describe("Pay run history", () => {
     expect(writes).toEqual([{ method: "POST", path: "runs/run_03/skip" }]);
     await user.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(reads.schedules).toBe(2));
+    await waitFor(() => expect(reads.runs).toHaveLength(2));
+  });
+
+  it("reads the history again after a run is skipped from its card", async () => {
+    const reads = serveHistory();
+    server.use(http.post(`${payroll}/runs/run_02/skip`, recordTo([], { run: upcoming })));
+    const { user } = renderPayRuns();
+
+    const card = (await screen.findByRole("heading", { name: "Monthly payroll" })).closest(
+      "article",
+    )!;
+    await user.click(within(card).getByRole("button", { name: "Skip pay run" }));
+    await user.click(screen.getByRole("button", { name: "Skip Schedule" }));
+    await user.click(await screen.findByRole("button", { name: "Done" }));
+
+    await waitFor(() => expect(reads.runs).toHaveLength(2));
   });
 
   it("cancels the upcoming run, saying it can be reopened until the cut-off", async () => {
@@ -193,6 +209,7 @@ describe("Pay run history", () => {
     expect(writes).toEqual([{ method: "POST", path: "runs/run_02/reopen" }]);
     await user.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(reads.schedules).toBe(2));
+    await waitFor(() => expect(reads.runs).toHaveLength(2));
   });
 
   it("keeps the reopen dialog with the API's reason when it is refused", async () => {

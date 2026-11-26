@@ -52,6 +52,12 @@ export const departmentShares = (departments: PayrollReportDepartment[], currenc
   return rows.map((row) => ({ ...row, share: Math.round((row.cost / total) * 1000) / 10 }));
 };
 
+/** Whether a chart series has any amount to plot, or is an empty year. */
+export const hasAmounts = (series: { month: string }[]) =>
+  series.some((point) =>
+    Object.values(point).some((value) => typeof value === "number" && value > 0),
+  );
+
 /** "$10.6K": short amounts for the chart axes. */
 export const compactMoney = (value: number, currency: string) =>
   new Intl.NumberFormat("en-US", {

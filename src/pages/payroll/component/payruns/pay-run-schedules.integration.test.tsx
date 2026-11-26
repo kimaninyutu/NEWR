@@ -1,4 +1,4 @@
-import { http } from "msw";
+import { delay, http } from "msw";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -81,6 +81,21 @@ const serveNoHistory = () =>
 
 describe("Pay Runs tab", () => {
   beforeEach(serveNoHistory);
+  it("shimmers the schedule cards until the schedules arrive", async () => {
+    server.use(http.get(`${payroll}/schedules`, () => delay("infinite")));
+    renderPayRuns("/payroll");
+
+    expect(
+      await screen.findByRole("status", { name: "Loading pay run schedules" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Active Pay Runs" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New Pay Run" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pay Runs" })).toBeInTheDocument();
+    // The card is shimmer from edge to edge.
+    for (const text of ["Next Pay run", "Frequency", "Gross Earnings", "Total Cost"])
+      expect(screen.queryByText(text)).not.toBeInTheDocument();
+  });
+
   it("shows one card per schedule with its next run", async () => {
     server.use(
       http.get(`${payroll}/schedules`, () =>

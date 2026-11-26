@@ -2,7 +2,6 @@ import { useNavigate } from "react-router";
 import { ReadError } from "@/components/shared/read-error";
 import { useModal } from "@/utils/hooks/useModal";
 import type { PayrollSchedule } from "@/utils/lib/types/payroll.types";
-import { PayrollLoading } from "../../common/payroll-loading";
 import { usePayrollRead } from "../../common/use-payroll-read";
 import { editSchedulePath, processSchedulePath, scheduleCalendarPath } from "../../routes";
 import { PayRunEmptyState } from "./components/payrun-empty-state";
@@ -23,15 +22,13 @@ const PayRuns = () => {
 
   if (schedules.error)
     return <ReadError error={schedules.error} onRetry={schedules.reload} />;
-  if (!schedules.data) return <PayrollLoading label="Loading pay runs" />;
-
-  if (schedules.data.schedules.length === 0) {
+  if (schedules.data?.schedules.length === 0) {
     return <PayRunEmptyState onCreateSchedule={openCreateSchedule} />;
   }
 
   return (
     <ActivePayRuns
-      schedules={schedules.data.schedules}
+      schedules={schedules.data?.schedules}
       onNewRun={openCreateSchedule}
       onProcess={(scheduleId) => navigate(processSchedulePath(scheduleId))}
       onEdit={(scheduleId) => navigate(editSchedulePath(scheduleId))}

@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { chartAxis } from "./chart-axis";
 import { ChartCard } from "./chart-card";
-import type { taxSeries } from "./reports-view";
+import { hasAmounts, type taxSeries } from "./reports-view";
 
 const SERIES = [
   { key: "gross", label: "Gross", color: "#4636F5" },
@@ -11,17 +11,21 @@ const SERIES = [
 
 interface TaxBreakdownChartProps {
   data: ReturnType<typeof taxSeries>;
-  currency: string;
+  /** Undefined while loading, or for a year with no payroll. */
+  currency: string | undefined;
+  loading: boolean;
 }
 
 /** Each month's pay before tax, the tax, and what was left. */
-export const TaxBreakdownChart = ({ data, currency }: TaxBreakdownChartProps) => {
-  const axis = chartAxis(currency);
+export const TaxBreakdownChart = ({ data, currency, loading }: TaxBreakdownChartProps) => {
+  const hasData = hasAmounts(data);
+  const axis = chartAxis(currency, hasData);
 
   return (
     <ChartCard
       title="Tax and Deductions Breakdown"
       currency={currency}
+      loading={loading}
       legend={SERIES.map(({ label, color }) => ({ label, color }))}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ left: 0, right: 8 }} barGap={6} barCategoryGap="30%">
@@ -30,10 +34,11 @@ export const TaxBreakdownChart = ({ data, currency }: TaxBreakdownChartProps) =>
           <YAxis
             axisLine={false}
             tickLine={false}
-            tick={axis.tick}
+            tick={axis.valueTick}
+            domain={axis.valueDomain}
             tickFormatter={axis.formatValue}
           />
-          <Tooltip formatter={axis.formatTooltip} cursor={{ fill: "#F8FAFC" }} />
+          {hasData && <Tooltip formatter={axis.formatTooltip} cursor={{ fill: "#F8FAFC" }} />}
           {SERIES.map((series) => (
             <Bar
               key={series.key}

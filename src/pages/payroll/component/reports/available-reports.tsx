@@ -15,13 +15,11 @@ const DownloadIcon = () => (
   </svg>
 );
 
-/** The API has the register; the others are not available yet. */
-const REPORTS = [
-  { name: "Payroll Register", available: true },
-  { name: "Tax Filing Report", available: false },
-  { name: "Pension Report", available: false },
-  { name: "Variance Report", available: false },
-] as const;
+/**
+ * The reports the API can produce. Tax Filing, Pension and Variance are not
+ * available yet and stay hidden until they are.
+ */
+const REPORTS = [{ name: "Payroll Register" }] as const;
 
 export const AvailableReports = () => {
   const { openModal } = useModal();
@@ -34,7 +32,7 @@ export const AvailableReports = () => {
         <thead className="bg-[#F8FAFC]">
           <tr>
             <th className="px-6 py-3 font-normal">Reports</th>
-            <th className="w-32">
+            <th className="w-16">
               <span className="sr-only">Actions</span>
             </th>
           </tr>
@@ -44,21 +42,17 @@ export const AvailableReports = () => {
             <tr key={report.name} className={index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"}>
               <td className="px-6 py-4">{report.name}</td>
               <td className="px-6 py-4 text-right">
-                {report.available ? (
-                  <button
-                    type="button"
-                    aria-label={`Actions for ${report.name}`}
-                    onMouseDown={(event) => event.stopPropagation()}
-                    onClick={(event) => {
-                      const rect = event.currentTarget.getBoundingClientRect();
-                      setMenu((current) => (current ? null : rect));
-                    }}
-                    className="inline-flex text-lg leading-none text-[#514A68]">
-                    &#8943;
-                  </button>
-                ) : (
-                  <span className="whitespace-nowrap body-xs text-[#8B83A4]">Coming soon</span>
-                )}
+                <button
+                  type="button"
+                  aria-label={`Actions for ${report.name}`}
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    setMenu((current) => (current ? null : rect));
+                  }}
+                  className="inline-flex text-lg leading-none text-[#514A68]">
+                  &#8943;
+                </button>
               </td>
             </tr>
           ))}

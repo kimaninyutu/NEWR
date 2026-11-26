@@ -13,6 +13,7 @@ import {
 } from "../../../common/pay-run-display";
 import { ListFilters } from "../../../common/list-filters";
 import { RowActionMenu, type RowActionItem } from "../../../common/row-action-menu";
+import { LoadingStatus } from "../../../common/shimmer";
 import { ShimmerRows } from "../../../common/shimmer-rows";
 import { useSearchedPages } from "../../../common/use-searched-pages";
 import { displayDate } from "../schedule-view";
@@ -81,7 +82,7 @@ export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) =>
       ) : (
         <div className="mt-3 overflow-x-auto">
           {loading && (
-            <span role="status" aria-label="Loading pay run history" className="sr-only" />
+            <LoadingStatus label="Loading pay run history" />
           )}
           <table
             aria-busy={loading}
