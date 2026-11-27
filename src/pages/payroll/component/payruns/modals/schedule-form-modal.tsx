@@ -11,7 +11,7 @@ import type {
 } from "@/utils/lib/types/payroll.types";
 import { ModalShell } from "../../../common/modal-shell";
 import { usePayrollApi } from "../../../common/use-payroll-api";
-import { displayDate, frequencyLabel } from "../schedule-view";
+import { frequencyLabel } from "../schedule-view";
 
 interface ScheduleFormModalProps {
   schedule: PayrollSchedule;
@@ -139,8 +139,6 @@ export const ScheduleFormModal = ({
     );
   };
 
-  const { start, end } = schedule.tax_year_range;
-
   return (
     <ModalShell title="Edit Payrun Schedule">
       <form
@@ -192,8 +190,7 @@ export const ScheduleFormModal = ({
           label="Tax Year Range"
           optional
           disabled
-          helperText="The calendar year of the tax year."
-          value={`${displayDate(start)} - ${displayDate(end)}`}
+          value={`01/01/${values.taxYear} - 31/12/${values.taxYear}`}
         />
         <Input
           name="firstPeriodStart"

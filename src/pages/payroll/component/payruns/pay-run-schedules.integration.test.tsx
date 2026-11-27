@@ -586,6 +586,19 @@ describe("Edit Pay Run", () => {
     expect(screen.queryByText("Edit Payrun Schedule")).not.toBeInTheDocument();
   });
 
+  it("shows the calendar year of the tax year the business picks", async () => {
+    serveSchedule();
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Edit Schedule" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: /^Tax Year/ }), "2028");
+
+    const range = screen.getByLabelText(/Tax Year Range/);
+    expect(range).toHaveValue("01/01/2028 - 31/12/2028");
+    expect(range).toBeDisabled();
+    expect(screen.queryByText("The calendar year of the tax year.")).not.toBeInTheDocument();
+  });
+
   it("keeps the schedule form open with the API's reason when a change is refused", async () => {
     serveSchedule();
     server.use(
