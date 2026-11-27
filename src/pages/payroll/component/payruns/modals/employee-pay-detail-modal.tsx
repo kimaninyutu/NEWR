@@ -159,10 +159,12 @@ export const EmployeePayDetailModal = ({
       )}
 
       <footer className="flex justify-between gap-3 px-5 py-5">
-        <Button size="SMALL" color="WHITE" className="flex-1" onClick={closeModal}>
+        <Button size="SMALL" color="WHITE" className="w-full" onClick={closeModal}>
           Cancel
         </Button>
-        <Button size="SMALL" onClick={closeModal}>Save and continue</Button>
+        <Button size="SMALL" className="w-full" onClick={closeModal}>
+          Save and continue
+        </Button>
       </footer>
     </section>
   );

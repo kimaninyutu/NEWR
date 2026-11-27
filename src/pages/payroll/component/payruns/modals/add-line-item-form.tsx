@@ -46,7 +46,9 @@ export const AddLineItemForm = ({
   selects = [],
 }: AddLineItemFormProps) => {
   const [choices, setChoices] = useState<Record<string, string>>(() =>
-    Object.fromEntries(selects.map(({ name, defaultValue }) => [name, defaultValue ?? ""])),
+    Object.fromEntries(
+      selects.map(({ name, defaultValue }) => [name, defaultValue ?? ""]),
+    ),
   );
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
@@ -95,14 +97,16 @@ export const AddLineItemForm = ({
             options={select.options}
             value={choices[select.name]}
             onChange={(event) =>
-              setChoices((current) => ({ ...current, [select.name]: event.target.value }))
+              setChoices((current) => ({
+                ...current,
+                [select.name]: event.target.value,
+              }))
             }
           />
         ))}
         <Input
           name="lineItemName"
           label="Name"
-          optional
           placeholder="Commission"
           value={label}
           onChange={(event) => setLabel(event.target.value)}
@@ -118,7 +122,11 @@ export const AddLineItemForm = ({
         <div>
           <div className="flex items-center justify-between">
             <p className="body-sm-semibold text-[#363146]">{toggle.label}</p>
-            <Toggle checked={toggled} onChange={setToggled} label={toggle.label} />
+            <Toggle
+              checked={toggled}
+              onChange={setToggled}
+              label={toggle.label}
+            />
           </div>
           <p className="mt-1 body-xs text-[#8B83A4]">{toggle.helperText}</p>
         </div>
@@ -129,10 +137,15 @@ export const AddLineItemForm = ({
         </p>
       )}
       <div className="mt-6 flex justify-between gap-3">
-        <Button size="SMALL" color="WHITE" className="flex-1" onClick={onCancel}>
+        <Button
+          size="SMALL"
+          color="WHITE"
+          className="w-full"
+          onClick={onCancel}
+        >
           Cancel
         </Button>
-        <Button size="SMALL" disabled={submitting.busy} onClick={submit}>
+        <Button size="SMALL" className="w-full" disabled={submitting.busy} onClick={submit}>
           {actionLabel}
         </Button>
       </div>
