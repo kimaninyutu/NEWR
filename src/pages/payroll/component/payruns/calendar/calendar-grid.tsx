@@ -1,4 +1,5 @@
 import type { PayRunCalendarMark } from "../data";
+import { calendarCells } from "./calendar-cells";
 
 interface CalendarGridProps {
   year: number;
@@ -20,13 +21,10 @@ const WEEKDAYS = [
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /**
- * Stylised single-month grid: the 1st always sits in the Monday column and
- * trailing cells spill into the next month (muted), matching the design.
+ * Single-month grid, Monday first. Each date sits under its real weekday, and
+ * the cells around the month show the neighbouring months' days (muted).
  */
 export const CalendarGrid = ({ year, month, marks }: CalendarGridProps) => {
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const totalCells = Math.ceil(daysInMonth / 7) * 7;
-
   return (
     <div className="overflow-x-auto">
       <div className="min-w-[720px] overflow-hidden rounded border border-[#E4E4EE] bg-white">
@@ -45,11 +43,8 @@ export const CalendarGrid = ({ year, month, marks }: CalendarGridProps) => {
 
         {/* Day cells: filled tiles separated by white gaps */}
         <div className="grid grid-cols-7 gap-1.5 p-1.5">
-          {Array.from({ length: totalCells }, (_, index) => {
-            const dayNumber = index + 1;
-            const inMonth = dayNumber <= daysInMonth;
-            const label = inMonth ? dayNumber : dayNumber - daysInMonth;
-            const mark = inMonth ? marks[dayNumber] : undefined;
+          {calendarCells(year, month).map(({ day, inMonth }, index) => {
+            const mark = inMonth ? marks[day] : undefined;
 
             return (
               <div
@@ -63,7 +58,7 @@ export const CalendarGrid = ({ year, month, marks }: CalendarGridProps) => {
                         ? "bg-[#EEEEF4] text-[#363146]"
                         : "bg-[#F6F6FA] text-[#B7B2C7]"
                 }`}>
-                {pad(label)}
+                {pad(day)}
               </div>
             );
           })}
