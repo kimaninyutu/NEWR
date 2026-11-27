@@ -3,7 +3,6 @@ import type {
   CreateScheduleRequest,
   PayrollFrequency,
 } from "@/utils/lib/types/payroll.types";
-import { monthlyStartOptions, payPeriodStartDayOptions } from "./data";
 
 export type ScheduleFrequency = "Weekly" | "Bi-weekly" | "Monthly";
 
@@ -24,8 +23,6 @@ const isoDate = (date: Date) => format(date, "yyyy-MM-dd");
 export interface ScheduleValues {
   name: string;
   frequency: ScheduleFrequency;
-  /** Weekday for weekly / bi-weekly schedules, day of month for monthly ones. */
-  periodStartsOn: string;
   /** First pay period start, as an ISO date (yyyy-MM-dd). */
   periodStart: string;
 }
@@ -47,17 +44,11 @@ const PERIOD_LENGTH_DAYS: Record<Exclude<ScheduleFrequency, "Monthly">, number> 
   "Bi-weekly": 14,
 };
 
-export const defaultPeriodStartsOn = (frequency: ScheduleFrequency) =>
-  frequency === "Monthly"
-    ? monthlyStartOptions[0].value
-    : payPeriodStartDayOptions[0].value;
-
 export const createScheduleValues = (
   frequency: ScheduleFrequency = "Bi-weekly",
 ): ScheduleValues => ({
   name: frequency === "Monthly" ? "Monthly Schedule" : "Bi-Weekly Schedule",
   frequency,
-  periodStartsOn: defaultPeriodStartsOn(frequency),
   periodStart: isoDate(new Date()),
 });
 

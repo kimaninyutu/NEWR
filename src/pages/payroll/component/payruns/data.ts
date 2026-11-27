@@ -90,16 +90,3 @@ export const scheduleFrequencyOptions = toOptions([
   "Bi-weekly",
   "Monthly",
 ]);
-
-export const payPeriodStartDayOptions = toOptions([
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-]);
-
-export const monthlyStartOptions = toOptions([
-  "1st of each month",
-  "15th of each month",
-]);

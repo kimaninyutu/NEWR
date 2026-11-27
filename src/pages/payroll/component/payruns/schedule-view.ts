@@ -39,10 +39,13 @@ export const toScheduleSummary = (schedule: PayrollSchedule): PayRunSchedule => 
   };
 };
 
+/** The next run's cost, broken down as the Pay Runs card shows it. */
 export const toRunStats = (totals: PayrollTotals): PayRunStat[] => [
   { label: "Gross Earnings", amount: totals.gross },
+  { label: "Benefits", amount: totals.benefits },
+  { label: "Tax", amount: totals.tax },
   { label: "Deductions", amount: totals.deductions },
-  { label: "Contribution", amount: totals.employer_contribution },
+  { label: "Company Contribution", amount: totals.employer_contribution },
   { label: "Total Cost", amount: totals.total_cost },
 ];
 

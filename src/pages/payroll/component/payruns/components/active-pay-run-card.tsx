@@ -122,7 +122,7 @@ export const ActivePayRunCard = ({
           <ScheduleSummaryCard schedule={schedule} />
 
           {stats ? (
-            <div className="grid grid-cols-2 divide-x divide-y divide-[#EEEEF4] bg-[#F8FAFC] lg:grid-cols-4 lg:divide-y-0 items-center text-center">
+            <div className="grid grid-cols-2 divide-x divide-y divide-[#EEEEF4] bg-[#F8FAFC] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0 items-center text-center">
               {stats.map((stat) => (
                 <div key={stat.label} className="px-4 py-3">
                   <p className="body-xs text-[#514A68]">{stat.label}</p>

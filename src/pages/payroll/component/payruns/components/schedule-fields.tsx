@@ -1,14 +1,9 @@
 import { format } from "date-fns";
 import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
-import {
-  monthlyStartOptions,
-  payPeriodStartDayOptions,
-  scheduleFrequencyOptions,
-} from "../data";
+import { scheduleFrequencyOptions } from "../data";
 import {
   PAY_DELAY_DAYS,
-  defaultPeriodStartsOn,
   fundingDeadline,
   upcomingPeriods,
   type ScheduleFrequency,
@@ -51,13 +46,9 @@ const SchedulePreview = ({ periods }: { periods: SchedulePeriod[] }) => (
 export const ScheduleFields = ({ values, onChange }: ScheduleFieldsProps) => {
   const periods = upcomingPeriods(values, PREVIEW_PERIODS);
   const [firstPeriod] = periods;
-  const isMonthly = values.frequency === "Monthly";
 
   const setField = <K extends keyof ScheduleValues>(field: K, value: ScheduleValues[K]) =>
     onChange({ ...values, [field]: value });
-
-  const changeFrequency = (frequency: ScheduleFrequency) =>
-    onChange({ ...values, frequency, periodStartsOn: defaultPeriodStartsOn(frequency) });
 
   return (
     <div className="space-y-6">
@@ -76,15 +67,7 @@ export const ScheduleFields = ({ values, onChange }: ScheduleFieldsProps) => {
         options={scheduleFrequencyOptions}
         helperText="Employees sharing this pay frequency will be grouped together for payroll processing"
         value={values.frequency}
-        onChange={(event) => changeFrequency(event.target.value as ScheduleFrequency)}
-      />
-      <Select
-        name="periodStartsOn"
-        label={isMonthly ? "Monthly period starts" : "Pay Period Start"}
-        optional
-        options={isMonthly ? monthlyStartOptions : payPeriodStartDayOptions}
-        value={values.periodStartsOn}
-        onChange={(event) => setField("periodStartsOn", event.target.value)}
+        onChange={(event) => setField("frequency", event.target.value as ScheduleFrequency)}
       />
       <Input
         name="periodStart"
