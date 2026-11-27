@@ -1,11 +1,3 @@
-/** Soft grey blob drawn behind the setup illustrations. */
-const Blob = () => (
-  <path
-    d="M150 10c40 0 55 40 45 75-6 22 25 40 20 70-5 32-60 30-85 22-25-8-30 40-65 33C25 202 30 160 20 135 8 105-20 85 25 60 55 42 100 10 150 10z"
-    fill="#EEEEF4"
-  />
-);
-
 /** Purple cog used on the "Setup Payroll" landing screen. */
 export const SetupCogIllustration = () => (
  <svg width="249" height="220" viewBox="0 0 249 220" fill="none" xmlns="http://www.w3.org/2000/svg">
