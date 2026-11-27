@@ -109,7 +109,7 @@ export const PayrunSuccess = ({ run, scheduleName, onClose }: PayrunSuccessProps
         </p>
       )}
 
-      <Button className="mt-6 w-full max-w-[360px]" onClick={onClose}>
+      <Button size="SMALL" className="mt-6 w-full max-w-[360px]" onClick={onClose}>
         Close
       </Button>
     </section>

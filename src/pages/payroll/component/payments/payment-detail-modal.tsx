@@ -84,7 +84,7 @@ export const PaymentDetailModal = ({ payment: listed }: PaymentDetailModalProps)
           </p>
         )}
       </div>
-      <Button className="mt-6 w-full" onClick={closeModal}>
+      <Button size="SMALL" className="mt-6 w-full" onClick={closeModal}>
         Close
       </Button>
     </ModalShell>

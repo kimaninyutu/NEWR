@@ -32,7 +32,7 @@ const PayRuns = () => {
       onNewRun={openCreateSchedule}
       onProcess={(scheduleId) => navigate(processSchedulePath(scheduleId))}
       onEdit={(scheduleId) => navigate(editSchedulePath(scheduleId))}
-      onRunEnded={schedules.reload}
+      onRunChanged={schedules.reload}
       onOpenCalendar={(scheduleId) => navigate(scheduleCalendarPath(scheduleId))}
     />
   );

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Button from "@/components/shared/form/button";
 
 interface ActionFooterProps {
@@ -7,6 +8,8 @@ interface ActionFooterProps {
   primaryDisabled?: boolean;
   /** Why the primary action failed, shown above the buttons. */
   error?: string;
+  /** What the business can do about the error, shown under it. */
+  errorAction?: ReactNode;
 }
 
 /** Centred "Back" + primary action pair that ends the setup and pay run screens. */
@@ -16,6 +19,7 @@ export const ActionFooter = ({
   primaryLabel = "Continue",
   primaryDisabled = false,
   error,
+  errorAction,
 }: ActionFooterProps) => (
   <div className="space-y-4">
     {error && (
@@ -25,11 +29,12 @@ export const ActionFooter = ({
         {error}
       </p>
     )}
+    {error && errorAction && <div className="flex justify-center">{errorAction}</div>}
     <div className="flex items-center justify-center gap-8">
-      <Button color="WHITE" className="w-full max-w-[276px]" onClick={onBack}>
+      <Button size="SMALL" color="WHITE" className="w-full max-w-[276px]" onClick={onBack}>
         Back
       </Button>
-      <Button
+      <Button size="SMALL"
         className="w-full max-w-[276px] normal-case"
         disabled={primaryDisabled}
         onClick={onPrimary}>

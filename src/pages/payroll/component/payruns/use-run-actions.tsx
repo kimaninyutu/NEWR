@@ -16,16 +16,18 @@ type RunAction = "skip" | "cancel" | "reopen";
 /**
  * Skip or cancel the upcoming run, or reopen a cancelled one before its
  * cut-off. Each asks first; a refusal stays in the dialog with the API's
- * reason. Every action moves the schedule on, so `onRunChanged` re-reads it.
+ * reason. Every action moves the schedule on, so `onRunChanged` re-reads it
+ * as soon as the action succeeds, however the confirmation is then closed.
  */
 export function useRunActions(onRunChanged?: () => void) {
   const { openModal } = useModal();
   const payroll = usePayrollApi();
 
   const act = (action: RunAction, runId: string, done: { title: string; message: string }) =>
-    payroll.post(`runs/${encodeURIComponent(runId)}/${action}`, undefined).then(() =>
-      openModal(<PayrunStatusModal {...done} onDone={onRunChanged} />),
-    );
+    payroll.post(`runs/${encodeURIComponent(runId)}/${action}`, undefined).then(() => {
+      onRunChanged?.();
+      openModal(<PayrunStatusModal {...done} />);
+    });
 
   return {
     skip: ({ runId, period }: RunRef) =>

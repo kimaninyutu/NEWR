@@ -25,8 +25,8 @@ interface ActivePayRunCardProps {
   defaultOpen?: boolean;
   onProcess?: () => void;
   onEdit?: () => void;
-  /** After a skip or cancel the schedule's next period opens: re-read it. */
-  onRunEnded?: () => void;
+  /** A skip or cancel opens the schedule's next period, and an adjustment reprices the run: re-read it. */
+  onRunChanged?: () => void;
   onOpenCalendar?: () => void;
 }
 
@@ -39,14 +39,15 @@ export const ActivePayRunCard = ({
   defaultOpen = false,
   onProcess,
   onEdit,
-  onRunEnded,
+  onRunChanged,
   onOpenCalendar,
 }: ActivePayRunCardProps) => {
   const { openModal } = useModal();
-  const runActions = useRunActions(onRunEnded);
+  const runActions = useRunActions(onRunChanged);
   const [open, setOpen] = useState(defaultOpen);
 
-  const openAdjustmentFlow = () => openModal(<AddAdjustmentModal scheduleId={scheduleId} />);
+  const openAdjustmentFlow = () =>
+    openModal(<AddAdjustmentModal scheduleId={scheduleId} onAdded={onRunChanged} />);
 
   const actionLinks = [
     { key: "edit", label: "Edit pay run", icon: <PenIcon />, onClick: onEdit },

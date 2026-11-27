@@ -16,6 +16,7 @@ import type {
   PayrollScheduleDetail,
 } from "@/utils/lib/types/payroll.types";
 import { ActionFooter } from "../../../common/action-footer";
+import { MutationAlert, RefreshStatusButton } from "../../../common/mutation-alert";
 import { usePayrollApi } from "../../../common/use-payroll-api";
 import { usePayrollRead } from "../../../common/use-payroll-read";
 import { editSchedulePath, payrollRoutes, payRunsTabState } from "../../../routes";
@@ -81,6 +82,13 @@ export const ProcessPayRun = () => {
     quoteRead.reload();
   };
 
+  /** After a write with an unknown outcome: read the latest state so it can be tried again. */
+  const refreshStatus = () => {
+    including.reset();
+    processing.reset();
+    repriceRun();
+  };
+
   const editPayRun = () => navigate(editSchedulePath(scheduleId));
   const readAgain = () => {
     scheduleRead.reload();
@@ -142,15 +150,15 @@ export const ProcessPayRun = () => {
         message={`Are you sure you want to skip ${name} in this pay run?`}
         confirmLabel="Skip Employee"
         onConfirm={() =>
-          payroll.post(`${itemPath(item)}/skip`, {}).then(() =>
+          payroll.post(`${itemPath(item)}/skip`, {}).then(() => {
+            repriceRun();
             openModal(
               <PayrunStatusModal
                 title="Employee Skipped"
                 message={`${name} has been skipped for this pay run.`}
-                onDone={repriceRun}
               />,
-            ),
-          )
+            );
+          })
         }
       />,
     );
@@ -202,11 +210,11 @@ export const ProcessPayRun = () => {
 
       {isDetails ? (
         <>
-          {including.error && (
-            <p role="alert" className="body-sm text-(--color-text-error)">
-              {including.error}
-            </p>
-          )}
+          <MutationAlert
+            error={including.error}
+            uncertain={including.uncertain}
+            onRefreshStatus={refreshStatus}
+          />
           <PayrunEmployeeTable
             rows={toPayrunRows(run.items, quote)}
             walletCurrency={quote.funding.currency}
@@ -241,6 +249,9 @@ export const ProcessPayRun = () => {
               primaryLabel="Submit Payrun"
               primaryDisabled={!authorized || processing.busy || quoteRead.loading}
               error={expired || processing.error}
+              errorAction={
+                processing.uncertain && <RefreshStatusButton onClick={refreshStatus} />
+              }
               onPrimary={submit}
             />
           </div>

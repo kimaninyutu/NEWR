@@ -82,9 +82,10 @@ export const AddEmployeeModal = <T extends AvailableEmployee>({
         : [...current, id],
     );
 
+  // From everyone, not just the search results: a search can hide people already picked.
   const submit = () => {
-    const picked = candidates.filter((candidate) =>
-      selected.includes(candidate.id),
+    const picked = (employees ?? []).filter(
+      (candidate) => selected.includes(candidate.id) && !existingIds.includes(candidate.id),
     );
     adding.run(async () => onAdd(picked), closeModal);
   };
@@ -176,10 +177,10 @@ export const AddEmployeeModal = <T extends AvailableEmployee>({
       )}
 
       <div className="mt-5 flex gap-4">
-        <Button color="WHITE" className="flex-1 py-3" onClick={closeModal}>
+        <Button size="SMALL" color="WHITE" className="flex-1 py-3" onClick={closeModal}>
           Cancel
         </Button>
-        <Button
+        <Button size="SMALL"
           className="flex-1 py-3"
           onClick={submit}
           disabled={selected.length === 0 || adding.busy}>

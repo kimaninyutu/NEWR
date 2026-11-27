@@ -16,6 +16,6 @@ export const PayRunEmptyState = ({
         then process the next pay run.
       </p>
     </div>
-    <Button onClick={onCreateSchedule}>Create Pay run Schedule</Button>
+    <Button size="SMALL" onClick={onCreateSchedule}>Create Pay run Schedule</Button>
   </div>
 );

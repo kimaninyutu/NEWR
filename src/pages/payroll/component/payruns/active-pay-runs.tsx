@@ -12,8 +12,8 @@ interface ActivePayRunsProps {
   onNewRun: () => void;
   onProcess: (scheduleId: string) => void;
   onEdit: (scheduleId: string) => void;
-  /** A run was skipped, cancelled or reopened: the schedules have moved on. */
-  onRunEnded: () => void;
+  /** A run was skipped, cancelled, reopened or adjusted: re-read the schedules and their next runs. */
+  onRunChanged: () => void;
   onOpenCalendar: (scheduleId: string) => void;
 }
 
@@ -22,14 +22,14 @@ export const ActivePayRuns = ({
   onNewRun,
   onProcess,
   onEdit,
-  onRunEnded,
+  onRunChanged,
   onOpenCalendar,
 }: ActivePayRunsProps) => {
-  // A skip, cancel or reopen moves the schedules on and changes the history:
+  // A skip, cancel, reopen or adjustment moves the schedules on and changes the history:
   // re-read the schedules and start the history table afresh.
   const [historyKey, setHistoryKey] = useState(0);
   const runChanged = () => {
-    onRunEnded();
+    onRunChanged();
     setHistoryKey((key) => key + 1);
   };
 
@@ -37,7 +37,7 @@ export const ActivePayRuns = ({
     <section className="space-y-6 py-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="body-md-semibold text-[#1D1A27]">Active Pay Runs</h1>
-        <Button className="normal-case" onClick={onNewRun}>
+        <Button size="SMALL" className="normal-case" onClick={onNewRun}>
           New Pay Run
         </Button>
       </div>
@@ -59,7 +59,7 @@ export const ActivePayRuns = ({
           defaultOpen={index === 0}
           onProcess={() => onProcess(schedule.schedule_id)}
           onEdit={() => onEdit(schedule.schedule_id)}
-          onRunEnded={runChanged}
+          onRunChanged={runChanged}
           onOpenCalendar={() => onOpenCalendar(schedule.schedule_id)}
         />
       ))}

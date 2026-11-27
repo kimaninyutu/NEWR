@@ -10,7 +10,7 @@ export const SetupIntro = ({ onStart }: { onStart: () => void }) => (
         Complete these simple steps to set up your payroll
       </p>
     </div>
-    <Button className="normal-case" onClick={onStart}>
+    <Button size="SMALL" className="normal-case" onClick={onStart}>
       Get Started
     </Button>
   </section>

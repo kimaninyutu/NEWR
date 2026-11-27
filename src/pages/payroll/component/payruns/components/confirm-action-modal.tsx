@@ -63,10 +63,10 @@ export const ConfirmActionModal = ({
       )}
 
       <div className="mt-6 flex gap-3">
-        <Button color="WHITE"  onClick={closeModal} className="flex-1">
+        <Button size="SMALL" color="WHITE"  onClick={closeModal} className="flex-1">
           {cancelLabel}
         </Button>
-        <Button
+        <Button size="SMALL"
           className="flex-1"
           disabled={confirming.busy}
           onClick={() => confirming.run(async () => onConfirm(), () => {})}>

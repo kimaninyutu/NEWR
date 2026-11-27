@@ -33,7 +33,7 @@ export const ChangeWalletModal = ({
           {saving.error}
         </p>
       )}
-      <Button
+      <Button size="SMALL"
         className="mt-5 w-full"
         disabled={!walletId || walletId === selectedWalletId || saving.busy}
         onClick={() => saving.run(() => onConfirm(walletId), closeModal)}>

@@ -205,8 +205,12 @@ describe("Pay Runs tab", () => {
       }),
     );
     const writes: Write[] = [];
+    const reads = { schedules: 0 };
     server.use(
-      http.get(`${payroll}/schedules`, () => ok({ schedules: [makeSchedule()] })),
+      http.get(`${payroll}/schedules`, () => {
+        reads.schedules++;
+        return ok({ schedules: [makeSchedule()] });
+      }),
       http.post(`${payroll}/adjustments`, recordTo(writes, { adjustment: {}, run: {} })),
     );
     const { user } = renderPayRuns("/payroll");
@@ -235,6 +239,8 @@ describe("Pay Runs tab", () => {
         },
       },
     ]);
+    // The card reads its schedule again, so its totals include the adjustment.
+    await waitFor(() => expect(reads.schedules).toBe(2));
   });
 });
 
@@ -284,6 +290,35 @@ describe("Pay run actions", () => {
     expect(await screen.findByText("Pay Run Cancelled")).toBeInTheDocument();
     expect(writes).toEqual([{ method: "POST", path: "runs/run_02/cancel" }]);
     await user.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(reads.schedules).toBe(2));
+  });
+
+  it("shows the next run even when the skip confirmation is closed without Done", async () => {
+    const reads = serveSchedules();
+    server.use(http.post(`${payroll}/runs/run_02/skip`, () => ok({ run: {} })));
+    const { user } = renderPayRuns("/payroll");
+
+    await user.click(await screen.findByRole("button", { name: "Skip pay run" }));
+    await user.click(screen.getByRole("button", { name: "Skip Schedule" }));
+    expect(await screen.findByText("Pay Run Skipped")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(reads.schedules).toBe(2));
+  });
+
+  it("refreshes the card's totals after an adjustment is added from it", async () => {
+    const reads = serveSchedules();
+    serveSchedule();
+    server.use(http.post(`${payroll}/adjustments`, () => ok({ adjustment: {}, run: {} })));
+    const { user } = renderPayRuns("/payroll");
+
+    await user.click(await screen.findByRole("button", { name: "Add Adjustment" }));
+    await user.selectOptions(await screen.findByLabelText(/^Employee/), "Ada Lovelace");
+    await user.type(screen.getByLabelText(/^Name/), "Bonus");
+    await user.type(screen.getByLabelText(/^Amount/), "500");
+    await user.click(screen.getAllByRole("button", { name: "Add Adjustment" }).at(-1)!);
+    expect(await screen.findByText("Adjustment Added")).toBeInTheDocument();
+
     await waitFor(() => expect(reads.schedules).toBe(2));
   });
 
@@ -377,6 +412,46 @@ describe("Edit Pay Run", () => {
     ]);
     await user.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(reads.run).toBe(2));
+  });
+
+  it("re-reads the run even when the skip confirmation is closed without Done", async () => {
+    serveSchedule();
+    const reads = serveRun();
+    server.use(http.post(`${payroll}/runs/run_02/items/item_01/skip`, () => ok({ run: makeRun() })));
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Actions for Ada Lovelace" }));
+    await user.click(screen.getByRole("button", { name: "Skip Employee" }));
+    await user.click(screen.getAllByRole("button", { name: "Skip Employee" }).at(-1)!);
+    expect(await screen.findByText("Employee Skipped")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(reads.run).toBe(2));
+  });
+
+  it("includes an employee again after refreshing an unconfirmed include", async () => {
+    serveSchedule();
+    const reads = serveRun(makeRun({ items: [makeRunItem({ status: "skipped" })] }));
+    let attempts = 0;
+    server.use(
+      http.post(`${payroll}/runs/run_02/items/item_01/unskip`, () =>
+        ++attempts === 1 ? rejected(502, "Bad gateway") : ok({ run: makeRun() }),
+      ),
+    );
+    const { user } = renderPayRuns(editPath);
+
+    const includeAda = async () => {
+      await user.click(await screen.findByRole("button", { name: "Actions for Ada Lovelace" }));
+      await user.click(screen.getByRole("button", { name: "Include Employee" }));
+    };
+    await includeAda();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/We could not confirm the result/);
+    await user.click(screen.getByRole("button", { name: "Refresh status" }));
+    await waitFor(() => expect(reads.run).toBe(2));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await includeAda();
+
+    await waitFor(() => expect(attempts).toBe(2));
   });
 
   it("marks a skipped employee and includes them again", async () => {
@@ -524,6 +599,7 @@ describe("Edit Pay Run", () => {
 
     await user.click(await screen.findByRole("button", { name: "Edit Schedule" }));
     await user.selectOptions(screen.getByLabelText(/Payrun Frequency/), "weekly");
+    await user.selectOptions(screen.getByLabelText(/Pay Period Start Day/), "monday");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -552,6 +628,29 @@ describe("Edit Pay Run", () => {
 
     const loading = await screen.findByRole("status", { name: "Loading wallets" });
     expect(loading.querySelector(".rolla-loader")).not.toBeNull();
+  });
+
+  it("asks for a start day when a monthly schedule changes to weekly", async () => {
+    serveSchedule();
+    const writes: Write[] = [];
+    server.use(http.patch(schedulePath, recordTo(writes)));
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Edit Schedule" }));
+    await user.selectOptions(screen.getByLabelText(/Payrun Frequency/), "weekly");
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText(/Pay Period Start Day/), "wednesday");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(writes).toEqual([
+        {
+          method: "PATCH",
+          path: "schedules/sched_01",
+          body: { frequency: "weekly", pay_period_start_day: "wednesday" },
+        },
+      ]),
+    );
   });
 
   it("changes the wallet the schedule is paid from", async () => {
@@ -614,6 +713,40 @@ describe("Edit Pay Run", () => {
     expect(screen.queryByText("Add Employee to Pay run")).not.toBeInTheDocument();
   });
 
+  it("adds everyone picked, including people the search now hides", async () => {
+    serveSchedule();
+    const writes: Write[] = [];
+    server.use(
+      http.get(`${schedulePath}/eligible-employees`, () =>
+        ok({
+          employees: [
+            makePayrollEmployee({ hire_id: "hire_05", full_name: "Grace Hopper" }),
+            makePayrollEmployee({ hire_id: "hire_06", full_name: "Maya Chen" }),
+          ],
+        }),
+      ),
+      http.post(`${schedulePath}/employees`, recordTo(writes)),
+    );
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Add Employee" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Select Grace Hopper" }));
+    const dialog = screen.getByText("Add Employee to Pay run").closest("section")!;
+    await user.type(within(dialog).getByPlaceholderText("Search employees"), "Maya");
+    await user.click(screen.getByRole("checkbox", { name: "Select Maya Chen" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add Employee" }));
+
+    await waitFor(() =>
+      expect(writes).toEqual([
+        {
+          method: "POST",
+          path: "schedules/sched_01/employees",
+          body: { hire_ids: ["hire_05", "hire_06"] },
+        },
+      ]),
+    );
+  });
+
   it("keeps the picker open with the reason when adding is refused", async () => {
     serveSchedule();
     server.use(
@@ -672,6 +805,36 @@ describe("Edit Pay Run", () => {
     expect(writes).toEqual([{ method: "DELETE", path: "schedules/sched_01" }]);
     await user.click(screen.getByRole("button", { name: "Done" }));
     expect(location()).toHaveTextContent(/^\/payroll$/);
+  });
+
+  it("re-reads the schedule even when the remove confirmation is closed without Done", async () => {
+    const reads = serveSchedule();
+    server.use(http.delete(`${schedulePath}/employees/hire_03`, () => ok({})));
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Actions for Ada Lovelace" }));
+    await user.click(screen.getByRole("button", { name: "Remove Employee" }));
+    await user.click(screen.getAllByRole("button", { name: "Remove Employee" }).at(-1)!);
+    expect(await screen.findByText("Employee Removed")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(reads.schedule).toBe(2));
+  });
+
+  it("returns to Pay Runs even when the delete confirmation is closed without Done", async () => {
+    serveSchedule();
+    server.use(
+      http.delete(schedulePath, () => ok({ schedule_id: "sched_01" })),
+      http.get(`${payroll}/schedules`, () => ok({ schedules: [] })),
+    );
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Delete Schedule" }));
+    await user.click(screen.getAllByRole("button", { name: "Delete Schedule" }).at(-1)!);
+    expect(await screen.findByText("Schedule Deleted")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(location()).toHaveTextContent(/^\/payroll$/));
   });
 
   it("keeps the schedule when deleting is refused", async () => {

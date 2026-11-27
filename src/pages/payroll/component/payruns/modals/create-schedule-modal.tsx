@@ -60,10 +60,10 @@ export const CreateScheduleModal = ({ onCreated }: CreateScheduleModalProps) => 
         </p>
       )}
       <div className="mt-6 flex items-center gap-8">
-        <Button color="WHITE" className="flex-1" onClick={closeModal}>
+        <Button size="SMALL" color="WHITE" className="flex-1" onClick={closeModal}>
           Cancel
         </Button>
-        <Button
+        <Button size="SMALL"
           className="flex-1 normal-case"
           disabled={!isScheduleValid(values) || creating.busy}
           onClick={createSchedule}>

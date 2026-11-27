@@ -10,6 +10,7 @@ import type {
   PayrollRunItem,
   PayrollScheduleDetail,
 } from "@/utils/lib/types/payroll.types";
+import { MutationAlert } from "../../../common/mutation-alert";
 import { usePayrollApi } from "../../../common/use-payroll-api";
 import { usePayrollRead } from "../../../common/use-payroll-read";
 import { payrollRoutes, payRunsTabState } from "../../../routes";
@@ -69,6 +70,12 @@ export const EditPayRun = () => {
     runRead.reload();
   };
 
+  /** After an include with an unknown outcome: read the latest state so it can be tried again. */
+  const refreshStatus = () => {
+    including.reset();
+    reload();
+  };
+
   const itemPath = (run: PayrollRun, item: PayrollRunItem) =>
     `runs/${encodeURIComponent(run.run_id)}/items/${encodeURIComponent(item.item_id)}`;
 
@@ -115,15 +122,15 @@ export const EditPayRun = () => {
         message="Are you sure you want to delete this pay run schedule?"
         confirmLabel="Delete Schedule"
         onConfirm={() =>
-          payroll.remove(schedulePath).then(() =>
+          payroll.remove(schedulePath).then(() => {
+            backToPayRuns();
             openModal(
               <PayrunStatusModal
                 title="Schedule Deleted"
                 message={`You have successfully deleted the ${schedule.name} pay run schedule.`}
-                onDone={backToPayRuns}
               />,
-            ),
-          )
+            );
+          })
         }
       />,
     );
@@ -154,15 +161,15 @@ export const EditPayRun = () => {
         message={`Are you sure you want to skip ${employee.name} in this pay run?`}
         confirmLabel="Skip Employee"
         onConfirm={() =>
-          payroll.post(`${itemPath(run, item)}/skip`, {}).then(() =>
+          payroll.post(`${itemPath(run, item)}/skip`, {}).then(() => {
+            runRead.reload();
             openModal(
               <PayrunStatusModal
                 title="Employee Skipped"
                 message={`${employee.name} has been skipped for this pay run.`}
-                onDone={runRead.reload}
               />,
-            ),
-          )
+            );
+          })
         }
       />,
     );
@@ -187,15 +194,15 @@ export const EditPayRun = () => {
         onConfirm={() =>
           payroll
             .remove(`${schedulePath}/employees/${encodeURIComponent(employee.id)}`)
-            .then(() =>
+            .then(() => {
+              reload();
               openModal(
                 <PayrunStatusModal
                   title="Employee Removed"
                   message={`${employee.name} has been removed from this pay run schedule.`}
-                  onDone={reload}
                 />,
-              ),
-            )
+              );
+            })
         }
       />,
     );
@@ -232,11 +239,11 @@ export const EditPayRun = () => {
           }
         />
 
-        {including.error && (
-          <p role="alert" className="body-sm text-(--color-text-error)">
-            {including.error}
-          </p>
-        )}
+        <MutationAlert
+          error={including.error}
+          uncertain={including.uncertain}
+          onRefreshStatus={refreshStatus}
+        />
         <EmployeeToolbar
           search={search}
           onSearchChange={setSearch}

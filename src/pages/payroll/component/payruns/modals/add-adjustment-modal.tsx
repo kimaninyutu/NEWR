@@ -16,7 +16,7 @@ interface AddAdjustmentModalProps {
   scheduleId: string;
   /** The employee it is for; without one the form asks, listing the schedule's team. */
   hireId?: string;
-  /** Called once the "Adjustment Added" confirmation is dismissed. */
+  /** Called as soon as the adjustment is added, so the caller re-reads the run. */
   onAdded?: () => void;
 }
 
@@ -46,12 +46,12 @@ export const AddAdjustmentModal = ({ scheduleId, hireId, onAdded }: AddAdjustmen
       one_time: !toggled,
     };
     await payroll.post("adjustments", body);
+    onAdded?.();
     const section = paySections.find((item) => item.kind === kind) ?? paySections[0];
     openModal(
       <PayrunStatusModal
         title="Adjustment Added"
         message={`You have successfully added ${label.toLowerCase()} ${section.title.toLowerCase()} to employee's payment`}
-        onDone={onAdded}
       />,
     );
   };

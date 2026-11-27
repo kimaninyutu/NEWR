@@ -176,7 +176,7 @@ describe("Pay run history", () => {
   });
 
   it("cancels the upcoming run, saying it can be reopened until the cut-off", async () => {
-    serveHistory();
+    const reads = serveHistory();
     const writes: Write[] = [];
     server.use(http.post(`${payroll}/runs/run_03/cancel`, recordTo(writes, { run: upcoming })));
     const { user } = renderPayRuns();
@@ -191,6 +191,9 @@ describe("Pay run history", () => {
 
     expect(await screen.findByText("Pay Run Cancelled")).toBeInTheDocument();
     expect(writes).toEqual([{ method: "POST", path: "runs/run_03/cancel" }]);
+    // The tab reads again as soon as the cancel succeeds.
+    await waitFor(() => expect(reads.schedules).toBe(2));
+    await waitFor(() => expect(reads.runs).toHaveLength(2));
   });
 
   it("reopens a cancelled run before its cut-off and reads the tab again", async () => {
