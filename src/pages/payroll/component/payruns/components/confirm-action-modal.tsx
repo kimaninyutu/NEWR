@@ -54,10 +54,10 @@ export const ConfirmActionModal = ({
       <p className="body-sm text-[#363146] my-8">{message}</p>
 
       <div className="mt-6 flex gap-3">
-        <Button color="WHITE"  onClick={closeModal} className="flex-1">
+        <Button size="SMALL" color="WHITE"  onClick={closeModal} className="flex-1">
           {cancelLabel}
         </Button>
-        <Button className="flex-1" onClick={onConfirm}>
+        <Button size="SMALL" className="flex-1" onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </div>

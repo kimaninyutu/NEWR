@@ -30,7 +30,7 @@ export const ChangeWalletModal = ({
           onSelect={setWalletId}
         />
       </div>
-      <Button
+      <Button size="SMALL"
         className="mt-5 w-full"
         onClick={() => {
           onConfirm(walletId);

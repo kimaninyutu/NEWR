@@ -96,7 +96,7 @@ export const PayrunSuccess = ({ onClose, onPayslipSent }: PayrunSuccessProps) =>
         </button>
       </div>
 
-      <Button className="mt-6 w-full max-w-[360px]" onClick={onClose}>
+      <Button size="SMALL" className="mt-6 w-full max-w-[360px]" onClick={onClose}>
         Close
       </Button>
     </section>

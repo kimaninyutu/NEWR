@@ -174,7 +174,7 @@ export const ActivePayRunCard = ({
                 You can only cancel this pay run before the cutoff date of March
                 10th.
               </p>
-              <Button
+              <Button size="SMALL"
                 className="normal-case !bg-[#F04C4C] !text-white"
                 onClick={openCancelFlow}>
                 Cancel Pay Run

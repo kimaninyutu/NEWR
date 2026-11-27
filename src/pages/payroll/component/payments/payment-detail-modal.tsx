@@ -33,7 +33,7 @@ export const PaymentDetailModal = ({ row }: PaymentDetailModalProps) => {
           <span className={paymentStatusColor[row.status]}>{row.status}</span>
         </div>
       </div>
-      <Button className="w-full mt-8" onClick={closeModal}>
+      <Button size="SMALL" className="w-full mt-8" onClick={closeModal}>
         Close
       </Button>
     </ModalShell>

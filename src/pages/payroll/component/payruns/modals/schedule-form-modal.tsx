@@ -121,10 +121,10 @@ export const ScheduleFormModal = ({ onSaved }: ScheduleFormModalProps) => {
         />
       </form>
       <div className="mt-12 flex justify-between items-center gap-3 w-full">
-        <Button color="WHITE" className="flex-1" onClick={closeModal}>
+        <Button size="SMALL" color="WHITE" className="flex-1" onClick={closeModal}>
           Cancel
         </Button>
-        <Button onClick={submit}>Save</Button>
+        <Button size="SMALL" onClick={submit}>Save</Button>
       </div>
     </ModalShell>
   );

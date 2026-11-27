@@ -29,7 +29,7 @@ export const ActivePayRuns = ({
     <section className="space-y-6 py-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="body-md-semibold text-[#1D1A27]">Active Pay Runs</h1>
-        <Button className="normal-case" onClick={onNewRun}>
+        <Button size="SMALL" className="normal-case" onClick={onNewRun}>
           New Pay Run
         </Button>
       </div>

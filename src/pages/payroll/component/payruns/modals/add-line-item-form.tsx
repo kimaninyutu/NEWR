@@ -94,10 +94,10 @@ export const AddLineItemForm = ({
         </div>
       </div>
       <div className="mt-6 flex justify-between gap-3">
-        <Button color="WHITE" className="flex-1" onClick={onCancel}>
+        <Button size="SMALL" color="WHITE" className="flex-1" onClick={onCancel}>
           Cancel
         </Button>
-        <Button onClick={submit}>{actionLabel}</Button>
+        <Button size="SMALL" onClick={submit}>{actionLabel}</Button>
       </div>
     </div>
   );

@@ -74,7 +74,7 @@ export const TeamStep = ({ members, onMembersChange, onBack, onContinue }: TeamS
         description="Before you can run payroll, you'll need to add the employees you want to pay. ">
         <div className="mt-16 flex flex-col items-center gap-8">
           <AddTeamIllustration />
-          <Button  onClick={openAddMember}>
+          <Button size="SMALL"  onClick={openAddMember}>
             Add team member
           </Button>
         </div>

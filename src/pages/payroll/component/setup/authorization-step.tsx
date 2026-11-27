@@ -137,7 +137,7 @@ export const AuthorizationStep = ({ onBack, onComplete }: AuthorizationStepProps
             label="I confirm that I am authorized to sign on behalf of the Client and agree that this electronic signature is legally equivalent to my handwritten signature."
           />
 
-          <Button
+          <Button size="SMALL"
             className="mt-7 w-full normal-case"
             disabled={!canSign || signed}
             onClick={() => setSigned(true)}>
