@@ -78,3 +78,13 @@ export const toPayrunRows = (items: PayrollRunItem[], { funding }: PayrollQuote)
       rate: group?.rate ? rateLabel(funding.currency, group) : null,
     };
   });
+
+/** The employee table's headers; the cost column names the wallet currency once it is known. */
+export const payrunEmployeeColumns = (walletCurrency?: string) => [
+  "Employee",
+  "Gross pay",
+  "Country",
+  "Deductions",
+  "Net Pay",
+  walletCurrency ? `Cost (${walletCurrency})` : "Cost",
+];

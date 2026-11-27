@@ -110,7 +110,10 @@ describe("Pay run history", () => {
     expect(reads.runs.at(-1)?.get("page")).toBe("1");
     expect(reads.runs.map((query) => query.get("search")).filter(Boolean)).toEqual(["Monthly"]);
 
-    await user.selectOptions(screen.getByLabelText("Filter by status"), "Cancelled");
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    const statuses = screen.getByRole("listbox", { name: "Filter by status" });
+    await user.click(within(statuses).getByRole("option", { name: "Cancelled" }));
+    expect(screen.getByRole("button", { name: "Filter: Cancelled" })).toBeInTheDocument();
     await waitFor(() => expect(reads.runs.at(-1)?.get("status")).toBe("cancelled"));
   });
 
@@ -231,6 +234,19 @@ describe("Pay run history", () => {
       "A later pay run has already ended.",
     );
     expect(screen.queryByText("Pay Run Reopened")).not.toBeInTheDocument();
+  });
+
+  it("keeps the page numbers while another page loads", async () => {
+    serveHistory([upcoming], { page: 1, limit: 10, total: 25, total_pages: 3 });
+    const { user } = renderPayRuns();
+
+    await screen.findByText("01/03/27 - 31/03/27");
+    server.use(http.get(`${payroll}/runs`, () => delay("infinite")));
+    await user.click(screen.getByRole("button", { name: "2" }));
+
+    expect(await screen.findByRole("status", { name: "Loading pay run history" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "3" })).toBeInTheDocument();
   });
 
   it("says so when no pay run matches", async () => {

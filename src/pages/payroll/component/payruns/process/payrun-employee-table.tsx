@@ -4,7 +4,12 @@ import type { PayrollRunItem } from "@/utils/lib/types/payroll.types";
 import { CountryFlag } from "../../../common/country-flag";
 import { formatMoney } from "../../../common/format-money";
 import { EmployeePayBreakdown } from "./employee-pay-breakdown";
-import { countryName, employeeDeductions, type PayrunRow } from "./process-view";
+import {
+  countryName,
+  employeeDeductions,
+  payrunEmployeeColumns,
+  type PayrunRow,
+} from "./process-view";
 
 interface PayrunEmployeeTableProps {
   rows: PayrunRow[];
@@ -60,7 +65,7 @@ export const PayrunEmployeeTable = ({
   const countries = [...new Set(rows.map(countryOf))];
   const visibleRows =
     country === ALL_COUNTRIES ? rows : rows.filter((row) => countryOf(row) === country);
-  const columns = ["Employee", "Gross pay", "Country", "Deductions", "Net Pay", `Cost (${walletCurrency})`];
+  const columns = payrunEmployeeColumns(walletCurrency);
 
   const toggleExpanded = (id: string) =>
     setExpandedId((current) => (current === id ? null : id));

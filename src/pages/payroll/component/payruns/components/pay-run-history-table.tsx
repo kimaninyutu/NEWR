@@ -39,7 +39,7 @@ interface PayRunHistoryTableProps {
  * and a cancelled run reopened until its cut-off day ends.
  */
 export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) => {
-  const { read: runs, loading, filters, setPage } = useSearchedPages<PayrollRunsPage>(
+  const { read: runs, latest, page, loading, filters, setPage } = useSearchedPages<PayrollRunsPage>(
     "runs",
     LIMIT,
   );
@@ -70,7 +70,7 @@ export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) =>
     return [];
   };
 
-  const page = runs.data?.pagination;
+  const totalPages = latest?.pagination.total_pages ?? 0;
 
   return (
     <div className="border border-[#EEEEF4] bg-white p-4 sm:p-5">
@@ -169,12 +169,8 @@ export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) =>
         </div>
       )}
 
-      {page && page.total_pages > 1 && (
-        <Pagination
-          currentPage={page.page}
-          totalPages={page.total_pages}
-          onPageChange={setPage}
-        />
+      {totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       {menu && (

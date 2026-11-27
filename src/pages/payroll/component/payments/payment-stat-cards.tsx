@@ -1,41 +1,50 @@
 import type { ReactNode } from "react";
 import { AlertIcon, MinusIcon, USDIcon } from "@/components/shared/icons";
+import { useModal } from "@/utils/hooks/useModal";
 import type { PayrollPaymentsPage } from "@/utils/lib/types/payroll.types";
 import { formatMoney } from "../../common/format-money";
 import { LoadingStatus, StatCardShimmer } from "../../common/shimmer";
-import { paidTotals, summaryMonth } from "./payments-view";
+import { PaidTotalsModal } from "./paid-totals-modal";
+import { type PaidTotal, paidTotals, summaryMonth } from "./payments-view";
 
 interface StatCardProps {
   label: string;
   icon: ReactNode;
-  value: string;
-  /** The same figure in other currencies. */
-  others?: string[];
+  /** One figure, or the same figure in each currency, all at the same size. */
+  values: string[];
+  /** Under the values, e.g. a way to see the ones that did not fit. */
+  more?: ReactNode;
   caption: string;
   primary?: boolean;
 }
 
-const StatCard = ({ label, icon, value, others = [], caption, primary }: StatCardProps) => (
+const StatCard = ({ label, icon, values, more, caption, primary }: StatCardProps) => (
   <article className="min-h-[120px] border border-[#EEEEF4] bg-white px-4 py-3 space-y-3">
     <div className="flex items-center gap-1.5 body text-[#363146]">
       <span className="shrink-0">{icon}</span>
       {label}
     </div>
-    <div>
-      <p className={`mt-3 h5 ${primary ? "text-[#3C329D]" : "text-[#1D1A27]"}`}>{value}</p>
-      {others.map((other) => (
-        <p key={other} className="body-xs text-[#514A68]">
-          {other}
+    <div className="mt-3">
+      {values.map((value) => (
+        <p key={value} className={`h5 ${primary ? "text-[#3C329D]" : "text-[#1D1A27]"}`}>
+          {value}
         </p>
       ))}
+      {more}
     </div>
     <p className="mt-1 body-sm text-(--color-text-caption)">{caption}</p>
   </article>
 );
 
-const money = (amount: number, currency: string) => formatMoney(amount, currency, 2);
+const money = ({ amount, currency }: PaidTotal) => formatMoney(amount, currency, 2);
 
 const TILES = 3;
+
+/** Currencies the Total Paid tile shows; the rest open in a popup, so the tiles keep one height. */
+const SHOWN_CURRENCIES = 2;
+
+const moreCurrencies = (count: number) =>
+  `+ ${count} more ${count === 1 ? "currency" : "currencies"}`;
 
 /**
  * The tiles: paid this month (per currency), and payouts pending or failed.
@@ -49,6 +58,8 @@ export const PaymentStatCards = ({
   summary?: PayrollPaymentsPage["summary"];
   loading: boolean;
 }) => {
+  const { openModal } = useModal();
+
   if (loading)
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -59,7 +70,9 @@ export const PaymentStatCards = ({
       </div>
     );
 
-  const paid = summary && paidTotals(summary.total_paid);
+  const paid = summary ? paidTotals(summary.total_paid) : [];
+  const month = summary ? summaryMonth(summary.month) : "This month";
+  const hidden = paid.length - SHOWN_CURRENCIES;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -67,22 +80,29 @@ export const PaymentStatCards = ({
         label="Total Paid"
         icon={<USDIcon />}
         primary
-        value={paid ? money(paid.main.amount, paid.main.currency) : "—"}
-        others={paid?.others.map(
-          (other) => `+ ${money(other.amount, other.currency)} ${other.currency}`,
-        )}
-        caption={summary ? summaryMonth(summary.month) : "This month"}
+        values={paid.length ? paid.slice(0, SHOWN_CURRENCIES).map(money) : ["—"]}
+        more={
+          hidden > 0 && (
+            <button
+              type="button"
+              onClick={() => openModal(<PaidTotalsModal totals={paid} month={month} />)}
+              className="body-xs-semibold text-[#3C329D] underline">
+              {moreCurrencies(hidden)}
+            </button>
+          )
+        }
+        caption={month}
       />
       <StatCard
         label="Pending Transactions"
         icon={<AlertIcon />}
-        value={summary ? String(summary.pending) : "—"}
+        values={[summary ? String(summary.pending) : "—"]}
         caption="Waiting on the payment provider"
       />
       <StatCard
         label="Failed Transactions"
         icon={<MinusIcon />}
-        value={summary ? String(summary.failed) : "—"}
+        values={[summary ? String(summary.failed) : "—"]}
         caption="Retry from the payment's menu"
       />
     </div>

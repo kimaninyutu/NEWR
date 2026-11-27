@@ -7,14 +7,15 @@ interface RunBlockedCardProps {
   onBack: () => void;
   /** Offered when retrying could help (no answer, or a server error). */
   onRetry?: () => void;
-  /** Offered when the run itself needs changing (a refusal). */
+  /** Offered when the run itself needs changing (a refused quote). */
   onEditPayRun?: () => void;
 }
 
 /**
  * Process Pay Run when the run cannot be shown: the reason, and the way
- * forward. A refusal (e.g. an employee with no net pay) is fixed in Edit Pay
- * Run, so it offers that; only a failure to answer offers to try again.
+ * forward. A run that needs changing (e.g. an employee with no net pay) is
+ * fixed in Edit Pay Run, so it offers that; a failure to answer offers to try
+ * again; anything else offers only the way back.
  */
 export const RunBlockedCard = ({ reason, onBack, onRetry, onEditPayRun }: RunBlockedCardProps) => (
   <section className="space-y-5 py-6">
@@ -30,7 +31,7 @@ export const RunBlockedCard = ({ reason, onBack, onRetry, onEditPayRun }: RunBlo
         <AlertIcon />
       </span>
       <h2 className="mt-4 h6 text-[#1D1A27]">
-        {onRetry ? "We couldn't load this pay run" : "This pay run can't be processed yet"}
+        {onEditPayRun ? "This pay run can't be processed yet" : "We couldn't load this pay run"}
       </h2>
       <p role="alert" className="mt-3 whitespace-pre-line body-sm text-[#363146]">
         {reason}

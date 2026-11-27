@@ -1,4 +1,6 @@
-import { FilterIcon, SearchIcon } from "@/components/shared/icons";
+import { useId } from "react";
+import { SearchIcon } from "@/components/shared/icons";
+import { StatusFilter } from "@/components/shared/status-filter";
 
 export interface StatusOption {
   value: string;
@@ -14,7 +16,7 @@ interface ListFiltersProps {
   onStatus: (status: string) => void;
 }
 
-/** The payroll tables' search box and status filter. */
+/** The payroll tables' search box and status filter, the app's usual status menu. */
 export const ListFilters = ({
   placeholder,
   statuses,
@@ -22,33 +24,31 @@ export const ListFilters = ({
   status,
   onSearch,
   onStatus,
-}: ListFiltersProps) => (
-  <div className="flex flex-wrap items-center gap-3">
-    <div className="flex h-9 max-w-[363px] flex-1 items-center gap-2 rounded border border-[#EEEEF4] bg-white px-3">
-      <SearchIcon />
-      <input
-        type="text"
-        placeholder={placeholder}
-        value={search}
-        onChange={(event) => onSearch(event.target.value)}
-        className="h-full w-full text-sm text-[#514A68] focus:outline-none"
+}: ListFiltersProps) => {
+  const statusMenuId = useId();
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="flex h-9 max-w-[363px] flex-1 items-center gap-2 rounded border border-[#EEEEF4] bg-white px-3">
+        <SearchIcon />
+        <input
+          type="text"
+          placeholder={placeholder}
+          value={search}
+          onChange={(event) => onSearch(event.target.value)}
+          className="h-full w-full text-sm text-[#514A68] focus:outline-none"
+        />
+      </div>
+      <StatusFilter
+        id={statusMenuId}
+        label="Filter by status"
+        options={[{ value: "", label: "All statuses" }, ...statuses]}
+        value={status}
+        onChange={onStatus}
+        buttonLabel={(selected) =>
+          selected?.value ? `Filter: ${selected.label}` : "Filter"
+        }
       />
     </div>
-    <label className="relative flex h-9 items-center gap-2 rounded bg-[#EEEEF4] px-3 text-[#363146]">
-      <FilterIcon />
-      <span className="sr-only">Filter by status</span>
-      <select
-        value={status}
-        onChange={(event) => onStatus(event.target.value)}
-        className="h-full cursor-pointer appearance-none bg-transparent text-sm outline-none"
-      >
-        <option value="">All statuses</option>
-        {statuses.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  </div>
-);
+  );
+};

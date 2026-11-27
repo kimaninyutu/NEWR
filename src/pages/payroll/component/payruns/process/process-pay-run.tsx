@@ -16,7 +16,6 @@ import type {
   PayrollScheduleDetail,
 } from "@/utils/lib/types/payroll.types";
 import { ActionFooter } from "../../../common/action-footer";
-import { PayrollLoading } from "../../../common/payroll-loading";
 import { usePayrollApi } from "../../../common/use-payroll-api";
 import { usePayrollRead } from "../../../common/use-payroll-read";
 import { editSchedulePath, payrollRoutes, payRunsTabState } from "../../../routes";
@@ -29,6 +28,7 @@ import { FxRatesCard } from "./fx-rates-card";
 import { PayrunEmployeeTable } from "./payrun-employee-table";
 import { PayrunReview } from "./payrun-review";
 import { PayrunStatCards } from "./payrun-stat-cards";
+import { ProcessPayRunShimmer } from "./process-pay-run-shimmer";
 import { toPayrunRows } from "./process-view";
 import { RunBlockedCard } from "./run-blocked-card";
 
@@ -89,12 +89,16 @@ export const ProcessPayRun = () => {
 
   const failedRead = [scheduleRead, runRead, quoteRead].find((read) => read.error);
   if (failedRead?.error) {
+    // Only a refused quote is about the run itself (e.g. an employee with no
+    // net pay), which Edit Pay Run can fix. A schedule or run that cannot be
+    // read (not found, no access, no business) cannot be fixed there.
+    const runNeedsChanges = failedRead === quoteRead && !failedRead.retryable;
     return (
       <RunBlockedCard
         reason={failedRead.error}
         onBack={backToPayRuns}
         onRetry={failedRead.retryable ? readAgain : undefined}
-        onEditPayRun={failedRead.retryable ? undefined : editPayRun}
+        onEditPayRun={runNeedsChanges ? editPayRun : undefined}
       />
     );
   }
@@ -111,7 +115,7 @@ export const ProcessPayRun = () => {
     );
   }
   const run = runRead.data?.run;
-  if (!schedule || !run || !quote) return <PayrollLoading label="Loading pay run" />;
+  if (!schedule || !run || !quote) return <ProcessPayRunShimmer onBack={backToPayRuns} />;
 
   const itemPath = (item: PayrollRunItem) =>
     `${runPath}/items/${encodeURIComponent(item.item_id)}`;

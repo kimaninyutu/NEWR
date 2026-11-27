@@ -11,13 +11,15 @@ import { ReceiptIcon, RetryIcon, ViewIcon } from "./icons";
 import { PaymentDetailModal } from "./payment-detail-modal";
 import { employeeName } from "./payments-view";
 
-/** Opens the receipt's short-lived link in a new tab. */
-const openInNewTab = (url: string) => {
-  const link = document.createElement("a");
-  link.href = url;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  link.click();
+/**
+ * Opens an empty tab now, while the click still counts as the user's: popup
+ * blockers stop tabs opened later, once the receipt's link has arrived.
+ */
+const openBlankTab = () => {
+  const tab = window.open("", "_blank");
+  // The receipt page must not reach back into this one.
+  if (tab) tab.opener = null;
+  return tab;
 };
 
 /**
@@ -54,12 +56,22 @@ export function usePaymentActions(onRetried: () => void) {
   };
 
   const downloadReceipt = (payment: PayrollPayment) => {
+    const tab = openBlankTab();
+    if (!tab) {
+      setReceiptError("Your browser blocked the receipt. Allow pop-ups for this site and try again.");
+      return;
+    }
     setReceiptError("");
     payroll
       .read<{ url: string }>(`payments/${encodeURIComponent(payment.item_id)}/receipt`)
       .then(
-        ({ data }) => openInNewTab(data.data.url),
-        (failure) => setReceiptError(apiError(failure)),
+        ({ data }) => {
+          tab.location.href = data.data.url;
+        },
+        (failure) => {
+          tab.close();
+          setReceiptError(apiError(failure));
+        },
       );
   };
 

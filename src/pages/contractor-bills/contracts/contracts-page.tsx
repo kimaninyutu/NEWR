@@ -22,7 +22,8 @@ import type {
 import { useContractorRead } from "../shared/use-contractor-read";
 import { BillReadTable } from "../shared/read-components";
 import { ReadError } from "@/components/shared/read-error";
-import { BillPanel, Status, StatusFilter } from "../shared/components";
+import { StatusFilter } from "@/components/shared/status-filter";
+import { BillPanel, Status } from "../shared/components";
 
 export default function BillContracts() {
   const metadata = useContractorRead<BillMetadata>("metadata");

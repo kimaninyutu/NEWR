@@ -20,9 +20,17 @@ export function useSearchedPages<T>(resource: string, limit: number) {
     search: debouncedSearch || undefined,
     status: status || undefined,
   });
+  // The read drops its data while another page loads or after it fails: keep
+  // the last page that arrived, so page numbers and summaries stay on screen.
+  const [latest, setLatest] = useState<T>();
+  if (read.data && read.data !== latest) setLatest(read.data);
 
   return {
     read,
+    /** The last page that loaded, kept while the next one loads or if it fails. */
+    latest,
+    /** The page asked for, which may still be loading. */
+    page,
     /** Also true while a search waits for typing to stop. */
     loading: read.loading || search.trim() !== debouncedSearch,
     filters: { search, status, onSearch: setSearch, onStatus: setStatus },

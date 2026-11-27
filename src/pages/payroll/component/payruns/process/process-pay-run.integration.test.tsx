@@ -1,4 +1,4 @@
-import { http } from "msw";
+import { delay, http } from "msw";
 import { screen, waitFor, within } from "@testing-library/react";
 import { format, parseISO } from "date-fns";
 import { Route, Routes, useLocation } from "react-router";
@@ -162,6 +162,31 @@ async function startProcessing(user: User) {
 
 const enterCode = (user: User, code: string) =>
   user.type(screen.getByLabelText("Digit 1 of 6"), code);
+
+describe("Process Pay Run: loading", () => {
+  it("shimmers the page in its own shape while the run loads", async () => {
+    server.use(http.get(`${payroll}/schedules/sched_01`, () => delay("infinite")));
+    const { container, user } = renderProcess();
+
+    expect(await screen.findByRole("status", { name: "Loading pay run" })).toBeInTheDocument();
+    expect(container.querySelector(".rolla-loader")).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "Gross pay" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "FX Rates" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Review and Submit" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Back to pay runs" }));
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/payroll$/);
+  });
+
+  it("keeps shimmering until the run is priced", async () => {
+    serveRun();
+    server.use(http.post(`${run}/quote`, () => delay("infinite")));
+    renderProcess();
+
+    expect(await screen.findByRole("status", { name: "Loading pay run" })).toBeInTheDocument();
+    expect(screen.queryByText("Ada Lovelace")).not.toBeInTheDocument();
+  });
+});
 
 describe("Process Pay Run: details", () => {
   it("quotes the open run and shows its totals in the wallet currency", async () => {
@@ -339,6 +364,33 @@ describe("Process Pay Run: when it cannot be processed", () => {
 
     await user.click(screen.getByRole("button", { name: "Edit Pay Run" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/payroll/pay-runs/sched_01/edit");
+  });
+
+  it("sends back to Pay Runs, not to Edit Pay Run, when the schedule cannot be found", async () => {
+    server.use(
+      http.get(`${payroll}/schedules/sched_01`, () => rejected(404, "Schedule not found.")),
+    );
+    const { user } = renderProcess();
+
+    expect(
+      await screen.findByRole("heading", { name: "We couldn't load this pay run" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Schedule not found.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit Pay Run" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Fix it in Edit Pay Run/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Back to Pay Runs" }));
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/payroll$/);
+  });
+
+  it("does not send to Edit Pay Run when the open run cannot be read", async () => {
+    serveRun();
+    server.use(http.get(run, () => rejected(403, "You do not have access to this pay run.")));
+    renderProcess();
+
+    expect(
+      await screen.findByRole("heading", { name: "We couldn't load this pay run" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit Pay Run" })).not.toBeInTheDocument();
   });
 
   it("offers to try again when the API could not answer", async () => {

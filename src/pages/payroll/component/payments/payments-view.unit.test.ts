@@ -2,20 +2,21 @@ import { describe, expect, it } from "vitest";
 import { paidTotals, paymentMethodLabel, paymentStatusLabel, summaryMonth } from "./payments-view";
 
 describe("paidTotals", () => {
-  it("leads with the currency most was paid in", () => {
+  it("keeps the API's order rather than ranking amounts across currencies", () => {
+    // ¥600,000 is a bigger number than $5,000, not a bigger payment.
     expect(
       paidTotals([
-        { currency: "USD", amount: "500.0000" },
-        { currency: "CAD", amount: "9120.0000" },
+        { currency: "USD", amount: "5000.0000" },
+        { currency: "JPY", amount: "600000.0000" },
       ]),
-    ).toEqual({
-      main: { currency: "CAD", amount: 9120 },
-      others: [{ currency: "USD", amount: 500 }],
-    });
+    ).toEqual([
+      { currency: "USD", amount: 5000 },
+      { currency: "JPY", amount: 600000 },
+    ]);
   });
 
-  it("is null before anything is paid this month", () => {
-    expect(paidTotals([])).toBeNull();
+  it("is empty before anything is paid this month", () => {
+    expect(paidTotals([])).toEqual([]);
   });
 });
 

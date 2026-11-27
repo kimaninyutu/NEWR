@@ -42,13 +42,16 @@ export const employeeName = (payment: PayrollPayment) =>
 /** "November 2026", the month the summary's totals cover. */
 export const summaryMonth = (month: string) => format(parseISO(`${month}-01`), "MMMM yyyy");
 
+export interface PaidTotal {
+  currency: string;
+  amount: number;
+}
+
 /**
- * This month's paid total in the currency most of it is in, then the others.
- * Null when nothing has been paid yet.
+ * This month's paid total per currency, in the API's order. Amounts in
+ * different currencies are never compared: ¥600,000 is not more than $5,000.
  */
-export const paidTotals = (totals: PayrollPaymentsPage["summary"]["total_paid"]) => {
-  const amounts = totals
-    .map((total) => ({ currency: total.currency, amount: Number(total.amount) }))
-    .sort((a, b) => b.amount - a.amount);
-  return amounts.length ? { main: amounts[0], others: amounts.slice(1) } : null;
-};
+export const paidTotals = (
+  totals: PayrollPaymentsPage["summary"]["total_paid"],
+): PaidTotal[] =>
+  totals.map((total) => ({ currency: total.currency, amount: Number(total.amount) }));

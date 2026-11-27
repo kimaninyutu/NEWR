@@ -43,6 +43,7 @@ const summary = {
 function servePayments(
   payments: PayrollPayment[] = [pending, failed, completed],
   pagination = { page: 1, limit: 20, total: payments.length, total_pages: 1 },
+  monthSummary = summary,
 ) {
   const reads = { list: [] as URLSearchParams[] };
   server.use(
@@ -50,7 +51,7 @@ function servePayments(
       const query = new URL(request.url).searchParams;
       reads.list.push(query);
       return ok({
-        summary,
+        summary: monthSummary,
         payments,
         pagination: { ...pagination, page: Number(query.get("page")) },
       });
@@ -77,10 +78,64 @@ describe("Payments tab", () => {
     await screen.findByText("Ada Lovelace");
     const paid = card("Total Paid");
     expect(paid).toHaveTextContent("$9,120.00");
-    expect(paid).toHaveTextContent("+ $500.00 USD");
+    expect(paid).toHaveTextContent("$500.00");
     expect(paid).toHaveTextContent("November 2026");
+    // Two currencies fit on the tile: nothing more to open.
+    expect(within(paid).queryByRole("button")).not.toBeInTheDocument();
     expect(card("Pending Transactions")).toHaveTextContent("2");
     expect(card("Failed Transactions")).toHaveTextContent("1");
+  });
+
+  it("shows two currencies on the tile and lists every one in a popup", async () => {
+    servePayments(undefined, undefined, {
+      ...summary,
+      total_paid: [
+        { currency: "USD", amount: "5000.0000" },
+        { currency: "JPY", amount: "600000.0000" },
+        { currency: "CAD", amount: "2000.0000" },
+        { currency: "NGN", amount: "150000.0000" },
+      ],
+    });
+    const { user } = renderPayments();
+
+    await screen.findByText("Ada Lovelace");
+    const paid = card("Total Paid");
+    expect(paid).toHaveTextContent("5,000.00");
+    expect(paid).toHaveTextContent("600,000.00");
+    expect(paid).not.toHaveTextContent("2,000.00");
+    await user.click(within(paid).getByRole("button", { name: "+ 2 more currencies" }));
+
+    const popup = screen.getByRole("heading", { name: "Total Paid" }).closest("section")!;
+    expect(popup).toHaveTextContent("November 2026");
+    for (const amount of ["5,000.00", "600,000.00", "2,000.00", "150,000.00"])
+      expect(popup).toHaveTextContent(amount);
+  });
+
+  it("keeps the tiles and the page numbers while another page loads", async () => {
+    servePayments([pending], { page: 1, limit: 20, total: 45, total_pages: 3 });
+    const { user } = renderPayments();
+
+    await screen.findByText("Ada Lovelace");
+    server.use(http.get(`${payroll}/payments`, () => delay("infinite")));
+    await user.click(screen.getByRole("button", { name: "2" }));
+
+    expect(await screen.findByRole("status", { name: "Loading payments" })).toBeInTheDocument();
+    expect(card("Total Paid")).toHaveTextContent("$9,120.00");
+    expect(card("Pending Transactions")).toHaveTextContent("2");
+    expect(screen.queryByRole("status", { name: "Loading payment summary" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1" })).toBeInTheDocument();
+  });
+
+  it("keeps the page numbers when a page fails, so another can be picked", async () => {
+    servePayments([pending], { page: 1, limit: 20, total: 45, total_pages: 3 });
+    const { user } = renderPayments();
+
+    await screen.findByText("Ada Lovelace");
+    server.use(http.get(`${payroll}/payments`, () => rejected(500, "Something went wrong.")));
+    await user.click(screen.getByRole("button", { name: "2" }));
+
+    expect(await screen.findByText("Something went wrong.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1" })).toBeInTheDocument();
   });
 
   it("lists each payout with its pay date, twenty to a page", async () => {
@@ -126,7 +181,10 @@ describe("Payments tab", () => {
     expect(reads.list.at(-1)?.get("page")).toBe("1");
     expect(reads.list.map((query) => query.get("search")).filter(Boolean)).toEqual(["Ada"]);
 
-    await user.selectOptions(screen.getByLabelText("Filter by status"), "Failed");
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    const statuses = screen.getByRole("listbox", { name: "Filter by status" });
+    await user.click(within(statuses).getByRole("option", { name: "Failed" }));
+    expect(screen.getByRole("button", { name: "Filter: Failed" })).toBeInTheDocument();
     await waitFor(() => expect(reads.list.at(-1)?.get("status")).toBe("failed"));
   });
 
@@ -135,6 +193,8 @@ describe("Payments tab", () => {
     renderPayments();
 
     expect(await screen.findByText("No payments found")).toBeInTheDocument();
+    // The picture is decoration: screen readers hear only the text.
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
   it("offers retry on failed payouts and the receipt on completed ones", async () => {
@@ -216,40 +276,68 @@ describe("Payments tab", () => {
     expect(screen.queryByText("Payment Retried")).not.toBeInTheDocument();
   });
 
-  it("opens a completed payout's receipt in a new tab", async () => {
+  /** jsdom cannot open tabs: a stand-in for the tab the click opens. */
+  function stubNewTab() {
+    const tab = { opener: {} as unknown, location: { href: "" }, close: vi.fn() };
+    const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    return { tab, open };
+  }
+
+  it("opens the receipt tab within the click, then points it at the receipt", async () => {
     const url = "https://files.rolla.test/receipts/item_03.pdf";
     servePayments();
+    let answer: (() => void) | undefined;
     server.use(
-      http.get(`${payroll}/payments/item_03/receipt`, () =>
-        ok({ url, expires_at: "2026-11-23T12:34:23.208Z" }),
-      ),
+      http.get(`${payroll}/payments/item_03/receipt`, async () => {
+        await new Promise<void>((resolve) => (answer = resolve));
+        return ok({ url, expires_at: "2026-11-23T12:34:23.208Z" });
+      }),
     );
-    // jsdom cannot open a new tab, so the link's click is observed instead.
-    const opened: HTMLAnchorElement[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      opened.push(this);
-    });
+    const { tab, open } = stubNewTab();
     const { user } = renderPayments();
 
     await openMenu(user, "Alan Turing");
     await user.click(screen.getByRole("button", { name: "Download Receipt" }));
 
-    await waitFor(() => expect(opened).toHaveLength(1));
-    expect(opened[0]).toHaveAttribute("href", url);
-    expect(opened[0]).toHaveAttribute("target", "_blank");
+    // Opened as part of the click, before the link arrives, so popup blockers allow it.
+    expect(open).toHaveBeenCalledWith("", "_blank");
+    expect(tab.opener).toBeNull();
+    await waitFor(() => expect(answer).toBeDefined());
+    answer!();
+    await waitFor(() => expect(tab.location.href).toBe(url));
+    expect(tab.close).not.toHaveBeenCalled();
   });
 
-  it("shows why the receipt is not available yet", async () => {
+  it("says so when the browser blocks the receipt tab", async () => {
+    servePayments();
+    const receipts: string[] = [];
+    server.use(
+      http.get(`${payroll}/payments/item_03/receipt`, ({ request }) => {
+        receipts.push(request.url);
+        return ok({ url: "https://files.rolla.test/receipts/item_03.pdf" });
+      }),
+    );
+    vi.spyOn(window, "open").mockReturnValue(null);
+    const { user } = renderPayments();
+
+    await openMenu(user, "Alan Turing");
+    await user.click(screen.getByRole("button", { name: "Download Receipt" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/allow pop-ups/i);
+    expect(receipts).toHaveLength(0);
+  });
+
+  it("closes the receipt tab and shows why the receipt is not available yet", async () => {
     const message = "The receipt is available once the payment has completed.";
     servePayments();
     server.use(http.get(`${payroll}/payments/item_03/receipt`, () => rejected(409, message)));
+    const { tab } = stubNewTab();
     const { user } = renderPayments();
 
     await openMenu(user, "Alan Turing");
     await user.click(screen.getByRole("button", { name: "Download Receipt" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(tab.close).toHaveBeenCalled();
   });
 });

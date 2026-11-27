@@ -23,8 +23,8 @@ import {
   BillConfirm,
   BillPanel,
   Status,
-  StatusFilter,
 } from "../shared/components";
+import { StatusFilter } from "@/components/shared/status-filter";
 import { ReadError } from "@/components/shared/read-error";
 import {
   billDate,

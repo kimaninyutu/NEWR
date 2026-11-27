@@ -32,10 +32,10 @@ interface PaymentsTableProps {
 
 /** Every payout across processed runs, searchable by employee. */
 export const PaymentsTable = ({ payments }: PaymentsTableProps) => {
-  const { read, loading, filters, setPage } = payments;
+  const { read, latest, page, loading, filters, setPage } = payments;
   const { itemsFor, receiptError } = usePaymentActions(read.reload);
   const [menu, setMenu] = useState<{ payment: PayrollPayment; rect: DOMRect } | null>(null);
-  const page = read.data?.pagination;
+  const totalPages = latest?.pagination.total_pages ?? 0;
 
   return (
     <div className="border border-[#EEEEF4] bg-white p-4">
@@ -133,7 +133,7 @@ export const PaymentsTable = ({ payments }: PaymentsTableProps) => {
                     <div className="flex flex-col items-center justify-center gap-2">
                       <img
                         src="/assets/wallet-icon.svg"
-                        alt="No pay runs found"
+                        alt=""
                         className="mb-4 w-25"
                       />
                       <p>No payments found</p>
@@ -146,12 +146,8 @@ export const PaymentsTable = ({ payments }: PaymentsTableProps) => {
         </div>
       )}
 
-      {page && page.total_pages > 1 && (
-        <Pagination
-          currentPage={page.page}
-          totalPages={page.total_pages}
-          onPageChange={setPage}
-        />
+      {totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       {menu && (

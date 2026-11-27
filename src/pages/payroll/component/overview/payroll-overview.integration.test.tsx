@@ -265,7 +265,10 @@ describe("Payroll Overview", () => {
 
     await user.type(screen.getByPlaceholderText("Search pay run"), "Weekly");
     await waitFor(() => expect(queries.runs.at(-1)?.get("search")).toBe("Weekly"));
-    await user.selectOptions(screen.getByLabelText("Filter by status"), "Cancelled");
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    const statuses = screen.getByRole("listbox", { name: "Filter by status" });
+    await user.click(within(statuses).getByRole("option", { name: "Cancelled" }));
+    expect(screen.getByRole("button", { name: "Filter: Cancelled" })).toBeInTheDocument();
     await waitFor(() => expect(queries.runs.at(-1)?.get("status")).toBe("cancelled"));
 
     await user.click(screen.getByRole("button", { name: "View all" }));
