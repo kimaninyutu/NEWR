@@ -31,10 +31,10 @@ export const ActionFooter = ({
     )}
     {error && errorAction && <div className="flex justify-center">{errorAction}</div>}
     <div className="flex items-center justify-center gap-8">
-      <Button color="WHITE" className="w-full max-w-[276px]" onClick={onBack}>
+      <Button size="SMALL" color="WHITE" className="w-full max-w-[276px]" onClick={onBack}>
         Back
       </Button>
-      <Button
+      <Button size="SMALL"
         className="w-full max-w-[276px] normal-case"
         disabled={primaryDisabled}
         onClick={onPrimary}>

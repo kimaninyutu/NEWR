@@ -25,7 +25,7 @@ export const EmployeeToolbar = ({
           className="min-w-0 flex-1 border-0 bg-transparent body-xs outline-none"
         />
       </label>
-      <Button
+      <Button size="SMALL"
         color="WHITE"
         icon={<FilterIcon />}
         className="h-9 gap-2 px-3 py-1 body-xs"

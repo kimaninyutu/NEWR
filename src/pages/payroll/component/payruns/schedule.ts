@@ -1,4 +1,4 @@
-import { addDays, addMonths, endOfMonth, format, isValid, parseISO, subDays } from "date-fns";
+import { addDays, addMonths, format, isValid, parseISO, subDays } from "date-fns";
 import type {
   CreateScheduleRequest,
   PayrollFrequency,
@@ -55,15 +55,14 @@ export const createScheduleValues = (
 export const isScheduleValid = (values: ScheduleValues) =>
   values.name.trim() !== "" && isValid(parseISO(values.periodStart));
 
-const periodEnd = (start: Date, frequency: ScheduleFrequency) =>
-  frequency === "Monthly"
-    ? endOfMonth(start)
-    : addDays(start, PERIOD_LENGTH_DAYS[frequency] - 1);
-
 const nextPeriodStart = (start: Date, frequency: ScheduleFrequency) =>
   frequency === "Monthly"
     ? addMonths(start, 1)
     : addDays(start, PERIOD_LENGTH_DAYS[frequency]);
+
+/** A period ends the day before the next one starts, so periods never leave a gap. */
+const periodEnd = (start: Date, frequency: ScheduleFrequency) =>
+  subDays(nextPeriodStart(start, frequency), 1);
 
 /** The first `count` pay periods the schedule produces. */
 export const upcomingPeriods = (values: ScheduleValues, count: number): SchedulePeriod[] => {

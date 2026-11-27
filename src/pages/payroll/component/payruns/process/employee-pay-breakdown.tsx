@@ -73,15 +73,15 @@ export const EmployeePayBreakdown = ({
         )}
       </p>
       <div className="flex gap-5">
-        <Button className="normal-case" onClick={onAddAdjustment}>
+        <Button size="SMALL" className="normal-case" onClick={onAddAdjustment}>
           Add adjustment
         </Button>
         {skipped ? (
-          <Button color="WHITE" className="normal-case" onClick={onInclude}>
+          <Button size="SMALL" color="WHITE" className="normal-case" onClick={onInclude}>
             Include
           </Button>
         ) : (
-          <Button color="WHITE" className="normal-case" onClick={onSkip}>
+          <Button size="SMALL" color="WHITE" className="normal-case" onClick={onSkip}>
             Skip from run
           </Button>
         )}

@@ -177,10 +177,10 @@ export const AddEmployeeModal = <T extends AvailableEmployee>({
       )}
 
       <div className="mt-5 flex gap-4">
-        <Button color="WHITE" className="flex-1 py-3" onClick={closeModal}>
+        <Button size="SMALL" color="WHITE" className="flex-1 py-3" onClick={closeModal}>
           Cancel
         </Button>
-        <Button
+        <Button size="SMALL"
           className="flex-1 py-3"
           onClick={submit}
           disabled={selected.length === 0 || adding.busy}>

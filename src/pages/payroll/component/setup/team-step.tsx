@@ -89,7 +89,7 @@ export const TeamStep = ({ members, onMembersChange, onBack, onContinue }: TeamS
           {hires.error ? (
             <ReadError error={hires.error} onRetry={hires.reload} />
           ) : (
-            <Button disabled={hires.loading} onClick={openAddMember}>
+            <Button size="SMALL" disabled={hires.loading} onClick={openAddMember}>
               Add team member
             </Button>
           )}

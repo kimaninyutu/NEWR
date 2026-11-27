@@ -222,10 +222,10 @@ export const ScheduleFormModal = ({
         </p>
       )}
       <div className="mt-12 flex justify-between items-center gap-3 w-full">
-        <Button color="WHITE" className="w-full" onClick={closeModal}>
+        <Button size="SMALL" color="WHITE" className="w-full" onClick={closeModal}>
           Cancel
         </Button>
-        <Button
+        <Button size="SMALL"
           type="submit"
           className="w-full"
           form="edit-schedule"
