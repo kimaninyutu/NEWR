@@ -106,6 +106,31 @@ describe("Pay Runs tab", () => {
     expect(location()).toHaveTextContent("/payroll/pay-runs/sched_02/edit");
   });
 
+  it("breaks the next run's cost into the six figures the design shows", async () => {
+    server.use(http.get(`${payroll}/schedules`, () => ok({ schedules: [makeSchedule()] })));
+    renderPayRuns("/payroll");
+
+    const card = (await screen.findByRole("heading", { name: "Monthly payroll" })).closest("article")!;
+    const stat = (label: string) => within(card).getByText(label).parentElement!;
+    expect(stat("Gross Earnings")).toHaveTextContent("CA$10,200.00");
+    expect(stat("Benefits")).toHaveTextContent("CA$80.00");
+    expect(stat("Tax")).toHaveTextContent("CA$1,200.00");
+    expect(stat("Deductions")).toHaveTextContent("CA$50.00");
+    expect(stat("Company Contribution")).toHaveTextContent("CA$160.00");
+    expect(stat("Total Cost")).toHaveTextContent("CA$10,360.00");
+  });
+
+  it("asks only for the start date, which sets the period's start day", async () => {
+    server.use(http.get(`${payroll}/schedules`, () => ok({ schedules: [] })));
+    const { user } = renderPayRuns("/payroll");
+
+    await user.click(await screen.findByRole("button", { name: "Create Pay run Schedule" }));
+    // The API takes the start day from the date, so there is no separate day picker.
+    expect(screen.queryByRole("combobox", { name: /period starts|Pay Period Start/ })).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/Payrun Frequency/), "Bi-weekly");
+    expect(screen.queryByRole("combobox", { name: /Pay Period Start/ })).not.toBeInTheDocument();
+  });
+
   it("creates a schedule from the empty state and opens it to add employees", async () => {
     const writes: Write[] = [];
     server.use(
