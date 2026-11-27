@@ -1,7 +1,7 @@
 import { LoadingStatus, ShimmerBar } from "../../../common/shimmer";
 
 const SUMMARY_ITEMS = 4;
-const STATS = 4;
+const STATS = 6;
 const LINKS = 4;
 
 /** The first pay run card, open, drawn entirely in shimmer while the schedules load. */
@@ -24,7 +24,7 @@ export const ActivePayRunCardShimmer = () => (
           ))}
           <ShimmerBar className="h-4 w-12" />
         </div>
-        <div className="grid grid-cols-2 divide-x divide-y divide-[#EEEEF4] bg-[#F8FAFC] lg:grid-cols-4 lg:divide-y-0">
+        <div className="grid grid-cols-2 divide-x divide-y divide-[#EEEEF4] bg-[#F8FAFC] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
           {Array.from({ length: STATS }, (_, stat) => (
             <div key={stat} className="flex flex-col items-center gap-2 px-4 py-3">
               <ShimmerBar className="h-3 w-20" />
