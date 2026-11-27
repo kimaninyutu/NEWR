@@ -223,6 +223,26 @@ describe("Payroll Reports", () => {
     expect(await files[0].text()).toBe(register);
   });
 
+  it("shows a spinner on the run while its register downloads", async () => {
+    serveReports();
+    serveRuns();
+    server.use(http.get(`${payroll}/runs/run_01/register`, () => delay("infinite")));
+    const { user } = renderReports();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for Payroll Register" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Download Report" }));
+    const run = await screen.findByRole("button", { name: /Monthly payroll/ });
+    await user.click(run);
+
+    const downloading = await within(run).findByRole("status", {
+      name: "Downloading register",
+    });
+    expect(downloading.querySelector(".rolla-loader")).not.toBeNull();
+    expect(run).toBeDisabled();
+  });
+
   it("keeps the picker open with the API's reason when the register is refused", async () => {
     serveReports();
     serveRuns();

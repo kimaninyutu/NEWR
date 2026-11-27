@@ -6,6 +6,7 @@ import { renderWithProviders } from "@/test/render";
 import { makeBusinessState } from "@/test/factories/business";
 import type { PayrollSettings } from "@/utils/lib/types/payroll.types";
 import PayRoll from "./payroll";
+import { payRunsTabState } from "./routes";
 
 // Requests and responses follow Hiring_API.md: "Payroll" (setup wizard,
 // create a schedule, add employees), "List hires" and the wallets list.
@@ -166,6 +167,22 @@ describe("Payroll setup", () => {
     expect(screen.queryByText("Setup Payroll")).not.toBeInTheDocument();
   });
 
+  it("shimmers Pay Runs, not the Overview, when the page opens on Pay Runs", async () => {
+    server.use(http.get(`${payroll}/settings`, () => delay("infinite")));
+    renderWithProviders(<PayRoll />, {
+      preloadedState: { business: makeBusinessState() },
+      initialEntries: [{ pathname: "/payroll", state: payRunsTabState }],
+    });
+
+    expect(
+      await screen.findByRole("status", { name: "Loading pay run schedules" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Active Pay Runs" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", { name: "Loading upcoming pay run" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows the payroll tabs once setup is complete", async () => {
     serveReads(freshSettings({ setup_completed: true, missing: [] }));
     renderPayroll();
@@ -184,6 +201,8 @@ describe("Payroll setup", () => {
     );
     const { user } = renderPayroll();
     expect(await screen.findByRole("alert")).toHaveTextContent("Payroll is unavailable right now.");
+    // The tabs stay, as on every Payroll page.
+    expect(screen.getByRole("navigation", { name: "Payroll sections" })).toBeInTheDocument();
     await clickButton(user, "Try again");
     expect(await screen.findByText("Setup Payroll")).toBeInTheDocument();
   });

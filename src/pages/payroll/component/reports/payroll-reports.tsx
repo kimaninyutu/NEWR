@@ -19,7 +19,7 @@ interface ReportChartsProps {
 }
 
 /** The three charts, always drawn: empty while loading, at zero for an empty year. */
-const ReportCharts = ({ report, currency, year }: ReportChartsProps) => {
+export const ReportCharts = ({ report, currency, year }: ReportChartsProps) => {
   const loading = !report;
   const months = report && currency ? report.months : [];
   const departments = report && currency ? report.departments : [];

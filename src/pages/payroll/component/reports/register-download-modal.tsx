@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { apiError } from "@/api/hooks/api-error";
+import { RollaLoader } from "@/components/shared/rolla-loader";
 import type { PayrollRunListItem, PayrollRunsPage } from "@/utils/lib/types/payroll.types";
 import { ModalShell } from "../../common/modal-shell";
 import { runCycle } from "../../common/pay-run-display";
@@ -79,9 +80,13 @@ export const RegisterDownloadModal = () => {
             onClick={() => download(run)}
             className="flex w-full items-center justify-between rounded border border-[#EEEEF4] px-4 py-3 text-left hover:border-[#3C329D] disabled:opacity-50">
             <span className="body-sm-semibold text-[#1D1A27]">{run.schedule.name}</span>
-            <span className="body-xs text-[#514A68]">
-              {downloading === run.run_id ? "Downloading…" : runCycle(run)}
-            </span>
+            {downloading === run.run_id ? (
+              <span role="status" aria-label="Downloading register">
+                <RollaLoader size={20} />
+              </span>
+            ) : (
+              <span className="body-xs text-[#514A68]">{runCycle(run)}</span>
+            )}
           </button>
         ))}
       </div>

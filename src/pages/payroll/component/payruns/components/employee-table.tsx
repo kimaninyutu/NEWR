@@ -1,9 +1,12 @@
 import { DotsIcon } from "@/components/shared/icons";
 import FormatCurrency from "@/components/shared/format-currency";
+import { ShimmerRows } from "../../../common/shimmer-rows";
 import type { Employee } from "../data";
 
 interface EmployeeTableProps {
   employees: Employee[];
+  /** Shimmer rows under the real headers while the employees load. */
+  loading?: boolean;
   /** `anchor` is the trigger button's rect, for anchoring a popover menu. */
   onRowAction?: (employee: Employee, anchor: DOMRect) => void;
 }
@@ -17,8 +20,12 @@ const columns = [
   { key: "netPay", label: "Net Pay" },
 ] as const;
 
+/** Rows shimmered while loading. */
+const SHIMMER_ROWS = 5;
+
 export const EmployeeTable = ({
   employees,
+  loading = false,
   onRowAction,
 }: EmployeeTableProps) => (
   <div className="overflow-x-auto">
@@ -38,6 +45,9 @@ export const EmployeeTable = ({
         </tr>
       </thead>
       <tbody>
+        {loading && (
+          <ShimmerRows rows={SHIMMER_ROWS} columns={columns.length + (onRowAction ? 1 : 0)} />
+        )}
         {employees.map((employee) => (
           <tr
             key={employee.id}
@@ -84,7 +94,7 @@ export const EmployeeTable = ({
             )}
           </tr>
         ))}
-        {employees.length === 0 && (
+        {!loading && employees.length === 0 && (
           <tr>
             <td
               colSpan={columns.length + (onRowAction ? 1 : 0)}

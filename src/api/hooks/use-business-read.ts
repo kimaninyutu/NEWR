@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
+import axios from "axios";
 import { useSelector } from "react-redux";
 import type { ApiEnvelope } from "@/utils/lib/types/api.types";
 import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
 import { apiError } from "./api-error";
 
 export type ReadParams = Record<string, string | number | undefined>;
+
+/** No answer, or a server error: unlike a refusal (4xx), trying again may work. */
+const isRetryable = (failure: unknown) =>
+  axios.isAxiosError(failure) && (!failure.response || failure.response.status >= 500);
 
 /** A feature service's GET, scoped to the selected business. */
 export type BusinessReader = <T>(
@@ -33,6 +38,7 @@ export function useBusinessRead<T>(
     key: string;
     data?: T;
     error?: string;
+    retryable?: boolean;
   }>();
   useEffect(() => {
     if (!businessId || resource === null) return;
@@ -42,7 +48,8 @@ export function useBusinessRead<T>(
         if (!cancelled) setResult({ key, data: data.data });
       },
       (failure) => {
-        if (!cancelled) setResult({ key, error: apiError(failure) });
+        if (!cancelled)
+          setResult({ key, error: apiError(failure), retryable: isRetryable(failure) });
       },
     );
     return () => {
@@ -55,6 +62,8 @@ export function useBusinessRead<T>(
     data: current?.data,
     error: businessId ? current?.error : noBusinessMessage,
     loading: !!businessId && resource !== null && !current,
+    /** The read failed for a reason a retry could fix: no answer, or a server error. */
+    retryable: !!current?.retryable,
     reload: () => setRevision((value) => value + 1),
   };
 }

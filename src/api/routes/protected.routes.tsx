@@ -37,6 +37,7 @@ import { EditPayRun } from "@/pages/payroll/component/payruns/edit/edit-pay-run"
 import { PayRunCalendar } from "@/pages/payroll/component/payruns/calendar/pay-run-calendar";
 import { ProcessPayRun } from "@/pages/payroll/component/payruns/process/process-pay-run";
 import { payrollRoutes } from "@/pages/payroll/routes";
+import { PayrollSubPage } from "@/pages/payroll/component/payroll-sub-page";
 import SettingPage from "@/pages/settings/settings-page";
 import PublicRoute from "./public-route";
 import SessionExpiredPage from "@/pages/auth/feedbacks/session-expired";
@@ -196,15 +197,27 @@ export const protectedRoutes = [
       },
       {
         path: payrollRoutes.editSchedule,
-        element: <EditPayRun />,
+        element: (
+          <PayrollSubPage>
+            <EditPayRun />
+          </PayrollSubPage>
+        ),
       },
       {
         path: payrollRoutes.calendar,
-        element: <PayRunCalendar />,
+        element: (
+          <PayrollSubPage>
+            <PayRunCalendar />
+          </PayrollSubPage>
+        ),
       },
       {
         path: payrollRoutes.process,
-        element: <ProcessPayRun />,
+        element: (
+          <PayrollSubPage>
+            <ProcessPayRun />
+          </PayrollSubPage>
+        ),
       },
       {
         path: "/settings",

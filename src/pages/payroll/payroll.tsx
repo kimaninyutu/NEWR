@@ -19,7 +19,13 @@ const PayRoll = () => {
   const [tab, setTab] = useState<PayrollTab>(requestedTab ?? "overview");
   const setup = usePayrollRead<{ settings: PayrollSettings }>("settings");
 
-  if (setup.error) return <ReadError error={setup.error} onRetry={setup.reload} />;
+  if (setup.error)
+    return (
+      <div className="relative w-full">
+        <PayrollTabs activeTab={tab} onChange={setTab} />
+        <ReadError error={setup.error} onRetry={setup.reload} />
+      </div>
+    );
   // Both page wrappers are `relative`: it keeps screen-reader-only labels
   // (absolutely positioned) inside the scrolling page; without it they anchor
   // to <body> and stretch it. While loading, the tabs are real and the page
@@ -28,7 +34,7 @@ const PayRoll = () => {
     return (
       <div className="relative w-full">
         <PayrollTabs activeTab={tab} onChange={setTab} />
-        <PayrollPageShimmer />
+        <PayrollPageShimmer tab={tab} />
       </div>
     );
 

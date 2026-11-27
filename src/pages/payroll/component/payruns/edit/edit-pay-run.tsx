@@ -10,7 +10,6 @@ import type {
   PayrollRunItem,
   PayrollScheduleDetail,
 } from "@/utils/lib/types/payroll.types";
-import { PayrollLoading } from "../../../common/payroll-loading";
 import { usePayrollApi } from "../../../common/use-payroll-api";
 import { usePayrollRead } from "../../../common/use-payroll-read";
 import { payrollRoutes, payRunsTabState } from "../../../routes";
@@ -29,6 +28,7 @@ import {
   toScheduleSummary,
   toUnpricedEmployeeRow,
 } from "../schedule-view";
+import { EditPayRunShimmer } from "./edit-pay-run-shimmer";
 import { EmployeeRowMenu } from "./employee-row-menu";
 import { ScheduleWalletCard } from "./schedule-wallet-card";
 
@@ -74,7 +74,7 @@ export const EditPayRun = () => {
 
   const error = scheduleRead.error ?? runRead.error;
   if (error) return <ReadError error={error} onRetry={reload} />;
-  if (!schedule || runRead.loading) return <PayrollLoading label="Loading pay run" />;
+  if (!schedule || runRead.loading) return <EditPayRunShimmer onBack={backToPayRuns} />;
 
   const run = runRead.data?.run;
   const employees = run

@@ -507,6 +507,28 @@ describe("Edit Pay Run", () => {
     expect(screen.getByText("Edit Payrun Schedule")).toBeInTheDocument();
   });
 
+  it("shimmers the page in its own shape while the schedule loads", async () => {
+    server.use(http.get(schedulePath, () => delay("infinite")));
+    const { container } = renderPayRuns(editPath);
+
+    expect(await screen.findByRole("status", { name: "Loading pay run" })).toBeInTheDocument();
+    expect(container.querySelector(".rolla-loader")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Edit Pay Run" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Gross" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Change Wallet" })).not.toBeInTheDocument();
+  });
+
+  it("shows a spinner while the wallets to choose from load", async () => {
+    serveSchedule();
+    server.use(http.get(`${api}/wallets`, () => delay("infinite")));
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Change Wallet" }));
+
+    const loading = await screen.findByRole("status", { name: "Loading wallets" });
+    expect(loading.querySelector(".rolla-loader")).not.toBeNull();
+  });
+
   it("changes the wallet the schedule is paid from", async () => {
     serveSchedule();
     const writes: Write[] = [];

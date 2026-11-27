@@ -318,6 +318,64 @@ describe("Process Pay Run: details", () => {
   });
 });
 
+describe("Process Pay Run: when it cannot be processed", () => {
+  it("explains why and offers to fix it in Edit Pay Run, without a retry", async () => {
+    serveRun();
+    server.use(
+      http.post(`${run}/quote`, () =>
+        rejected(422, "Sophia Anderson: net pay must be greater than zero."),
+      ),
+    );
+    const { user } = renderProcess();
+
+    expect(
+      await screen.findByRole("heading", { name: "This pay run can't be processed yet" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Sophia Anderson: net pay must be greater than zero."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /try again/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Back to Pay Runs" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Edit Pay Run" }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/payroll/pay-runs/sched_01/edit");
+  });
+
+  it("offers to try again when the API could not answer", async () => {
+    const calls = serveRun();
+    server.use(
+      http.post(`${run}/quote`, () => {
+        calls.quote++;
+        return rejected(503, "Service unavailable.");
+      }),
+    );
+    const { user } = renderProcess();
+
+    expect(
+      await screen.findByRole("heading", { name: "We couldn't load this pay run" }),
+    ).toBeInTheDocument();
+    const quotes = calls.quote;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(calls.quote).toBe(quotes + 1));
+  });
+
+  it("says a schedule without a run has nothing to process yet", async () => {
+    server.use(
+      http.get(`${payroll}/schedules/sched_01`, () =>
+        ok({ schedule: makeSchedule({ next_run: null }) }),
+      ),
+    );
+    renderProcess();
+
+    expect(
+      await screen.findByRole("heading", { name: "This pay run can't be processed yet" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/no pay run to process yet/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Pay Run" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /try again/i })).not.toBeInTheDocument();
+  });
+});
+
 describe("Process Pay Run: review and submit", () => {
   it("shows the API's checks, warning on the ones that did not pass", async () => {
     serveRun();

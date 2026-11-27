@@ -6,7 +6,6 @@ import type { BusinessReader } from "@/api/hooks/use-business-read";
 import { useBusinessRead } from "@/api/hooks/use-business-read";
 import { payrollService } from "@/api/services/payroll.service";
 import { BackArrowIcon } from "@/components/shared/icons";
-import { ReadError } from "@/components/shared/read-error";
 import { useModal } from "@/utils/hooks/useModal";
 import type {
   PayrollProcessedRun,
@@ -20,7 +19,7 @@ import { ActionFooter } from "../../../common/action-footer";
 import { PayrollLoading } from "../../../common/payroll-loading";
 import { usePayrollApi } from "../../../common/use-payroll-api";
 import { usePayrollRead } from "../../../common/use-payroll-read";
-import { payrollRoutes, payRunsTabState } from "../../../routes";
+import { editSchedulePath, payrollRoutes, payRunsTabState } from "../../../routes";
 import { ConfirmActionModal } from "../components/confirm-action-modal";
 import { AddAdjustmentModal } from "../modals/add-adjustment-modal";
 import { PayrunStatusModal } from "../modals/payrun-status-modal";
@@ -31,6 +30,7 @@ import { PayrunEmployeeTable } from "./payrun-employee-table";
 import { PayrunReview } from "./payrun-review";
 import { PayrunStatCards } from "./payrun-stat-cards";
 import { toPayrunRows } from "./process-view";
+import { RunBlockedCard } from "./run-blocked-card";
 
 /**
  * Quoting is a POST but changes nothing the business sees: it prices the run
@@ -81,15 +81,20 @@ export const ProcessPayRun = () => {
     quoteRead.reload();
   };
 
-  const error = scheduleRead.error ?? runRead.error ?? quoteRead.error;
-  if (error) {
+  const editPayRun = () => navigate(editSchedulePath(scheduleId));
+  const readAgain = () => {
+    scheduleRead.reload();
+    repriceRun();
+  };
+
+  const failedRead = [scheduleRead, runRead, quoteRead].find((read) => read.error);
+  if (failedRead?.error) {
     return (
-      <ReadError
-        error={error}
-        onRetry={() => {
-          scheduleRead.reload();
-          repriceRun();
-        }}
+      <RunBlockedCard
+        reason={failedRead.error}
+        onBack={backToPayRuns}
+        onRetry={failedRead.retryable ? readAgain : undefined}
+        onEditPayRun={failedRead.retryable ? undefined : editPayRun}
       />
     );
   }
@@ -98,9 +103,10 @@ export const ProcessPayRun = () => {
   }
   if (schedule && !schedule.next_run) {
     return (
-      <ReadError
-        error="This schedule has no pay run to process yet. Add employees and a wallet in Edit pay run."
-        onRetry={scheduleRead.reload}
+      <RunBlockedCard
+        reason="This schedule has no pay run to process yet. Add employees and a wallet in Edit Pay Run."
+        onBack={backToPayRuns}
+        onEditPayRun={editPayRun}
       />
     );
   }

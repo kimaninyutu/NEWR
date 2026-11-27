@@ -18,6 +18,7 @@ export const PayrollTabs = ({ activeTab, onChange }: PayrollTabsProps) => (
       <button
         key={id}
         type="button"
+        aria-current={activeTab === id ? "page" : undefined}
         onClick={() => onChange(id)}
         className={`flex-1 border-b-2 px-4 py-3 body-xs-semibold transition-colors ${activeTab === id ? "border-[#3C329D] text-[#1D1A27]" : "border-transparent text-[#514A68] hover:text-[#1D1A27]"}`}
       >
