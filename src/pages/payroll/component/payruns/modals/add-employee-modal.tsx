@@ -82,9 +82,10 @@ export const AddEmployeeModal = <T extends AvailableEmployee>({
         : [...current, id],
     );
 
+  // From everyone, not just the search results: a search can hide people already picked.
   const submit = () => {
-    const picked = candidates.filter((candidate) =>
-      selected.includes(candidate.id),
+    const picked = (employees ?? []).filter(
+      (candidate) => selected.includes(candidate.id) && !existingIds.includes(candidate.id),
     );
     adding.run(async () => onAdd(picked), closeModal);
   };

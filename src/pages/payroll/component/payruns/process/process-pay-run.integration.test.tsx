@@ -256,6 +256,38 @@ describe("Process Pay Run: details", () => {
     await waitFor(() => expect(calls.quote).toBe(quotes + 1));
   });
 
+  it("prices the run again even when the skip confirmation is closed without Done", async () => {
+    const calls = serveRun();
+    server.use(http.post(`${run}/items/item_01/skip`, () => ok({ run: openRun })));
+    const { user } = renderProcess();
+
+    await user.click(await screen.findByRole("button", { name: "Pay breakdown for Ada Lovelace" }));
+    await user.click(screen.getByRole("button", { name: "Skip from run" }));
+    const quotes = calls.quote;
+    await user.click(screen.getByRole("button", { name: "Skip Employee" }));
+    expect(await screen.findByText("Employee Skipped")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(calls.quote).toBe(quotes + 1));
+  });
+
+  it("prices the run again even when the adjustment confirmation is closed without Done", async () => {
+    const calls = serveRun();
+    server.use(http.post(`${payroll}/adjustments`, () => ok({ adjustment: {}, run: {} })));
+    const { user } = renderProcess();
+
+    await user.click(await screen.findByRole("button", { name: "Pay breakdown for Grace Hopper" }));
+    await user.click(screen.getByRole("button", { name: "Add adjustment" }));
+    await user.type(screen.getByLabelText(/^Name/), "Parking");
+    await user.type(screen.getByLabelText(/^Amount/), "25");
+    const quotes = calls.quote;
+    await user.click(screen.getByRole("button", { name: "Add Adjustment" }));
+    expect(await screen.findByText("Adjustment Added")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(calls.quote).toBe(quotes + 1));
+  });
+
   it("includes a skipped employee again", async () => {
     const calls = serveRun();
     const writes: Write[] = [];
@@ -361,6 +393,34 @@ describe("Process Pay Run: review and submit", () => {
 
     expect(await screen.findByText("Transaction OTP")).toBeInTheDocument();
     expect(writes).toEqual([{ method: "POST", path: "runs/run_02/process" }]);
+  });
+
+  it("lets the business submit again after refreshing an unconfirmed result", async () => {
+    const calls = serveRun();
+    let attempts = 0;
+    server.use(
+      http.post(`${run}/process`, () =>
+        ++attempts === 1
+          ? rejected(502, "Bad gateway")
+          : ok({ ...quote, confirm_token: "CONFIRM_TOKEN", expires_at: "2027-02-20T12:24:23.353Z" }),
+      ),
+    );
+    const { user } = renderProcess();
+
+    await openReview(user);
+    await user.click(screen.getByRole("checkbox", { name: /authorize this payrun/ }));
+    await user.click(screen.getByRole("button", { name: "Submit Payrun" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/We could not confirm the result/);
+
+    // Refreshing re-reads the run and its price, so submitting is possible again.
+    const reads = calls.run;
+    await user.click(screen.getByRole("button", { name: "Refresh status" }));
+    await waitFor(() => expect(calls.run).toBe(reads + 1));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Submit Payrun" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Submit Payrun" }));
+
+    expect(await screen.findByText("Transaction OTP")).toBeInTheDocument();
+    expect(attempts).toBe(2);
   });
 
   it("stays on the review with the API's reason when processing is refused", async () => {

@@ -9,8 +9,8 @@ interface ActivePayRunsProps {
   onNewRun: () => void;
   onProcess: (scheduleId: string) => void;
   onEdit: (scheduleId: string) => void;
-  /** A run was skipped or cancelled: the schedules have moved on to their next run. */
-  onRunEnded: () => void;
+  /** A run was skipped, cancelled or adjusted: re-read the schedules and their next runs. */
+  onRunChanged: () => void;
   onOpenCalendar: (scheduleId: string) => void;
 }
 
@@ -19,7 +19,7 @@ export const ActivePayRuns = ({
   onNewRun,
   onProcess,
   onEdit,
-  onRunEnded,
+  onRunChanged,
   onOpenCalendar,
 }: ActivePayRunsProps) => (
   <section className="space-y-6 py-6">
@@ -46,7 +46,7 @@ export const ActivePayRuns = ({
         defaultOpen={index === 0}
         onProcess={() => onProcess(schedule.schedule_id)}
         onEdit={() => onEdit(schedule.schedule_id)}
-        onRunEnded={onRunEnded}
+        onRunChanged={onRunChanged}
         onOpenCalendar={() => onOpenCalendar(schedule.schedule_id)}
       />
     ))}

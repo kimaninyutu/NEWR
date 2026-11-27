@@ -27,8 +27,8 @@ interface ActivePayRunCardProps {
   defaultOpen?: boolean;
   onProcess?: () => void;
   onEdit?: () => void;
-  /** After a skip or cancel the schedule's next period opens: re-read it. */
-  onRunEnded?: () => void;
+  /** A skip or cancel opens the schedule's next period, and an adjustment reprices the run: re-read it. */
+  onRunChanged?: () => void;
   onOpenCalendar?: () => void;
 }
 
@@ -41,7 +41,7 @@ export const ActivePayRunCard = ({
   defaultOpen = false,
   onProcess,
   onEdit,
-  onRunEnded,
+  onRunChanged,
   onOpenCalendar,
 }: ActivePayRunCardProps) => {
   const { openModal } = useModal();
@@ -50,11 +50,13 @@ export const ActivePayRunCard = ({
 
   /** Skip and cancel both end the open run; only a cancelled one can be reopened. */
   const endRun = (action: "skip" | "cancel", runId: string, done: { title: string; message: string }) =>
-    payroll.post(`runs/${encodeURIComponent(runId)}/${action}`, undefined).then(() =>
-      openModal(<PayrunStatusModal {...done} onDone={onRunEnded} />),
-    );
+    payroll.post(`runs/${encodeURIComponent(runId)}/${action}`, undefined).then(() => {
+      onRunChanged?.();
+      openModal(<PayrunStatusModal {...done} />);
+    });
 
-  const openAdjustmentFlow = () => openModal(<AddAdjustmentModal scheduleId={scheduleId} />);
+  const openAdjustmentFlow = () =>
+    openModal(<AddAdjustmentModal scheduleId={scheduleId} onAdded={onRunChanged} />);
 
   const openSkipFlow = (runId: string) =>
     openModal(

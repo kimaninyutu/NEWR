@@ -74,9 +74,14 @@ const valuesFrom = (schedule: PayrollSchedule): ScheduleFormValues => ({
   firstPayDate: schedule.first_pay_date,
 });
 
+/** A weekly or bi-weekly schedule needs the weekday its periods start on. */
+const isComplete = (values: ScheduleFormValues) =>
+  values.name.trim() !== "" && (!hasStartDay(values.frequency) || values.startDay !== "");
+
 /**
  * Only what changed: frequency and the first period can no longer change once
- * a run was processed or skipped, so untouched fields must not be sent.
+ * a run was processed or skipped, so untouched fields must not be sent. The
+ * start day goes with any change to a weekday-based frequency.
  */
 const scheduleChanges = (
   schedule: PayrollSchedule,
@@ -91,7 +96,7 @@ const scheduleChanges = (
     ...(changed("paymentGroup") && {
       payment_group: values.paymentGroup.trim() || null,
     }),
-    ...(changed("startDay") &&
+    ...((changed("startDay") || changed("frequency")) &&
       hasStartDay(values.frequency) && {
         pay_period_start_day: values.startDay,
       }),
@@ -118,7 +123,7 @@ export const ScheduleFormModal = ({
 
   const submit = (event: React.SyntheticEvent) => {
     event.preventDefault();
-    if (!values.name.trim()) return;
+    if (!isComplete(values)) return;
     const changes = scheduleChanges(schedule, values);
     if (Object.keys(changes).length === 0) return closeModal();
     saving.run(
@@ -169,7 +174,6 @@ export const ScheduleFormModal = ({
           <Select
             name="startDay"
             label="Pay Period Start Day"
-            optional
             options={weekdayOptions}
             value={values.startDay}
             onChange={(event) => setField("startDay", event.target.value)}
@@ -225,7 +229,7 @@ export const ScheduleFormModal = ({
           type="submit"
           className="w-full"
           form="edit-schedule"
-          disabled={saving.busy || !values.name.trim()}
+          disabled={saving.busy || !isComplete(values)}
         >
           Save
         </Button>
