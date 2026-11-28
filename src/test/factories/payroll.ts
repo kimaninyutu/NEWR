@@ -1,6 +1,7 @@
 import type {
   PayrollEmployee,
   PayrollFunding,
+  PayrollMetadata,
   PayrollPayment,
   PayrollQuote,
   PayrollRun,
@@ -13,6 +14,31 @@ import type {
 // Shapes follow the examples under "Payroll" in Hiring_API.md.
 
 export const WALLET_ID = "00000000-0000-4000-8000-000000000000";
+
+/** GET payroll/metadata: the option lists the forms and filters offer. */
+export function makePayrollMetadata(): PayrollMetadata {
+  return {
+    run_statuses: [
+      { key: "scheduled", label: "Scheduled" },
+      { key: "processing", label: "Processing" },
+      { key: "processed", label: "Processed" },
+      { key: "partially_failed", label: "Partially Failed" },
+      { key: "completed", label: "Completed" },
+      { key: "skipped", label: "Skipped" },
+      { key: "cancelled", label: "Cancelled" },
+    ],
+    payment_statuses: [
+      { key: "pending", label: "Pending" },
+      { key: "processing", label: "Processing" },
+      { key: "completed", label: "Completed" },
+      { key: "failed", label: "Failed" },
+    ],
+    remittance_frequencies: [
+      { key: "quarterly", label: "Quarterly" },
+      { key: "monthly", label: "Monthly" },
+    ],
+  };
+}
 
 export function makeTotals(overrides: Partial<PayrollTotals> = {}): PayrollTotals {
   return {

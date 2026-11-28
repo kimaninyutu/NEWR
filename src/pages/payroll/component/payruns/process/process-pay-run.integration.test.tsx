@@ -443,6 +443,25 @@ describe("Process Pay Run: when it cannot be processed", () => {
     await waitFor(() => expect(calls.quote).toBe(quotes + 1));
   });
 
+  it("offers to try again, not Edit Pay Run, when quoting was rate limited", async () => {
+    const calls = serveRun();
+    server.use(
+      http.post(`${run}/quote`, () => {
+        calls.quote++;
+        return rejected(429, "Too many requests. Try again in a minute.");
+      }),
+    );
+    const { user } = renderProcess();
+
+    expect(
+      await screen.findByText("Too many requests. Try again in a minute."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit Pay Run" })).not.toBeInTheDocument();
+    const quotes = calls.quote;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(calls.quote).toBe(quotes + 1));
+  });
+
   it("says a schedule without a run has nothing to process yet", async () => {
     server.use(
       http.get(`${payroll}/schedules/sched_01`, () =>

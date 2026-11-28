@@ -8,8 +8,10 @@ import { apiError } from "./api-error";
 export type ReadParams = Record<string, string | number | undefined>;
 
 /** No answer, or a server error: unlike a refusal (4xx), trying again may work. */
+/** No answer, a server error, or rate limited (429): the same read can succeed later. */
 const isRetryable = (failure: unknown) =>
-  axios.isAxiosError(failure) && (!failure.response || failure.response.status >= 500);
+  axios.isAxiosError(failure) &&
+  (!failure.response || failure.response.status >= 500 || failure.response.status === 429);
 
 /** A feature service's GET, scoped to the selected business. */
 export type BusinessReader = <T>(
@@ -62,7 +64,7 @@ export function useBusinessRead<T>(
     data: current?.data,
     error: businessId ? current?.error : noBusinessMessage,
     loading: !!businessId && resource !== null && !current,
-    /** The read failed for a reason a retry could fix: no answer, or a server error. */
+    /** The read failed for a reason a retry could fix: no answer, a server error or a rate limit. */
     retryable: !!current?.retryable,
     reload: () => setRevision((value) => value + 1),
   };

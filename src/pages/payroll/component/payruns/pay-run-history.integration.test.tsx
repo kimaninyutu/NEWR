@@ -5,7 +5,7 @@ import { server } from "@/test/mocks/server";
 import { ok, payroll, recordTo, rejected, type Write } from "@/test/mocks/payroll-api";
 import { renderWithProviders } from "@/test/render";
 import { makeBusinessState } from "@/test/factories/business";
-import { makeRunListItem, makeSchedule } from "@/test/factories/payroll";
+import { makePayrollMetadata, makeRunListItem, makeSchedule } from "@/test/factories/payroll";
 import type { PayrollRunListItem } from "@/utils/lib/types/payroll.types";
 import PayRuns from "./payruns";
 
@@ -67,6 +67,11 @@ const historyTable = async () =>
 
 const actionsFor = (cycle: string) => `Actions for Monthly payroll ${cycle}`;
 
+// Status names and the status filters come from the payroll metadata.
+beforeEach(() => {
+  server.use(http.get(`${payroll}/metadata`, () => ok(makePayrollMetadata())));
+});
+
 describe("Pay run history", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -81,7 +86,8 @@ describe("Pay run history", () => {
     const row = (await screen.findByText("01/03/27 - 31/03/27")).closest("tr")!;
     expect(row).toHaveTextContent("Monthly payroll");
     expect(row).toHaveTextContent("31/03/27");
-    expect(row).toHaveTextContent("Pending");
+    // The API's name for a run waiting to be processed.
+    expect(row).toHaveTextContent("Scheduled");
     expect(screen.getByText("01/01/27 - 31/01/27").closest("tr")).toHaveTextContent("Completed");
     expect(reads.runs[0].get("page")).toBe("1");
     expect(reads.runs[0].get("limit")).toBe("10");
@@ -196,6 +202,33 @@ describe("Pay run history", () => {
     await waitFor(() => expect(reads.runs).toHaveLength(2));
   });
 
+  it("keeps the search, filter and page when it reads the history again after an action", async () => {
+    const reads = serveHistory([upcoming], { page: 1, limit: 10, total: 25, total_pages: 3 });
+    server.use(http.post(`${payroll}/runs/run_03/skip`, recordTo([], { run: upcoming })));
+    const { user } = renderPayRuns();
+
+    await screen.findByText("01/03/27 - 31/03/27");
+    await user.type(screen.getByPlaceholderText("Search pay run"), "Monthly");
+    await waitFor(() => expect(reads.runs.at(-1)?.get("search")).toBe("Monthly"));
+    await user.click(screen.getByRole("button", { name: "2" }));
+    await waitFor(() => expect(reads.runs.at(-1)?.get("page")).toBe("2"));
+    const before = reads.runs.length;
+
+    const history = within(await historyTable());
+    await user.click(
+      await history.findByRole("button", { name: actionsFor("01/03/27 - 31/03/27") }),
+    );
+    await user.click(history.getByRole("button", { name: "Skip pay run" }));
+    await user.click(screen.getByRole("button", { name: "Skip Schedule" }));
+    await screen.findByText("Pay Run Skipped");
+
+    await waitFor(() => expect(reads.runs.length).toBeGreaterThan(before));
+    const again = reads.runs.at(-1)!;
+    expect(again.get("search")).toBe("Monthly");
+    expect(again.get("page")).toBe("2");
+    expect(screen.getByPlaceholderText("Search pay run")).toHaveValue("Monthly");
+  });
+
   it("reopens a cancelled run before its cut-off and reads the tab again", async () => {
     const reads = serveHistory();
     const writes: Write[] = [];
@@ -218,8 +251,37 @@ describe("Pay run history", () => {
     await waitFor(() => expect(reads.runs).toHaveLength(2));
   });
 
-  it("keeps the reopen dialog with the API's reason when it is refused", async () => {
+  it("stops offering reopen once the cut-off day has ended in UTC, as the API decides", async () => {
+    // 8pm on the cut-off day (Feb 24) in Toronto is already Feb 25 in UTC.
+    vi.stubEnv("TZ", "America/Toronto");
+    vi.setSystemTime(new Date("2027-02-25T01:00:00Z"));
     serveHistory();
+    renderPayRuns();
+
+    const history = within(await historyTable());
+    await history.findByText("01/02/27 - 28/02/27");
+
+    // A cancelled run past its cut-off has no action left.
+    expect(
+      history.queryByRole("button", { name: actionsFor("01/02/27 - 28/02/27") }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers reopen until the cut-off day ends in UTC", async () => {
+    // Feb 25 in Lagos is still Feb 24 in UTC.
+    vi.stubEnv("TZ", "Africa/Lagos");
+    vi.setSystemTime(new Date("2027-02-24T23:30:00Z"));
+    serveHistory();
+    const { user } = renderPayRuns();
+
+    await user.click(
+      await screen.findByRole("button", { name: actionsFor("01/02/27 - 28/02/27") }),
+    );
+    expect(screen.getByRole("button", { name: "Reopen pay run" })).toBeInTheDocument();
+  });
+
+  it("keeps the reopen dialog with the API's reason when it is refused", async () => {
+    const reads = serveHistory();
     server.use(
       http.post(`${payroll}/runs/run_02/reopen`, () =>
         rejected(409, "A later pay run has already ended."),
@@ -237,6 +299,8 @@ describe("Pay run history", () => {
       "A later pay run has already ended.",
     );
     expect(screen.queryByText("Pay Run Reopened")).not.toBeInTheDocument();
+    // The list was out of date: read it again so it shows what the API allows.
+    await waitFor(() => expect(reads.runs).toHaveLength(2));
   });
 
   it("keeps the page numbers while another page loads", async () => {

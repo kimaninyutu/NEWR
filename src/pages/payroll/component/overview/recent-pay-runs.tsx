@@ -1,16 +1,11 @@
 import { ReadError } from "@/components/shared/read-error";
 import type { PayrollRunListItem, PayrollRunsPage } from "@/utils/lib/types/payroll.types";
-import {
-  RUN_STATUS_OPTIONS,
-  runCycle,
-  runStatusColor,
-  runStatusLabel,
-  shortDate,
-} from "../../common/pay-run-display";
+import { runCycle, runStatusColor, shortDate } from "../../common/pay-run-display";
 import { ListFilters } from "../../common/list-filters";
 import { LoadingStatus } from "../../common/shimmer";
 import { ShimmerRows } from "../../common/shimmer-rows";
 import { useSearchedPages } from "../../common/use-searched-pages";
+import { useStatusLabels } from "../../common/use-status-labels";
 
 interface RecentPayRunsProps {
   /** "View all": the full history lives on the Pay Runs tab. */
@@ -23,14 +18,20 @@ const columns = ["Name", "Pay Cycle", "Pay Day", "Status"] as const;
 
 const rowShade = (index: number) => (index % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white");
 
-const RunRows = ({ runs }: { runs: PayrollRunListItem[] }) =>
+const RunRows = ({
+  runs,
+  statusLabel,
+}: {
+  runs: PayrollRunListItem[];
+  statusLabel: (status: string) => string;
+}) =>
   runs.map((run, index) => (
     <tr key={run.run_id} className={`${rowShade(index)} text-[#363146] text-base`}>
       <td className="px-3 py-3">{run.schedule.name}</td>
       <td className="px-3 py-3">{runCycle(run)}</td>
       <td className="px-3 py-3">{shortDate(run.pay_date)}</td>
       <td className={`px-3 py-3 ${runStatusColor(run.status)}`}>
-        {runStatusLabel(run.status)}
+        {statusLabel(run.status)}
       </td>
     </tr>
   ));
@@ -49,6 +50,7 @@ const EmptyRow = () => (
 /** The latest pay runs, searchable by schedule name and filterable by status. */
 export const RecentPayRuns = ({ onViewAll }: RecentPayRunsProps) => {
   const { read: runs, loading, filters } = useSearchedPages<PayrollRunsPage>("runs", LIMIT);
+  const statuses = useStatusLabels("run_statuses");
 
   return (
     <article className="border border-[#EEEEF4] bg-white p-4">
@@ -62,7 +64,7 @@ export const RecentPayRuns = ({ onViewAll }: RecentPayRunsProps) => {
           View all
         </button>
       </div>
-      <ListFilters placeholder="Search pay run" statuses={RUN_STATUS_OPTIONS} {...filters} />
+      <ListFilters placeholder="Search pay run" statuses={statuses.options} {...filters} />
 
       {runs.error ? (
         <ReadError error={runs.error} onRetry={runs.reload} />
@@ -91,7 +93,7 @@ export const RecentPayRuns = ({ onViewAll }: RecentPayRunsProps) => {
               {loading ? (
                 <ShimmerRows rows={LIMIT} columns={columns.length} />
               ) : runs.data?.runs.length ? (
-                <RunRows runs={runs.data.runs} />
+                <RunRows runs={runs.data.runs} statusLabel={statuses.label} />
               ) : (
                 <EmptyRow />
               )}

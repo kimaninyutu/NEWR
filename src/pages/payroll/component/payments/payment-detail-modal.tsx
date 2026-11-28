@@ -6,13 +6,13 @@ import { ModalShell } from "../../common/modal-shell";
 import { runCycle, shortDate } from "../../common/pay-run-display";
 import { usePayrollRead } from "../../common/use-payroll-read";
 import { paySections } from "../payruns/data";
+import { useStatusLabels } from "../../common/use-status-labels";
 import { PayDetailSection } from "../payruns/modals/pay-detail-section";
 import { toPayLines } from "../payruns/schedule-view";
 import {
   employeeName,
   paymentMethodLabel,
   paymentStatusColor,
-  paymentStatusLabel,
 } from "./payments-view";
 
 interface PaymentDetailModalProps {
@@ -34,6 +34,7 @@ export const PaymentDetailModal = ({ payment: listed }: PaymentDetailModalProps)
     `payments/${encodeURIComponent(listed.item_id)}`,
   );
   const payment = read.data?.payment ?? listed;
+  const statuses = useStatusLabels("payment_statuses");
 
   return (
     <ModalShell title="Payment Details" className="flex max-h-[85vh] max-w-[480px] flex-col">
@@ -50,7 +51,7 @@ export const PaymentDetailModal = ({ payment: listed }: PaymentDetailModalProps)
           <Field label="Reference">{payment.reference ?? "—"}</Field>
           <Field label="Status">
             <span className={paymentStatusColor(payment.status)}>
-              {paymentStatusLabel(payment.status)}
+              {statuses.label(payment.status)}
             </span>
           </Field>
         </div>

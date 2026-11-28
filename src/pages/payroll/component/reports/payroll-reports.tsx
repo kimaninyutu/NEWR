@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ReadError } from "@/components/shared/read-error";
-import type { PayrollReportsSummary } from "@/utils/lib/types/payroll.types";
+import type { PayrollReportsSummary, PayrollSchedule } from "@/utils/lib/types/payroll.types";
 import { LoadingStatus } from "../../common/shimmer";
 import { usePayrollRead } from "../../common/use-payroll-read";
 import { AvailableReports } from "./available-reports";
@@ -50,8 +50,10 @@ export const ReportCharts = ({ report, currency, year }: ReportChartsProps) => {
 };
 
 /**
- * The Reports tab: one year's summary charted in one currency (amounts are
- * per wallet currency, never converted), and the downloadable reports.
+ * The Reports tab: one year's summary charted in one currency (the API totals
+ * per wallet currency, converting other-currency pay at each run's locked
+ * rate), starting on the business's main wallet currency, and the
+ * downloadable reports.
  */
 export const PayrollReports = () => {
   const [yearChoice, setYearChoice] = useState<ReportYear>("this-year");
@@ -59,8 +61,12 @@ export const PayrollReports = () => {
   const thisYear = new Date().getFullYear();
   const year = yearChoice === "this-year" ? thisYear : thisYear - 1;
   const report = usePayrollRead<PayrollReportsSummary>("reports/summary", { year });
+  // The schedules' wallets say which currency to start on. Without them the
+  // report is still charted, ordered by cost.
+  const schedules = usePayrollRead<{ schedules: PayrollSchedule[] }>("schedules");
+  const shownReport = schedules.data || schedules.error ? report.data : undefined;
 
-  const currencies = report.data ? reportCurrencies(report.data) : [];
+  const currencies = shownReport ? reportCurrencies(shownReport, schedules.data?.schedules ?? []) : [];
   const currency = picked && currencies.includes(picked) ? picked : currencies[0];
 
   return (
@@ -75,7 +81,7 @@ export const PayrollReports = () => {
       {report.error ? (
         <ReadError error={report.error} onRetry={report.reload} />
       ) : (
-        <ReportCharts report={report.data} currency={currency} year={year} />
+        <ReportCharts report={shownReport} currency={currency} year={year} />
       )}
       <AvailableReports />
     </div>

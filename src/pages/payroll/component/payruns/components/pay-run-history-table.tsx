@@ -1,14 +1,11 @@
 import { useState } from "react";
-import { format } from "date-fns";
 import { CloseIcon, SkipIcon } from "@/components/shared/icons";
 import { Pagination } from "@/components/shared/pagination";
 import { ReadError } from "@/components/shared/read-error";
 import type { PayrollRunListItem, PayrollRunsPage } from "@/utils/lib/types/payroll.types";
 import {
-  RUN_STATUS_OPTIONS,
   runCycle,
   runStatusColor,
-  runStatusLabel,
   shortDate,
 } from "../../../common/pay-run-display";
 import { ListFilters } from "../../../common/list-filters";
@@ -16,6 +13,7 @@ import { RowActionMenu, type RowActionItem } from "../../../common/row-action-me
 import { LoadingStatus } from "../../../common/shimmer";
 import { ShimmerRows } from "../../../common/shimmer-rows";
 import { useSearchedPages } from "../../../common/use-searched-pages";
+import { useStatusLabels } from "../../../common/use-status-labels";
 import { displayDate } from "../schedule-view";
 import { useRunActions, type RunRef } from "../use-run-actions";
 
@@ -30,6 +28,8 @@ const toRunRef = (run: PayrollRunListItem): RunRef => ({
 });
 
 interface PayRunHistoryTableProps {
+  /** Bumped when a run changed anywhere on the tab: read the shown page again. */
+  revision: number;
   /** Every action moves a schedule on: re-read the tab. */
   onRunChanged: () => void;
 }
@@ -38,14 +38,22 @@ interface PayRunHistoryTableProps {
  * Every pay run, newest first. The upcoming run can be skipped or cancelled,
  * and a cancelled run reopened until its cut-off day ends.
  */
-export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) => {
+export const PayRunHistoryTable = ({ revision, onRunChanged }: PayRunHistoryTableProps) => {
   const { read: runs, latest, page, loading, filters, setPage } = useSearchedPages<PayrollRunsPage>(
     "runs",
     LIMIT,
   );
+  const [readRevision, setReadRevision] = useState(revision);
+  if (revision !== readRevision) {
+    setReadRevision(revision);
+    runs.reload();
+  }
   const runActions = useRunActions(onRunChanged);
+  const statuses = useStatusLabels("run_statuses");
   const [menu, setMenu] = useState<{ run: PayrollRunListItem; rect: DOMRect } | null>(null);
-  const today = format(new Date(), "yyyy-MM-dd");
+  // The API compares the cut-off with today's UTC date. It also refuses when a
+  // later run has ended, which a refusal then explains.
+  const today = new Date().toISOString().slice(0, 10);
 
   const actionsFor = (run: PayrollRunListItem): RowActionItem[] => {
     const ref = toRunRef(run);
@@ -77,7 +85,7 @@ export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) =>
       <h2 className="mb-5 body-sm-semibold text-[#1D1A27]">Pay Runs</h2>
       <ListFilters
         placeholder="Search pay run"
-        statuses={RUN_STATUS_OPTIONS}
+        statuses={statuses.options}
         {...filters}
       />
 
@@ -120,7 +128,7 @@ export const PayRunHistoryTable = ({ onRunChanged }: PayRunHistoryTableProps) =>
                       <td
                         className={`px-3 py-3.5 ${runStatusColor(run.status)}`}
                       >
-                        {runStatusLabel(run.status)}
+                        {statuses.label(run.status)}
                       </td>
                       <td className="px-3 py-3.5 text-right">
                         {actions.length > 0 && (

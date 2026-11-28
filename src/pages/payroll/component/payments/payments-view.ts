@@ -5,13 +5,6 @@ import type {
   PayrollPaymentsPage,
 } from "@/utils/lib/types/payroll.types";
 
-const STATUS_LABELS: Record<PayrollPaymentStatus, string> = {
-  pending: "Pending",
-  processing: "Processing",
-  completed: "Completed",
-  failed: "Failed",
-};
-
 const STATUS_COLORS: Record<PayrollPaymentStatus, string> = {
   pending: "text-[#D98634]",
   processing: "text-[#3C329D]",
@@ -24,17 +17,9 @@ const METHOD_LABELS: Record<PayrollPayment["method"], string> = {
   ach: "ACH",
 };
 
-export const paymentStatusLabel = (status: PayrollPaymentStatus) => STATUS_LABELS[status];
-
 export const paymentStatusColor = (status: PayrollPaymentStatus) => STATUS_COLORS[status];
 
 export const paymentMethodLabel = (method: PayrollPayment["method"]) => METHOD_LABELS[method];
-
-/** The payment status filter's options. */
-export const PAYMENT_STATUS_OPTIONS = Object.entries(STATUS_LABELS).map(([value, label]) => ({
-  value,
-  label,
-}));
 
 export const employeeName = (payment: PayrollPayment) =>
   payment.employee.full_name ?? payment.employee.email ?? "—";

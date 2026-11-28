@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeTotals } from "@/test/factories/payroll";
+import { makeSchedule, makeTotals } from "@/test/factories/payroll";
 import type { PayrollReportsSummary } from "@/utils/lib/types/payroll.types";
 import {
   compactMoney,
@@ -40,13 +40,30 @@ const summary: PayrollReportsSummary = {
 };
 
 describe("reportCurrencies", () => {
-  it("lists the year's currencies, the one with the most cost first", () => {
-    expect(reportCurrencies(summary)).toEqual(["CAD", "USD"]);
+  const fundedIn = (currency: string, schedule_id = `sched_${currency}`) =>
+    makeSchedule({
+      schedule_id,
+      wallet: { account_id: `wallet_${currency}`, currency, balance: "0", status: "active" },
+    });
+
+  it("puts the main wallet's currency first, whatever the amounts", () => {
+    // Amounts in different currencies are not comparable: $1,600 is not less than CA$20,000.
+    const schedules = [fundedIn("USD", "a"), fundedIn("USD", "b"), fundedIn("CAD")];
+
+    expect(reportCurrencies(summary, schedules)).toEqual(["USD", "CAD"]);
+  });
+
+  it("orders currencies no schedule's wallet decides by cost", () => {
+    expect(reportCurrencies(summary, [])).toEqual(["CAD", "USD"]);
+    expect(reportCurrencies(summary, [fundedIn("GBP")])).toEqual(["CAD", "USD"]);
   });
 
   it("skips currencies nothing was paid in", () => {
     expect(
-      reportCurrencies({ ...summary, totals: [{ ...summary.totals[0], total_cost: "0.0000" }] }),
+      reportCurrencies(
+        { ...summary, totals: [{ ...summary.totals[0], total_cost: "0.0000" }] },
+        [fundedIn("USD")],
+      ),
     ).toEqual([]);
   });
 });
@@ -62,13 +79,32 @@ describe("trendSeries", () => {
 });
 
 describe("taxSeries", () => {
-  it("gives each month the currency's gross, tax and net", () => {
+  it("gives each month the currency's gross, tax, deductions and net", () => {
     expect(taxSeries(summary.months, "USD")[0]).toEqual({
       month: "Jan",
       gross: 1500,
       tax: 300,
+      deductions: 0,
       net: 1200,
     });
+  });
+
+  it("counts benefits with deductions, so gross less tax and deductions is net", () => {
+    const month = {
+      ...zero,
+      month: "2027-03",
+      currency: "CAD",
+      runs: 1,
+      gross: "10400.0000",
+      benefits: "80.0000",
+      tax: "1200.0000",
+      deductions: "50.0000",
+      net: "9070.0000",
+    };
+    const [, , march] = taxSeries([month], "CAD");
+
+    expect(march).toMatchObject({ gross: 10400, tax: 1200, deductions: 130, net: 9070 });
+    expect(march.gross - march.tax - march.deductions).toBe(march.net);
   });
 });
 

@@ -5,7 +5,7 @@ import { server } from "@/test/mocks/server";
 import { ok, payroll, rejected } from "@/test/mocks/payroll-api";
 import { renderWithProviders } from "@/test/render";
 import { makeBusinessState } from "@/test/factories/business";
-import { makeRunListItem, makeTotals } from "@/test/factories/payroll";
+import { makeRunListItem, makeSchedule, makeTotals } from "@/test/factories/payroll";
 import type {
   PayrollReportsSummary,
   PayrollRunListItem,
@@ -50,10 +50,21 @@ const register = [
   "Ada Lovelace,ada@example.com,Backend Engineer,Engineering,included,10400.0000,80.0000,1200.0000,0.0000,160.0000,9120.0000,10560.0000,interac,completed,CAD",
 ].join("\n");
 
-/** Serves the summary (any year), recording the years asked for. */
-function serveReports(data: PayrollReportsSummary = summary) {
+/** A schedule paid from a wallet in `currency`. */
+const fundedIn = (currency: string, schedule_id = `sched_${currency}`) =>
+  makeSchedule({
+    schedule_id,
+    wallet: { account_id: `wallet_${currency}`, currency, balance: "0", status: "active" },
+  });
+
+/**
+ * Serves the summary (any year), recording the years asked for, and the
+ * schedules whose wallets say which currency is the business's main one.
+ */
+function serveReports(data: PayrollReportsSummary = summary, schedules = [fundedIn("CAD")]) {
   const years: string[] = [];
   server.use(
+    http.get(`${payroll}/schedules`, () => ok({ schedules })),
     http.get(`${payroll}/reports/summary`, ({ request }) => {
       years.push(new URL(request.url).searchParams.get("year") ?? "");
       return ok(data);
@@ -82,7 +93,7 @@ describe("Payroll Reports", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("charts this year in the currency with the most cost", async () => {
+  it("charts this year in the business's main wallet currency", async () => {
     const years = serveReports();
     renderReports();
 
@@ -98,6 +109,14 @@ describe("Payroll Reports", () => {
     expect(screen.getByText("Net Pay")).toBeInTheDocument();
     expect(departments().getByText("Engineering").parentElement).toHaveTextContent("75%");
     expect(departments().getByText("Design").parentElement).toHaveTextContent("25%");
+  });
+
+  it("starts on the main wallet's currency even when another one cost more", async () => {
+    serveReports(summary, [fundedIn("USD", "a"), fundedIn("USD", "b"), fundedIn("CAD")]);
+    renderReports();
+
+    expect(await screen.findByLabelText("Report currency")).toHaveValue("USD");
+    expect(screen.getAllByText("(USD)")).toHaveLength(2);
   });
 
   it("switches every chart to another currency", async () => {
@@ -147,6 +166,7 @@ describe("Payroll Reports", () => {
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     expect(screen.getByText("Total Cost")).toBeInTheDocument();
     expect(screen.getByText("Gross")).toBeInTheDocument();
+    expect(screen.getByText("Deductions")).toBeInTheDocument();
     expect(screen.queryByText(/^\(/)).not.toBeInTheDocument();
   });
 

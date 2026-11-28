@@ -1,11 +1,11 @@
 import { delay, http } from "msw";
 import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
 import { ok, payroll, recordTo, rejected, type Write } from "@/test/mocks/payroll-api";
 import { renderWithProviders } from "@/test/render";
 import { makeBusinessState } from "@/test/factories/business";
-import { makePayment } from "@/test/factories/payroll";
+import { makePayment, makePayrollMetadata } from "@/test/factories/payroll";
 import type { PayrollPayment } from "@/utils/lib/types/payroll.types";
 import { Payments } from "./payments";
 
@@ -69,6 +69,11 @@ const openMenu = async (
   user: ReturnType<typeof renderPayments>["user"],
   employee: string,
 ) => user.click(await screen.findByRole("button", { name: `Actions for ${employee}` }));
+
+// Status names and the status filters come from the payroll metadata.
+beforeEach(() => {
+  server.use(http.get(`${payroll}/metadata`, () => ok(makePayrollMetadata())));
+});
 
 describe("Payments tab", () => {
   it("sums this month's paid payouts and counts the pending and failed ones", async () => {
@@ -253,12 +258,12 @@ describe("Payments tab", () => {
 
     expect(await screen.findByText("Payment Retried")).toBeInTheDocument();
     expect(writes).toEqual([{ method: "POST", path: "payments/item_02/retry" }]);
-    await user.click(screen.getByRole("button", { name: "Done" }));
+    // Read again at once, however the confirmation is closed.
     await waitFor(() => expect(reads.list).toHaveLength(2));
   });
 
-  it("keeps the retry dialog with the API's reason when it is refused", async () => {
-    servePayments();
+  it("keeps the retry dialog with the API's reason when it is refused, and reads the tab again", async () => {
+    const reads = servePayments();
     server.use(
       http.post(`${payroll}/payments/item_02/retry`, () =>
         rejected(422, "Neither wallet can cover this payment."),
@@ -274,6 +279,30 @@ describe("Payments tab", () => {
       "Neither wallet can cover this payment.",
     );
     expect(screen.queryByText("Payment Retried")).not.toBeInTheDocument();
+    // The payout may have changed since the list was read.
+    await waitFor(() => expect(reads.list).toHaveLength(2));
+  });
+
+  it("reads the tab again when a retry's outcome is unknown, and does not send it twice", async () => {
+    const reads = servePayments();
+    let retries = 0;
+    server.use(
+      http.post(`${payroll}/payments/item_02/retry`, () => {
+        retries++;
+        return rejected(504, "Gateway timeout");
+      }),
+    );
+    const { user } = renderPayments();
+
+    await openMenu(user, "Grace Hopper");
+    await user.click(screen.getByRole("button", { name: "Retry Payment" }));
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/We could not confirm the result/);
+    await waitFor(() => expect(reads.list).toHaveLength(2));
+    // The payout may have gone out: the dialog does not send another.
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retries).toBe(1);
   });
 
   /** jsdom cannot open tabs: a stand-in for the tab the click opens. */

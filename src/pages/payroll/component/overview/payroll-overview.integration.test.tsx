@@ -5,7 +5,7 @@ import { server } from "@/test/mocks/server";
 import { ok, payroll } from "@/test/mocks/payroll-api";
 import { renderWithProviders } from "@/test/render";
 import { makeBusinessState } from "@/test/factories/business";
-import { makeSchedule, makeTotals } from "@/test/factories/payroll";
+import { makePayrollMetadata, makeSchedule, makeTotals } from "@/test/factories/payroll";
 import type {
   PayrollReportMonth,
   PayrollRunListItem,
@@ -106,6 +106,11 @@ const renderOverview = () => {
 };
 
 const card = (label: string) => screen.getByText(label).closest("article")!;
+
+// Status names and the status filters come from the payroll metadata.
+beforeEach(() => {
+  server.use(http.get(`${payroll}/metadata`, () => ok(makePayrollMetadata())));
+});
 
 describe("Payroll Overview", () => {
   beforeEach(() => {
@@ -260,7 +265,7 @@ describe("Payroll Overview", () => {
     const row = (await screen.findByText("01/02/27 - 28/02/27")).closest("tr")!;
     expect(row).toHaveTextContent("Monthly payroll");
     expect(row).toHaveTextContent("28/02/27");
-    expect(row).toHaveTextContent("Pending");
+    expect(row).toHaveTextContent("Scheduled");
     expect(queries.runs[0].get("limit")).toBe("5");
 
     await user.type(screen.getByPlaceholderText("Search pay run"), "Weekly");

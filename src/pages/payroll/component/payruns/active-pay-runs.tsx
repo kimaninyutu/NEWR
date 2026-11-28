@@ -26,11 +26,11 @@ export const ActivePayRuns = ({
   onOpenCalendar,
 }: ActivePayRunsProps) => {
   // A skip, cancel, reopen or adjustment moves the schedules on and changes the history:
-  // re-read the schedules and start the history table afresh.
-  const [historyKey, setHistoryKey] = useState(0);
+  // re-read the schedules and the history, keeping the history's search, filter and page.
+  const [historyRevision, setHistoryRevision] = useState(0);
   const runChanged = () => {
     onRunChanged();
-    setHistoryKey((key) => key + 1);
+    setHistoryRevision((revision) => revision + 1);
   };
 
   return (
@@ -64,7 +64,7 @@ export const ActivePayRuns = ({
         />
       ))}
 
-      <PayRunHistoryTable key={historyKey} onRunChanged={runChanged} />
+      <PayRunHistoryTable revision={historyRevision} onRunChanged={runChanged} />
     </section>
   );
 };

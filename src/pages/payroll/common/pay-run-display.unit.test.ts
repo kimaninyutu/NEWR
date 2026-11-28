@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runCycle, runStatusLabel, shortDate } from "./pay-run-display";
-
-describe("runStatusLabel", () => {
-  it("names each run status as the tables show it", () => {
-    expect(runStatusLabel("scheduled")).toBe("Pending");
-    expect(runStatusLabel("partially_failed")).toBe("Partially failed");
-    expect(runStatusLabel("completed")).toBe("Completed");
-    expect(runStatusLabel("cancelled")).toBe("Cancelled");
-  });
-});
+import { runCycle, shortDate } from "./pay-run-display";
 
 describe("shortDate and runCycle", () => {
   it("show dates day first with a two-digit year", () => {

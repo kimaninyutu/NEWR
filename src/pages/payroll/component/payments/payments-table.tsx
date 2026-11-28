@@ -9,12 +9,11 @@ import { RowActionMenu } from "../../common/row-action-menu";
 import { LoadingStatus } from "../../common/shimmer";
 import { ShimmerRows } from "../../common/shimmer-rows";
 import type { useSearchedPages } from "../../common/use-searched-pages";
+import { useStatusLabels } from "../../common/use-status-labels";
 import {
-  PAYMENT_STATUS_OPTIONS,
   employeeName,
   paymentMethodLabel,
   paymentStatusColor,
-  paymentStatusLabel,
 } from "./payments-view";
 import { usePaymentActions } from "./use-payment-actions";
 
@@ -35,6 +34,7 @@ export const PaymentsTable = ({ payments }: PaymentsTableProps) => {
   const { read, latest, page, loading, filters, setPage } = payments;
   const { itemsFor, receiptError } = usePaymentActions(read.reload);
   const [menu, setMenu] = useState<{ payment: PayrollPayment; rect: DOMRect } | null>(null);
+  const statuses = useStatusLabels("payment_statuses");
   const totalPages = latest?.pagination.total_pages ?? 0;
 
   return (
@@ -42,7 +42,7 @@ export const PaymentsTable = ({ payments }: PaymentsTableProps) => {
       <h2 className="body-md-semibold text-[#1D1A27] mb-5 mt-3">Payments</h2>
       <ListFilters
         placeholder="Search employee"
-        statuses={PAYMENT_STATUS_OPTIONS}
+        statuses={statuses.options}
         {...filters}
       />
 
@@ -99,7 +99,7 @@ export const PaymentsTable = ({ payments }: PaymentsTableProps) => {
                       <td
                         className={`px-3 py-4 ${paymentStatusColor(payment.status)}`}
                       >
-                        {paymentStatusLabel(payment.status)}
+                        {statuses.label(payment.status)}
                       </td>
                       <td className="px-3 py-4 text-right">
                         <button

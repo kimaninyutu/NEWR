@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paidTotals, paymentMethodLabel, paymentStatusLabel, summaryMonth } from "./payments-view";
+import { paidTotals, paymentMethodLabel, summaryMonth } from "./payments-view";
 
 describe("paidTotals", () => {
   it("keeps the API's order rather than ranking amounts across currencies", () => {
@@ -21,9 +21,8 @@ describe("paidTotals", () => {
 });
 
 describe("labels", () => {
-  it("name the summary month, statuses and methods as the tab shows them", () => {
+  it("name the summary month and methods as the tab shows them", () => {
     expect(summaryMonth("2026-11")).toBe("November 2026");
-    expect(paymentStatusLabel("failed")).toBe("Failed");
     expect(paymentMethodLabel("ach")).toBe("ACH");
     expect(paymentMethodLabel("interac")).toBe("Interac");
   });

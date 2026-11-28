@@ -6,6 +6,7 @@ import { hasAmounts, type taxSeries } from "./reports-view";
 const SERIES = [
   { key: "gross", label: "Gross", color: "#4636F5" },
   { key: "tax", label: "Tax", color: "#E3CCFA" },
+  { key: "deductions", label: "Deductions", color: "#C3B8F7" },
   { key: "net", label: "Net", color: "#93A3FA" },
 ] as const;
 
@@ -16,7 +17,7 @@ interface TaxBreakdownChartProps {
   loading: boolean;
 }
 
-/** Each month's pay before tax, the tax, and what was left. */
+/** Each month's pay before anything is taken, the tax, the deductions, and what was left. */
 export const TaxBreakdownChart = ({ data, currency, loading }: TaxBreakdownChartProps) => {
   const hasData = hasAmounts(data);
   const axis = chartAxis(currency, hasData);

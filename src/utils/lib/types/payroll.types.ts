@@ -6,6 +6,10 @@ export interface PayrollOption {
 }
 
 export interface PayrollMetadata {
+  /** Pay run statuses; `key` is a PayrollRunStatus. */
+  run_statuses: PayrollOption[];
+  /** Payout statuses; `key` is a PayrollPaymentStatus. */
+  payment_statuses: PayrollOption[];
   remittance_frequencies: PayrollOption[];
 }
 

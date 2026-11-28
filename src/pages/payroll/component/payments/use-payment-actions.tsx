@@ -24,8 +24,10 @@ const openBlankTab = () => {
 
 /**
  * A payout's row menu: every payout can be viewed, a failed one retried and a
- * completed one's receipt downloaded. A retry re-reads the list
- * (`onRetried`); a refused receipt leaves its reason in `receiptError`.
+ * completed one's receipt downloaded. A retry re-reads the list (`onRetried`)
+ * whatever its outcome: refused or unconfirmed, the payout may still have
+ * changed, and a stale "Failed" row would invite a second retry. A refused
+ * receipt leaves its reason in `receiptError`.
  */
 export function usePaymentActions(onRetried: () => void) {
   const { openModal } = useModal();
@@ -41,15 +43,17 @@ export function usePaymentActions(onRetried: () => void) {
         message={`Retry ${employeeName(payment)}'s ${amount} payment? It is paid again from your ${payment.currency} wallet.`}
         confirmLabel="Retry"
         onConfirm={() =>
-          payroll.post(`${path}/retry`, undefined).then(() =>
-            openModal(
-              <PayrunStatusModal
-                title="Payment Retried"
-                message={`${employeeName(payment)}'s payment is on its way again.`}
-                onDone={onRetried}
-              />,
-            ),
-          )
+          payroll
+            .post(`${path}/retry`, undefined)
+            .finally(onRetried)
+            .then(() =>
+              openModal(
+                <PayrunStatusModal
+                  title="Payment Retried"
+                  message={`${employeeName(payment)}'s payment is on its way again.`}
+                />,
+              ),
+            )
         }
       />,
     );
