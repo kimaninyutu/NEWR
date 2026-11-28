@@ -1,8 +1,10 @@
-import type { SelectOption } from "@/components/shared/form/select";
 import type { PayrollAdjustmentKind } from "@/utils/lib/types/payroll.types";
 
 export interface Employee {
+  /** Identifies the row: the hire, or the run item when the hire is unknown. */
   id: string;
+  /** Null for a run item whose employee the API no longer returns. */
+  hireId: string | null;
   /** The employee's item on the open run; null while the schedule has no run. */
   itemId: string | null;
   skipped: boolean;
@@ -128,11 +130,3 @@ export interface WalletOption {
 
 export type PayRunCalendarMark = "cycle-start" | "pay-day";
 
-const toOptions = (values: string[]): SelectOption[] =>
-  values.map((value) => ({ label: value, value }));
-
-export const scheduleFrequencyOptions = toOptions([
-  "Weekly",
-  "Bi-weekly",
-  "Monthly",
-]);

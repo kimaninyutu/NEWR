@@ -12,7 +12,7 @@ import type {
 import { usePayrollApi } from "../../../common/use-payroll-api";
 import { usePayrollRead } from "../../../common/use-payroll-read";
 import { paySections } from "../data";
-import { toPayLines } from "../schedule-view";
+import { runItemName, toPayLines } from "../schedule-view";
 import { EmployeeAvatar } from "../components/employee-avatar";
 import { PayDetailSection } from "./pay-detail-section";
 import { AddLineItemForm, type NewLineItem } from "./add-line-item-form";
@@ -20,6 +20,8 @@ import { AddLineItemForm, type NewLineItem } from "./add-line-item-form";
 interface EmployeePayDetailModalProps {
   scheduleId: string;
   runId: string;
+  /** The hire the adjustments are for. */
+  hireId: string;
   /** The employee's item as the page last read it; shown until the modal's own read lands. */
   item: PayrollRunItem;
   /** Called after every saved change so the page re-reads the run's totals. */
@@ -39,6 +41,7 @@ const capitalize = (value: string) =>
 export const EmployeePayDetailModal = ({
   scheduleId,
   runId,
+  hireId,
   item: initialItem,
   onChanged,
 }: EmployeePayDetailModalProps) => {
@@ -71,11 +74,11 @@ export const EmployeePayDetailModal = ({
   const addLineItem = async (line: NewLineItem) => {
     const body: CreateAdjustmentRequest = {
       schedule_id: scheduleId,
-      hire_id: item.employee.hire_id,
+      hire_id: hireId,
       kind: activeSection.kind,
       name: line.label,
       amount: line.amount,
-      one_time: line.toggled,
+      one_time: line.oneTime,
     };
     await payroll.post("adjustments", body);
     saved();
@@ -97,7 +100,8 @@ export const EmployeePayDetailModal = ({
         actionLabel={`Add ${capitalize(noun)}`}
         toggle={{
           label: "One Time Payment",
-          helperText: `Apply this ${noun} only to the upcoming pay run schedule`,
+          helperText: `Apply this ${noun} only to the next pay run that is processed`,
+          turnsOn: "oneTime",
         }}
         onCancel={() => setView("detail")}
         onSubmit={addLineItem}
@@ -119,7 +123,7 @@ export const EmployeePayDetailModal = ({
     );
   }
 
-  const name = item.employee.full_name ?? item.employee.email ?? "—";
+  const name = runItemName(item);
   const error = removing.error || runRead.error;
 
   return (

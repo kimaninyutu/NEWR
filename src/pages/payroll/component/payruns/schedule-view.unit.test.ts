@@ -6,6 +6,7 @@ describe("toEmployeeRow", () => {
   it("keeps the run item so the row can be skipped or adjusted", () => {
     expect(toEmployeeRow(makeRunItem())).toMatchObject({
       id: "hire_03",
+      hireId: "hire_03",
       itemId: "item_01",
       skipped: false,
       netPay: "8870.0000",
@@ -16,12 +17,22 @@ describe("toEmployeeRow", () => {
   it("marks a skipped item", () => {
     expect(toEmployeeRow(makeRunItem({ status: "skipped" })).skipped).toBe(true);
   });
+
+  it("keeps an item whose employee the API no longer returns, without a hire to act on", () => {
+    expect(toEmployeeRow(makeRunItem({ employee: null }))).toMatchObject({
+      id: "item_01",
+      hireId: null,
+      itemId: "item_01",
+      name: "Removed employee",
+    });
+  });
 });
 
 describe("toUnpricedEmployeeRow", () => {
   it("has no run item before the schedule has a run", () => {
     expect(toUnpricedEmployeeRow(makePayrollEmployee(), "USD")).toMatchObject({
       id: "hire_03",
+      hireId: "hire_03",
       itemId: null,
       skipped: false,
       netPay: "0",

@@ -107,7 +107,31 @@ const quote = makeQuote({
     },
   ],
 });
-const processedRun: PayrollProcessedRun = { ...openRun, status: "processed", funding };
+const queued = { status: "pending", failure_reason: null } as const;
+const processedRun: PayrollProcessedRun = {
+  ...openRun,
+  status: "processed",
+  funding,
+  items: [{ ...ada, payment: queued }, { ...grace, payment: queued }, alan],
+};
+/** The USD conversion failed, so Grace was not paid; Ada was. */
+const partlyPaidRun: PayrollProcessedRun = {
+  ...processedRun,
+  status: "partially_failed",
+  items: [
+    { ...ada, payment: queued },
+    { ...grace, payment: { status: "failed", failure_reason: "The USD conversion failed." } },
+    alan,
+  ],
+};
+/** "Process: start" for `quote`, optionally priced differently. */
+const processStart = (total = funding.total_debit) => ({
+  ...quote,
+  total_debit: total,
+  funding: { ...funding, total_debit: total },
+  confirm_token: "CONFIRM_TOKEN",
+  expires_at: "2027-02-20T12:24:23.353Z",
+});
 
 /** The schedule, its open run and the quote, counting run reads and quotes. */
 function serveRun() {
@@ -237,6 +261,9 @@ describe("Process Pay Run: details", () => {
     expect(breakdown).toHaveTextContent("Gross Pay");
     expect(breakdown).toHaveTextContent("Income tax withheld");
     expect(breakdown).toHaveTextContent("Employer contribution");
+    // The wallet cost is net pay converted, not the employer's full cost.
+    expect(screen.getByText(/Net pay in CAD/)).toBeInTheDocument();
+    expect(screen.queryByText(/Employer cost/)).not.toBeInTheDocument();
   });
 
   it("skips an employee from the run and prices it again", async () => {
@@ -254,6 +281,48 @@ describe("Process Pay Run: details", () => {
 
     expect(writes).toEqual([{ method: "POST", path: "runs/run_02/items/item_01/skip", body: {} }]);
     await waitFor(() => expect(calls.quote).toBe(quotes + 1));
+  });
+
+  it("keeps the employees on screen when the run cannot be priced, so the one at fault can be skipped", async () => {
+    const calls = serveRun();
+    server.use(
+      http.post(`${run}/quote`, () => {
+        calls.quote++;
+        return calls.quote === 1
+          ? rejected(422, "Grace Hopper's net pay must be greater than zero.")
+          : ok(quote);
+      }),
+      http.post(`${run}/items/item_02/skip`, () => ok({ run: openRun })),
+    );
+    const { user } = renderProcess();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Grace Hopper's net pay must be greater than zero.",
+    );
+    expect(screen.getByRole("button", { name: "Review and Submit" })).toBeDisabled();
+    expect(screen.queryByRole("heading", { name: "FX Rates" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Pay breakdown for Grace Hopper" }));
+    await user.click(screen.getByRole("button", { name: "Skip from run" }));
+    await user.click(screen.getByRole("button", { name: "Skip Employee" }));
+    await user.click(await screen.findByRole("button", { name: "Done" }));
+
+    // Priced again without her: the FX rates are back and the run can be reviewed.
+    expect(await screen.findByRole("heading", { name: "FX Rates" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Review and Submit" })).toBeEnabled();
+  });
+
+  it("lists an item whose employee the API no longer returns, and lets it be skipped but not adjusted", async () => {
+    serveRun();
+    server.use(
+      http.get(run, () => ok({ run: { ...openRun, items: [{ ...ada, employee: null }, grace] } })),
+    );
+    const { user } = renderProcess();
+
+    await user.click(await screen.findByRole("button", { name: "Pay breakdown for Removed employee" }));
+    expect(screen.getByRole("button", { name: "Skip from run" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add adjustment" })).not.toBeInTheDocument();
   });
 
   it("prices the run again even when the skip confirmation is closed without Done", async () => {
@@ -333,7 +402,7 @@ describe("Process Pay Run: details", () => {
           kind: "deduction",
           name: "Parking",
           amount: "25",
-          one_time: false,
+          one_time: true,
         },
       },
     ]);
@@ -393,6 +462,39 @@ describe("Process Pay Run: review and submit", () => {
 
     expect(await screen.findByText("Transaction OTP")).toBeInTheDocument();
     expect(writes).toEqual([{ method: "POST", path: "runs/run_02/process" }]);
+    // The code confirms what processing priced, so that is what the dialog names.
+    expect(screen.getByText(/You are authorizing \$15,756\.57 from your CAD wallet/)).toBeInTheDocument();
+  });
+
+  it("sends the business back to authorize again when processing priced a different total", async () => {
+    serveRun();
+    let attempts = 0;
+    server.use(
+      http.post(`${run}/process`, () => {
+        attempts++;
+        // Rates moved, or another admin added a bonus, since the page was quoted.
+        return ok(processStart("16000.0000"));
+      }),
+    );
+    const { user } = renderProcess();
+
+    await openReview(user);
+    await user.click(screen.getByRole("checkbox", { name: /authorize this payrun for \$15,756\.57/ }));
+    await user.click(screen.getByRole("button", { name: "Submit Payrun" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The total changed from $15,756.57 to $16,000.00 since you reviewed it. Check the figures and authorize the new total.",
+    );
+    expect(screen.queryByText("Transaction OTP")).not.toBeInTheDocument();
+    const authorize = screen.getByRole("checkbox", { name: /authorize this payrun for \$16,000\.00/ });
+    expect(authorize).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Submit Payrun" })).toBeDisabled();
+
+    // Authorizing the new total goes on to the code.
+    await user.click(authorize);
+    await user.click(screen.getByRole("button", { name: "Submit Payrun" }));
+    expect(await screen.findByText(/You are authorizing \$16,000\.00/)).toBeInTheDocument();
+    expect(attempts).toBe(2);
   });
 
   it("lets the business submit again after refreshing an unconfirmed result", async () => {
@@ -537,6 +639,76 @@ describe("Process Pay Run: the emailed code", () => {
 
     await user.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByTestId("location")).toHaveTextContent(/^\/payroll$/);
+  });
+
+  it("says who was not paid when some payouts failed", async () => {
+    serveRun();
+    serveProcess([]);
+    server.use(http.post(`${run}/process/confirm`, () => ok({ run: partlyPaidRun })));
+    const { user } = renderProcess();
+
+    await startProcessing(user);
+    await enterCode(user, "937834");
+    await user.click(screen.getByRole("button", { name: "Process Pay Run" }));
+
+    expect(
+      await screen.findByText("Your pay run was processed, but some payments failed"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/successfully/)).not.toBeInTheDocument();
+    const failed = screen.getByRole("list", { name: "Payments that failed" });
+    expect(within(failed).getAllByRole("listitem")).toHaveLength(1);
+    expect(failed).toHaveTextContent("Grace Hopper");
+    expect(failed).toHaveTextContent("The USD conversion failed.");
+    expect(screen.getByText(/Retry them from the Payments tab/)).toBeInTheDocument();
+  });
+
+  it("shows the result when an unconfirmed code turns out to have processed the run", async () => {
+    serveRun();
+    serveProcess([]);
+    server.use(http.post(`${run}/process/confirm`, () => rejected(504, "Gateway timeout")));
+    const { user } = renderProcess();
+
+    await startProcessing(user);
+    await enterCode(user, "937834");
+    await user.click(screen.getByRole("button", { name: "Process Pay Run" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/We could not confirm the result/);
+
+    // The payouts went out after all.
+    server.use(http.get(run, () => ok({ run: processedRun })));
+    await user.click(screen.getByRole("button", { name: "Refresh status" }));
+
+    expect(
+      await screen.findByText("Your pay run has been successfully processed"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Transaction OTP")).not.toBeInTheDocument();
+  });
+
+  it("lets the code be entered again when an unconfirmed run is still waiting", async () => {
+    const calls = serveRun();
+    serveProcess([]);
+    let confirms = 0;
+    server.use(
+      http.post(`${run}/process/confirm`, () =>
+        ++confirms === 1 ? rejected(504, "Gateway timeout") : ok({ run: processedRun }),
+      ),
+    );
+    const { user } = renderProcess();
+
+    await startProcessing(user);
+    await enterCode(user, "937834");
+    await user.click(screen.getByRole("button", { name: "Process Pay Run" }));
+    await screen.findByRole("alert");
+
+    const reads = calls.run;
+    await user.click(screen.getByRole("button", { name: "Refresh status" }));
+    await waitFor(() => expect(calls.run).toBe(reads + 1));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(screen.getByText("Transaction OTP")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Process Pay Run" }));
+    expect(
+      await screen.findByText("Your pay run has been successfully processed"),
+    ).toBeInTheDocument();
   });
 
   it("keeps the payslips unsent with the API's reason when sending fails", async () => {

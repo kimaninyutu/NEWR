@@ -3,9 +3,11 @@ import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import Button from "@/components/shared/form/button";
 import FormatCurrency from "@/components/shared/format-currency";
 import { useModal } from "@/utils/hooks/useModal";
-import type { PayrollProcessedRun } from "@/utils/lib/types/payroll.types";
+import type { PayrollProcessedRun, PayrollRunItem } from "@/utils/lib/types/payroll.types";
 import { usePayrollApi } from "../../../common/use-payroll-api";
 import { PayrunStatusModal } from "../modals/payrun-status-modal";
+import { failedPayments } from "../process/process-view";
+import { runItemName } from "../schedule-view";
 
 interface PayrunSuccessProps {
   run: PayrollProcessedRun;
@@ -13,12 +15,17 @@ interface PayrunSuccessProps {
   onClose: () => void;
 }
 
-/** After the code is confirmed: what was paid, and sending the payslips. */
+/**
+ * After the code is confirmed: what was paid, who was not (a partially failed
+ * run), and sending the payslips.
+ */
 export const PayrunSuccess = ({ run, scheduleName, onClose }: PayrunSuccessProps) => {
   const { openModal } = useModal();
   const payroll = usePayrollApi();
   const sending = useGuardedMutation();
   const [payslipSent, setPayslipSent] = useState(false);
+  const failed = failedPayments(run);
+  const partlyPaid = run.status === "partially_failed";
 
   const sendPayslips = () =>
     sending.run(
@@ -37,7 +44,9 @@ export const PayrunSuccess = ({ run, scheduleName, onClose }: PayrunSuccessProps
   return (
     <section className="flex flex-col items-center py-10 text-center">
       <h1 className="max-w-[420px] h5 text-[#1D1A27]">
-        Your pay run has been successfully processed
+        {partlyPaid
+          ? "Your pay run was processed, but some payments failed"
+          : "Your pay run has been successfully processed"}
       </h1>
 
       <div className="my-8 flex items-center justify-center">
@@ -81,9 +90,13 @@ export const PayrunSuccess = ({ run, scheduleName, onClose }: PayrunSuccessProps
         </div>
       </div>
 
-      <p className="my-8 body-sm text-[#514A68]">
-        You have successfully completed your {scheduleName} pay run.
-      </p>
+      {partlyPaid ? (
+        <FailedPayments items={failed} />
+      ) : (
+        <p className="my-8 body-sm text-[#514A68]">
+          You have successfully completed your {scheduleName} pay run.
+        </p>
+      )}
 
       <div className="flex w-fit items-center justify-between space-x-8 bg-[#FFFFFF] rounded border border-[#DFDFEA] px-4 py-3 text-left">
         <div>
@@ -115,3 +128,25 @@ export const PayrunSuccess = ({ run, scheduleName, onClose }: PayrunSuccessProps
     </section>
   );
 };
+
+/** The employees a partially failed run did not pay, so the business can retry them. */
+const FailedPayments = ({ items }: { items: PayrollRunItem[] }) => (
+  <div className="my-8 w-full max-w-[360px] space-y-3 text-left">
+    <p className="body-sm text-[#514A68]">
+      {items.length === 1 ? "1 employee was" : `${items.length} employees were`} not paid. Retry
+      them from the Payments tab.
+    </p>
+    <ul
+      aria-label="Payments that failed"
+      className="divide-y divide-[#EEEEF4] rounded border border-[#F04C4C]/40 bg-white">
+      {items.map((item) => (
+        <li key={item.item_id} className="px-4 py-3 body-xs">
+          <p className="body-xs-medium text-[#1D1A27]">{runItemName(item)}</p>
+          <p className="mt-0.5 text-(--color-text-error)">
+            {item.payment?.failure_reason ?? "The payment could not be made."}
+          </p>
+        </li>
+      ))}
+    </ul>
+  </div>
+);

@@ -114,7 +114,7 @@ describe("Payroll Overview", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("sums this month's payroll in the main currency and compares it with last month", async () => {
+  it("sums this month's payroll in the main currency", async () => {
     const queries = serveOverview();
     renderOverview();
 
@@ -123,18 +123,17 @@ describe("Payroll Overview", () => {
     await waitFor(() => expect(period).toHaveTextContent("3 pay runs"));
     expect(queries.reportYears).toEqual(["2027"]);
     expect(period).toHaveTextContent("$10,360.00");
-    expect(period).toHaveTextContent("+15.1% vs last month");
+    // Part of this month against all of last month says nothing, so there is no comparison.
+    expect(screen.queryByText(/vs last month/)).not.toBeInTheDocument();
 
     const deductions = card("Total Deduction");
     expect(deductions).toHaveTextContent("$1,330.00");
     expect(deductions).toHaveTextContent("+ $200.00 USD");
     expect(deductions).toHaveTextContent("Benefits • Tax • Deductions");
-    expect(deductions).toHaveTextContent("+17.7% vs last month");
 
     const net = card("Total Net Pay");
     expect(net).toHaveTextContent("$8,870.00");
     expect(net).toHaveTextContent("+ $1,000.00 USD");
-    expect(net).toHaveTextContent("+10.9% vs last month");
   });
 
   it("counts active hires and who is on a pay schedule", async () => {
@@ -146,15 +145,18 @@ describe("Payroll Overview", () => {
     expect(workforce.closest("article")).toHaveTextContent("4 on pay schedules");
   });
 
-  it("also reads last year's report in January to compare with December", async () => {
+  it("reads only this year's report, even in January", async () => {
     vi.setSystemTime(new Date(2027, 0, 10, 9, 0));
     const queries = serveOverview();
     renderOverview();
 
-    await waitFor(() => expect(queries.reportYears).toEqual(expect.arrayContaining(["2027", "2026"])));
+    await screen.findByText("January 2027");
+    await waitFor(() => expect(queries.reportYears).toEqual(["2027"]));
   });
 
   it("counts down to the cut-off of the run paid first", async () => {
+    // The cut-off day ends at midnight UTC, as the API compares it.
+    vi.setSystemTime(new Date("2027-02-20T12:00:00Z"));
     serveOverview();
     renderOverview();
 

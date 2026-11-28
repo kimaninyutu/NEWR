@@ -6,6 +6,8 @@ export interface PayrollOption {
 }
 
 export interface PayrollMetadata {
+  /** Pay frequencies a schedule can have; `key` is a PayrollFrequency. */
+  frequencies: PayrollOption[];
   remittance_frequencies: PayrollOption[];
 }
 
@@ -171,17 +173,31 @@ export interface CreateAdjustmentRequest {
   one_time: boolean;
 }
 
+export type PayrollPaymentStatus = "pending" | "processing" | "completed" | "failed";
+
+/** An employee's payout on a processed run. */
+export interface PayrollItemPayment {
+  status: PayrollPaymentStatus;
+  /** Why a `failed` payout was not made; it can be retried from Payments. */
+  failure_reason: string | null;
+}
+
 export interface PayrollRunItem {
   item_id: string;
-  employee: PayrollEmployee;
+  /** Null when the API can no longer return the hire (e.g. it was removed). */
+  employee: PayrollEmployee | null;
   status: "included" | "skipped";
   currency: string;
   totals: PayrollTotals;
   lines: PayrollLine[];
+  /** Null until the run is processed, and for a skipped employee. */
+  payment: PayrollItemPayment | null;
 }
 
 export interface PayrollRun extends PayrollRunSummary {
   items: PayrollRunItem[];
+  /** What was debited; null until the run is processed. */
+  funding: PayrollFunding | null;
 }
 
 /** One pay currency in a quote: who is paid in it and what it costs the wallet. */

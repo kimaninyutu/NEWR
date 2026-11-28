@@ -6,12 +6,7 @@ import type { PayrollScheduleRef } from "@/utils/lib/types/payroll.types";
 import { ModalShell } from "../../../common/modal-shell";
 import { usePayrollApi } from "../../../common/use-payroll-api";
 import { ScheduleFields } from "../components/schedule-fields";
-import {
-  createScheduleValues,
-  firstPayDate,
-  isScheduleValid,
-  toCreateScheduleRequest,
-} from "../schedule";
+import { createScheduleValues, isScheduleValid, toCreateScheduleRequest } from "../schedule";
 import { PayrunStatusModal } from "./payrun-status-modal";
 
 interface CreateScheduleModalProps {
@@ -24,16 +19,15 @@ export const CreateScheduleModal = ({ onCreated }: CreateScheduleModalProps) => 
   const { openModal, closeModal } = useModal();
   const payroll = usePayrollApi();
   const creating = useGuardedMutation();
-  const [values, setValues] = useState(() => createScheduleValues("Monthly"));
+  const [values, setValues] = useState(() => createScheduleValues("monthly"));
 
   const createSchedule = () => {
-    const payDate = firstPayDate(values);
-    if (!payDate) return;
+    if (!isScheduleValid(values)) return;
     creating.run(
       () =>
         payroll.post<{ schedule: PayrollScheduleRef }>(
           "schedules",
-          toCreateScheduleRequest(values, payDate),
+          toCreateScheduleRequest(values),
         ),
       (response) => {
         const { schedule_id } = response.data.data.schedule;

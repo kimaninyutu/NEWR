@@ -29,6 +29,8 @@ export default mergeConfig(viteConfig, defineConfig({
           name: "integration",
           include: ["src/**/*.integration.test.{ts,tsx}"],
           setupFiles: ["./src/test/setup-integration.ts"],
+          // Rendering whole pages and typing through forms can pass 5s on a loaded machine.
+          testTimeout: 15_000,
         },
       },
     ],

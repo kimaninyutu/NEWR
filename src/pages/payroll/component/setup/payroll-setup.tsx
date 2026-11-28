@@ -5,8 +5,8 @@ import { PayRunStepper } from "../payruns/components/payrun-stepper";
 import { PayrunStatusModal } from "../payruns/modals/payrun-status-modal";
 import {
   createScheduleValues,
-  firstPayDate,
-  scheduleFrequencyFor,
+  isPayrollFrequency,
+  isScheduleValid,
   toCreateScheduleRequest,
 } from "../payruns/schedule";
 import { AuthorizationStep } from "./authorization-step";
@@ -71,17 +71,16 @@ export const PayrollSetup = ({ businessId, settings, onCompleted }: PayrollSetup
   // Employees join a schedule only on their own pay frequency, so start the
   // schedule on the one the chosen team shares.
   const continueFromTeam = () => {
-    const frequency = scheduleFrequencyFor(sharedPayFrequency(members));
-    if (frequency && frequency !== schedule.frequency)
+    const frequency = sharedPayFrequency(members);
+    if (isPayrollFrequency(frequency) && frequency !== schedule.frequency)
       setSchedule(createScheduleValues(frequency));
     goNext();
   };
 
   const finishSetup = () => {
-    const payDate = firstPayDate(schedule);
-    if (!payDate) return;
+    if (!isScheduleValid(schedule)) return;
     actions.finish(
-      toCreateScheduleRequest(schedule, payDate, walletId),
+      toCreateScheduleRequest(schedule, walletId),
       members.map(({ id }) => id),
       (scheduleError) =>
         openModal(
@@ -115,7 +114,7 @@ export const PayrollSetup = ({ businessId, settings, onCompleted }: PayrollSetup
           <ScheduleStep
             values={schedule}
             onChange={setSchedule}
-            onContinue={() => actions.save({ first_pay_date: firstPayDate(schedule) }, goNext)}
+            onContinue={() => actions.save({ first_pay_date: schedule.payDate }, goNext)}
             {...navigation}
           />
         )}

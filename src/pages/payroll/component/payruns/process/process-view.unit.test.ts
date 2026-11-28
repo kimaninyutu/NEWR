@@ -99,7 +99,7 @@ describe("toPayrunRows", () => {
   it("prices each paid item in the wallet currency, with the rate when converted", () => {
     const [ada, paidInUsd] = toPayrunRows([makeRunItem(), grace], quote);
 
-    expect(ada).toMatchObject({ cost: 8870, walletCurrency: "CAD", rate: null });
+    expect(ada).toMatchObject({ cost: 8870, rate: null });
     expect(paidInUsd).toMatchObject({ cost: 6849.32, rate: "1 CAD = $0.7300" });
   });
 

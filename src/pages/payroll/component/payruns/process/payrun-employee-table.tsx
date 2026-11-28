@@ -3,6 +3,7 @@ import { ChevronDownIcon } from "@/components/shared/icons";
 import type { PayrollRunItem } from "@/utils/lib/types/payroll.types";
 import { CountryFlag } from "../../../common/country-flag";
 import { formatMoney } from "../../../common/format-money";
+import { runItemName } from "../schedule-view";
 import { EmployeePayBreakdown } from "./employee-pay-breakdown";
 import { countryName, employeeDeductions, type PayrunRow } from "./process-view";
 
@@ -10,7 +11,8 @@ interface PayrunEmployeeTableProps {
   rows: PayrunRow[];
   walletCurrency: string;
   payDate: string;
-  onAddAdjustment: (item: PayrollRunItem) => void;
+  /** For the hire the item pays; items without one cannot be adjusted. */
+  onAddAdjustment: (hireId: string) => void;
   onSkip: (item: PayrollRunItem) => void;
   onInclude: (item: PayrollRunItem) => void;
 }
@@ -56,7 +58,7 @@ export const PayrunEmployeeTable = ({
   const [country, setCountry] = useState(ALL_COUNTRIES);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const countryOf = (row: PayrunRow) => countryName(row.item.employee.country);
+  const countryOf = (row: PayrunRow) => countryName(row.item.employee?.country ?? null);
   const countries = [...new Set(rows.map(countryOf))];
   const visibleRows =
     country === ALL_COUNTRIES ? rows : rows.filter((row) => countryOf(row) === country);
@@ -86,8 +88,9 @@ export const PayrunEmployeeTable = ({
           <tbody>
             {visibleRows.map((row, index) => {
               const { item } = row;
-              const name = item.employee.full_name ?? item.employee.email ?? "—";
-              const code = item.employee.country;
+              const name = runItemName(item);
+              const code = item.employee?.country ?? null;
+              const hireId = item.employee?.hire_id;
               const isExpanded = expandedId === item.item_id;
               const isStriped = index % 2 === 1 && !isExpanded;
               const skipped = item.status === "skipped";
@@ -142,8 +145,9 @@ export const PayrunEmployeeTable = ({
                       <td colSpan={columns.length + 1} className="text-left">
                         <EmployeePayBreakdown
                           row={row}
+                          walletCurrency={walletCurrency}
                           payDate={payDate}
-                          onAddAdjustment={() => onAddAdjustment(item)}
+                          onAddAdjustment={hireId ? () => onAddAdjustment(hireId) : undefined}
                           onSkip={() => onSkip(item)}
                           onInclude={() => onInclude(item)}
                         />

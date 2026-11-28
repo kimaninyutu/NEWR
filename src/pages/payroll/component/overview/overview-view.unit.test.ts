@@ -1,13 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeSchedule, makeTotals } from "@/test/factories/payroll";
 import type { PayrollReportMonth } from "@/utils/lib/types/payroll.types";
 import {
-  changeLabel,
   cutOffCountdown,
   mainCurrency,
   monthKey,
   monthTotals,
-  previousMonthKey,
   runStatusLabel,
   soonestRun,
 } from "./overview-view";
@@ -24,14 +22,9 @@ const month = (
   ...totals,
 });
 
-describe("monthKey and previousMonthKey", () => {
-  it("name the month as the reports summary does", () => {
+describe("monthKey", () => {
+  it("names the month as the reports summary does", () => {
     expect(monthKey(new Date(2027, 1, 20))).toBe("2027-02");
-    expect(previousMonthKey(new Date(2027, 1, 20))).toBe("2027-01");
-  });
-
-  it("go back a year from January", () => {
-    expect(previousMonthKey(new Date(2027, 0, 5))).toBe("2026-12");
   });
 });
 
@@ -73,29 +66,41 @@ describe("monthTotals", () => {
 });
 
 describe("mainCurrency", () => {
-  it("is the currency with the most cost", () => {
-    expect(
-      mainCurrency([
-        { currency: "USD", runs: 1, deductions: 0, net: 0, totalCost: 1200 },
-        { currency: "CAD", runs: 1, deductions: 0, net: 0, totalCost: 10360 },
-      ]),
-    ).toBe("CAD");
+  const total = (currency: string, totalCost: number) => ({
+    currency,
+    runs: 1,
+    deductions: 0,
+    net: 0,
+    totalCost,
+  });
+  const fundedIn = (currency: string, schedule_id = `sched_${currency}`) =>
+    makeSchedule({
+      schedule_id,
+      wallet: { account_id: `wallet_${currency}`, currency, balance: "0", status: "active" },
+    });
+
+  it("is the currency of the wallet that funds the most schedules, whatever the amounts", () => {
+    // Amounts in different currencies are not comparable: ¥600,000 is not more than $5,000.
+    const totals = [total("JPY", 600000), total("CAD", 5000)];
+    const schedules = [fundedIn("CAD", "a"), fundedIn("CAD", "b"), fundedIn("JPY")];
+
+    expect(mainCurrency(totals, schedules)).toBe("CAD");
+  });
+
+  it("skips a funding currency that paid nothing this month", () => {
+    const schedules = [fundedIn("GBP", "a"), fundedIn("GBP", "b"), fundedIn("CAD")];
+
+    expect(mainCurrency([total("CAD", 5000)], schedules)).toBe("CAD");
+  });
+
+  it("falls back to the most cost only when no schedule's wallet paid this month", () => {
+    const totals = [total("USD", 1200), total("CAD", 10360)];
+
+    expect(mainCurrency(totals, [fundedIn("GBP")])).toBe("CAD");
   });
 
   it("is null without any totals", () => {
-    expect(mainCurrency([])).toBeNull();
-  });
-});
-
-describe("changeLabel", () => {
-  it("compares this month with last month to one decimal", () => {
-    expect(changeLabel(10360, 9000)).toBe("+15.1% vs last month");
-    expect(changeLabel(950, 1000)).toBe("-5.0% vs last month");
-  });
-
-  it("is null when last month had nothing to compare with", () => {
-    expect(changeLabel(10360, 0)).toBeNull();
-    expect(changeLabel(10360, undefined)).toBeNull();
+    expect(mainCurrency([], [fundedIn("CAD")])).toBeNull();
   });
 });
 
@@ -117,21 +122,27 @@ describe("soonestRun", () => {
 });
 
 describe("cutOffCountdown", () => {
-  it("counts down to the end of the cut-off day", () => {
-    expect(cutOffCountdown("2027-02-24", new Date(2027, 1, 20, 12, 0))).toEqual({
+  // West of UTC, where the local day ends hours after the API's.
+  beforeEach(() => {
+    vi.stubEnv("TZ", "America/Toronto");
+  });
+
+  it("counts down to the end of the cut-off day in UTC, as the API compares it", () => {
+    expect(cutOffCountdown("2027-02-24", new Date("2027-02-20T12:00:00Z"))).toEqual({
       days: 4,
       hours: 12,
       minutes: 0,
     });
-    expect(cutOffCountdown("2027-02-24", new Date(2027, 1, 24, 23, 30))).toEqual({
+    expect(cutOffCountdown("2027-02-24", new Date("2027-02-24T23:30:00Z"))).toEqual({
       days: 0,
       hours: 0,
       minutes: 30,
     });
   });
 
-  it("is null once the cut-off day is over", () => {
-    expect(cutOffCountdown("2027-02-24", new Date(2027, 1, 25, 0, 0))).toBeNull();
+  it("is null once the cut-off day is over in UTC, even if it is still that day locally", () => {
+    // 8pm on Feb 24 in Toronto.
+    expect(cutOffCountdown("2027-02-24", new Date("2027-02-25T01:00:00Z"))).toBeNull();
   });
 });
 

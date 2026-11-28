@@ -35,7 +35,7 @@ export const AddAdjustmentModal = ({ scheduleId, hireId, onAdded }: AddAdjustmen
     hireId ? null : `schedules/${encodeURIComponent(scheduleId)}`,
   );
 
-  const add = async ({ label, amount, toggled, choices }: NewLineItem) => {
+  const add = async ({ label, amount, oneTime, choices }: NewLineItem) => {
     const kind = choices.kind as PayrollAdjustmentKind;
     const body: CreateAdjustmentRequest = {
       schedule_id: scheduleId,
@@ -43,7 +43,7 @@ export const AddAdjustmentModal = ({ scheduleId, hireId, onAdded }: AddAdjustmen
       kind,
       name: label,
       amount,
-      one_time: !toggled,
+      one_time: oneTime,
     };
     await payroll.post("adjustments", body);
     onAdded?.();
@@ -88,6 +88,7 @@ export const AddAdjustmentModal = ({ scheduleId, hireId, onAdded }: AddAdjustmen
       toggle={{
         label: "Make this a recurring adjustment",
         helperText: "Apply this adjustment to future payruns.",
+        turnsOn: "recurring",
       }}
       selects={[...employeeSelect, typeSelect]}
       onCancel={closeModal}

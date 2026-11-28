@@ -2,7 +2,9 @@ import type {
   PayrollFunding,
   PayrollFundingGroup,
   PayrollLine,
+  PayrollProcessedRun,
   PayrollQuote,
+  PayrollRun,
   PayrollRunItem,
   PayrollTotals,
 } from "@/utils/lib/types/payroll.types";
@@ -19,7 +21,6 @@ export interface PayrunRow {
   item: PayrollRunItem;
   /** Undefined for someone the quote does not pay (skipped). */
   cost: number | undefined;
-  walletCurrency: string;
   /** The locked rate when paid in another currency than the wallet's. */
   rate: string | null;
 }
@@ -67,14 +68,28 @@ export const toPayBreakdown = ({ lines }: PayrollRunItem): PayBreakdown => ({
   employerContributions: toPayLines(lines, ["employer_contribution"]),
 });
 
-export const toPayrunRows = (items: PayrollRunItem[], { funding }: PayrollQuote): PayrunRow[] =>
+/** Each item with its cost to the wallet; without a quote (it was refused) costs are unknown. */
+export const toPayrunRows = (items: PayrollRunItem[], quote?: PayrollQuote): PayrunRow[] =>
   items.map((item) => {
-    const paid = funding.items.find(({ item_id }) => item_id === item.item_id);
-    const group = funding.groups.find(({ currency }) => currency === item.currency);
+    const funding = quote?.funding;
+    const paid = funding?.items.find(({ item_id }) => item_id === item.item_id);
+    const group = funding?.groups.find(({ currency }) => currency === item.currency);
     return {
       item,
       cost: paid && Number(paid.cost),
-      walletCurrency: funding.currency,
-      rate: group?.rate ? rateLabel(funding.currency, group) : null,
+      rate: funding && group?.rate ? rateLabel(funding.currency, group) : null,
     };
   });
+
+/** A run read back after an unconfirmed code: processed once it is no longer scheduled. */
+export const isProcessedRun = (run: PayrollRun): run is PayrollProcessedRun =>
+  run.status !== "scheduled" && run.funding !== null;
+
+/** Whether processing priced the run as the business reviewed it. */
+export const sameDebit = (reviewed: PayrollFunding, priced: PayrollFunding) =>
+  reviewed.currency === priced.currency &&
+  Number(reviewed.total_debit) === Number(priced.total_debit);
+
+/** The employees a processed run did not pay, with why. */
+export const failedPayments = (run: PayrollProcessedRun) =>
+  run.items.filter(({ payment }) => payment?.status === "failed");
