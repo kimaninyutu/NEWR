@@ -8,14 +8,7 @@ import { formatMoney } from "../../common/format-money";
 import { LoadingStatus, StatCardShimmer } from "../../common/shimmer";
 import { usePayrollRead } from "../../common/use-payroll-read";
 import { MinusIcon, PeopleIcon, WalletIcon } from "./icons";
-import {
-  changeLabel,
-  mainCurrency,
-  monthKey,
-  monthTotals,
-  previousMonthKey,
-  type MonthTotal,
-} from "./overview-view";
+import { mainCurrency, monthKey, monthTotals, type MonthTotal } from "./overview-view";
 
 interface SummaryCardProps {
   label: string;
@@ -24,20 +17,11 @@ interface SummaryCardProps {
   /** The same figure in the month's other currencies. */
   others?: string[];
   detail: string;
-  change?: string | null;
   /** The whole card shimmers until its data is in. */
   loading: boolean;
 }
 
-const SummaryCard = ({
-  label,
-  icon,
-  value,
-  others = [],
-  detail,
-  change,
-  loading,
-}: SummaryCardProps) => {
+const SummaryCard = ({ label, icon, value, others = [], detail, loading }: SummaryCardProps) => {
   if (loading) return <StatCardShimmer />;
   return (
     <article className="min-h-[120px] border border-[#EEEEF4] bg-white px-4 py-3 space-y-3">
@@ -53,10 +37,7 @@ const SummaryCard = ({
           </p>
         ))}
       </div>
-      <div className="flex items-start gap-1 justify-between flex-col">
-        <p className="mt-1 body font-normal text-[#514A68]">{detail}</p>
-        {change && <p className=" body-xs text-[#078900]">{change}</p>}
-      </div>
+      <p className="mt-1 body font-normal text-[#514A68]">{detail}</p>
     </article>
   );
 };
@@ -70,26 +51,19 @@ interface PayrollSummaryCardsProps {
 }
 
 /**
- * This month's payroll from the reports summary, in the currency most of it is
- * in with the others listed below, compared with last month in that currency.
+ * This month's payroll from the reports summary, in the business's main
+ * wallet currency with the others listed below.
  */
 export const PayrollSummaryCards = ({ schedules, now }: PayrollSummaryCardsProps) => {
   const year = now.getFullYear();
   const report = usePayrollRead<PayrollReportsSummary>("reports/summary", { year });
-  // In January, last month is in last year's report.
-  const lastYear = usePayrollRead<PayrollReportsSummary>(
-    now.getMonth() === 0 ? "reports/summary" : null,
-    { year: year - 1 },
-  );
   const hires = useBusinessRead<{ counts: HiresCounts }>(businessApi.read, "hires", { limit: 1 });
 
-  const reportLoading = report.loading || lastYear.loading;
-  const months = [...(lastYear.data?.months ?? []), ...(report.data?.months ?? [])];
-  const current = monthTotals(months, monthKey(now));
-  const previous = monthTotals(months, previousMonthKey(now));
-  const currency = mainCurrency(current);
+  // The schedules' wallets pick the currency, so the figures wait for them too.
+  const reportLoading = report.loading || !schedules;
+  const current = monthTotals(report.data?.months ?? [], monthKey(now));
+  const currency = mainCurrency(current, schedules ?? []);
   const main = current.find((total) => total.currency === currency);
-  const before = previous.find((total) => total.currency === currency);
   const runs = current.reduce((sum, total) => sum + total.runs, 0);
   const onSchedules = schedules?.reduce((sum, schedule) => sum + schedule.employee_count, 0);
 
@@ -98,12 +72,11 @@ export const PayrollSummaryCards = ({ schedules, now }: PayrollSummaryCardsProps
     others: current
       .filter((total) => total !== main)
       .map((total) => `+ ${money(pick(total), total.currency)} ${total.currency}`),
-    change: main && changeLabel(pick(main), before && pick(before)),
   });
 
   return (
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {(reportLoading || hires.loading || !schedules) && (
+      {(reportLoading || hires.loading) && (
         <LoadingStatus label="Loading payroll summary" />
       )}
       <SummaryCard
@@ -116,7 +89,6 @@ export const PayrollSummaryCards = ({ schedules, now }: PayrollSummaryCardsProps
             ? `${runs} pay ${runs === 1 ? "run" : "runs"} · ${money(main.totalCost, main.currency)}`
             : "No pay runs yet"
         }
-        change={main && changeLabel(main.totalCost, before?.totalCost)}
       />
       <SummaryCard
         label="Active Workforce"

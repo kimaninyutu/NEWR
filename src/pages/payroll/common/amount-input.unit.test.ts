@@ -7,11 +7,10 @@ describe("parseAmountInput", () => {
     expect(parseAmountInput("1250.50")).toBe("1250.50");
   });
 
-  it("drops currency symbols, separators, spaces and a sign", () => {
+  it("accepts a leading $, thousands separators and surrounding spaces", () => {
     expect(parseAmountInput("$1,250.50")).toBe("1250.50");
-    expect(parseAmountInput(" CA$ 300 ")).toBe("300");
-    // The line's kind says which way it counts; the amount is always positive.
-    expect(parseAmountInput("-50")).toBe("50");
+    expect(parseAmountInput(" $300 ")).toBe("300");
+    expect(parseAmountInput("1,000,000")).toBe("1000000");
   });
 
   it("refuses an amount that is not more than zero, as the API does", () => {
@@ -23,5 +22,17 @@ describe("parseAmountInput", () => {
     expect(parseAmountInput("")).toBeNull();
     expect(parseAmountInput("abc")).toBeNull();
     expect(parseAmountInput("1.2.3")).toBeNull();
+  });
+
+  it("refuses input it would otherwise have to change, rather than guessing", () => {
+    // The adjustment's kind gives the sign; a typed minus is a mistake, not 200.
+    expect(parseAmountInput("-200")).toBeNull();
+    // Not 13.
+    expect(parseAmountInput("1e3")).toBeNull();
+    // European separators: not 1.25050.
+    expect(parseAmountInput("1.250,50")).toBeNull();
+    // Misplaced separators.
+    expect(parseAmountInput("12,50")).toBeNull();
+    expect(parseAmountInput("CA$ 300")).toBeNull();
   });
 });

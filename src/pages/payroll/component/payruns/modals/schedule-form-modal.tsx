@@ -6,12 +6,14 @@ import Select from "@/components/shared/form/select";
 import { useModal } from "@/utils/hooks/useModal";
 import type {
   PayrollFrequency,
+  PayrollMetadata,
   PayrollSchedule,
   UpdateScheduleRequest,
 } from "@/utils/lib/types/payroll.types";
+import { metadataOptions } from "../../../common/metadata-options";
 import { ModalShell } from "../../../common/modal-shell";
 import { usePayrollApi } from "../../../common/use-payroll-api";
-import { frequencyLabel } from "../schedule-view";
+import { usePayrollRead } from "../../../common/use-payroll-read";
 
 interface ScheduleFormModalProps {
   schedule: PayrollSchedule;
@@ -28,17 +30,6 @@ interface ScheduleFormValues {
   firstPeriodStart: string;
   firstPayDate: string;
 }
-
-const FREQUENCIES: PayrollFrequency[] = [
-  "weekly",
-  "biweekly",
-  "semimonthly",
-  "monthly",
-];
-const frequencyOptions = FREQUENCIES.map((value) => ({
-  value,
-  label: frequencyLabel(value),
-}));
 
 const WEEKDAYS = [
   "monday",
@@ -117,6 +108,7 @@ export const ScheduleFormModal = ({
   const payroll = usePayrollApi();
   const saving = useGuardedMutation();
   const [values, setValues] = useState(() => valuesFrom(schedule));
+  const metadata = usePayrollRead<PayrollMetadata>("metadata");
 
   const setField = (name: keyof ScheduleFormValues, value: string) =>
     setValues((current) => ({ ...current, [name]: value }));
@@ -156,7 +148,9 @@ export const ScheduleFormModal = ({
           name="frequency"
           label="Payrun Frequency"
           optional
-          options={frequencyOptions}
+          disabled={!metadata.data}
+          errorMessage={metadata.error || undefined}
+          options={metadataOptions(metadata.data?.frequencies)}
           value={values.frequency}
           onChange={(event) => setField("frequency", event.target.value)}
         />

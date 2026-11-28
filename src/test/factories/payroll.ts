@@ -18,6 +18,12 @@ export const WALLET_ID = "00000000-0000-4000-8000-000000000000";
 /** GET payroll/metadata: the option lists the forms and filters offer. */
 export function makePayrollMetadata(): PayrollMetadata {
   return {
+    frequencies: [
+      { key: "weekly", label: "Weekly" },
+      { key: "biweekly", label: "Biweekly" },
+      { key: "semimonthly", label: "Semimonthly" },
+      { key: "monthly", label: "Monthly" },
+    ],
     run_statuses: [
       { key: "scheduled", label: "Scheduled" },
       { key: "processing", label: "Processing" },
@@ -116,6 +122,7 @@ export function makeRunItem(overrides: Partial<PayrollRunItem> = {}): PayrollRun
     employee: makePayrollEmployee(),
     status: "included",
     currency: "CAD",
+    payment: null,
     totals: makeTotals(),
     lines: [
       { kind: "earning", name: "Salary", amount: "10000.0000", source: "base" },
@@ -147,7 +154,7 @@ export function makeRunItem(overrides: Partial<PayrollRunItem> = {}): PayrollRun
 
 export function makeRun(overrides: Partial<PayrollRun> = {}): PayrollRun {
   const { next_run } = makeSchedule();
-  return { ...next_run!, items: [makeRunItem()], ...overrides };
+  return { ...next_run!, items: [makeRunItem()], funding: null, ...overrides };
 }
 
 /** A row of the pay run history: the schedule's open run, naming its schedule. */

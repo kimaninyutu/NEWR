@@ -49,12 +49,17 @@ export const toRunStats = (totals: PayrollTotals): PayRunStat[] => [
   { label: "Total Cost", amount: totals.total_cost },
 ];
 
+/** How a run item's employee is named; the API may no longer return them. */
+export const runItemName = ({ employee }: PayrollRunItem) =>
+  employee ? (employee.full_name ?? employee.email ?? "—") : "Removed employee";
+
 /** A schedule member before the schedule has a run to price them in. */
 export const toUnpricedEmployeeRow = (
   employee: PayrollEmployee,
   currency: string,
 ): Employee => ({
   id: employee.hire_id,
+  hireId: employee.hire_id,
   itemId: null,
   skipped: false,
   name: employee.full_name ?? employee.email ?? "—",
@@ -67,10 +72,11 @@ export const toUnpricedEmployeeRow = (
 });
 
 export const toEmployeeRow = (item: PayrollRunItem): Employee => ({
-  id: item.employee.hire_id,
+  id: item.employee?.hire_id ?? item.item_id,
+  hireId: item.employee?.hire_id ?? null,
   itemId: item.item_id,
   skipped: item.status === "skipped",
-  name: item.employee.full_name ?? item.employee.email ?? "—",
+  name: runItemName(item),
   gross: item.totals.gross,
   benefits: item.totals.benefits,
   tax: item.totals.tax,

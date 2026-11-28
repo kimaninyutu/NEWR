@@ -1,18 +1,28 @@
 import { useState } from "react";
 import axios from "axios";
+import { format, parseISO } from "date-fns";
 import { apiError } from "@/api/hooks/api-error";
 import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import Button from "@/components/shared/form/button";
 import { CloseIcon } from "@/components/shared/icons";
 import OtpInput from "@/components/shared/otp-input";
 import { useModal } from "@/utils/hooks/useModal";
-import type { PayrollProcessedRun } from "@/utils/lib/types/payroll.types";
+import type {
+  PayrollFunding,
+  PayrollProcessedRun,
+  PayrollRun,
+} from "@/utils/lib/types/payroll.types";
+import { formatMoney } from "../../../common/format-money";
+import { MutationAlert } from "../../../common/mutation-alert";
 import { usePayrollApi } from "../../../common/use-payroll-api";
+import { isProcessedRun } from "../process/process-view";
 
 interface ProcessOtpModalProps {
   runId: string;
   /** From "Process: start"; the emailed code confirms it. */
   confirmToken: string;
+  /** What "Process: start" priced: the debit the code authorizes. */
+  funding: PayrollFunding;
   onProcessed: (run: PayrollProcessedRun) => void;
   /** The rates or the token expired: the run must be reviewed again. */
   onExpired: (reason: string) => void;
@@ -28,6 +38,7 @@ const needsNewReview = (failure: unknown) =>
 export const ProcessOtpModal = ({
   runId,
   confirmToken,
+  funding,
   onProcessed,
   onExpired,
 }: ProcessOtpModalProps) => {
@@ -35,11 +46,13 @@ export const ProcessOtpModal = ({
   const payroll = usePayrollApi();
   const confirming = useGuardedMutation();
   const resending = useGuardedMutation();
+  const checking = useGuardedMutation();
   const [digits, setDigits] = useState<string[]>(Array(DIGIT_COUNT).fill(""));
   const [touched, setTouched] = useState(false);
   const [resent, setResent] = useState("");
 
-  const processPath = `runs/${encodeURIComponent(runId)}/process`;
+  const runPath = `runs/${encodeURIComponent(runId)}`;
+  const processPath = `${runPath}/process`;
   const code = digits.join("");
   const incomplete = code.length !== DIGIT_COUNT;
 
@@ -60,12 +73,30 @@ export const ProcessOtpModal = ({
             return null;
           }),
       (response) => {
-        if (!response) return;
-        closeModal();
-        onProcessed(response.data.data.run);
+        if (response) finish(response.data.data.run);
       },
     );
   };
+
+  const finish = (run: PayrollProcessedRun) => {
+    closeModal();
+    onProcessed(run);
+  };
+
+  /**
+   * After a confirm whose outcome is unknown (a timeout): the run shows
+   * whether the payouts went out. If they did, show the result; if not, the
+   * code can be entered again.
+   */
+  const checkStatus = () =>
+    void checking.run(
+      () => payroll.read<{ run: PayrollRun }>(runPath),
+      ({ data }) => {
+        const { run } = data.data;
+        if (isProcessedRun(run)) finish(run);
+        else confirming.reset();
+      },
+    );
 
   const resend = () => {
     setResent("");
@@ -75,7 +106,8 @@ export const ProcessOtpModal = ({
     );
   };
 
-  const error = confirming.error || resending.error;
+  const error = resending.error || checking.error;
+  const total = formatMoney(Number(funding.total_debit), funding.currency, 2);
 
   return (
     <section className="w-[calc(100vw-32px)] max-w-[402px] rounded-sm bg-white p-6 shadow-xl">
@@ -89,6 +121,10 @@ export const ProcessOtpModal = ({
       <p className="mt-4 body-sm text-[#363146]">
         Please enter the OTP code sent to your email to verify and complete this
         transaction. The code is valid for a short time.
+      </p>
+      <p className="mt-3 body-sm-semibold text-[#1D1A27]">
+        You are authorizing {total} from your {funding.currency} wallet. The rates are locked
+        until {format(parseISO(funding.locked_until), "h:mm a")}.
       </p>
 
       <div className="mt-8 space-y-3">
@@ -108,6 +144,13 @@ export const ProcessOtpModal = ({
         )}
       </div>
 
+      <div className="mt-4">
+        <MutationAlert
+          error={confirming.error}
+          uncertain={confirming.uncertain}
+          onRefreshStatus={checkStatus}
+        />
+      </div>
       {error && (
         <p role="alert" className="mt-4 body-sm text-(--color-text-error)">
           {error}

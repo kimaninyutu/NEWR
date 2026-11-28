@@ -1,30 +1,36 @@
-import { addDays, addMonths, format, isValid, parseISO, subDays } from "date-fns";
-import type {
-  CreateScheduleRequest,
-  PayrollFrequency,
-} from "@/utils/lib/types/payroll.types";
+import {
+  addDays,
+  addMonths,
+  differenceInCalendarDays,
+  format,
+  isValid,
+  isWeekend,
+  parseISO,
+  startOfMonth,
+  subDays,
+} from "date-fns";
+import type { CreateScheduleRequest, PayrollFrequency } from "@/utils/lib/types/payroll.types";
+import { frequencyLabel } from "./schedule-view";
 
-export type ScheduleFrequency = "Weekly" | "Bi-weekly" | "Monthly";
+const PAYROLL_FREQUENCIES: readonly string[] = [
+  "weekly",
+  "biweekly",
+  "semimonthly",
+  "monthly",
+] satisfies PayrollFrequency[];
 
-const API_FREQUENCY: Record<ScheduleFrequency, PayrollFrequency> = {
-  Weekly: "weekly",
-  "Bi-weekly": "biweekly",
-  Monthly: "monthly",
-};
-
-/** The form frequency for an API pay frequency the form offers, else undefined. */
-export const scheduleFrequencyFor = (frequency: string | null | undefined) =>
-  (Object.keys(API_FREQUENCY) as ScheduleFrequency[]).find(
-    (key) => API_FREQUENCY[key] === frequency,
-  );
+export const isPayrollFrequency = (value: string | null | undefined): value is PayrollFrequency =>
+  value != null && PAYROLL_FREQUENCIES.includes(value);
 
 const isoDate = (date: Date) => format(date, "yyyy-MM-dd");
 
 export interface ScheduleValues {
   name: string;
-  frequency: ScheduleFrequency;
+  frequency: PayrollFrequency;
   /** First pay period start, as an ISO date (yyyy-MM-dd). */
   periodStart: string;
+  /** First payment date, as an ISO date; the business picks it. */
+  payDate: string;
 }
 
 export interface SchedulePeriod {
@@ -33,57 +39,135 @@ export interface SchedulePeriod {
   payDate: Date;
 }
 
-/** Days between the end of a pay period and its payment date. */
-export const PAY_DELAY_DAYS = 2;
+/** Semimonthly periods start on these days of the month. */
+const SEMIMONTHLY_DAYS = [1, 16];
 
-/** Days before the first payment date by which the wallet must be funded. */
-const FUNDING_LEAD_DAYS = 5;
+/**
+ * The start of the schedule's `index`th period. Every period is counted from
+ * the first one, as the API derives them: weekly +7, biweekly +14,
+ * semimonthly halves, monthly the same day (clamped to the month's length).
+ */
+const periodStartAt = (first: Date, frequency: PayrollFrequency, index: number) => {
+  switch (frequency) {
+    case "weekly":
+      return addDays(first, 7 * index);
+    case "biweekly":
+      return addDays(first, 14 * index);
+    case "monthly":
+      return addMonths(first, index);
+    case "semimonthly": {
+      const half = (first.getDate() === SEMIMONTHLY_DAYS[1] ? 1 : 0) + index;
+      const month = addMonths(startOfMonth(first), Math.floor(half / 2));
+      return addDays(month, SEMIMONTHLY_DAYS[half % 2] - 1);
+    }
+  }
+};
 
-const PERIOD_LENGTH_DAYS: Record<Exclude<ScheduleFrequency, "Monthly">, number> = {
-  Weekly: 7,
-  "Bi-weekly": 14,
+/** A period ends the day before the next one starts, so periods never leave a gap. */
+const periodEndAt = (first: Date, frequency: PayrollFrequency, index: number) =>
+  subDays(periodStartAt(first, frequency, index + 1), 1);
+
+const parseDate = (value: string) => {
+  const date = parseISO(value);
+  return isValid(date) ? date : null;
+};
+
+/** The first weekday after the first period ends: the pay date the form suggests. */
+const suggestedPayDate = (frequency: PayrollFrequency, periodStart: string) => {
+  const start = parseDate(periodStart);
+  if (!start) return "";
+  let payDate = addDays(periodEndAt(start, frequency, 0), 1);
+  while (isWeekend(payDate)) payDate = addDays(payDate, 1);
+  return isoDate(payDate);
+};
+
+/** The first day semimonthly periods can start on, on or after `today`. */
+const nextSemimonthlyStart = (today: Date) => {
+  const day = today.getDate();
+  if (SEMIMONTHLY_DAYS.includes(day)) return today;
+  const month = startOfMonth(today);
+  return day < SEMIMONTHLY_DAYS[1]
+    ? addDays(month, SEMIMONTHLY_DAYS[1] - 1)
+    : addMonths(month, 1);
 };
 
 export const createScheduleValues = (
-  frequency: ScheduleFrequency = "Bi-weekly",
-): ScheduleValues => ({
-  name: frequency === "Monthly" ? "Monthly Schedule" : "Bi-Weekly Schedule",
-  frequency,
-  periodStart: isoDate(new Date()),
-});
-
-export const isScheduleValid = (values: ScheduleValues) =>
-  values.name.trim() !== "" && isValid(parseISO(values.periodStart));
-
-const nextPeriodStart = (start: Date, frequency: ScheduleFrequency) =>
-  frequency === "Monthly"
-    ? addMonths(start, 1)
-    : addDays(start, PERIOD_LENGTH_DAYS[frequency]);
-
-/** A period ends the day before the next one starts, so periods never leave a gap. */
-const periodEnd = (start: Date, frequency: ScheduleFrequency) =>
-  subDays(nextPeriodStart(start, frequency), 1);
-
-/** The first `count` pay periods the schedule produces. */
-export const upcomingPeriods = (values: ScheduleValues, count: number): SchedulePeriod[] => {
-  let start = parseISO(values.periodStart);
-  if (!isValid(start)) return [];
-
-  return Array.from({ length: count }, () => {
-    const end = periodEnd(start, values.frequency);
-    const period = { start, end, payDate: addDays(end, PAY_DELAY_DAYS) };
-    start = nextPeriodStart(start, values.frequency);
-    return period;
-  });
+  frequency: PayrollFrequency = "biweekly",
+  today = new Date(),
+): ScheduleValues => {
+  const periodStart = isoDate(frequency === "semimonthly" ? nextSemimonthlyStart(today) : today);
+  return {
+    name: `${frequencyLabel(frequency)} Schedule`,
+    frequency,
+    periodStart,
+    payDate: suggestedPayDate(frequency, periodStart),
+  };
 };
 
-export const fundingDeadline = (firstPayDate: Date) =>
-  subDays(firstPayDate, FUNDING_LEAD_DAYS);
+/**
+ * The values after a change. A new frequency or period start moves the pay
+ * date back to the suggested one, since the old date was picked for another
+ * period.
+ */
+export const withScheduleChange = (
+  values: ScheduleValues,
+  change: Partial<ScheduleValues>,
+): ScheduleValues => {
+  const next = { ...values, ...change };
+  const periodChanged = "frequency" in change || "periodStart" in change;
+  return periodChanged && !("payDate" in change)
+    ? { ...next, payDate: suggestedPayDate(next.frequency, next.periodStart) }
+    : next;
+};
 
-/** The first payment date, as the API's yyyy-MM-dd. Undefined until the period start is valid. */
-export const firstPayDate = (values: ScheduleValues) => {
-  const [first] = upcomingPeriods(values, 1);
-  return first && isoDate(first.payDate);
+export interface ScheduleProblem {
+  field: keyof ScheduleValues;
+  message: string;
+}
+
+const problemWith = (field: keyof ScheduleValues, message: string): ScheduleProblem => ({
+  field,
+  message,
+});
+
+/** Why the API would refuse the schedule, and which field to fix; null when it can be saved. */
+export const scheduleProblem = (values: ScheduleValues): ScheduleProblem | null => {
+  if (!values.name.trim()) return problemWith("name", "Enter a schedule name.");
+  const start = parseDate(values.periodStart);
+  if (!start) return problemWith("periodStart", "Pick the pay period start.");
+  if (values.frequency === "semimonthly" && !SEMIMONTHLY_DAYS.includes(start.getDate()))
+    return problemWith(
+      "periodStart",
+      "Semimonthly pay periods start on the 1st or the 16th of the month.",
+    );
+  const payDate = parseDate(values.payDate);
+  if (!payDate) return problemWith("payDate", "Pick the pay date.");
+  if (isWeekend(payDate)) return problemWith("payDate", "Pick a pay date on a weekday.");
+  if (payDate < start)
+    return problemWith("payDate", "The pay date must be on or after the pay period start.");
+  return null;
+};
+
+export const isScheduleValid = (values: ScheduleValues) => scheduleProblem(values) === null;
+
+/**
+ * The first `count` pay periods the schedule produces. Each is paid the same
+ * number of days after its end as the first, as the API pays them.
+ */
+export const upcomingPeriods = (values: ScheduleValues, count: number): SchedulePeriod[] => {
+  const first = parseDate(values.periodStart);
+  const firstPayDate = parseDate(values.payDate);
+  if (!first || !firstPayDate) return [];
+  const payDelay = differenceInCalendarDays(firstPayDate, periodEndAt(first, values.frequency, 0));
+
+  return Array.from({ length: count }, (_, index) => {
+    const end = periodEndAt(first, values.frequency, index);
+    return {
+      start: periodStartAt(first, values.frequency, index),
+      end,
+      payDate: addDays(end, payDelay),
+    };
+  });
 };
 
 /**
@@ -92,12 +176,11 @@ export const firstPayDate = (values: ScheduleValues) => {
  */
 export const toCreateScheduleRequest = (
   values: ScheduleValues,
-  payDate: string,
   walletAccountId?: string,
 ): CreateScheduleRequest => ({
   name: values.name.trim(),
-  frequency: API_FREQUENCY[values.frequency],
+  frequency: values.frequency,
   first_period_start: values.periodStart,
-  first_pay_date: payDate,
+  first_pay_date: values.payDate,
   wallet_account_id: walletAccountId,
 });

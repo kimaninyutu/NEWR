@@ -6,17 +6,17 @@ import { employeeDeductions } from "./process-view";
 
 interface PayrunStatCardsProps {
   run: PayrollRunSummary;
-  /** From the quote: FX fees depend on the locked rates. */
-  fxFees: string;
+  /** From the quote: FX fees depend on the locked rates. Unknown while the run cannot be priced. */
+  fxFees: string | undefined;
 }
 
 /** The run's totals, in the wallet currency. */
 export const PayrunStatCards = ({ run, fxFees }: PayrunStatCardsProps) => {
-  const cards: { label: string; amount: number; icon: ReactNode }[] = [
+  const cards: { label: string; amount: number | undefined; icon: ReactNode }[] = [
     { label: "Total Employer Cost", amount: Number(run.totals.total_cost), icon: <USDIcon /> },
     { label: "Employee Deductions", amount: employeeDeductions(run.totals), icon: <MinusIcon /> },
     { label: "Net Pay", amount: Number(run.totals.net), icon: <USDIcon /> },
-    { label: "FX Fees", amount: Number(fxFees), icon: <MinusIcon /> },
+    { label: "FX Fees", amount: fxFees === undefined ? undefined : Number(fxFees), icon: <MinusIcon /> },
   ];
 
   return (
@@ -27,7 +27,9 @@ export const PayrunStatCards = ({ run, fxFees }: PayrunStatCardsProps) => {
             {card.icon}
             {card.label}
           </p>
-          <p className="h5 text-[#3C329D]">{formatMoney(card.amount, run.currency, 2)}</p>
+          <p className="h5 text-[#3C329D]">
+            {card.amount === undefined ? "—" : formatMoney(card.amount, run.currency, 2)}
+          </p>
         </div>
       ))}
     </section>

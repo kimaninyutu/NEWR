@@ -2,6 +2,7 @@ import Input from "@/components/shared/form/input";
 import Select from "@/components/shared/form/select";
 import type { PayrollMetadata } from "@/utils/lib/types/payroll.types";
 import { ActionFooter } from "../../common/action-footer";
+import { metadataOptions } from "../../common/metadata-options";
 import { usePayrollRead } from "../../common/use-payroll-read";
 import { isTaxInfoComplete, taxCountryOptions, type TaxInfo } from "./data";
 import { StepCard, StepLayout } from "./step-layout";
@@ -27,11 +28,7 @@ export const TaxInfoStep = ({
   error,
 }: TaxInfoStepProps) => {
   const metadata = usePayrollRead<PayrollMetadata>("metadata");
-  const frequencyOptions =
-    metadata.data?.remittance_frequencies.map(({ key, label }) => ({
-      label,
-      value: key,
-    })) ?? [];
+  const frequencyOptions = metadataOptions(metadata.data?.remittance_frequencies);
 
   const setField = (field: keyof TaxInfo, value: string) =>
     onChange({ ...values, [field]: value });

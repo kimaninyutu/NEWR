@@ -29,9 +29,10 @@ import { FxRatesCard } from "./fx-rates-card";
 import { PayrunEmployeeTable } from "./payrun-employee-table";
 import { PayrunReview } from "./payrun-review";
 import { PayrunStatCards } from "./payrun-stat-cards";
+import { formatMoney } from "../../../common/format-money";
 import { ProcessPayRunShimmer } from "./process-pay-run-shimmer";
-import { toPayrunRows } from "./process-view";
-import { RunBlockedCard } from "./run-blocked-card";
+import { sameDebit, toPayrunRows } from "./process-view";
+import { RunBlockedCard, RunBlockedNotice } from "./run-blocked-card";
 
 /**
  * Quoting is a POST but changes nothing the business sees: it prices the run
@@ -68,11 +69,17 @@ export const ProcessPayRun = () => {
   const processing = useGuardedMutation();
   const [stage, setStage] = useState<Stage>("details");
   const [authorized, setAuthorized] = useState(false);
-  const [expired, setExpired] = useState("");
+  /** Why the business must review again: the rates expired or the total changed. */
+  const [reviewAgain, setReviewAgain] = useState("");
   const [processed, setProcessed] = useState<PayrollProcessedRun>();
-  // Keep showing the last quote while fresh rates load.
+  // The price on screen: the last quote, kept while fresh rates load, or what
+  // processing priced when that differed from the review.
   const [quote, setQuote] = useState<PayrollQuote>();
-  if (quoteRead.data && quoteRead.data !== quote) setQuote(quoteRead.data);
+  const [lastRead, setLastRead] = useState<PayrollQuote>();
+  if (quoteRead.data && quoteRead.data !== lastRead) {
+    setLastRead(quoteRead.data);
+    setQuote(quoteRead.data);
+  }
 
   const backToPayRuns = () => navigate(payrollRoutes.home, { state: payRunsTabState });
 
@@ -95,18 +102,16 @@ export const ProcessPayRun = () => {
     repriceRun();
   };
 
-  const failedRead = [scheduleRead, runRead, quoteRead].find((read) => read.error);
+  // Without the schedule or run there is nothing to show, and nothing Edit
+  // Pay Run can fix. A refused quote is about the run itself (e.g. an
+  // employee with no net pay), so the run stays on screen to fix it.
+  const failedRead = [scheduleRead, runRead].find((read) => read.error);
   if (failedRead?.error) {
-    // Only a refused quote is about the run itself (e.g. an employee with no
-    // net pay), which Edit Pay Run can fix. A schedule or run that cannot be
-    // read (not found, no access, no business) cannot be fixed there.
-    const runNeedsChanges = failedRead === quoteRead && !failedRead.retryable;
     return (
       <RunBlockedCard
         reason={failedRead.error}
         onBack={backToPayRuns}
         onRetry={failedRead.retryable ? readAgain : undefined}
-        onEditPayRun={runNeedsChanges ? editPayRun : undefined}
       />
     );
   }
@@ -123,7 +128,10 @@ export const ProcessPayRun = () => {
     );
   }
   const run = runRead.data?.run;
-  if (!schedule || !run || !quote) return <ProcessPayRunShimmer onBack={backToPayRuns} />;
+  const quoteError = quoteRead.error;
+  const priced = quoteError ? undefined : quote;
+  if (!schedule || !run || (!priced && !quoteError))
+    return <ProcessPayRunShimmer onBack={backToPayRuns} />;
 
   const itemPath = (item: PayrollRunItem) =>
     `${runPath}/items/${encodeURIComponent(item.item_id)}`;
@@ -133,17 +141,17 @@ export const ProcessPayRun = () => {
     window.scrollTo({ top: 0 });
   };
 
-  const addAdjustment = (item: PayrollRunItem) =>
+  const addAdjustment = (hireId: string) =>
     openModal(
       <AddAdjustmentModal
         scheduleId={scheduleId}
-        hireId={item.employee.hire_id}
+        hireId={hireId}
         onAdded={repriceRun}
       />,
     );
 
   const skipEmployee = (item: PayrollRunItem) => {
-    const name = item.employee.full_name ?? item.employee.email ?? "this employee";
+    const name = item.employee?.full_name ?? item.employee?.email ?? "this employee";
     openModal(
       <ConfirmActionModal
         title="Skip Employee"
@@ -167,26 +175,53 @@ export const ProcessPayRun = () => {
   const includeEmployee = (item: PayrollRunItem) =>
     void including.run(() => payroll.post(`${itemPath(item)}/unskip`, {}), repriceRun);
 
-  const submit = () => {
-    setExpired("");
+  /**
+   * Processing prices the run again: the rates may have been re-locked, or
+   * someone changed the run. The code authorizes that price, so a total that
+   * differs from the reviewed one goes back to the business to authorize.
+   */
+  const askToAuthorize = (reviewed: PayrollQuote, started: PayrollProcessStart) => {
+    const inWallet = (amount: string) => formatMoney(Number(amount), started.funding.currency, 2);
+    setQuote(started);
+    setAuthorized(false);
+    setReviewAgain(
+      `The total changed from ${inWallet(reviewed.funding.total_debit)} to ${inWallet(started.funding.total_debit)} since you reviewed it. Check the figures and authorize the new total.`,
+    );
+    runRead.reload();
+  };
+
+  const submit = (reviewed: PayrollQuote) => {
+    setReviewAgain("");
     void processing.run(
       () => payroll.post<PayrollProcessStart>(`${runPath}/process`, undefined),
-      ({ data }) =>
+      ({ data }) => {
+        const started = data.data;
+        if (!sameDebit(reviewed.funding, started.funding)) return askToAuthorize(reviewed, started);
         openModal(
           <ProcessOtpModal
             runId={run.run_id}
-            confirmToken={data.data.confirm_token}
+            confirmToken={started.confirm_token}
+            funding={started.funding}
             onProcessed={setProcessed}
             onExpired={(reason) => {
-              setExpired(reason);
+              setReviewAgain(reason);
               quoteRead.reload();
             }}
           />,
-        ),
+        );
+      },
     );
   };
 
   const isDetails = stage === "details";
+  const toReview = (
+    <ActionFooter
+      onBack={backToPayRuns}
+      primaryLabel="Review and Submit"
+      primaryDisabled={!priced}
+      onPrimary={() => showStage("review")}
+    />
+  );
   const payDate = format(day(run.pay_date), "EEE MMM d");
 
   return (
@@ -206,9 +241,9 @@ export const ProcessPayRun = () => {
         </p>
       </header>
 
-      <PayrunStatCards run={run} fxFees={quote.funding.fx_fees} />
+      <PayrunStatCards run={run} fxFees={priced?.funding.fx_fees} />
 
-      {isDetails ? (
+      {isDetails || !priced ? (
         <>
           <MutationAlert
             error={including.error}
@@ -216,30 +251,36 @@ export const ProcessPayRun = () => {
             onRefreshStatus={refreshStatus}
           />
           <PayrunEmployeeTable
-            rows={toPayrunRows(run.items, quote)}
-            walletCurrency={quote.funding.currency}
+            rows={toPayrunRows(run.items, priced)}
+            walletCurrency={priced?.funding.currency ?? run.currency}
             payDate={payDate}
             onAddAdjustment={addAdjustment}
             onSkip={skipEmployee}
             onInclude={includeEmployee}
           />
-          <FxRatesCard
-            quote={quote}
-            refreshing={quoteRead.loading}
-            onRefreshRates={quoteRead.reload}
-            footer={
-              <ActionFooter
+          {priced ? (
+            <FxRatesCard
+              quote={priced}
+              refreshing={quoteRead.loading}
+              onRefreshRates={quoteRead.reload}
+              footer={toReview}
+            />
+          ) : (
+            <div className="space-y-6">
+              <RunBlockedNotice
+                reason={quoteError ?? "This pay run could not be priced."}
                 onBack={backToPayRuns}
-                primaryLabel="Review and Submit"
-                onPrimary={() => showStage("review")}
+                onRetry={quoteRead.retryable ? quoteRead.reload : undefined}
+                onEditPayRun={quoteRead.retryable ? undefined : editPayRun}
               />
-            }
-          />
+              {toReview}
+            </div>
+          )}
         </>
       ) : (
         <>
           <PayrunReview
-            quote={quote}
+            quote={priced}
             authorized={authorized}
             onAuthorizedChange={setAuthorized}
           />
@@ -248,11 +289,11 @@ export const ProcessPayRun = () => {
               onBack={() => showStage("details")}
               primaryLabel="Submit Payrun"
               primaryDisabled={!authorized || processing.busy || quoteRead.loading}
-              error={expired || processing.error}
+              error={reviewAgain || processing.error}
               errorAction={
                 processing.uncertain && <RefreshStatusButton onClick={refreshStatus} />
               }
-              onPrimary={submit}
+              onPrimary={() => submit(priced)}
             />
           </div>
         </>

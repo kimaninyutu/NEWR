@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
 import { renderWithProviders } from "@/test/render";
 import { makeBusinessState } from "@/test/factories/business";
+import { makePayrollMetadata } from "@/test/factories/payroll";
 import type { PayrollSettings } from "@/utils/lib/types/payroll.types";
 import PayRoll from "./payroll";
 import { payRunsTabState } from "./routes";
@@ -55,12 +56,7 @@ const wallets = [
   { account_id: "wallet-pending", currency: "USD", balance: "0", status: "pending" },
 ];
 
-const metadata = {
-  remittance_frequencies: [
-    { key: "quarterly", label: "Quarterly" },
-    { key: "monthly", label: "Monthly" },
-  ],
-};
+const metadata = makePayrollMetadata();
 
 /** Every read the wizard makes, with `settings` answered from a list in order. */
 function serveReads(...settings: PayrollSettings[]) {
@@ -221,10 +217,16 @@ describe("Payroll setup", () => {
     await clickButton(user, "Continue");
 
     // Ada is paid monthly, so the schedule starts as a monthly one.
-    expect(await screen.findByLabelText(/Payrun Frequency/)).toHaveValue("Monthly");
+    expect(await screen.findByRole("option", { name: "Monthly", selected: true })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Pay Period Start/, { selector: "input" }), {
       target: { value: "2027-01-01" },
     });
+    // The period ends Sun Jan 31, so the first weekday after it is suggested.
+    const payDate = screen.getByLabelText(/Payment Date/, { selector: "input" });
+    expect(payDate).toHaveValue("2027-02-01");
+    // The business picks its own pay date; no funding rule is made up here.
+    fireEvent.change(payDate, { target: { value: "2027-02-03" } });
+    expect(screen.queryByText(/Wallet needs to be funded/)).not.toBeInTheDocument();
     await clickButton(user, "Continue");
 
     // Only active wallets can fund payroll.
@@ -248,7 +250,7 @@ describe("Payroll setup", () => {
 
     const dialog = await screen.findByText("Payroll setup completed");
     expect(writes).toEqual([
-      { method: "PUT", path: "settings", body: { first_pay_date: "2027-02-02" } },
+      { method: "PUT", path: "settings", body: { first_pay_date: "2027-02-03" } },
       { method: "PUT", path: "settings", body: { wallet_account_id: WALLET_ID } },
       {
         method: "PUT",
@@ -272,7 +274,7 @@ describe("Payroll setup", () => {
           name: "Monthly Schedule",
           frequency: "monthly",
           first_period_start: "2027-01-01",
-          first_pay_date: "2027-02-02",
+          first_pay_date: "2027-02-03",
           wallet_account_id: WALLET_ID,
         },
       },

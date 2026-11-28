@@ -1,5 +1,6 @@
 import type { SelectOption } from "@/components/shared/form/select";
 import type { PayrollMetadata } from "@/utils/lib/types/payroll.types";
+import { metadataOptions } from "./metadata-options";
 import { usePayrollRead } from "./use-payroll-read";
 
 /** "partially_failed" as "Partially failed": shown until the metadata names it. */
@@ -18,7 +19,6 @@ export const statusLabel = (options: SelectOption[], status: string) =>
  */
 export function useStatusLabels(list: "run_statuses" | "payment_statuses") {
   const metadata = usePayrollRead<PayrollMetadata>("metadata");
-  const options =
-    metadata.data?.[list].map(({ key, label }) => ({ value: key, label })) ?? [];
+  const options = metadataOptions(metadata.data?.[list]);
   return { options, label: (status: string) => statusLabel(options, status) };
 }

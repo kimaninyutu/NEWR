@@ -9,6 +9,7 @@ import { makeBusinessState } from "@/test/factories/business";
 import {
   WALLET_ID,
   makePayrollEmployee,
+  makePayrollMetadata,
   makeRun,
   makeRunItem,
   makeSchedule,
@@ -49,6 +50,11 @@ function serveRun(run: PayrollRun = makeRun()) {
   );
   return reads;
 }
+
+// The schedule forms list the frequencies the API offers.
+beforeEach(() => {
+  server.use(http.get(`${payroll}/metadata`, () => ok(makePayrollMetadata())));
+});
 
 function LocationProbe() {
   return <p data-testid="location">{useLocation().pathname}</p>;
@@ -151,7 +157,7 @@ describe("Pay Runs tab", () => {
     await user.click(await screen.findByRole("button", { name: "Create Pay run Schedule" }));
     // The API takes the start day from the date, so there is no separate day picker.
     expect(screen.queryByRole("combobox", { name: /period starts|Pay Period Start/ })).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText(/Payrun Frequency/), "Bi-weekly");
+    await user.selectOptions(screen.getByLabelText(/Payrun Frequency/), "Biweekly");
     expect(screen.queryByRole("combobox", { name: /Pay Period Start/ })).not.toBeInTheDocument();
   });
 
@@ -178,12 +184,61 @@ describe("Pay Runs tab", () => {
           name: "Monthly Schedule",
           frequency: "monthly",
           first_period_start: "2027-01-01",
-          first_pay_date: "2027-02-02",
+          // The first weekday after the period ends on Sun Jan 31.
+          first_pay_date: "2027-02-01",
         },
       },
     ]);
     await user.click(screen.getByRole("button", { name: "View Payrun" }));
     expect(location()).toHaveTextContent("/payroll/pay-runs/sched_09/edit");
+  });
+
+  it("offers every frequency the API lists, and starts semimonthly periods on the 1st or 16th", async () => {
+    const writes: Write[] = [];
+    server.use(
+      http.get(`${payroll}/schedules`, () => ok({ schedules: [] })),
+      http.post(`${payroll}/schedules`, recordTo(writes, { schedule: { schedule_id: "sched_09" } })),
+    );
+    const { user } = renderPayRuns("/payroll");
+
+    await user.click(await screen.findByRole("button", { name: "Create Pay run Schedule" }));
+    await user.selectOptions(await screen.findByLabelText(/Payrun Frequency/), "Semimonthly");
+    const periodStart = screen.getByLabelText(/Pay Period Start/, { selector: "input" });
+    fireEvent.change(periodStart, { target: { value: "2027-01-10" } });
+
+    expect(screen.getByText(/start on the 1st or the 16th/)).toBeInTheDocument();
+    const create = screen.getByRole("button", { name: "Create Schedule" });
+    expect(create).toBeDisabled();
+
+    fireEvent.change(periodStart, { target: { value: "2027-01-16" } });
+    await user.click(create);
+
+    await screen.findByText(/Add the employees you want to pay/);
+    expect(writes).toEqual([
+      expect.objectContaining({
+        body: expect.objectContaining({
+          frequency: "semimonthly",
+          first_period_start: "2027-01-16",
+          first_pay_date: "2027-02-01",
+        }),
+      }),
+    ]);
+  });
+
+  it("refuses a pay date on a weekend", async () => {
+    server.use(http.get(`${payroll}/schedules`, () => ok({ schedules: [] })));
+    const { user } = renderPayRuns("/payroll");
+
+    await user.click(await screen.findByRole("button", { name: "Create Pay run Schedule" }));
+    fireEvent.change(screen.getByLabelText(/Pay Period Start/, { selector: "input" }), {
+      target: { value: "2027-01-01" },
+    });
+    fireEvent.change(screen.getByLabelText(/Payment Date/, { selector: "input" }), {
+      target: { value: "2027-02-06" },
+    });
+
+    expect(screen.getByText("Pick a pay date on a weekday.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create Schedule" })).toBeDisabled();
   });
 
   it("opens the schedule's run on its own process page", async () => {
@@ -234,13 +289,43 @@ describe("Pay Runs tab", () => {
           kind: "tax",
           name: "Provincial tax",
           amount: "300",
-          // The form's "recurring" switch starts on.
-          one_time: false,
+          // A one-off unless the business makes it recurring.
+          one_time: true,
         },
       },
     ]);
     // The card reads its schedule again, so its totals include the adjustment.
     await waitFor(() => expect(reads.schedules).toBe(2));
+  });
+
+  it("sends a recurring adjustment only when the business turns recurring on", async () => {
+    serveSchedule(makeSchedule());
+    const writes: Write[] = [];
+    let listReads = 0;
+    server.use(
+      http.get(`${payroll}/schedules`, () => {
+        listReads++;
+        return ok({ schedules: [makeSchedule()] });
+      }),
+      http.post(`${payroll}/adjustments`, recordTo(writes, { adjustment: {}, run: {} })),
+    );
+    const { user } = renderPayRuns("/payroll");
+
+    await user.click(await screen.findByRole("button", { name: "Add Adjustment" }));
+    await user.selectOptions(await screen.findByLabelText(/^Employee/), "Ada Lovelace");
+    await user.type(screen.getByLabelText(/^Name/), "Car allowance");
+    await user.type(screen.getByLabelText(/^Amount/), "150");
+    const recurring = screen.getByRole("switch", { name: "Make this a recurring adjustment" });
+    expect(recurring).not.toBeChecked();
+    await user.click(recurring);
+    await user.click(screen.getAllByRole("button", { name: "Add Adjustment" }).at(-1)!);
+
+    expect(await screen.findByText("Adjustment Added")).toBeInTheDocument();
+    expect(writes).toEqual([
+      expect.objectContaining({ body: expect.objectContaining({ one_time: false }) }),
+    ]);
+    // The tab reads the schedules again; wait so that read ends with this test.
+    await waitFor(() => expect(listReads).toBe(2));
   });
 });
 
@@ -391,6 +476,18 @@ describe("Edit Pay Run", () => {
     expect(screen.getByRole("button", { name: "Remove Employee" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add Adjustments" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Skip Employee" })).not.toBeInTheDocument();
+  });
+
+  it("offers only skipping for a run item whose employee the API no longer returns", async () => {
+    serveSchedule();
+    serveRun(makeRun({ items: [makeRunItem({ employee: null })] }));
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Actions for Removed employee" }));
+    expect(screen.getByRole("button", { name: "Skip Employee" })).toBeInTheDocument();
+    // Both need the hire, which the item no longer names.
+    expect(screen.queryByRole("button", { name: "Add Adjustments" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove Employee" })).not.toBeInTheDocument();
   });
 
   it("skips an employee for this pay run", async () => {
@@ -641,6 +738,20 @@ describe("Edit Pay Run", () => {
 
     const loading = await screen.findByRole("status", { name: "Loading wallets" });
     expect(loading.querySelector(".rolla-loader")).not.toBeNull();
+  });
+
+  it("lists the frequencies the API offers", async () => {
+    serveSchedule();
+    const { user } = renderPayRuns(editPath);
+
+    await user.click(await screen.findByRole("button", { name: "Edit Schedule" }));
+    const frequency = await screen.findByLabelText(/Payrun Frequency/);
+
+    await waitFor(() =>
+      expect(within(frequency).getAllByRole("option").map((option) => option.textContent)).toEqual(
+        expect.arrayContaining(["Weekly", "Biweekly", "Semimonthly", "Monthly"]),
+      ),
+    );
   });
 
   it("asks for a start day when a monthly schedule changes to weekly", async () => {

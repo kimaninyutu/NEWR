@@ -141,11 +141,12 @@ export const EditPayRun = () => {
 
   const openAdjustments = (employee: Employee) => {
     const item = runItem(employee);
-    if (!run || !item) return;
+    if (!run || !item || !employee.hireId) return;
     openModal(
       <EmployeePayDetailModal
         scheduleId={scheduleId}
         runId={run.run_id}
+        hireId={employee.hireId}
         item={item}
         onChanged={runRead.reload}
       />,
@@ -185,27 +186,29 @@ export const EditPayRun = () => {
     );
   };
 
-  const removeEmployee = (employee: Employee) =>
+  const removeEmployee = ({ hireId, name }: Employee) => {
+    if (!hireId) return;
     openModal(
       <ConfirmActionModal
         title="Remove Employee"
-        message={`Are you sure you want to remove ${employee.name} from this pay run schedule?`}
+        message={`Are you sure you want to remove ${name} from this pay run schedule?`}
         confirmLabel="Remove Employee"
         onConfirm={() =>
           payroll
-            .remove(`${schedulePath}/employees/${encodeURIComponent(employee.id)}`)
+            .remove(`${schedulePath}/employees/${encodeURIComponent(hireId)}`)
             .then(() => {
               reload();
               openModal(
                 <PayrunStatusModal
                   title="Employee Removed"
-                  message={`${employee.name} has been removed from this pay run schedule.`}
+                  message={`${name} has been removed from this pay run schedule.`}
                 />,
               );
             })
         }
       />,
     );
+  };
 
   return (
     <section className="space-y-5 py-6">

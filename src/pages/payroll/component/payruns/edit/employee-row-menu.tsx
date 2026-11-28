@@ -15,7 +15,8 @@ interface EmployeeRowMenuProps {
 
 /**
  * Row action menu for the Edit Pay Run employee table. Adjusting and skipping
- * act on the employee's item on the open run, so they need one.
+ * act on the employee's item on the open run, so they need one; adjusting and
+ * removing act on the hire, so they need that too.
  */
 export const EmployeeRowMenu = ({
   employee,
@@ -26,14 +27,15 @@ export const EmployeeRowMenu = ({
   onIncludeEmployee,
   onRemoveEmployee,
 }: EmployeeRowMenuProps) => {
+  const adjust: RowActionItem = {
+    key: "adjust",
+    label: "Add Adjustments",
+    icon: <PlusIcon color="#514A68" />,
+    onClick: onAddAdjustment,
+  };
   const runActions: RowActionItem[] = employee.itemId
     ? [
-        {
-          key: "adjust",
-          label: "Add Adjustments",
-          icon: <PlusIcon color="#514A68" />,
-          onClick: onAddAdjustment,
-        },
+        ...(employee.hireId ? [adjust] : []),
         employee.skipped
           ? {
               key: "include",
@@ -56,13 +58,17 @@ export const EmployeeRowMenu = ({
       onClose={onClose}
       items={[
         ...runActions,
-        {
-          key: "remove",
-          label: "Remove Employee",
-          icon: <TrashIcon />,
-          danger: true,
-          onClick: onRemoveEmployee,
-        },
+        ...(employee.hireId
+          ? [
+              {
+                key: "remove",
+                label: "Remove Employee",
+                icon: <TrashIcon />,
+                danger: true,
+                onClick: onRemoveEmployee,
+              },
+            ]
+          : []),
       ]}
     />
   );

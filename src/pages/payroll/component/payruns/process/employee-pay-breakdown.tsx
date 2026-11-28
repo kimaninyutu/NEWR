@@ -4,8 +4,10 @@ import { toPayBreakdown, type PayLine, type PayrunRow } from "./process-view";
 
 interface EmployeePayBreakdownProps {
   row: PayrunRow;
+  walletCurrency: string;
   payDate: string;
-  onAddAdjustment: () => void;
+  /** Absent when the item's employee is unknown: adjustments need the hire. */
+  onAddAdjustment?: () => void;
   onSkip: () => void;
   onInclude: () => void;
 }
@@ -33,12 +35,13 @@ const PayLineList = ({
 /** Expanded row content: earnings, deductions and employer contributions for one employee. */
 export const EmployeePayBreakdown = ({
   row,
+  walletCurrency,
   payDate,
   onAddAdjustment,
   onSkip,
   onInclude,
 }: EmployeePayBreakdownProps) => {
-  const { item, cost, walletCurrency, rate } = row;
+  const { item, cost, rate } = row;
   const breakdown = toPayBreakdown(item);
   const earnings = [
     ...breakdown.earnings,
@@ -66,16 +69,18 @@ export const EmployeePayBreakdown = ({
           "Not paid on this run"
         ) : (
           <>
-            Paid in {item.currency} on {payDate} &middot; Employer cost &asymp;{" "}
+            Paid in {item.currency} on {payDate} &middot; Net pay in {walletCurrency} &asymp;{" "}
             {formatMoney(cost, walletCurrency, 2)}
             {rate && ` at ${rate}`}
           </>
         )}
       </p>
       <div className="flex gap-5">
-        <Button size="SMALL" className="normal-case" onClick={onAddAdjustment}>
-          Add adjustment
-        </Button>
+        {onAddAdjustment && (
+          <Button size="SMALL" className="normal-case" onClick={onAddAdjustment}>
+            Add adjustment
+          </Button>
+        )}
         {skipped ? (
           <Button size="SMALL" color="WHITE" className="normal-case" onClick={onInclude}>
             Include

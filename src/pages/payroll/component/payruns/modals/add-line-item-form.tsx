@@ -11,8 +11,8 @@ export interface NewLineItem {
   label: string;
   /** The typed amount without currency symbols or separators, e.g. "1200.50". */
   amount: string;
-  /** State of the form's toggle (see `toggle.label` for its meaning). */
-  toggled: boolean;
+  /** Applies to the next processed run only; otherwise it recurs until removed. */
+  oneTime: boolean;
   /** The value picked in each of `selects`, by its name. */
   choices: Record<string, string>;
 }
@@ -29,8 +29,11 @@ export interface LineItemSelect {
 interface AddLineItemFormProps {
   title: string;
   actionLabel: string;
-  /** Switch at the bottom of the form, e.g. "One Time Payment". */
-  toggle: { label: string; helperText: string };
+  /**
+   * Switch at the bottom of the form. `turnsOn` says what switching it on
+   * means; either way a new line item starts as one-time.
+   */
+  toggle: { label: string; helperText: string; turnsOn: "oneTime" | "recurring" };
   onCancel: () => void;
   /** May return the API call; its failure is shown here and the form stays open. */
   onSubmit: (item: NewLineItem) => unknown;
@@ -52,7 +55,8 @@ export const AddLineItemForm = ({
   );
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
-  const [toggled, setToggled] = useState(true);
+  const [oneTime, setOneTime] = useState(true);
+  const switchedOn = toggle.turnsOn === "oneTime" ? oneTime : !oneTime;
   const submitting = useGuardedMutation();
 
   const submit = () => {
@@ -64,7 +68,7 @@ export const AddLineItemForm = ({
     }
     if (!label.trim()) return;
     if (!value) {
-      submitting.setError("Enter an amount greater than 0.");
+      submitting.setError("Enter an amount greater than 0, like 1,250.50.");
       return;
     }
     void submitting.run(
@@ -72,7 +76,7 @@ export const AddLineItemForm = ({
         onSubmit({
           label: label.trim(),
           amount: value,
-          toggled,
+          oneTime,
           choices,
         }),
       () => {},
@@ -123,8 +127,8 @@ export const AddLineItemForm = ({
           <div className="flex items-center justify-between">
             <p className="body-sm-semibold text-[#363146]">{toggle.label}</p>
             <Toggle
-              checked={toggled}
-              onChange={setToggled}
+              checked={switchedOn}
+              onChange={(on) => setOneTime(toggle.turnsOn === "oneTime" ? on : !on)}
               label={toggle.label}
             />
           </div>
