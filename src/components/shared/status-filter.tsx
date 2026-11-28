@@ -60,7 +60,7 @@ export function StatusFilter({
           id={id}
           role="listbox"
           aria-label={label}
-          className="absolute left-0 top-full z-20 mt-2 w-44 overflow-hidden rounded border border-(--color-primary) bg-(--color-surface-primary) py-1 shadow-lg"
+          className="absolute left-0 top-full z-20 mt-2 max-h-50 w-44 overflow-y-auto rounded border border-(--color-primary) bg-(--color-surface-primary) py-1 shadow-lg"
         >
           {options.map((option) => (
             <li key={option.value || "all"} role="none">
