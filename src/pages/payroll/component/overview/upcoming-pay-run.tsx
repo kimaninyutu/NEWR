@@ -29,7 +29,7 @@ export const UpcomingPayRun = ({ schedules, now, onOpenPayRuns }: UpcomingPayRun
     );
   }
 
-  const countdown = cutOffCountdown(run.cut_off_date, now);
+  const countdown = cutOffCountdown(run.cut_off_at, now);
   const notice = run.overdue
     ? "Pay date passed — process this pay run now."
     : countdown

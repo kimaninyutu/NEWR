@@ -1,10 +1,9 @@
 import type { PayrollAdjustmentKind } from "@/utils/lib/types/payroll.types";
 
 export interface Employee {
-  /** Identifies the row: the hire, or the run item when the hire is unknown. */
+  /** Identifies the row: the hire. */
   id: string;
-  /** Null for a run item whose employee the API no longer returns. */
-  hireId: string | null;
+  hireId: string;
   /** The employee's item on the open run; null while the schedule has no run. */
   itemId: string | null;
   skipped: boolean;

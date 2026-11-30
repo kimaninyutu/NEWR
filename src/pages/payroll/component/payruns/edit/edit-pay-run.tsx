@@ -141,7 +141,7 @@ export const EditPayRun = () => {
 
   const openAdjustments = (employee: Employee) => {
     const item = runItem(employee);
-    if (!run || !item || !employee.hireId) return;
+    if (!run || !item) return;
     openModal(
       <EmployeePayDetailModal
         scheduleId={scheduleId}
@@ -187,7 +187,6 @@ export const EditPayRun = () => {
   };
 
   const removeEmployee = ({ hireId, name }: Employee) => {
-    if (!hireId) return;
     openModal(
       <ConfirmActionModal
         title="Remove Employee"

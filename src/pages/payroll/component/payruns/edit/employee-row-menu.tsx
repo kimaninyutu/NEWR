@@ -35,7 +35,7 @@ export const EmployeeRowMenu = ({
   };
   const runActions: RowActionItem[] = employee.itemId
     ? [
-        ...(employee.hireId ? [adjust] : []),
+        adjust,
         employee.skipped
           ? {
               key: "include",
@@ -58,17 +58,13 @@ export const EmployeeRowMenu = ({
       onClose={onClose}
       items={[
         ...runActions,
-        ...(employee.hireId
-          ? [
-              {
-                key: "remove",
-                label: "Remove Employee",
-                icon: <TrashIcon />,
-                danger: true,
-                onClick: onRemoveEmployee,
-              },
-            ]
-          : []),
+        {
+          key: "remove",
+          label: "Remove Employee",
+          icon: <TrashIcon />,
+          danger: true,
+          onClick: onRemoveEmployee,
+        },
       ]}
     />
   );

@@ -6,8 +6,7 @@ interface EmployeePayBreakdownProps {
   row: PayrunRow;
   walletCurrency: string;
   payDate: string;
-  /** Absent when the item's employee is unknown: adjustments need the hire. */
-  onAddAdjustment?: () => void;
+  onAddAdjustment: () => void;
   onSkip: () => void;
   onInclude: () => void;
 }
@@ -76,11 +75,9 @@ export const EmployeePayBreakdown = ({
         )}
       </p>
       <div className="flex gap-5">
-        {onAddAdjustment && (
-          <Button size="SMALL" className="normal-case" onClick={onAddAdjustment}>
-            Add adjustment
-          </Button>
-        )}
+        <Button size="SMALL" className="normal-case" onClick={onAddAdjustment}>
+          Add adjustment
+        </Button>
         {skipped ? (
           <Button size="SMALL" color="WHITE" className="normal-case" onClick={onInclude}>
             Include

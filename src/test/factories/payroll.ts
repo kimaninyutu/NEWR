@@ -89,6 +89,7 @@ export function makeSchedule(
       period_end: "2027-02-28",
       pay_date: "2027-02-28",
       cut_off_date: "2027-02-24",
+      cut_off_at: "2027-02-25T00:00:00.000Z",
       status: "scheduled",
       overdue: false,
       currency: "CAD",
@@ -173,6 +174,7 @@ export function makeQuote(overrides: Partial<PayrollQuote> = {}): PayrollQuote {
   const { next_run } = makeSchedule();
   return {
     run: next_run!,
+    locked_totals: makeTotals(),
     wallet: { account_id: WALLET_ID, currency: funding.currency, balance: "50000.0000" },
     fees: funding.payout_fees,
     total_debit: funding.total_debit,

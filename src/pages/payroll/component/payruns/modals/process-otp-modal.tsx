@@ -11,6 +11,7 @@ import type {
   PayrollFunding,
   PayrollProcessedRun,
   PayrollRun,
+  PayrollTotals,
 } from "@/utils/lib/types/payroll.types";
 import { formatMoney } from "../../../common/format-money";
 import { MutationAlert } from "../../../common/mutation-alert";
@@ -21,7 +22,9 @@ interface ProcessOtpModalProps {
   runId: string;
   /** From "Process: start"; the emailed code confirms it. */
   confirmToken: string;
-  /** What "Process: start" priced: the debit the code authorizes. */
+  /** What "Process: start" priced at the locked rates: the total the code authorizes. */
+  lockedTotals: PayrollTotals;
+  /** The wallet debited and how long its rates stay locked. */
   funding: PayrollFunding;
   onProcessed: (run: PayrollProcessedRun) => void;
   /** The rates or the token expired: the run must be reviewed again. */
@@ -38,6 +41,7 @@ const needsNewReview = (failure: unknown) =>
 export const ProcessOtpModal = ({
   runId,
   confirmToken,
+  lockedTotals,
   funding,
   onProcessed,
   onExpired,
@@ -107,7 +111,7 @@ export const ProcessOtpModal = ({
   };
 
   const error = resending.error || checking.error;
-  const total = formatMoney(Number(funding.total_debit), funding.currency, 2);
+  const total = formatMoney(Number(lockedTotals.total_cost), funding.currency, 2);
 
   return (
     <section className="w-[calc(100vw-32px)] max-w-[402px] rounded-sm bg-white p-6 shadow-xl">

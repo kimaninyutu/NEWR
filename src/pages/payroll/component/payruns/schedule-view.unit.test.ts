@@ -17,15 +17,6 @@ describe("toEmployeeRow", () => {
   it("marks a skipped item", () => {
     expect(toEmployeeRow(makeRunItem({ status: "skipped" })).skipped).toBe(true);
   });
-
-  it("keeps an item whose employee the API no longer returns, without a hire to act on", () => {
-    expect(toEmployeeRow(makeRunItem({ employee: null }))).toMatchObject({
-      id: "item_01",
-      hireId: null,
-      itemId: "item_01",
-      name: "Removed employee",
-    });
-  });
 });
 
 describe("toUnpricedEmployeeRow", () => {

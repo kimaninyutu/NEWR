@@ -31,6 +31,7 @@ const weekly = makeSchedule({
     period_end: "2027-02-26",
     pay_date: "2027-02-26",
     cut_off_date: "2027-02-24",
+    cut_off_at: "2027-02-24T17:00:00.000Z",
   },
 });
 
@@ -97,11 +98,13 @@ function serveOverview(schedules: PayrollScheduleDetail[] = [monthly, weekly]) {
   return queries;
 }
 
-const renderOverview = () => {
+/** The main currency comes from the payroll settings' wallet, which the Payroll page reads. */
+const renderOverview = (mainCurrency = "CAD") => {
   const onOpenPayRuns = vi.fn();
-  const view = renderWithProviders(<PayrollOverview onOpenPayRuns={onOpenPayRuns} />, {
-    preloadedState: { business: makeBusinessState() },
-  });
+  const view = renderWithProviders(
+    <PayrollOverview mainCurrency={mainCurrency} onOpenPayRuns={onOpenPayRuns} />,
+    { preloadedState: { business: makeBusinessState() } },
+  );
   return { ...view, onOpenPayRuns };
 };
 
@@ -136,6 +139,29 @@ describe("Payroll Overview", () => {
     expect(net).toHaveTextContent("+ $1,000.00 USD");
   });
 
+  it("leads with the main currency even when another paid more", async () => {
+    serveOverview();
+    renderOverview("USD");
+
+    await screen.findByText("February 2027");
+    const net = card("Total Net Pay");
+    await waitFor(() => expect(net).toHaveTextContent("+ $8,870.00 CAD"));
+    expect(net).toHaveTextContent("$1,000.00");
+    expect(net).not.toHaveTextContent("USD");
+  });
+
+  it("shows the main currency at zero when only other currencies paid this month", async () => {
+    serveOverview();
+    renderOverview("GBP");
+
+    await screen.findByText("February 2027");
+    const net = card("Total Net Pay");
+    await waitFor(() => expect(net).toHaveTextContent("+ $8,870.00 CAD"));
+    expect(net).toHaveTextContent("£0.00");
+    expect(net).toHaveTextContent("+ $1,000.00 USD");
+    expect(card("Current Period")).toHaveTextContent("3 pay runs");
+  });
+
   it("counts active hires and who is on a pay schedule", async () => {
     serveOverview();
     renderOverview();
@@ -155,7 +181,6 @@ describe("Payroll Overview", () => {
   });
 
   it("counts down to the cut-off of the run paid first", async () => {
-    // The cut-off day ends at midnight UTC, as the API compares it.
     vi.setSystemTime(new Date("2027-02-20T12:00:00Z"));
     serveOverview();
     renderOverview();
@@ -166,12 +191,12 @@ describe("Payroll Overview", () => {
     expect(screen.getByText(/before February 24th/)).toBeInTheDocument();
     const countdown = within(screen.getByRole("region", { name: "Cut-Off Period" }));
     expect(countdown.getByText("Days").previousSibling).toHaveTextContent("4");
-    expect(countdown.getByText("Hours").previousSibling).toHaveTextContent("12");
+    expect(countdown.getByText("Hours").previousSibling).toHaveTextContent("5");
     expect(countdown.getByText("Minutes").previousSibling).toHaveTextContent("0");
   });
 
-  it("warns once the cut-off has passed", async () => {
-    vi.setSystemTime(new Date(2027, 1, 25, 9, 0));
+  it("warns once the cut-off has passed, even on the cut-off day", async () => {
+    vi.setSystemTime(new Date("2027-02-24T17:30:00Z"));
     serveOverview();
     renderOverview();
 

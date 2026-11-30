@@ -58,7 +58,7 @@ export const PayrunEmployeeTable = ({
   const [country, setCountry] = useState(ALL_COUNTRIES);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const countryOf = (row: PayrunRow) => countryName(row.item.employee?.country ?? null);
+  const countryOf = (row: PayrunRow) => countryName(row.item.employee.country);
   const countries = [...new Set(rows.map(countryOf))];
   const visibleRows =
     country === ALL_COUNTRIES ? rows : rows.filter((row) => countryOf(row) === country);
@@ -89,8 +89,7 @@ export const PayrunEmployeeTable = ({
             {visibleRows.map((row, index) => {
               const { item } = row;
               const name = runItemName(item);
-              const code = item.employee?.country ?? null;
-              const hireId = item.employee?.hire_id;
+              const code = item.employee.country;
               const isExpanded = expandedId === item.item_id;
               const isStriped = index % 2 === 1 && !isExpanded;
               const skipped = item.status === "skipped";
@@ -147,7 +146,7 @@ export const PayrunEmployeeTable = ({
                           row={row}
                           walletCurrency={walletCurrency}
                           payDate={payDate}
-                          onAddAdjustment={hireId ? () => onAddAdjustment(hireId) : undefined}
+                          onAddAdjustment={() => onAddAdjustment(item.employee.hire_id)}
                           onSkip={() => onSkip(item)}
                           onInclude={() => onInclude(item)}
                         />

@@ -86,6 +86,8 @@ export interface PayrollRunSummary {
   pay_date: string;
   /** Last day to confirm so a bank transfer lands on time; a cancelled run reopens until then. */
   cut_off_date: string;
+  /** The moment that day's cut-off passes. */
+  cut_off_at: string;
   status: PayrollRunStatus;
   /** A scheduled run whose pay date has passed. */
   overdue: boolean;
@@ -184,8 +186,7 @@ export interface PayrollItemPayment {
 
 export interface PayrollRunItem {
   item_id: string;
-  /** Null when the API can no longer return the hire (e.g. it was removed). */
-  employee: PayrollEmployee | null;
+  employee: PayrollEmployee;
   status: "included" | "skipped";
   currency: string;
   totals: PayrollTotals;
@@ -245,6 +246,8 @@ export interface PayrollCheck {
 /** POST runs/{id}/quote: the run priced with rates locked for 15 minutes. */
 export interface PayrollQuote {
   run: PayrollRunSummary;
+  /** The run's totals in the wallet currency at the locked rates; `run.totals` is at the live rate. */
+  locked_totals: PayrollTotals;
   wallet: { account_id: string; currency: string; balance: string };
   fees: string;
   total_debit: string;

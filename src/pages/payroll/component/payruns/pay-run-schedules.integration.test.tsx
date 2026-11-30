@@ -451,18 +451,6 @@ describe("Edit Pay Run", () => {
     expect(screen.queryByRole("button", { name: "Skip Employee" })).not.toBeInTheDocument();
   });
 
-  it("offers only skipping for a run item whose employee the API no longer returns", async () => {
-    serveSchedule();
-    serveRun(makeRun({ items: [makeRunItem({ employee: null })] }));
-    const { user } = renderPayRuns(editPath);
-
-    await user.click(await screen.findByRole("button", { name: "Actions for Removed employee" }));
-    expect(screen.getByRole("button", { name: "Skip Employee" })).toBeInTheDocument();
-    // Both need the hire, which the item no longer names.
-    expect(screen.queryByRole("button", { name: "Add Adjustments" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Remove Employee" })).not.toBeInTheDocument();
-  });
-
   it("skips an employee for this pay run", async () => {
     serveSchedule();
     const reads = serveRun();

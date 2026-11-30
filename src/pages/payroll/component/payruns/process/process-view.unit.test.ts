@@ -5,6 +5,7 @@ import {
   countryName,
   employeeDeductions,
   fundingSubtotal,
+  priceChange,
   rateLabel,
   toPayBreakdown,
   toPayrunRows,
@@ -105,5 +106,29 @@ describe("toPayrunRows", () => {
 
   it("leaves the cost out for someone the quote does not pay", () => {
     expect(toPayrunRows([alan], quote)[0].cost).toBeUndefined();
+  });
+});
+
+describe("priceChange", () => {
+  const reviewed = makeQuote();
+
+  it("is null when processing priced the run as reviewed", () => {
+    expect(priceChange(reviewed, makeQuote())).toBeNull();
+  });
+
+  it("names the locked total cost before and after when it changed", () => {
+    const priced = makeQuote({ locked_totals: makeTotals({ total_cost: "10500.0000" }) });
+
+    expect(priceChange(reviewed, priced)).toEqual({
+      from: 10360,
+      to: 10500,
+      currency: "CAD",
+    });
+  });
+
+  it("names the debit when only the fees changed", () => {
+    const priced = makeQuote({ funding: makeFunding({ total_debit: "8873.0000" }) });
+
+    expect(priceChange(reviewed, priced)).toEqual({ from: 8871.5, to: 8873, currency: "CAD" });
   });
 });

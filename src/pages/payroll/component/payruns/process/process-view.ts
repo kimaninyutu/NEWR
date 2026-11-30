@@ -85,10 +85,33 @@ export const toPayrunRows = (items: PayrollRunItem[], quote?: PayrollQuote): Pay
 export const isProcessedRun = (run: PayrollRun): run is PayrollProcessedRun =>
   run.status !== "scheduled" && run.funding !== null;
 
-/** Whether processing priced the run as the business reviewed it. */
-export const sameDebit = (reviewed: PayrollFunding, priced: PayrollFunding) =>
-  reviewed.currency === priced.currency &&
-  Number(reviewed.total_debit) === Number(priced.total_debit);
+/** A total before and after processing priced the run again, in the wallet currency. */
+export interface PriceChange {
+  from: number;
+  to: number;
+  currency: string;
+}
+
+/**
+ * How processing priced the run differently from the review, or null if it did
+ * not: the locked total cost the business authorizes, or the debit when only
+ * the fees moved.
+ */
+export const priceChange = (reviewed: PayrollQuote, priced: PayrollQuote): PriceChange | null => {
+  const change = (from: string, to: string): PriceChange => ({
+    from: Number(from),
+    to: Number(to),
+    currency: priced.funding.currency,
+  });
+  if (Number(reviewed.locked_totals.total_cost) !== Number(priced.locked_totals.total_cost))
+    return change(reviewed.locked_totals.total_cost, priced.locked_totals.total_cost);
+  if (
+    reviewed.funding.currency !== priced.funding.currency ||
+    Number(reviewed.funding.total_debit) !== Number(priced.funding.total_debit)
+  )
+    return change(reviewed.funding.total_debit, priced.funding.total_debit);
+  return null;
+};
 
 /** The employees a processed run did not pay, with why. */
 export const failedPayments = (run: PayrollProcessedRun) =>

@@ -38,14 +38,14 @@ const WarningIcon = () => (
 export const PayrunReview = ({ quote, authorized, onAuthorizedChange }: PayrunReviewProps) => {
   const { funding, checks } = quote;
   const inWallet = (amount: number) => formatMoney(amount, funding.currency, 2);
-  const total = inWallet(Number(funding.total_debit));
+  const debit = inWallet(Number(funding.total_debit));
   const fees = inWallet(Number(funding.payout_fees) + Number(funding.fx_fees));
   const convertedCurrencies = funding.groups
     .map((group) => group.currency)
     .filter((currency) => currency !== funding.currency);
 
   const submissionSteps = [
-    `${total} is taken from your ${funding.currency} wallet, including ${fees} in payout and FX fees.`,
+    `${debit} is taken from your ${funding.currency} wallet, including ${fees} in payout and FX fees.`,
     ...(convertedCurrencies.length
       ? [`Amounts are converted to ${listFormat.format(convertedCurrencies)} at the locked rates.`]
       : []),
@@ -119,7 +119,7 @@ export const PayrunReview = ({ quote, authorized, onAuthorizedChange }: PayrunRe
           className="mt-6"
           checked={authorized}
           onChange={onAuthorizedChange}
-          label={`I have reviewed the figures and authorize this payrun for ${total}.`}
+          label={`I have reviewed the figures and authorize this payrun for ${inWallet(Number(quote.locked_totals.total_cost))}.`}
         />
       </article>
     </>

@@ -9,6 +9,8 @@ import { UpcomingPayDays } from "./upcoming-pay-days";
 import { UpcomingPayRun } from "./upcoming-pay-run";
 
 interface PayrollOverviewProps {
+  /** The payroll settings' wallet currency. */
+  mainCurrency: string | null;
   onOpenPayRuns: () => void;
 }
 
@@ -28,7 +30,7 @@ const useNow = () => {
  * The Payroll landing tab. There is no overview endpoint: it is built from the
  * schedules, the pay run history, the reports summary and the hires' counts.
  */
-export const PayrollOverview = ({ onOpenPayRuns }: PayrollOverviewProps) => {
+export const PayrollOverview = ({ mainCurrency, onOpenPayRuns }: PayrollOverviewProps) => {
   const now = useNow();
   const schedules = usePayrollRead<{ schedules: PayrollSchedule[] }>("schedules");
 
@@ -38,7 +40,7 @@ export const PayrollOverview = ({ onOpenPayRuns }: PayrollOverviewProps) => {
 
   return (
     <div className="space-y-4 pt-5">
-      <PayrollSummaryCards schedules={list} now={now} />
+      <PayrollSummaryCards mainCurrency={mainCurrency} schedules={list} now={now} />
       <UpcomingPayRun schedules={list} now={now} onOpenPayRuns={onOpenPayRuns} />
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_220px]">
         <RecentPayRuns onViewAll={onOpenPayRuns} />
