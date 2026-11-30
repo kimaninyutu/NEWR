@@ -25,7 +25,9 @@ export const employeeName = (payment: PayrollPayment) =>
   payment.employee.full_name ?? payment.employee.email ?? "—";
 
 /** "November 2026", the month the summary's totals cover. */
-export const summaryMonth = (month: string) => format(parseISO(`${month}-01`), "MMMM yyyy");
+/** The Total Paid month: a payout counts in the month its run was processed, in UTC. */
+export const paidMonthCaption = (month: string) =>
+  `Runs processed in ${format(parseISO(`${month}-01`), "MMMM yyyy")} (UTC)`;
 
 export interface PaidTotal {
   currency: string;

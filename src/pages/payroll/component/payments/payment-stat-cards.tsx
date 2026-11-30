@@ -5,7 +5,7 @@ import type { PayrollPaymentsPage } from "@/utils/lib/types/payroll.types";
 import { formatMoney } from "../../common/format-money";
 import { LoadingStatus, StatCardShimmer } from "../../common/shimmer";
 import { PaidTotalsModal } from "./paid-totals-modal";
-import { type PaidTotal, paidTotals, summaryMonth } from "./payments-view";
+import { type PaidTotal, paidMonthCaption, paidTotals } from "./payments-view";
 
 interface StatCardProps {
   label: string;
@@ -71,7 +71,7 @@ export const PaymentStatCards = ({
     );
 
   const paid = summary ? paidTotals(summary.total_paid) : [];
-  const month = summary ? summaryMonth(summary.month) : "This month";
+  const caption = summary ? paidMonthCaption(summary.month) : "This month";
   const hidden = paid.length - SHOWN_CURRENCIES;
 
   return (
@@ -85,13 +85,13 @@ export const PaymentStatCards = ({
           hidden > 0 && (
             <button
               type="button"
-              onClick={() => openModal(<PaidTotalsModal totals={paid} month={month} />)}
+              onClick={() => openModal(<PaidTotalsModal totals={paid} caption={caption} />)}
               className="body-xs-semibold text-[#3C329D] underline">
               {moreCurrencies(hidden)}
             </button>
           )
         }
-        caption={month}
+        caption={caption}
       />
       <StatCard
         label="Pending Transactions"

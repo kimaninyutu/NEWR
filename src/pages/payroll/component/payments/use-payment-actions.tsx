@@ -3,13 +3,10 @@ import { apiError } from "@/api/hooks/api-error";
 import { useModal } from "@/utils/hooks/useModal";
 import type { PayrollPayment } from "@/utils/lib/types/payroll.types";
 import type { RowActionItem } from "../../common/row-action-menu";
-import { formatMoney } from "../../common/format-money";
 import { usePayrollApi } from "../../common/use-payroll-api";
-import { ConfirmActionModal } from "../payruns/components/confirm-action-modal";
-import { PayrunStatusModal } from "../payruns/modals/payrun-status-modal";
 import { ReceiptIcon, RetryIcon, ViewIcon } from "./icons";
 import { PaymentDetailModal } from "./payment-detail-modal";
-import { employeeName } from "./payments-view";
+import { RetryPaymentModal } from "./retry-payment-modal";
 
 /**
  * Opens an empty tab now, while the click still counts as the user's: popup
@@ -34,30 +31,8 @@ export function usePaymentActions(onRetried: () => void) {
   const payroll = usePayrollApi();
   const [receiptError, setReceiptError] = useState("");
 
-  const retry = (payment: PayrollPayment) => {
-    const path = `payments/${encodeURIComponent(payment.item_id)}`;
-    const amount = formatMoney(Number(payment.amount), payment.currency, 2);
-    openModal(
-      <ConfirmActionModal
-        title="Retry Payment"
-        message={`Retry ${employeeName(payment)}'s ${amount} payment? It is paid again from your ${payment.currency} wallet.`}
-        confirmLabel="Retry"
-        onConfirm={() =>
-          payroll
-            .post(`${path}/retry`, undefined)
-            .finally(onRetried)
-            .then(() =>
-              openModal(
-                <PayrunStatusModal
-                  title="Payment Retried"
-                  message={`${employeeName(payment)}'s payment is on its way again.`}
-                />,
-              ),
-            )
-        }
-      />,
-    );
-  };
+  const retry = (payment: PayrollPayment) =>
+    openModal(<RetryPaymentModal payment={payment} onRetried={onRetried} />);
 
   const downloadReceipt = (payment: PayrollPayment) => {
     const tab = openBlankTab();

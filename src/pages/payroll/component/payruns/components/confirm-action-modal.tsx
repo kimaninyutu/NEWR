@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import Button from "@/components/shared/form/button";
 import { useModal } from "@/utils/hooks/useModal";
@@ -8,6 +9,10 @@ interface ConfirmActionModalProps {
   message: string;
   confirmLabel: string;
   cancelLabel?: string;
+  /** More about what confirming does, below the message. */
+  children?: ReactNode;
+  /** Keeps confirm off, e.g. until what it acts on has loaded. */
+  confirmDisabled?: boolean;
   /** May return the API call; its failure is shown here and the dialog stays open. */
   onConfirm: () => unknown;
 }
@@ -23,6 +28,8 @@ export const ConfirmActionModal = ({
   message,
   confirmLabel,
   cancelLabel = "Cancel",
+  children,
+  confirmDisabled = false,
   onConfirm,
 }: ConfirmActionModalProps) => {
   const { closeModal } = useModal();
@@ -55,6 +62,7 @@ export const ConfirmActionModal = ({
       </div>
 
       <p className="body-sm text-[#363146] my-8">{message}</p>
+      {children}
 
       {confirming.error && (
         <p role="alert" className="body-sm text-(--color-text-error)">
@@ -68,7 +76,7 @@ export const ConfirmActionModal = ({
         </Button>
         <Button size="SMALL"
           className="flex-1"
-          disabled={confirming.busy}
+          disabled={confirmDisabled || confirming.busy}
           onClick={() => confirming.run(async () => onConfirm(), () => {})}>
           {confirmLabel}
         </Button>

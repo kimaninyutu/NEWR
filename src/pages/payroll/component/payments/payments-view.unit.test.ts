@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paidTotals, paymentMethodLabel, summaryMonth } from "./payments-view";
+import { paidMonthCaption, paidTotals, paymentMethodLabel } from "./payments-view";
 
 describe("paidTotals", () => {
   it("keeps the API's order rather than ranking amounts across currencies", () => {
@@ -22,7 +22,8 @@ describe("paidTotals", () => {
 
 describe("labels", () => {
   it("name the summary month and methods as the tab shows them", () => {
-    expect(summaryMonth("2026-11")).toBe("November 2026");
+    // A payout counts in the month its run was processed, in UTC.
+    expect(paidMonthCaption("2026-11")).toBe("Runs processed in November 2026 (UTC)");
     expect(paymentMethodLabel("ach")).toBe("ACH");
     expect(paymentMethodLabel("interac")).toBe("Interac");
   });

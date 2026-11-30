@@ -4,6 +4,7 @@ import type {
   PayrollMetadata,
   PayrollPayment,
   PayrollQuote,
+  PayrollRetryQuote,
   PayrollRun,
   PayrollRunItem,
   PayrollRunListItem,
@@ -163,6 +164,7 @@ export function makeRunListItem(overrides: Partial<PayrollRunListItem> = {}): Pa
   return {
     ...next_run!,
     schedule: { schedule_id: "sched_01", name: "Monthly payroll" },
+    can_reopen: false,
     ...overrides,
   };
 }
@@ -242,6 +244,21 @@ export function makePayment(overrides: Partial<PayrollPayment> = {}): PayrollPay
     totals: makeTotals({ gross: "10400.0000", net: "9120.0000", total_cost: "10560.0000" }),
     lines: makeRunItem().lines,
     updated_at: "2026-11-23T12:19:23.776Z",
+    ...overrides,
+  };
+}
+
+/** A retry paid from the wallet in the payout's currency, for `makePayment()`. */
+export function makeRetryQuote(overrides: Partial<PayrollRetryQuote> = {}): PayrollRetryQuote {
+  return {
+    payment: makePayment({ status: "failed" }),
+    payout: {
+      wallet: { account_id: WALLET_ID, currency: "CAD", balance: "50000.0000", status: "active" },
+      amount: "9120.0000",
+      fee: "1.5000",
+      total: "9121.5000",
+    },
+    conversion: null,
     ...overrides,
   };
 }

@@ -5,8 +5,8 @@ import { server } from "@/test/mocks/server";
 import { ok, payroll, recordTo, rejected, type Write } from "@/test/mocks/payroll-api";
 import { renderWithProviders } from "@/test/render";
 import { makeBusinessState } from "@/test/factories/business";
-import { makePayment, makePayrollMetadata } from "@/test/factories/payroll";
-import type { PayrollPayment } from "@/utils/lib/types/payroll.types";
+import { makePayment, makePayrollMetadata, makeRetryQuote } from "@/test/factories/payroll";
+import type { PayrollPayment, PayrollRetryQuote } from "@/utils/lib/types/payroll.types";
 import { Payments } from "./payments";
 
 // Built from Hiring_API.md: "Payroll" → Payments tab, View a payment, Retry a
@@ -39,13 +39,37 @@ const summary = {
   failed: 1,
 };
 
-/** Serves the tab, recording each list query. */
+/** Grace's retry, paid from the CAD wallet with its payout fee. */
+const retryQuote = makeRetryQuote({
+  payment: { ...makeRetryQuote().payment, item_id: "item_02" },
+});
+/** The CAD wallet is short: the retry is converted from the USD wallet. */
+const convertedRetryQuote: PayrollRetryQuote = {
+  ...retryQuote,
+  payout: { ...retryQuote.payout, wallet: { ...retryQuote.payout.wallet, balance: "0.0000" } },
+  conversion: {
+    from_wallet: { account_id: "wallet_usd", currency: "USD", balance: "10000.0000", status: "active" },
+    rate: 1.35,
+    display_rate: 1.35,
+    is_inverse: false,
+    converted: "9121.5000",
+    amount: "6756.6667",
+    fx_fee: "33.7833",
+    total: "6790.4500",
+  },
+};
+
+const serveRetryQuote = (quote: PayrollRetryQuote) =>
+  server.use(http.get(`${payroll}/payments/item_02/retry-quote`, () => ok(quote)));
+
+/** Serves the tab and Grace's retry quote, recording each list query. */
 function servePayments(
   payments: PayrollPayment[] = [pending, failed, completed],
   pagination = { page: 1, limit: 20, total: payments.length, total_pages: 1 },
   monthSummary = summary,
 ) {
   const reads = { list: [] as URLSearchParams[] };
+  serveRetryQuote(retryQuote);
   server.use(
     http.get(`${payroll}/payments`, ({ request }) => {
       const query = new URL(request.url).searchParams;
@@ -84,7 +108,7 @@ describe("Payments tab", () => {
     const paid = card("Total Paid");
     expect(paid).toHaveTextContent("$9,120.00");
     expect(paid).toHaveTextContent("$500.00");
-    expect(paid).toHaveTextContent("November 2026");
+    expect(paid).toHaveTextContent("Runs processed in November 2026 (UTC)");
     // Two currencies fit on the tile: nothing more to open.
     expect(within(paid).queryByRole("button")).not.toBeInTheDocument();
     expect(card("Pending Transactions")).toHaveTextContent("2");
@@ -111,7 +135,7 @@ describe("Payments tab", () => {
     await user.click(within(paid).getByRole("button", { name: "+ 2 more currencies" }));
 
     const popup = screen.getByRole("heading", { name: "Total Paid" }).closest("section")!;
-    expect(popup).toHaveTextContent("November 2026");
+    expect(popup).toHaveTextContent("Runs processed in November 2026 (UTC)");
     for (const amount of ["5,000.00", "600,000.00", "2,000.00", "150,000.00"])
       expect(popup).toHaveTextContent(amount);
   });
@@ -254,11 +278,78 @@ describe("Payments tab", () => {
 
     await openMenu(user, "Grace Hopper");
     await user.click(screen.getByRole("button", { name: "Retry Payment" }));
+
+    // The quote shows what the retry debits before it is sent.
+    const dialog = (await screen.findByText("Payout fee")).closest("section")!;
+    expect(within(dialog).getByText("Payout fee").parentElement).toHaveTextContent("$1.50");
+    expect(within(dialog).getByText("Total from your CAD wallet").parentElement).toHaveTextContent(
+      "$9,121.50",
+    );
+    expect(dialog).not.toHaveTextContent("Converted");
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(await screen.findByText("Payment Retried")).toBeInTheDocument();
     expect(writes).toEqual([{ method: "POST", path: "payments/item_02/retry" }]);
     // Read again at once, however the confirmation is closed.
+    await waitFor(() => expect(reads.list).toHaveLength(2));
+  });
+
+  it("shows the conversion when the payout's wallet is short", async () => {
+    servePayments();
+    serveRetryQuote(convertedRetryQuote);
+    const { user } = renderPayments();
+
+    await openMenu(user, "Grace Hopper");
+    await user.click(screen.getByRole("button", { name: "Retry Payment" }));
+
+    const dialog = (await screen.findByText("FX fee")).closest("section")!;
+    expect(dialog).toHaveTextContent("Converted from your USD wallet at 1 USD = 1.35 CAD");
+    expect(within(dialog).getByText("FX fee").parentElement).toHaveTextContent("$33.78");
+    expect(within(dialog).getByText("Total from your USD wallet").parentElement).toHaveTextContent(
+      "$6,790.45",
+    );
+  });
+
+  it("keeps Retry off until the quote arrives, and reads a failed quote again", async () => {
+    servePayments();
+    let quotes = 0;
+    server.use(
+      http.get(`${payroll}/payments/item_02/retry-quote`, () => {
+        quotes++;
+        return quotes === 1 ? rejected(422, "This payment can no longer be retried.") : ok(retryQuote);
+      }),
+    );
+    const { user } = renderPayments();
+
+    await openMenu(user, "Grace Hopper");
+    await user.click(screen.getByRole("button", { name: "Retry Payment" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This payment can no longer be retried.",
+    );
+    expect(screen.getByRole("button", { name: "Retry" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Payout fee")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+  });
+
+  it("says the payout is already being retried when another retry got there first", async () => {
+    const reads = servePayments();
+    server.use(
+      http.post(`${payroll}/payments/item_02/retry`, () =>
+        rejected(409, "This payment is already being retried."),
+      ),
+    );
+    const { user } = renderPayments();
+
+    await openMenu(user, "Grace Hopper");
+    await user.click(screen.getByRole("button", { name: "Retry Payment" }));
+    await screen.findByText("Payout fee");
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Retry in Progress")).toBeInTheDocument();
+    expect(screen.getByText("This payment is already being retried.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await waitFor(() => expect(reads.list).toHaveLength(2));
   });
 
@@ -273,6 +364,7 @@ describe("Payments tab", () => {
 
     await openMenu(user, "Grace Hopper");
     await user.click(screen.getByRole("button", { name: "Retry Payment" }));
+    await screen.findByText("Payout fee");
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -296,6 +388,7 @@ describe("Payments tab", () => {
 
     await openMenu(user, "Grace Hopper");
     await user.click(screen.getByRole("button", { name: "Retry Payment" }));
+    await screen.findByText("Payout fee");
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/We could not confirm the result/);

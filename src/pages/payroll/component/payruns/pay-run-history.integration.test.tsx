@@ -19,8 +19,8 @@ const upcoming = makeRunListItem({
   pay_date: "2027-03-31",
   cut_off_date: "2027-03-29",
 });
-/** Cancelled, and today (20 Feb) is before its cut-off: it can be reopened. */
-const reopenable = makeRunListItem({ status: "cancelled" });
+/** Cancelled, and the API says it can be reopened. */
+const reopenable = makeRunListItem({ status: "cancelled", can_reopen: true });
 const completed = makeRunListItem({
   run_id: "run_01",
   period_start: "2027-01-01",
@@ -251,32 +251,21 @@ describe("Pay run history", () => {
     await waitFor(() => expect(reads.runs).toHaveLength(2));
   });
 
-  it("stops offering reopen once the cut-off day has ended in UTC, as the API decides", async () => {
-    // 8pm on the cut-off day (Feb 24) in Toronto is already Feb 25 in UTC.
-    vi.stubEnv("TZ", "America/Toronto");
-    vi.setSystemTime(new Date("2027-02-25T01:00:00Z"));
-    serveHistory();
-    renderPayRuns();
+  it("offers reopen only when the API says the run can be reopened, whatever the cut-off", async () => {
+    // Before its cut-off, but a later run has already ended.
+    const blocked = makeRunListItem({ status: "cancelled", can_reopen: false });
+    // Past its cut-off: the API decides, not the date.
+    const allowed = { ...lapsed, can_reopen: true };
+    serveHistory([blocked, allowed]);
+    const { user } = renderPayRuns();
 
     const history = within(await historyTable());
     await history.findByText("01/02/27 - 28/02/27");
-
-    // A cancelled run past its cut-off has no action left.
     expect(
       history.queryByRole("button", { name: actionsFor("01/02/27 - 28/02/27") }),
     ).not.toBeInTheDocument();
-  });
 
-  it("offers reopen until the cut-off day ends in UTC", async () => {
-    // Feb 25 in Lagos is still Feb 24 in UTC.
-    vi.stubEnv("TZ", "Africa/Lagos");
-    vi.setSystemTime(new Date("2027-02-24T23:30:00Z"));
-    serveHistory();
-    const { user } = renderPayRuns();
-
-    await user.click(
-      await screen.findByRole("button", { name: actionsFor("01/02/27 - 28/02/27") }),
-    );
+    await user.click(history.getByRole("button", { name: actionsFor("01/12/26 - 31/12/26") }));
     expect(screen.getByRole("button", { name: "Reopen pay run" })).toBeInTheDocument();
   });
 

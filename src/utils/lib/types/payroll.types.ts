@@ -101,6 +101,8 @@ export interface PayrollRunSummary {
 /** GET runs: the history, each run naming its schedule. */
 export interface PayrollRunListItem extends PayrollRunSummary {
   schedule: { schedule_id: string; name: string };
+  /** Whether the reopen endpoint would accept it: cancelled, before its cut-off, no later run ended. */
+  can_reopen: boolean;
 }
 
 export interface PayrollPagination {
@@ -348,6 +350,28 @@ export interface PayrollPayment {
   totals: PayrollTotals;
   lines: PayrollLine[];
   updated_at: string;
+}
+
+/** GET payments/{item_id}/retry-quote: what a retry would debit, and from which wallet. */
+export interface PayrollRetryQuote {
+  payment: Omit<PayrollPayment, "totals" | "lines" | "updated_at">;
+  /** Paid from the wallet in the payout's currency. */
+  payout: { wallet: PayrollWallet; amount: string; fee: string; total: string };
+  /** Set when that wallet is short: `total` is converted from another wallet. */
+  conversion: {
+    from_wallet: PayrollWallet;
+    /** 1 `from_wallet` unit = `rate` payout-currency units. */
+    rate: number;
+    display_rate: number;
+    is_inverse: boolean;
+    /** The payout total, in the payout currency. */
+    converted: string;
+    /** `converted` in the source wallet's currency. */
+    amount: string;
+    fx_fee: string;
+    /** Debited from `from_wallet`: `amount` plus `fx_fee`. */
+    total: string;
+  } | null;
 }
 
 /** GET payments: the tiles' summary and one page of payouts. */

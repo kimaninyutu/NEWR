@@ -36,7 +36,7 @@ interface PayRunHistoryTableProps {
 
 /**
  * Every pay run, newest first. The upcoming run can be skipped or cancelled,
- * and a cancelled run reopened until its cut-off day ends.
+ * and a cancelled run reopened while the API allows it.
  */
 export const PayRunHistoryTable = ({ revision, onRunChanged }: PayRunHistoryTableProps) => {
   const { read: runs, latest, page, loading, filters, setPage } = useSearchedPages<PayrollRunsPage>(
@@ -51,9 +51,6 @@ export const PayRunHistoryTable = ({ revision, onRunChanged }: PayRunHistoryTabl
   const runActions = useRunActions(onRunChanged);
   const statuses = useStatusLabels("run_statuses");
   const [menu, setMenu] = useState<{ run: PayrollRunListItem; rect: DOMRect } | null>(null);
-  // The API compares the cut-off with today's UTC date. It also refuses when a
-  // later run has ended, which a refusal then explains.
-  const today = new Date().toISOString().slice(0, 10);
 
   const actionsFor = (run: PayrollRunListItem): RowActionItem[] => {
     const ref = toRunRef(run);
@@ -73,7 +70,7 @@ export const PayRunHistoryTable = ({ revision, onRunChanged }: PayRunHistoryTabl
           onClick: () => runActions.cancel(ref),
         },
       ];
-    if (run.status === "cancelled" && today <= run.cut_off_date)
+    if (run.can_reopen)
       return [{ key: "reopen", label: "Reopen pay run", onClick: () => runActions.reopen(ref) }];
     return [];
   };
