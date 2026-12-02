@@ -33,12 +33,38 @@ export interface PayrollWallet {
   status: string;
 }
 
+/** The signed tax filing authorization; re-signing replaces it. */
+export interface PayrollAuthorization {
+  authorization_id: string;
+  signer_name: string;
+  signer_title: string | null;
+  signature_type: "typed" | "drawn";
+  signed_at: string;
+}
+
+/** POST settings/authorization: a typed name, or a drawn PNG already uploaded. */
+export type PayrollAuthorizationSignature = {
+  signer_name: string;
+  signer_title?: string;
+  authorized: true;
+} & (
+  | { signature_type: "typed"; typed_signature: string }
+  | {
+      signature_type: "drawn";
+      file_key: string;
+      file_name: string;
+      content_type: "image/png";
+      size_bytes: number;
+    }
+);
+
 export interface PayrollSettings {
   first_pay_date: string | null;
   wallet: PayrollWallet | null;
   tax_details: PayrollTaxDetails;
   /** Off today: the Authorization step is hidden and setup completes without it. */
   tax_filing_enabled: boolean;
+  authorization: PayrollAuthorization | null;
   setup_completed: boolean;
   missing: string[];
 }

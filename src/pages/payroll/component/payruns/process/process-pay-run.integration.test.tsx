@@ -265,7 +265,7 @@ describe("Process Pay Run: details", () => {
     expect(card.getByRole("columnheader", { name: "CAD" })).toBeInTheDocument();
     const usd = card.getByRole("cell", { name: "USD" }).closest("tr")!;
     expect(usd).toHaveTextContent("$5,000");
-    expect(usd).toHaveTextContent("1 CAD = $0.7300");
+    expect(usd).toHaveTextContent("1 CAD = US$0.7300");
     expect(usd).toHaveTextContent("$6,849");
     expect(card.getByRole("cell", { name: "CAD" }).closest("tr")).toHaveTextContent("1 CAD = $1");
 
@@ -415,6 +415,9 @@ describe("Process Pay Run: details", () => {
     const { user } = renderProcess();
 
     await user.click(await screen.findByRole("button", { name: "Pay breakdown for Grace Hopper" }));
+    await waitFor(() => expect(calls.quote).toBeGreaterThan(0));
+    // Counted before the write: the re-price may land before or after "Done".
+    const quotes = calls.quote;
     await user.click(screen.getByRole("button", { name: "Add adjustment" }));
     // The employee is already chosen.
     expect(screen.queryByLabelText(/^Employee/)).not.toBeInTheDocument();
@@ -423,7 +426,6 @@ describe("Process Pay Run: details", () => {
     await user.type(screen.getByLabelText(/^Amount/), "25");
     await user.click(screen.getByRole("button", { name: "Add Adjustment" }));
     expect(await screen.findByText("Adjustment Added")).toBeInTheDocument();
-    const quotes = calls.quote;
     await user.click(screen.getByRole("button", { name: "Done" }));
 
     expect(writes).toEqual([
@@ -440,7 +442,7 @@ describe("Process Pay Run: details", () => {
         },
       },
     ]);
-    await waitFor(() => expect(calls.quote).toBe(quotes + 1));
+    await waitFor(() => expect(calls.quote).toBeGreaterThan(quotes));
   });
 
   it("goes back to the Pay Runs tab", async () => {

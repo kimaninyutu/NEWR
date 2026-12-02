@@ -35,7 +35,7 @@ describe("employeeDeductions", () => {
 
 describe("rateLabel", () => {
   it("reads the locked rate as 1 wallet unit in the pay currency", () => {
-    expect(rateLabel("CAD", usdGroup)).toBe("1 CAD = $0.7300");
+    expect(rateLabel("CAD", usdGroup)).toBe("1 CAD = US$0.7300");
   });
 
   it("shows one to one for the wallet's own currency", () => {
@@ -101,7 +101,7 @@ describe("toPayrunRows", () => {
     const [ada, paidInUsd] = toPayrunRows([makeRunItem(), grace], quote);
 
     expect(ada).toMatchObject({ cost: 8870, rate: null });
-    expect(paidInUsd).toMatchObject({ cost: 6849.32, rate: "1 CAD = $0.7300" });
+    expect(paidInUsd).toMatchObject({ cost: 6849.32, rate: "1 CAD = US$0.7300" });
   });
 
   it("leaves the cost out for someone the quote does not pay", () => {
