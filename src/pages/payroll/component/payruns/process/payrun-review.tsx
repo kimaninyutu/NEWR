@@ -119,7 +119,7 @@ export const PayrunReview = ({ quote, authorized, onAuthorizedChange }: PayrunRe
           className="mt-6"
           checked={authorized}
           onChange={onAuthorizedChange}
-          label={`I have reviewed the figures and authorize this payrun for ${inWallet(Number(quote.locked_totals.total_cost))}.`}
+          label={`I have reviewed the figures and authorize this payrun for ${debit}.`}
         />
       </article>
     </>

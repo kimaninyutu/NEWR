@@ -11,7 +11,6 @@ import type {
   PayrollFunding,
   PayrollProcessedRun,
   PayrollRun,
-  PayrollTotals,
 } from "@/utils/lib/types/payroll.types";
 import { formatMoney } from "../../../common/format-money";
 import { MutationAlert } from "../../../common/mutation-alert";
@@ -22,9 +21,7 @@ interface ProcessOtpModalProps {
   runId: string;
   /** From "Process: start"; the emailed code confirms it. */
   confirmToken: string;
-  /** What "Process: start" priced at the locked rates: the total the code authorizes. */
-  lockedTotals: PayrollTotals;
-  /** The wallet debited and how long its rates stay locked. */
+  /** What "Process: start" priced: the debit the code authorizes and how long its rates stay locked. */
   funding: PayrollFunding;
   onProcessed: (run: PayrollProcessedRun) => void;
   /** The rates or the token expired: the run must be reviewed again. */
@@ -41,7 +38,6 @@ const needsNewReview = (failure: unknown) =>
 export const ProcessOtpModal = ({
   runId,
   confirmToken,
-  lockedTotals,
   funding,
   onProcessed,
   onExpired,
@@ -54,6 +50,7 @@ export const ProcessOtpModal = ({
   const [digits, setDigits] = useState<string[]>(Array(DIGIT_COUNT).fill(""));
   const [touched, setTouched] = useState(false);
   const [resent, setResent] = useState("");
+  const [stillSending, setStillSending] = useState(false);
 
   const runPath = `runs/${encodeURIComponent(runId)}`;
   const processPath = `${runPath}/process`;
@@ -89,14 +86,17 @@ export const ProcessOtpModal = ({
 
   /**
    * After a confirm whose outcome is unknown (a timeout): the run shows
-   * whether the payouts went out. If they did, show the result; if not, the
-   * code can be entered again.
+   * whether the payouts went out. A run still `processing` is sending them, so
+   * the result waits; once it has one, show it; if it never started, the code
+   * can be entered again.
    */
   const checkStatus = () =>
     void checking.run(
       () => payroll.read<{ run: PayrollRun }>(runPath),
       ({ data }) => {
         const { run } = data.data;
+        setStillSending(run.status === "processing");
+        if (run.status === "processing") return;
         if (isProcessedRun(run)) finish(run);
         else confirming.reset();
       },
@@ -111,7 +111,7 @@ export const ProcessOtpModal = ({
   };
 
   const error = resending.error || checking.error;
-  const total = formatMoney(Number(lockedTotals.total_cost), funding.currency, 2);
+  const total = formatMoney(Number(funding.total_debit), funding.currency, 2);
 
   return (
     <section className="w-[calc(100vw-32px)] max-w-[402px] rounded-sm bg-white p-6 shadow-xl">
@@ -161,6 +161,11 @@ export const ProcessOtpModal = ({
         </p>
       )}
       {resent && <p className="mt-4 body-sm text-[#078900]">{resent}</p>}
+      {stillSending && (
+        <p role="status" className="mt-4 body-sm text-[#363146]">
+          Your pay run is still sending payouts. Check the status again in a moment.
+        </p>
+      )}
 
       <p className="mt-6 text-center body-sm text-[#363146]">
         Didn&rsquo;t receive the code?{" "}

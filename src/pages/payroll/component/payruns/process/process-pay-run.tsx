@@ -197,7 +197,6 @@ export const ProcessPayRun = () => {
           <ProcessOtpModal
             runId={run.run_id}
             confirmToken={started.confirm_token}
-            lockedTotals={started.locked_totals}
             funding={started.funding}
             onProcessed={setProcessed}
             onExpired={(reason) => {

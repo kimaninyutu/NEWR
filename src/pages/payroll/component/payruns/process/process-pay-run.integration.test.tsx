@@ -288,14 +288,16 @@ describe("Process Pay Run: details", () => {
     const { user } = renderProcess();
 
     await user.click(await screen.findByRole("button", { name: "Pay breakdown for Ada Lovelace" }));
+    await waitFor(() => expect(calls.quote).toBeGreaterThan(0));
+    // Counted before the skip: the re-price may land before or after "Done".
+    const quotes = calls.quote;
     await user.click(screen.getByRole("button", { name: "Skip from run" }));
     await user.click(screen.getByRole("button", { name: "Skip Employee" }));
     expect(await screen.findByText("Employee Skipped")).toBeInTheDocument();
-    const quotes = calls.quote;
     await user.click(screen.getByRole("button", { name: "Done" }));
 
     expect(writes).toEqual([{ method: "POST", path: "runs/run_02/items/item_01/skip", body: {} }]);
-    await waitFor(() => expect(calls.quote).toBe(quotes + 1));
+    await waitFor(() => expect(calls.quote).toBeGreaterThan(quotes));
   });
 
   it("keeps the employees on screen when the run cannot be priced, so the one at fault can be skipped", async () => {
@@ -464,13 +466,14 @@ describe("Process Pay Run: review and submit", () => {
 
     await openReview(user);
     expect(screen.getByRole("button", { name: "Submit Payrun" })).toBeDisabled();
-    await user.click(screen.getByRole("checkbox", { name: /authorize this payrun for \$16,410\.00/ }));
+    // The business authorizes the wallet debit, not the employer cost.
+    await user.click(screen.getByRole("checkbox", { name: /authorize this payrun for \$15,756\.57/ }));
     await user.click(screen.getByRole("button", { name: "Submit Payrun" }));
 
     expect(await screen.findByText("Transaction OTP")).toBeInTheDocument();
     expect(writes).toEqual([{ method: "POST", path: "runs/run_02/process" }]);
     // The code confirms what processing priced, so that is what the dialog names.
-    expect(screen.getByText(/You are authorizing \$16,410\.00 from your CAD wallet/)).toBeInTheDocument();
+    expect(screen.getByText(/You are authorizing \$15,756\.57 from your CAD wallet/)).toBeInTheDocument();
   });
 
   it("sends the business back to authorize again when processing priced a different total", async () => {
@@ -486,24 +489,24 @@ describe("Process Pay Run: review and submit", () => {
     const { user } = renderProcess();
 
     await openReview(user);
-    await user.click(screen.getByRole("checkbox", { name: /authorize this payrun for \$16,410\.00/ }));
+    await user.click(screen.getByRole("checkbox", { name: /authorize this payrun for \$15,756\.57/ }));
     await user.click(screen.getByRole("button", { name: "Submit Payrun" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The total changed from $16,410.00 to $16,650.00 since you reviewed it. Check the figures and authorize the new total.",
+      "The total changed from $15,756.57 to $16,000.00 since you reviewed it. Check the figures and authorize the new total.",
     );
     expect(screen.queryByText("Transaction OTP")).not.toBeInTheDocument();
-    // The cards show the totals processing locked, as the new total does.
+    // The cards show the totals processing locked.
     const totals = within(screen.getByRole("region", { name: "Pay run totals" }));
     expect(totals.getByText("Total Employer Cost").parentElement).toHaveTextContent("$16,650.00");
-    const authorize = screen.getByRole("checkbox", { name: /authorize this payrun for \$16,650\.00/ });
+    const authorize = screen.getByRole("checkbox", { name: /authorize this payrun for \$16,000\.00/ });
     expect(authorize).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Submit Payrun" })).toBeDisabled();
 
-    // Authorizing the new total goes on to the code.
+    // Authorizing the new debit goes on to the code.
     await user.click(authorize);
     await user.click(screen.getByRole("button", { name: "Submit Payrun" }));
-    expect(await screen.findByText(/You are authorizing \$16,650\.00/)).toBeInTheDocument();
+    expect(await screen.findByText(/You are authorizing \$16,000\.00/)).toBeInTheDocument();
     expect(attempts).toBe(2);
   });
 
@@ -682,6 +685,12 @@ describe("Process Pay Run: the emailed code", () => {
     await enterCode(user, "937834");
     await user.click(screen.getByRole("button", { name: "Process Pay Run" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/We could not confirm the result/);
+
+    // Still sending the payouts: no result yet, so the dialog stays open.
+    server.use(http.get(run, () => ok({ run: { ...processedRun, status: "processing" } })));
+    await user.click(screen.getByRole("button", { name: "Refresh status" }));
+    expect(await screen.findByText(/still sending payouts/)).toBeInTheDocument();
+    expect(screen.getByText("Transaction OTP")).toBeInTheDocument();
 
     // The payouts went out after all.
     server.use(http.get(run, () => ok({ run: processedRun })));

@@ -93,25 +93,19 @@ export interface PriceChange {
 }
 
 /**
- * How processing priced the run differently from the review, or null if it did
- * not: the locked total cost the business authorizes, or the debit when only
- * the fees moved.
+ * How the debit the business authorized changed when processing priced the
+ * run again, or null if it did not. The debit is what leaves the wallet; the
+ * total cost also counts tax and employer contributions that are not debited.
  */
-export const priceChange = (reviewed: PayrollQuote, priced: PayrollQuote): PriceChange | null => {
-  const change = (from: string, to: string): PriceChange => ({
-    from: Number(from),
-    to: Number(to),
-    currency: priced.funding.currency,
-  });
-  if (Number(reviewed.locked_totals.total_cost) !== Number(priced.locked_totals.total_cost))
-    return change(reviewed.locked_totals.total_cost, priced.locked_totals.total_cost);
-  if (
-    reviewed.funding.currency !== priced.funding.currency ||
-    Number(reviewed.funding.total_debit) !== Number(priced.funding.total_debit)
-  )
-    return change(reviewed.funding.total_debit, priced.funding.total_debit);
-  return null;
-};
+export const priceChange = (reviewed: PayrollQuote, priced: PayrollQuote): PriceChange | null =>
+  reviewed.funding.currency === priced.funding.currency &&
+  Number(reviewed.funding.total_debit) === Number(priced.funding.total_debit)
+    ? null
+    : {
+        from: Number(reviewed.funding.total_debit),
+        to: Number(priced.funding.total_debit),
+        currency: priced.funding.currency,
+      };
 
 /** The employees a processed run did not pay, with why. */
 export const failedPayments = (run: PayrollProcessedRun) =>
