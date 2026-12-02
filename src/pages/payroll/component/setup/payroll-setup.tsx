@@ -142,7 +142,14 @@ export const PayrollSetup = ({ businessId, settings, onCompleted }: PayrollSetup
           />
         )}
         {step === AUTHORIZATION_STEP && (
-          <AuthorizationStep onBack={goBack} onComplete={finishSetup} />
+          <AuthorizationStep
+            businessId={businessId}
+            authorization={settings.authorization}
+            onBack={goBack}
+            onComplete={finishSetup}
+            busy={actions.busy}
+            error={actions.finishError || undefined}
+          />
         )}
       </div>
     </section>

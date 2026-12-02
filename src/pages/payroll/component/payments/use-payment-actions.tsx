@@ -2,22 +2,12 @@ import { useState } from "react";
 import { apiError } from "@/api/hooks/api-error";
 import { useModal } from "@/utils/hooks/useModal";
 import type { PayrollPayment } from "@/utils/lib/types/payroll.types";
+import { openBlankTab } from "../../common/open-blank-tab";
 import type { RowActionItem } from "../../common/row-action-menu";
 import { usePayrollApi } from "../../common/use-payroll-api";
 import { ReceiptIcon, RetryIcon, ViewIcon } from "./icons";
 import { PaymentDetailModal } from "./payment-detail-modal";
 import { RetryPaymentModal } from "./retry-payment-modal";
-
-/**
- * Opens an empty tab now, while the click still counts as the user's: popup
- * blockers stop tabs opened later, once the receipt's link has arrived.
- */
-const openBlankTab = () => {
-  const tab = window.open("", "_blank");
-  // The receipt page must not reach back into this one.
-  if (tab) tab.opener = null;
-  return tab;
-};
 
 /**
  * A payout's row menu: every payout can be viewed, a failed one retried and a

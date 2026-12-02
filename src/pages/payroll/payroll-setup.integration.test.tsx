@@ -35,6 +35,7 @@ const freshSettings = (overrides: Partial<PayrollSettings> = {}): PayrollSetting
     provincial_remittance_frequency: null,
   },
   tax_filing_enabled: false,
+  authorization: null,
   setup_completed: false,
   missing: ["first_pay_date", "wallet_account_id", "tax_details.business_number"],
   ...overrides,
@@ -355,17 +356,116 @@ describe("Payroll setup", () => {
     expect(screen.queryByText("Payroll setup completed")).not.toBeInTheDocument();
   });
 
-  it("adds the Authorization step while tax filing is on", async () => {
-    serveReads(freshSettings({ tax_filing_enabled: true }));
-    serveWrites();
-    const { user } = renderPayroll();
+  /** Tax filing on: walks to the Authorization step and fills in the signer. */
+  async function walkToAuthorization(user: User) {
     await screen.findByText("Setup Payroll");
     await walkToTaxInfo(user);
-
     expect(screen.getByText("Authorization")).toBeInTheDocument();
     await user.type(screen.getByLabelText(/Business Number/), "123456789RP0001");
     await clickButton(user, "Continue");
-    expect(await screen.findByRole("button", { name: "Go back" })).toBeInTheDocument();
-    expect(screen.queryByText("Add your tax information")).not.toBeInTheDocument();
+    await screen.findByText("Review and sign");
+    await user.type(screen.getByLabelText(/Full Name/), "Rain Olive");
+    await user.type(screen.getByLabelText(/Position Held/), "Head HR");
+  }
+
+  const signed = {
+    authorization_id: "auth_01",
+    signer_name: "Rain Olive",
+    signer_title: "Head HR",
+    signature_type: "typed",
+    signed_at: "2026-12-02T10:00:00.000Z",
+  } as const;
+
+  it("saves a typed signature as the tax authorization before setup completes", async () => {
+    serveReads(freshSettings({ tax_filing_enabled: true }));
+    const writes = serveWrites();
+    server.use(
+      http.post(`${payroll}/settings/authorization`, async ({ request }) => {
+        writes.push({ method: "POST", path: "settings/authorization", body: await request.json() });
+        return ok({ settings: freshSettings({ tax_filing_enabled: true, authorization: signed }) });
+      }),
+    );
+    const { user } = renderPayroll();
+    await walkToAuthorization(user);
+
+    await user.click(screen.getByRole("tab", { name: "type" }));
+    await user.type(screen.getByLabelText("Typed signature"), "Rain Olive");
+    await user.click(screen.getByRole("checkbox", { name: /authorized to sign/ }));
+    // Setup cannot finish until the signature is saved.
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await clickButton(user, "Agree and Sign Document");
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Signed on Dec 2, 2026.");
+    expect(writes.find(({ path }) => path === "settings/authorization")?.body).toEqual({
+      signer_name: "Rain Olive",
+      signer_title: "Head HR",
+      authorized: true,
+      signature_type: "typed",
+      typed_signature: "Rain Olive",
+    });
+    await clickButton(user, "Continue");
+    expect(await screen.findByText("Payroll setup completed")).toBeInTheDocument();
+    expect(writes.map(({ path }) => path)).toContain("settings/complete");
+  });
+
+  it("uploads a PNG signature first and signs with its key, refusing other files", async () => {
+    serveReads(freshSettings({ tax_filing_enabled: true }));
+    const writes = serveWrites();
+    const uploads: string[] = [];
+    server.use(
+      http.post(`${payroll}/settings/authorization/presigned-url`, async ({ request }) => {
+        writes.push({ method: "POST", path: "settings/authorization/presigned-url", body: await request.json() });
+        return ok({
+          upload_url: "https://storage.rolla.test/signature.png",
+          file_key: "business-payroll/test-business/authorization/signature/abc-signature.png",
+          method: "PUT",
+          headers: { "Content-Type": "image/png" },
+          expires_at: "2026-12-02T10:15:00.000Z",
+        });
+      }),
+      http.put("https://storage.rolla.test/signature.png", ({ request }) => {
+        uploads.push(request.headers.get("Content-Type") ?? "");
+        return new HttpResponse(null, { status: 200 });
+      }),
+      http.post(`${payroll}/settings/authorization`, async ({ request }) => {
+        writes.push({ method: "POST", path: "settings/authorization", body: await request.json() });
+        return ok({
+          settings: freshSettings({
+            tax_filing_enabled: true,
+            authorization: { ...signed, signature_type: "drawn" },
+          }),
+        });
+      }),
+    );
+    const { user } = renderPayroll();
+    await walkToAuthorization(user);
+
+    // The picker offers PNGs only; a file chosen anyway is refused, not uploaded.
+    const fileInput = screen.getByLabelText("Signature file");
+    const pdf = new File(["%PDF"], "signature.pdf", { type: "application/pdf" });
+    fireEvent.change(fileInput, { target: { files: [pdf] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Upload your signature as a PNG of up to 1 MB.");
+
+    const png = new File([new Uint8Array([137, 80, 78, 71])], "signature.png", { type: "image/png" });
+    fireEvent.change(fileInput, { target: { files: [png] } });
+    expect(await screen.findByAltText("Uploaded signature")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: /authorized to sign/ }));
+    await clickButton(user, "Agree and Sign Document");
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Signed on Dec 2, 2026.");
+    expect(uploads).toEqual(["image/png"]);
+    expect(writes.filter(({ path }) => path.startsWith("settings/authorization")).map(({ body }) => body)).toEqual([
+      { file_name: "signature.png", content_type: "image/png", size_bytes: 4 },
+      {
+        signer_name: "Rain Olive",
+        signer_title: "Head HR",
+        authorized: true,
+        signature_type: "drawn",
+        file_key: "business-payroll/test-business/authorization/signature/abc-signature.png",
+        file_name: "signature.png",
+        content_type: "image/png",
+        size_bytes: 4,
+      },
+    ]);
   });
 });

@@ -178,12 +178,12 @@ describe("Payroll Overview", () => {
 
     const deductions = card("Total Deduction");
     expect(deductions).toHaveTextContent("$1,330.00");
-    expect(deductions).toHaveTextContent("+ $200.00 USD");
+    expect(deductions).toHaveTextContent("+ US$200.00 USD");
     expect(deductions).toHaveTextContent("Benefits • Tax • Deductions");
 
     const net = card("Total Net Pay");
     expect(net).toHaveTextContent("$8,870.00");
-    expect(net).toHaveTextContent("+ $1,000.00 USD");
+    expect(net).toHaveTextContent("+ US$1,000.00 USD");
   });
 
   it("leads with the main currency even when another paid more", async () => {
@@ -205,7 +205,7 @@ describe("Payroll Overview", () => {
     const net = card("Total Net Pay");
     await waitFor(() => expect(net).toHaveTextContent("+ $8,870.00 CAD"));
     expect(net).toHaveTextContent("£0.00");
-    expect(net).toHaveTextContent("+ $1,000.00 USD");
+    expect(net).toHaveTextContent("+ US$1,000.00 USD");
     expect(card("Current Period")).toHaveTextContent("3 pay runs");
   });
 
