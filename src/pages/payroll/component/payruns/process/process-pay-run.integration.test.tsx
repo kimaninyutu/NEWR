@@ -89,8 +89,20 @@ const funding = makeFunding({
   fx_fees: "34.2500",
   total_debit: "15756.5700",
 });
+// The run's totals at the locked rates: Grace's USD pay costs more than at
+// today's live rate, which `openRun.totals` uses.
+const lockedTotals = makeTotals({
+  gross: "16250.0000",
+  benefits: "80.0000",
+  tax: "2110.0000",
+  deductions: "150.0000",
+  employer_contribution: "160.0000",
+  net: "13910.0000",
+  total_cost: "16410.0000",
+});
 const quote = makeQuote({
   funding,
+  locked_totals: lockedTotals,
   checks: [
     { key: "tax_details", label: "Payroll tax details are on file", passed: true, detail: null },
     {
@@ -125,8 +137,9 @@ const partlyPaidRun: PayrollProcessedRun = {
   ],
 };
 /** "Process: start" for `quote`, optionally priced differently. */
-const processStart = (total = funding.total_debit) => ({
+const processStart = (total = funding.total_debit, locked_totals = lockedTotals) => ({
   ...quote,
+  locked_totals,
   total_debit: total,
   funding: { ...funding, total_debit: total },
   confirm_token: "CONFIRM_TOKEN",
@@ -213,17 +226,19 @@ describe("Process Pay Run: loading", () => {
 });
 
 describe("Process Pay Run: details", () => {
-  it("quotes the open run and shows its totals in the wallet currency", async () => {
+  it("quotes the open run and shows its totals in the wallet currency at the locked rates", async () => {
     const calls = serveRun();
     renderProcess();
 
     expect(await screen.findByRole("heading", { name: "Monthly payroll" })).toBeInTheDocument();
     await waitFor(() => expect(calls.quote).toBeGreaterThanOrEqual(1));
     const totals = within(screen.getByRole("region", { name: "Pay run totals" }));
-    expect(totals.getByText("Total Employer Cost").parentElement).toHaveTextContent("$16,360.00");
+    await waitFor(() =>
+      expect(totals.getByText("Total Employer Cost").parentElement).toHaveTextContent("$16,410.00"),
+    );
     // Benefits, tax and deductions taken from employees' pay.
-    expect(totals.getByText("Employee Deductions").parentElement).toHaveTextContent("$2,330.00");
-    expect(totals.getByText("Net Pay").parentElement).toHaveTextContent("$13,870.00");
+    expect(totals.getByText("Employee Deductions").parentElement).toHaveTextContent("$2,340.00");
+    expect(totals.getByText("Net Pay").parentElement).toHaveTextContent("$13,910.00");
     expect(totals.getByText("FX Fees").parentElement).toHaveTextContent("$34.25");
   });
 
@@ -298,14 +313,16 @@ describe("Process Pay Run: details", () => {
     const { user } = renderProcess();
 
     await user.click(await screen.findByRole("button", { name: "Pay breakdown for Ada Lovelace" }));
+    await waitFor(() => expect(calls.quote).toBeGreaterThan(0));
+    // Counted before the skip: the re-price may land before or after "Done".
+    const quotes = calls.quote;
     await user.click(screen.getByRole("button", { name: "Skip from run" }));
     await user.click(screen.getByRole("button", { name: "Skip Employee" }));
     expect(await screen.findByText("Employee Skipped")).toBeInTheDocument();
-    const quotes = calls.quote;
     await user.click(screen.getByRole("button", { name: "Done" }));
 
     expect(writes).toEqual([{ method: "POST", path: "runs/run_02/items/item_01/skip", body: {} }]);
-    await waitFor(() => expect(calls.quote).toBe(quotes + 1));
+    await waitFor(() => expect(calls.quote).toBeGreaterThan(quotes));
   });
 
   it("keeps the employees on screen when the run cannot be priced, so the one at fault can be skipped", async () => {
@@ -326,6 +343,10 @@ describe("Process Pay Run: details", () => {
     );
     expect(screen.getByRole("button", { name: "Review and Submit" })).toBeDisabled();
     expect(screen.queryByRole("heading", { name: "FX Rates" })).not.toBeInTheDocument();
+    // Without a quote there are no locked totals to show.
+    const totals = within(screen.getByRole("region", { name: "Pay run totals" }));
+    for (const label of ["Total Employer Cost", "Employee Deductions", "Net Pay", "FX Fees"])
+      expect(totals.getByText(label).parentElement).toHaveTextContent("—");
 
     await user.click(screen.getByRole("button", { name: "Pay breakdown for Grace Hopper" }));
     await user.click(screen.getByRole("button", { name: "Skip from run" }));
@@ -336,18 +357,6 @@ describe("Process Pay Run: details", () => {
     expect(await screen.findByRole("heading", { name: "FX Rates" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Review and Submit" })).toBeEnabled();
-  });
-
-  it("lists an item whose employee the API no longer returns, and lets it be skipped but not adjusted", async () => {
-    serveRun();
-    server.use(
-      http.get(run, () => ok({ run: { ...openRun, items: [{ ...ada, employee: null }, grace] } })),
-    );
-    const { user } = renderProcess();
-
-    await user.click(await screen.findByRole("button", { name: "Pay breakdown for Removed employee" }));
-    expect(screen.getByRole("button", { name: "Skip from run" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add adjustment" })).not.toBeInTheDocument();
   });
 
   it("prices the run again even when the skip confirmation is closed without Done", async () => {
@@ -586,6 +595,7 @@ describe("Process Pay Run: review and submit", () => {
 
     await openReview(user);
     expect(screen.getByRole("button", { name: "Submit Payrun" })).toBeDisabled();
+    // The business authorizes the wallet debit, not the employer cost.
     await user.click(screen.getByRole("checkbox", { name: /authorize this payrun for \$15,756\.57/ }));
     await user.click(screen.getByRole("button", { name: "Submit Payrun" }));
 
@@ -602,7 +612,7 @@ describe("Process Pay Run: review and submit", () => {
       http.post(`${run}/process`, () => {
         attempts++;
         // Rates moved, or another admin added a bonus, since the page was quoted.
-        return ok(processStart("16000.0000"));
+        return ok(processStart("16000.0000", { ...lockedTotals, total_cost: "16650.0000" }));
       }),
     );
     const { user } = renderProcess();
@@ -615,11 +625,14 @@ describe("Process Pay Run: review and submit", () => {
       "The total changed from $15,756.57 to $16,000.00 since you reviewed it. Check the figures and authorize the new total.",
     );
     expect(screen.queryByText("Transaction OTP")).not.toBeInTheDocument();
+    // The cards show the totals processing locked.
+    const totals = within(screen.getByRole("region", { name: "Pay run totals" }));
+    expect(totals.getByText("Total Employer Cost").parentElement).toHaveTextContent("$16,650.00");
     const authorize = screen.getByRole("checkbox", { name: /authorize this payrun for \$16,000\.00/ });
     expect(authorize).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Submit Payrun" })).toBeDisabled();
 
-    // Authorizing the new total goes on to the code.
+    // Authorizing the new debit goes on to the code.
     await user.click(authorize);
     await user.click(screen.getByRole("button", { name: "Submit Payrun" }));
     expect(await screen.findByText(/You are authorizing \$16,000\.00/)).toBeInTheDocument();
@@ -801,6 +814,12 @@ describe("Process Pay Run: the emailed code", () => {
     await enterCode(user, "937834");
     await user.click(screen.getByRole("button", { name: "Process Pay Run" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/We could not confirm the result/);
+
+    // Still sending the payouts: no result yet, so the dialog stays open.
+    server.use(http.get(run, () => ok({ run: { ...processedRun, status: "processing" } })));
+    await user.click(screen.getByRole("button", { name: "Refresh status" }));
+    expect(await screen.findByText(/still sending payouts/)).toBeInTheDocument();
+    expect(screen.getByText("Transaction OTP")).toBeInTheDocument();
 
     // The payouts went out after all.
     server.use(http.get(run, () => ok({ run: processedRun })));

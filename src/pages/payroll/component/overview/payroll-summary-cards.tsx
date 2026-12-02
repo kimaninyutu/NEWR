@@ -8,7 +8,7 @@ import { formatMoney } from "../../common/format-money";
 import { LoadingStatus, StatCardShimmer } from "../../common/shimmer";
 import { usePayrollRead } from "../../common/use-payroll-read";
 import { MinusIcon, PeopleIcon, WalletIcon } from "./icons";
-import { mainCurrency, monthKey, monthTotals, type MonthTotal } from "./overview-view";
+import { inMainCurrency, monthKey, monthTotals, type MonthTotal } from "./overview-view";
 
 interface SummaryCardProps {
   label: string;
@@ -45,6 +45,8 @@ const SummaryCard = ({ label, icon, value, others = [], detail, loading }: Summa
 const money = (amount: number, currency: string) => formatMoney(amount, currency, 2);
 
 interface PayrollSummaryCardsProps {
+  /** The payroll settings' wallet currency. */
+  mainCurrency: string | null;
   /** Undefined while the schedules load. */
   schedules: PayrollSchedule[] | undefined;
   now: Date;
@@ -54,24 +56,25 @@ interface PayrollSummaryCardsProps {
  * This month's payroll from the reports summary, in the business's main
  * wallet currency with the others listed below.
  */
-export const PayrollSummaryCards = ({ schedules, now }: PayrollSummaryCardsProps) => {
+export const PayrollSummaryCards = ({ mainCurrency, schedules, now }: PayrollSummaryCardsProps) => {
   const year = now.getFullYear();
   const report = usePayrollRead<PayrollReportsSummary>("reports/summary", { year });
   const hires = useBusinessRead<{ counts: HiresCounts }>(businessApi.read, "hires", { limit: 1 });
 
-  // The schedules' wallets pick the currency, so the figures wait for them too.
-  const reportLoading = report.loading || !schedules;
+  const reportLoading = report.loading;
   const current = monthTotals(report.data?.months ?? [], monthKey(now));
-  const currency = mainCurrency(current, schedules ?? []);
-  const main = current.find((total) => total.currency === currency);
+  // "—" until the report arrives, rather than a zero that isn't known yet.
+  const { main, others } =
+    report.data && mainCurrency
+      ? inMainCurrency(current, mainCurrency)
+      : { main: null, others: current };
   const runs = current.reduce((sum, total) => sum + total.runs, 0);
+  const runsLabel = `${runs} pay ${runs === 1 ? "run" : "runs"}`;
   const onSchedules = schedules?.reduce((sum, schedule) => sum + schedule.employee_count, 0);
 
   const figure = (pick: (total: MonthTotal) => number) => ({
     value: main ? money(pick(main), main.currency) : "—",
-    others: current
-      .filter((total) => total !== main)
-      .map((total) => `+ ${money(pick(total), total.currency)} ${total.currency}`),
+    others: others.map((total) => `+ ${money(pick(total), total.currency)} ${total.currency}`),
   });
 
   return (
@@ -85,9 +88,7 @@ export const PayrollSummaryCards = ({ schedules, now }: PayrollSummaryCardsProps
         value={format(now, "MMMM yyyy")}
         loading={reportLoading}
         detail={
-          main
-            ? `${runs} pay ${runs === 1 ? "run" : "runs"} · ${money(main.totalCost, main.currency)}`
-            : "No pay runs yet"
+          !runs ? "No pay runs yet" : main ? `${runsLabel} · ${money(main.totalCost, main.currency)}` : runsLabel
         }
       />
       <SummaryCard

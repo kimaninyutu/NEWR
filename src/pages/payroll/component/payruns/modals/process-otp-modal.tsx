@@ -21,7 +21,7 @@ interface ProcessOtpModalProps {
   runId: string;
   /** From "Process: start"; the emailed code confirms it. */
   confirmToken: string;
-  /** What "Process: start" priced: the debit the code authorizes. */
+  /** What "Process: start" priced: the debit the code authorizes and how long its rates stay locked. */
   funding: PayrollFunding;
   onProcessed: (run: PayrollProcessedRun) => void;
   /** The rates or the token expired: the run must be reviewed again. */
@@ -50,6 +50,7 @@ export const ProcessOtpModal = ({
   const [digits, setDigits] = useState<string[]>(Array(DIGIT_COUNT).fill(""));
   const [touched, setTouched] = useState(false);
   const [resent, setResent] = useState("");
+  const [stillSending, setStillSending] = useState(false);
 
   const runPath = `runs/${encodeURIComponent(runId)}`;
   const processPath = `${runPath}/process`;
@@ -85,14 +86,17 @@ export const ProcessOtpModal = ({
 
   /**
    * After a confirm whose outcome is unknown (a timeout): the run shows
-   * whether the payouts went out. If they did, show the result; if not, the
-   * code can be entered again.
+   * whether the payouts went out. A run still `processing` is sending them, so
+   * the result waits; once it has one, show it; if it never started, the code
+   * can be entered again.
    */
   const checkStatus = () =>
     void checking.run(
       () => payroll.read<{ run: PayrollRun }>(runPath),
       ({ data }) => {
         const { run } = data.data;
+        setStillSending(run.status === "processing");
+        if (run.status === "processing") return;
         if (isProcessedRun(run)) finish(run);
         else confirming.reset();
       },
@@ -157,6 +161,11 @@ export const ProcessOtpModal = ({
         </p>
       )}
       {resent && <p className="mt-4 body-sm text-[#078900]">{resent}</p>}
+      {stillSending && (
+        <p role="status" className="mt-4 body-sm text-[#363146]">
+          Your pay run is still sending payouts. Check the status again in a moment.
+        </p>
+      )}
 
       <p className="mt-6 text-center body-sm text-[#363146]">
         Didn&rsquo;t receive the code?{" "}

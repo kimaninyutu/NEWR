@@ -17,6 +17,8 @@ const Row = ({ label, amount, currency }: { label: string; amount: string; curre
 export const RetryQuoteBreakdown = ({ quote }: { quote: PayrollRetryQuote }) => {
   const { payout, conversion } = quote;
   const payoutCurrency = payout.wallet.currency;
+  // A conversion covers only the shortfall; the payout wallet pays the rest.
+  const fromPayoutWallet = conversion ? Number(payout.total) - Number(conversion.converted) : 0;
 
   return (
     <div className="mb-2 body-sm">
@@ -26,6 +28,13 @@ export const RetryQuoteBreakdown = ({ quote }: { quote: PayrollRetryQuote }) => 
         {conversion ? (
           <>
             <Row label="FX fee" amount={conversion.fx_fee} currency={conversion.from_wallet.currency} />
+            {fromPayoutWallet > 0 && (
+              <Row
+                label={`From your ${payoutCurrency} wallet`}
+                amount={String(fromPayoutWallet)}
+                currency={payoutCurrency}
+              />
+            )}
             <Row
               label={`Total from your ${conversion.from_wallet.currency} wallet`}
               amount={conversion.total}

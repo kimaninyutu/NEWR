@@ -31,7 +31,7 @@ import { PayrunReview } from "./payrun-review";
 import { PayrunStatCards } from "./payrun-stat-cards";
 import { formatMoney } from "../../../common/format-money";
 import { ProcessPayRunShimmer } from "./process-pay-run-shimmer";
-import { sameDebit, toPayrunRows } from "./process-view";
+import { priceChange, toPayrunRows, type PriceChange } from "./process-view";
 import { RunBlockedCard, RunBlockedNotice } from "./run-blocked-card";
 
 /**
@@ -151,7 +151,7 @@ export const ProcessPayRun = () => {
     );
 
   const skipEmployee = (item: PayrollRunItem) => {
-    const name = item.employee?.full_name ?? item.employee?.email ?? "this employee";
+    const name = item.employee.full_name ?? item.employee.email ?? "this employee";
     openModal(
       <ConfirmActionModal
         title="Skip Employee"
@@ -180,12 +180,12 @@ export const ProcessPayRun = () => {
    * someone changed the run. The code authorizes that price, so a total that
    * differs from the reviewed one goes back to the business to authorize.
    */
-  const askToAuthorize = (reviewed: PayrollQuote, started: PayrollProcessStart) => {
-    const inWallet = (amount: string) => formatMoney(Number(amount), started.funding.currency, 2);
+  const askToAuthorize = (change: PriceChange, started: PayrollProcessStart) => {
+    const inWallet = (amount: number) => formatMoney(amount, change.currency, 2);
     setQuote(started);
     setAuthorized(false);
     setReviewAgain(
-      `The total changed from ${inWallet(reviewed.funding.total_debit)} to ${inWallet(started.funding.total_debit)} since you reviewed it. Check the figures and authorize the new total.`,
+      `The total changed from ${inWallet(change.from)} to ${inWallet(change.to)} since you reviewed it. Check the figures and authorize the new total.`,
     );
     runRead.reload();
   };
@@ -196,7 +196,8 @@ export const ProcessPayRun = () => {
       () => payroll.post<PayrollProcessStart>(`${runPath}/process`, undefined),
       ({ data }) => {
         const started = data.data;
-        if (!sameDebit(reviewed.funding, started.funding)) return askToAuthorize(reviewed, started);
+        const change = priceChange(reviewed, started);
+        if (change) return askToAuthorize(change, started);
         openModal(
           <ProcessOtpModal
             runId={run.run_id}
@@ -241,7 +242,7 @@ export const ProcessPayRun = () => {
         </p>
       </header>
 
-      <PayrunStatCards run={run} fxFees={priced?.funding.fx_fees} />
+      <PayrunStatCards quote={priced} />
 
       {isDetails || !priced ? (
         <>

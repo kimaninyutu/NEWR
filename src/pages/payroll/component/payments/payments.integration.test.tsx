@@ -308,6 +308,32 @@ describe("Payments tab", () => {
     expect(within(dialog).getByText("Total from your USD wallet").parentElement).toHaveTextContent(
       "$6,790.45",
     );
+    // All of it is converted, so nothing comes from the CAD wallet.
+    expect(within(dialog).queryByText("From your CAD wallet")).not.toBeInTheDocument();
+  });
+
+  it("shows what the payout's wallet still pays when only part is converted", async () => {
+    servePayments();
+    serveRetryQuote({
+      ...convertedRetryQuote,
+      conversion: {
+        ...convertedRetryQuote.conversion!,
+        converted: "6121.5000",
+        amount: "4534.4444",
+        fx_fee: "22.6722",
+        total: "4557.1166",
+      },
+    });
+    const { user } = renderPayments();
+
+    await openMenu(user, "Grace Hopper");
+    await user.click(screen.getByRole("button", { name: "Retry Payment" }));
+
+    const dialog = (await screen.findByText("FX fee")).closest("section")!;
+    expect(within(dialog).getByText("From your CAD wallet").parentElement).toHaveTextContent("$3,000.00");
+    expect(within(dialog).getByText("Total from your USD wallet").parentElement).toHaveTextContent(
+      "$4,557.12",
+    );
   });
 
   it("keeps Retry off until the quote arrives, and reads a failed quote again", async () => {

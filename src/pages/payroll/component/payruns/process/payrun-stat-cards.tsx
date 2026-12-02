@@ -1,22 +1,22 @@
 import type { ReactNode } from "react";
 import { MinusIcon, USDIcon } from "@/components/shared/icons";
-import type { PayrollRunSummary } from "@/utils/lib/types/payroll.types";
+import type { PayrollQuote } from "@/utils/lib/types/payroll.types";
 import { formatMoney } from "../../../common/format-money";
 import { employeeDeductions } from "./process-view";
 
 interface PayrunStatCardsProps {
-  run: PayrollRunSummary;
-  /** From the quote: FX fees depend on the locked rates. Unknown while the run cannot be priced. */
-  fxFees: string | undefined;
+  /** The run priced at the locked rates. Undefined while the run cannot be priced. */
+  quote: PayrollQuote | undefined;
 }
 
-/** The run's totals, in the wallet currency. */
-export const PayrunStatCards = ({ run, fxFees }: PayrunStatCardsProps) => {
+/** The run's totals in the wallet currency, at the rates the quote locked. */
+export const PayrunStatCards = ({ quote }: PayrunStatCardsProps) => {
+  const totals = quote?.locked_totals;
   const cards: { label: string; amount: number | undefined; icon: ReactNode }[] = [
-    { label: "Total Employer Cost", amount: Number(run.totals.total_cost), icon: <USDIcon /> },
-    { label: "Employee Deductions", amount: employeeDeductions(run.totals), icon: <MinusIcon /> },
-    { label: "Net Pay", amount: Number(run.totals.net), icon: <USDIcon /> },
-    { label: "FX Fees", amount: fxFees === undefined ? undefined : Number(fxFees), icon: <MinusIcon /> },
+    { label: "Total Employer Cost", amount: totals && Number(totals.total_cost), icon: <USDIcon /> },
+    { label: "Employee Deductions", amount: totals && employeeDeductions(totals), icon: <MinusIcon /> },
+    { label: "Net Pay", amount: totals && Number(totals.net), icon: <USDIcon /> },
+    { label: "FX Fees", amount: quote && Number(quote.funding.fx_fees), icon: <MinusIcon /> },
   ];
 
   return (
@@ -28,7 +28,9 @@ export const PayrunStatCards = ({ run, fxFees }: PayrunStatCardsProps) => {
             {card.label}
           </p>
           <p className="h5 text-[#3C329D]">
-            {card.amount === undefined ? "—" : formatMoney(card.amount, run.currency, 2)}
+            {quote && card.amount !== undefined
+              ? formatMoney(card.amount, quote.funding.currency, 2)
+              : "—"}
           </p>
         </div>
       ))}

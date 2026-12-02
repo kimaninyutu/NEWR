@@ -94,10 +94,27 @@ export const payrunEmployeeColumns = (walletCurrency?: string) => [
 export const isProcessedRun = (run: PayrollRun): run is PayrollProcessedRun =>
   run.status !== "scheduled" && run.funding !== null;
 
-/** Whether processing priced the run as the business reviewed it. */
-export const sameDebit = (reviewed: PayrollFunding, priced: PayrollFunding) =>
-  reviewed.currency === priced.currency &&
-  Number(reviewed.total_debit) === Number(priced.total_debit);
+/** A total before and after processing priced the run again, in the wallet currency. */
+export interface PriceChange {
+  from: number;
+  to: number;
+  currency: string;
+}
+
+/**
+ * How the debit the business authorized changed when processing priced the
+ * run again, or null if it did not. The debit is what leaves the wallet; the
+ * total cost also counts tax and employer contributions that are not debited.
+ */
+export const priceChange = (reviewed: PayrollQuote, priced: PayrollQuote): PriceChange | null =>
+  reviewed.funding.currency === priced.funding.currency &&
+  Number(reviewed.funding.total_debit) === Number(priced.funding.total_debit)
+    ? null
+    : {
+        from: Number(reviewed.funding.total_debit),
+        to: Number(priced.funding.total_debit),
+        currency: priced.funding.currency,
+      };
 
 /** The employees a processed run did not pay, with why. */
 export const failedPayments = (run: PayrollProcessedRun) =>

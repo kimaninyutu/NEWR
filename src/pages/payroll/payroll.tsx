@@ -51,7 +51,12 @@ const PayRoll = () => {
   return (
     <div className="relative w-full">
       <PayrollTabs activeTab={tab} onChange={setTab} />
-      {tab === "overview" && <PayrollOverview onOpenPayRuns={() => setTab("payrun")} />}
+      {tab === "overview" && (
+        <PayrollOverview
+          mainCurrency={settings.wallet?.currency ?? null}
+          onOpenPayRuns={() => setTab("payrun")}
+        />
+      )}
       {tab === "payrun" && <PayRuns />}
       {tab === "payments" && <Payments />}
       {tab === "reports" && <PayrollReports />}

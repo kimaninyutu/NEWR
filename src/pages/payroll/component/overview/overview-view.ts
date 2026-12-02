@@ -1,6 +1,5 @@
-import { addDays, differenceInMinutes, format } from "date-fns";
+import { differenceInMinutes, format, parseISO } from "date-fns";
 import type { PayrollReportMonth, PayrollSchedule } from "@/utils/lib/types/payroll.types";
-import { fundingCurrencies } from "../../common/funding-currencies";
 
 /** One currency's payroll in one month, as the summary cards add it up. */
 export interface MonthTotal {
@@ -27,22 +26,20 @@ export const monthTotals = (months: PayrollReportMonth[], key: string): MonthTot
     }));
 
 /**
- * The currency to show the month in: the business's main wallet (the one
- * funding the most schedules) among those that paid this month. Amounts in
- * different currencies are not comparable, so cost decides only when no
- * schedule's wallet paid anything.
+ * The month led by the business's main currency, at zero when it paid nothing,
+ * with the other currencies that paid listed after it. Amounts in different
+ * currencies are not comparable, so they are never added together.
  */
-export const mainCurrency = (totals: MonthTotal[], schedules: PayrollSchedule[]) => {
-  const paid = new Set(totals.map(({ currency }) => currency));
-  const funding = fundingCurrencies(schedules).find((currency) => paid.has(currency));
-  if (funding) return funding;
-  return (
-    totals.reduce<MonthTotal | null>(
-      (main, total) => (!main || total.totalCost > main.totalCost ? total : main),
-      null,
-    )?.currency ?? null
-  );
-};
+export const inMainCurrency = (totals: MonthTotal[], currency: string) => ({
+  main: totals.find((total) => total.currency === currency) ?? {
+    currency,
+    runs: 0,
+    deductions: 0,
+    net: 0,
+    totalCost: 0,
+  },
+  others: totals.filter((total) => total.currency !== currency),
+});
 
 /** The schedule whose next run is paid first. */
 export const soonestRun = (schedules: PayrollSchedule[]) =>
@@ -54,16 +51,9 @@ export const soonestRun = (schedules: PayrollSchedule[]) =>
       null,
     );
 
-/** Midnight UTC at the end of a yyyy-MM-dd day. */
-const endOfUtcDay = (date: string) => addDays(new Date(`${date}T00:00:00Z`), 1);
-
-/**
- * Time left until the cut-off day ends, or null once it has. The API gives
- * the cut-off as a date only and compares it with today's UTC date, so the
- * day ends at midnight UTC wherever the business is.
- */
-export const cutOffCountdown = (cutOffDate: string, now: Date) => {
-  const minutes = differenceInMinutes(endOfUtcDay(cutOffDate), now);
+/** Time left until the API's cut-off moment, or null once it has passed. */
+export const cutOffCountdown = (cutOffAt: string, now: Date) => {
+  const minutes = differenceInMinutes(parseISO(cutOffAt), now);
   if (minutes <= 0) return null;
   return {
     days: Math.floor(minutes / (24 * 60)),

@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { makeSchedule, makeTotals } from "@/test/factories/payroll";
 import type { PayrollReportMonth } from "@/utils/lib/types/payroll.types";
 import {
   cutOffCountdown,
-  mainCurrency,
+  inMainCurrency,
   monthKey,
   monthTotals,
   soonestRun,
@@ -64,42 +64,30 @@ describe("monthTotals", () => {
   });
 });
 
-describe("mainCurrency", () => {
-  const total = (currency: string, totalCost: number) => ({
+describe("inMainCurrency", () => {
+  const total = (currency: string, net: number) => ({
     currency,
     runs: 1,
     deductions: 0,
-    net: 0,
-    totalCost,
+    net,
+    totalCost: net,
   });
-  const fundedIn = (currency: string, schedule_id = `sched_${currency}`) =>
-    makeSchedule({
-      schedule_id,
-      wallet: { account_id: `wallet_${currency}`, currency, balance: "0", status: "active" },
-    });
 
-  it("is the currency of the wallet that funds the most schedules, whatever the amounts", () => {
+  it("leads with the main currency, whatever the amounts, and lists the rest", () => {
     // Amounts in different currencies are not comparable: ¥600,000 is not more than $5,000.
-    const totals = [total("JPY", 600000), total("CAD", 5000)];
-    const schedules = [fundedIn("CAD", "a"), fundedIn("CAD", "b"), fundedIn("JPY")];
+    const jpy = total("JPY", 600000);
+    const cad = total("CAD", 5000);
 
-    expect(mainCurrency(totals, schedules)).toBe("CAD");
+    expect(inMainCurrency([jpy, cad], "CAD")).toEqual({ main: cad, others: [jpy] });
   });
 
-  it("skips a funding currency that paid nothing this month", () => {
-    const schedules = [fundedIn("GBP", "a"), fundedIn("GBP", "b"), fundedIn("CAD")];
+  it("shows the main currency at zero when it paid nothing this month", () => {
+    const usd = total("USD", 1200);
 
-    expect(mainCurrency([total("CAD", 5000)], schedules)).toBe("CAD");
-  });
-
-  it("falls back to the most cost only when no schedule's wallet paid this month", () => {
-    const totals = [total("USD", 1200), total("CAD", 10360)];
-
-    expect(mainCurrency(totals, [fundedIn("GBP")])).toBe("CAD");
-  });
-
-  it("is null without any totals", () => {
-    expect(mainCurrency([], [fundedIn("CAD")])).toBeNull();
+    expect(inMainCurrency([usd], "CAD")).toEqual({
+      main: { currency: "CAD", runs: 0, deductions: 0, net: 0, totalCost: 0 },
+      others: [usd],
+    });
   });
 });
 
@@ -121,26 +109,16 @@ describe("soonestRun", () => {
 });
 
 describe("cutOffCountdown", () => {
-  // West of UTC, where the local day ends hours after the API's.
-  beforeEach(() => {
-    vi.stubEnv("TZ", "America/Toronto");
+  it("counts down to the moment the API's cut-off passes", () => {
+    expect(
+      cutOffCountdown("2027-02-24T17:00:00.000Z", new Date("2027-02-20T12:00:00Z")),
+    ).toEqual({ days: 4, hours: 5, minutes: 0 });
+    expect(
+      cutOffCountdown("2027-02-24T17:00:00.000Z", new Date("2027-02-24T16:30:00Z")),
+    ).toEqual({ days: 0, hours: 0, minutes: 30 });
   });
 
-  it("counts down to the end of the cut-off day in UTC, as the API compares it", () => {
-    expect(cutOffCountdown("2027-02-24", new Date("2027-02-20T12:00:00Z"))).toEqual({
-      days: 4,
-      hours: 12,
-      minutes: 0,
-    });
-    expect(cutOffCountdown("2027-02-24", new Date("2027-02-24T23:30:00Z"))).toEqual({
-      days: 0,
-      hours: 0,
-      minutes: 30,
-    });
-  });
-
-  it("is null once the cut-off day is over in UTC, even if it is still that day locally", () => {
-    // 8pm on Feb 24 in Toronto.
-    expect(cutOffCountdown("2027-02-24", new Date("2027-02-25T01:00:00Z"))).toBeNull();
+  it("is null once the cut-off has passed, even on the cut-off day itself", () => {
+    expect(cutOffCountdown("2027-02-24T17:00:00.000Z", new Date("2027-02-24T17:00:00Z"))).toBeNull();
   });
 });

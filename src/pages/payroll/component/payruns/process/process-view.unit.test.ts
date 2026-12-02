@@ -5,6 +5,7 @@ import {
   countryName,
   employeeDeductions,
   fundingSubtotal,
+  priceChange,
   rateLabel,
   toPayBreakdown,
   toPayrunRows,
@@ -105,5 +106,25 @@ describe("toPayrunRows", () => {
 
   it("leaves the cost out for someone the quote does not pay", () => {
     expect(toPayrunRows([alan], quote)[0].cost).toBeUndefined();
+  });
+});
+
+describe("priceChange", () => {
+  const reviewed = makeQuote();
+
+  it("is null when processing priced the run as reviewed", () => {
+    expect(priceChange(reviewed, makeQuote())).toBeNull();
+  });
+
+  it("names the debit before and after when it changed", () => {
+    const priced = makeQuote({ funding: makeFunding({ total_debit: "8873.0000" }) });
+
+    expect(priceChange(reviewed, priced)).toEqual({ from: 8871.5, to: 8873, currency: "CAD" });
+  });
+
+  it("ignores a total cost change that leaves the debit as it was", () => {
+    const priced = makeQuote({ locked_totals: makeTotals({ total_cost: "10500.0000" }) });
+
+    expect(priceChange(reviewed, priced)).toBeNull();
   });
 });
