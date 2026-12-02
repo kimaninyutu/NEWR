@@ -6,6 +6,7 @@ import type { DashboardSummary } from "@/utils/lib/types/dashboard.types";
 import {
   formatDashboardChange,
   formatDashboardMoney,
+  formatDaysUntil,
   formatDashboardPeriod,
   getChangeType,
 } from "../dashboard-formatters";
@@ -75,16 +76,15 @@ const DashboardStats = ({ summary, loading }: DashboardStatsProps) => {
     },
   ];
 
-  // TODO(backend): this card remains hidden until next_payroll_run is returned.
+  // Shown only while the business has an upcoming pay run.
   if (summary?.next_payroll_run) {
     const payroll = summary.next_payroll_run;
     const employeeLabel = payroll.employee_count === 1 ? "employee" : "employees";
-    const dayLabel = payroll.days_until_run === 1 ? "Day" : "Days";
 
     cards.push({
       title: "Next Payroll Run",
-      value: `${payroll.days_until_run} ${dayLabel}`,
-      subtitle: `${formatDashboardMoney(payroll.amount.amount, payroll.amount.currency, true)} · ${payroll.employee_count} ${employeeLabel}`,
+      value: formatDaysUntil(payroll.pay_date),
+      subtitle: `${formatDashboardMoney(payroll.total_cost, payroll.currency, true)} · ${payroll.employee_count} ${employeeLabel}`,
       icon: <UserIcon />,
       bottomTextType: "neutral",
     });

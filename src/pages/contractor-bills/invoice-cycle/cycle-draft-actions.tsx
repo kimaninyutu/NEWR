@@ -2,7 +2,7 @@ import { useState } from "react";
 import Button from "@/components/shared/form/button";
 import { plural } from "@/utils/lib/plural";
 import { BillConfirm } from "../shared/components";
-import { billError } from "../shared/bill-error";
+import { apiError } from "@/api/hooks/api-error";
 import BackfillDialog from "./backfill-dialog";
 import {
   prepareSkipReasons,
@@ -64,7 +64,7 @@ export default function CycleDraftActions({
         skipped: result.skipped,
       });
     } catch (failure) {
-      setError(billError(failure));
+      setError(apiError(failure));
     }
   };
   const runRegenerate = async () => {
@@ -76,7 +76,7 @@ export default function CycleDraftActions({
           : "All drafts are already at the current rates.",
       });
     } catch (failure) {
-      setError(billError(failure));
+      setError(apiError(failure));
     }
   };
   const runBackfill = async (range: BackfillRange) => {

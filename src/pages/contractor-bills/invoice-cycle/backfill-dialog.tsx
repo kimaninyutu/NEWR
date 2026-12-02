@@ -2,7 +2,7 @@ import { useForm } from "react-hook-form";
 import Input from "@/components/shared/form/input";
 import { BillDialog, BillFormActions } from "../shared/components";
 import { localDate } from "@/utils/lib/dates";
-import { useDialogSubmit } from "../shared/use-dialog-submit";
+import { useDialogSubmit } from "@/api/hooks/use-dialog-submit";
 import type { BackfillRange } from "./invoice-cycle";
 
 const FIELDS = ["from", "to"] as const;

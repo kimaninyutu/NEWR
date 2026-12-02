@@ -4,7 +4,7 @@ import { useSelector } from "react-redux";
 import type { RootState } from "@/utils/lib/store/store";
 import { getRedirect } from "@/utils/lib/auth-redirect";
 
-const PublicRoute = ({ children }: { children: ReactNode }) => {
+const   PublicRoute = ({ children }: { children: ReactNode }) => {
   const { token } = useSelector((state: RootState) => state.auth);
   const location = useLocation();
 

@@ -6,7 +6,7 @@ import type { Column } from "@/components/shared/table";
 import { BillPanel, TextAction } from "../shared/components";
 import { BillReadTable } from "../shared/read-components";
 import { billMoney } from "../shared/read-formatters";
-import { billError } from "../shared/bill-error";
+import { apiError } from "@/api/hooks/api-error";
 import { plural } from "@/utils/lib/plural";
 import EditDraftDialog from "./edit-draft-dialog";
 import CycleDraftActions from "./cycle-draft-actions";
@@ -120,7 +120,7 @@ export default function GenerateInvoices() {
         state: { generated } satisfies GeneratedState,
       });
     } catch (failure) {
-      setError(billError(failure));
+      setError(apiError(failure));
       setBusy(false);
       // Another tab may have generated some of them; show what is left.
       reload();

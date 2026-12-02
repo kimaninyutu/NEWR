@@ -6,7 +6,8 @@ import type {
   InvoiceHistoryEvent,
 } from "@/utils/lib/types/contractor-bills.types";
 import { BillDialog } from "../shared/components";
-import { BillEmpty, BillReadError } from "../shared/read-components";
+import { BillEmpty } from "../shared/read-components";
+import { ReadError } from "@/components/shared/read-error";
 import { billDateTime, billLabel, billMoney } from "../shared/read-formatters";
 import { useContractorRead } from "../shared/use-contractor-read";
 import { invoiceResource } from "./invoice-actions";
@@ -116,7 +117,7 @@ export default function InvoiceHistoryDialog({
       {read.loading ? (
         <LoadingState label="Loading history" className="h-48" />
       ) : read.error ? (
-        <BillReadError error={read.error} onRetry={read.reload} />
+        <ReadError error={read.error} onRetry={read.reload} />
       ) : events.length ? (
         <ol className="space-y-3">
           {events.map((event) => (

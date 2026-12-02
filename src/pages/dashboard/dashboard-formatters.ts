@@ -1,3 +1,13 @@
+import { differenceInCalendarDays, parseISO } from "date-fns";
+
+/** "5 Days", "1 Day", "Today", or "Overdue" once a pay date ("2027-02-28") has passed. */
+export const formatDaysUntil = (date: string, today: Date = new Date()) => {
+  const days = differenceInCalendarDays(parseISO(date), today);
+  if (days < 0) return "Overdue";
+  if (days === 0) return "Today";
+  return `${days} ${days === 1 ? "Day" : "Days"}`;
+};
+
 export const parseDashboardAmount = (amount: string | number | null | undefined) => {
   const value = Number(amount ?? 0);
   return Number.isFinite(value) ? value : 0;

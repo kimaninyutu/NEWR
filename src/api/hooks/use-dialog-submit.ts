@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { getServerValidationErrors } from "@/utils/lib/error-utils";
-import { billError } from "./bill-error";
+import { apiError } from "./api-error";
 
 /**
- * Submit handling for a bill dialog form: a busy flag, server field errors
+ * Submit handling for a dialog form: a busy flag, server field errors
  * (422 `errors.<field>`) placed on the matching inputs, and anything else
  * shown as one form-level error.
  */
@@ -30,7 +30,7 @@ export function useDialogSubmit<T extends FieldValues>(
         }
         // Field errors already sit under their inputs; say nothing twice.
         if (unplaced.length || !fieldErrors.length)
-          setError(unplaced.join("\n") || billError(failure));
+          setError(unplaced.join("\n") || apiError(failure));
       } finally {
         setBusy(false);
       }

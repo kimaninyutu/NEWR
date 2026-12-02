@@ -8,7 +8,7 @@ import { BillDialog, BillFormActions } from "../shared/components";
 import { BillFileField } from "../contracts/bill-item-form";
 import { localDate } from "@/utils/lib/dates";
 import { billMoney } from "../shared/read-formatters";
-import { billError } from "../shared/bill-error";
+import { apiError } from "@/api/hooks/api-error";
 import { validInvoiceAmount } from "../invoices/invoice-actions";
 import {
   invoiceChangeTypes,
@@ -63,7 +63,7 @@ export default function EditDraftDialog({
             try {
               await onSave({ ...values, agreement });
             } catch (failure) {
-              setError(billError(failure));
+              setError(apiError(failure));
               setBusy(false);
             }
           })(event)

@@ -15,7 +15,8 @@ import type {
   ContractorItem,
 } from "@/utils/lib/types/contractor-bills.types";
 import { BillConfirm, BillPanel, TextAction } from "../shared/components";
-import { BillEmpty, BillReadError } from "../shared/read-components";
+import { BillEmpty } from "../shared/read-components";
+import { ReadError } from "@/components/shared/read-error";
 import {
   billDate,
   billMoney,
@@ -24,8 +25,8 @@ import {
   contractorName,
 } from "../shared/read-formatters";
 import { useContractorRead } from "../shared/use-contractor-read";
-import { billError } from "../shared/bill-error";
-import { useBillMutation } from "../shared/use-bill-mutation";
+import { apiError } from "@/api/hooks/api-error";
+import { useGuardedMutation } from "@/api/hooks/use-guarded-mutation";
 import BillItemForm, { type BillItemFormMode } from "./bill-item-form";
 import { InvoiceItemDialog, RejectInvoiceItem } from "./invoice-item-dialog";
 import BillInvoicePreview from "../invoices/invoice-preview";
@@ -42,7 +43,7 @@ export default function BillContractDetails() {
   const read = useContractorRead<ContractorDetail>(
     billHireResource(id, "contract"),
   );
-  const mutation = useBillMutation();
+  const mutation = useGuardedMutation();
   const [form, setForm] = useState<BillItemFormMode>();
   const [tab, setTab] = useState("pending");
   const [selected, setSelected] = useState<ContractorItem>();
@@ -112,7 +113,7 @@ export default function BillContractDetails() {
       link.rel = "noopener noreferrer";
       link.click();
     } catch (failure) {
-      setDownloadError(billError(failure));
+      setDownloadError(apiError(failure));
     }
   };
   const cancel = (value: ContractorInvoice) =>
@@ -132,7 +133,7 @@ export default function BillContractDetails() {
   if (read.error || !contract)
     return (
       <BillPanel>
-        <BillReadError
+        <ReadError
           error={read.error || "Contract not found"}
           onRetry={read.reload}
         />

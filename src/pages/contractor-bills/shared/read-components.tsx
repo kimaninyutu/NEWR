@@ -1,26 +1,8 @@
 import type { ReactNode } from "react";
-import Button from "@/components/shared/form/button";
+import { ReadError } from "@/components/shared/read-error";
 import { ResponsiveList } from "@/components/shared/responsive-list";
 import type { Column } from "@/components/shared/table";
 
-export function BillReadError({
-  error,
-  onRetry,
-}: {
-  error: string;
-  onRetry: () => void;
-}) {
-  return (
-    <div className="space-y-4 py-6 text-center">
-      <p role="alert" className="body-sm text-(--color-text-error)">
-        {error}
-      </p>
-      <Button size="SMALL" className="mx-auto" onClick={onRetry}>
-        Try again
-      </Button>
-    </div>
-  );
-}
 export function BillEmpty({
   title,
   description,
@@ -109,7 +91,7 @@ export function BillReadTable<T>({
         </div>
       </div>
     );
-  if (error) return <BillReadError error={error} onRetry={onRetry} />;
+  if (error) return <ReadError error={error} onRetry={onRetry} />;
   if (!rows.length)
     return (
       <BillEmpty

@@ -29,18 +29,25 @@ export interface DashboardOutstandingInvoices extends DashboardMoneyTotal {
   change_percentage?: number | null;
 }
 
+/** "Dashboard: next pay run" in Hiring_API.md. Amounts are in the run's currency. */
 export interface DashboardNextPayrollRun {
-  scheduled_date: string;
-  days_until_run: number;
-  amount: DashboardMoneyTotal;
+  run_id: string;
+  schedule_id: string;
+  schedule_name: string;
+  period_start: string;
+  period_end: string;
+  pay_date: string;
   employee_count: number;
+  currency: string;
+  total_cost: string;
+  net: string;
 }
 
 export interface DashboardSummary {
   total_balance: DashboardTotalBalance;
   monthly_revenue: DashboardMonthlyRevenue;
   outstanding_invoices: DashboardOutstandingInvoices;
-  /** TODO(backend): the payroll card stays hidden until this is returned. */
+  /** The soonest upcoming pay run; null when there is none. */
   next_payroll_run?: DashboardNextPayrollRun | null;
 }
 

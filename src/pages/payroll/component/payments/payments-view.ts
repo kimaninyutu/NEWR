@@ -1,0 +1,44 @@
+import { format, parseISO } from "date-fns";
+import type {
+  PayrollPayment,
+  PayrollPaymentStatus,
+  PayrollPaymentsPage,
+} from "@/utils/lib/types/payroll.types";
+
+const STATUS_COLORS: Record<PayrollPaymentStatus, string> = {
+  pending: "text-[#D98634]",
+  processing: "text-[#3C329D]",
+  completed: "text-[#078900]",
+  failed: "text-[#E34343]",
+};
+
+const METHOD_LABELS: Record<PayrollPayment["method"], string> = {
+  interac: "Interac",
+  ach: "ACH",
+};
+
+export const paymentStatusColor = (status: PayrollPaymentStatus) => STATUS_COLORS[status];
+
+export const paymentMethodLabel = (method: PayrollPayment["method"]) => METHOD_LABELS[method];
+
+export const employeeName = (payment: PayrollPayment) =>
+  payment.employee.full_name ?? payment.employee.email ?? "—";
+
+/** "November 2026", the month the summary's totals cover. */
+/** The Total Paid month: a payout counts in the month its run was processed, in UTC. */
+export const paidMonthCaption = (month: string) =>
+  `Runs processed in ${format(parseISO(`${month}-01`), "MMMM yyyy")} (UTC)`;
+
+export interface PaidTotal {
+  currency: string;
+  amount: number;
+}
+
+/**
+ * This month's paid total per currency, in the API's order. Amounts in
+ * different currencies are never compared: ¥600,000 is not more than $5,000.
+ */
+export const paidTotals = (
+  totals: PayrollPaymentsPage["summary"]["total_paid"],
+): PaidTotal[] =>
+  totals.map((total) => ({ currency: total.currency, amount: Number(total.amount) }));

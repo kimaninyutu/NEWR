@@ -189,15 +189,13 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               type="button"
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
               onClick={() => setShowPassword(!showPassword)}
-              tabIndex={-1}
-            >
+              tabIndex={-1}>
               {showPassword ? (
                 <svg
                   className="w-5 h-5"
                   fill="none"
                   stroke="#BFBFBF"
-                  viewBox="0 0 24 24"
-                >
+                  viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -210,8 +208,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
                   className="w-5 h-5"
                   fill="none"
                   stroke="#BFBFBF"
-                  viewBox="0 0 24 24"
-                >
+                  viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -241,8 +238,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             className={cn(
               "text-sm mt-1.5 flex justify-start gap-2 text-[#ABB2BA]",
               helperTextClassName,
-            )}
-          >
+            )}>
             {helperText}
           </p>
         )}
