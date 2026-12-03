@@ -12,17 +12,13 @@ import Swap from "@/pages/swap/swap";
 import ProtectBusinessRoute from "./protect-business-route";
 import Transactions from "@/pages/transactions/transactions";
 import SettingPage from "@/pages/settings/settings-page";
-import OnboardingPage from "@/pages/onboarding/onboarding-page";
-import EmployeeOnboardingPage from "@/pages/onboarding/employee/employee-onboarding-page";
-import ContractorOnboardingPage from "@/pages/onboarding/contractor/contractor-onboarding-page";
-import BulkImportPage from "@/pages/onboarding/contractor/bulk-import-page";
 
 export const protectedRoutes = [
   {
     element: (
-        <ProtectBusinessRoute>
-          <DashboardLayout />
-        </ProtectBusinessRoute>
+      <ProtectBusinessRoute>
+        <DashboardLayout />
+      </ProtectBusinessRoute>
     ),
     children: [
       {
@@ -74,22 +70,6 @@ export const protectedRoutes = [
       {
         path: "/settings",
         element: <SettingPage />,
-      },
-      {
-        path: "/onboarding",
-        element: <OnboardingPage />,
-      },
-      {
-        path: "/employee-onboarding",
-        element: <EmployeeOnboardingPage />,
-      },
-      {
-        path: "/contractor-onboarding",
-        element: <ContractorOnboardingPage />,
-      },
-      {
-        path: "/contractor-onboarding/import",
-        element: <BulkImportPage />,
       },
     ],
   },

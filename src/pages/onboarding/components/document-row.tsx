@@ -1,4 +1,0 @@
-import type { OnboardingDocument } from "@/utils/lib/types/onboarding.types";
-export default function DocumentRow({ document, onDelete, onPreview }: { document: OnboardingDocument; onDelete: () => void; onPreview: () => void }) {
-  return <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[#EEEEF4] p-4"><div className="min-w-0"><p className="body-sm-medium truncate text-(--color-text-body)">{document.name}</p><p className="body-xs mt-1 text-(--color-text-caption)">{document.source === "link" ? "External link" : "Uploaded file"} · {document.action === "upload_signed_copy" ? "Upload signed copy" : "Acknowledge"}</p></div><div className="flex gap-3 text-sm"><button type="button" onClick={onPreview} className="font-medium text-[#3C329D]">Preview</button><button type="button" onClick={onDelete} className="font-medium text-[#F04C4C]">Delete</button></div></div>;
-}
