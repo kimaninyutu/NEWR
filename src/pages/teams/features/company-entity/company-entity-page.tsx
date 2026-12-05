@@ -33,6 +33,7 @@ const CompanyEntityPage = () => {
     draftError,
     retryDraft,
     nextLabel,
+    activeStepInvalid,
     addendumProps,
   } = useEmployeeOnboarding();
   const step = steps[activeStep];
@@ -48,6 +49,7 @@ const CompanyEntityPage = () => {
       onSaveDraft={handleSaveDraft}
       compact={isCompanyReview}
       nextLabel={nextLabel}
+      nextInvalid={activeStepInvalid}
     />
   );
   if (draftError)

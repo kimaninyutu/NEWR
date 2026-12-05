@@ -248,6 +248,11 @@ function BulkContractorContent() {
             </section>
             {agreement === "standard" && (
               <div className="mx-auto mt-6 max-w-[620px]">
+                <div className="mb-4 rounded-md border border-[#DFDFEA] bg-[#F7F8FF] p-3 body-xs text-(--color-text-caption)">
+                  The standard agreement preview will be available after the
+                  import creates the contractors. You can preview the first
+                  generated agreement from the confirmation screen.
+                </div>
                 <AgreementSigning
                   onSign={prepareSignature}
                   disabled={busy}

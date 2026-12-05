@@ -66,6 +66,7 @@ export function useEmployeeOnboarding() {
           ?.employmentEntity ?? "business");
 
   const [activeStep, setActiveStep] = useState(0);
+  const [activeStepInvalid, setActiveStepInvalid] = useState(false);
   // Every stage starts at the top. Runs after the new step has rendered, so
   // autofocus or layout changes in the incoming step can't leave it mid-page.
   useEffect(() => {
@@ -195,8 +196,10 @@ export function useEmployeeOnboarding() {
       return;
     }
     const fieldsToValidate = step.fields;
-    const isValid = await trigger(fieldsToValidate);
+    const isValid = await trigger(fieldsToValidate, { shouldFocus: true });
+    setActiveStepInvalid(!isValid);
     if (!isValid) return;
+    setActiveStepInvalid(false);
 
     if (step.id === "review") {
       await handleSubmit(onSubmit, (errors) => {
@@ -223,6 +226,7 @@ export function useEmployeeOnboarding() {
       navigate(draftId ? teamRoutes.onboarding : teamRoutes.selectEntity);
       return;
     }
+    setActiveStepInvalid(false);
     setActiveStep((prev) => prev - 1);
     scrollToTop("dashboard-scroll-container");
   };
@@ -233,6 +237,7 @@ export function useEmployeeOnboarding() {
     if (busy.current || isSubmitting || isSavingDraft) return;
     if (step.id === "addendum") return;
     if (index < 0 || index >= activeStep) return;
+    setActiveStepInvalid(false);
     setActiveStep(index);
     scrollToTop("dashboard-scroll-container");
   };
@@ -447,5 +452,6 @@ export function useEmployeeOnboarding() {
       employmentEntity === "rolla" && step.id === "review"
         ? "Submit for Quote"
         : undefined,
+    activeStepInvalid,
   };
 }
