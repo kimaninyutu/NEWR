@@ -2,7 +2,7 @@ import { useFormContext, Controller } from "react-hook-form";
 import type { EmployeeCompanyFullType } from "@/utils/lib/form-validation/employee-company-validation";
 import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
-import { Country } from "country-state-city";
+import { Country, State } from "country-state-city";
 import SearchableSelect from "@/components/shared/form/searchable-select";
 import {
   useHiringMetadata,
@@ -27,13 +27,18 @@ const EmployeeDetailsStep = ({
 
   const metadata = useHiringMetadata();
   const configuration = useHiringCountry();
-  const countryOptions = selectOptions(metadata.supported_countries).map(
-    (item) => ({
-      ...item,
-      label: Country.getCountryByCode(item.value)?.name ?? item.label,
-    }),
-  );
-  const stateOptions = selectOptions(configuration?.data?.provinces ?? []);
+  const countryOptions = Country.getAllCountries()
+    .map((country) => ({ label: country.name, value: country.isoCode }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const configuredStateOptions = selectOptions(configuration?.data?.provinces ?? []);
+  const stateOptions = configuredStateOptions.length
+    ? configuredStateOptions
+    : (selectedCountry
+      ? State.getStatesOfCountry(selectedCountry).map((state) => ({
+          label: state.name,
+          value: state.isoCode,
+        }))
+      : []);
   return (
     <div className="space-y-5">
       <Input
@@ -54,10 +59,7 @@ const EmployeeDetailsStep = ({
         control={control}
         render={({ field }) => (
           <PhoneInput
-            allowedCountries={metadata.supported_countries.map(
-              (country) => country.key,
-            )}
-            defaultCountry={metadata.supported_countries[0]?.key}
+            defaultCountry={selectedCountry || "CA"}
             label="Phone Number"
             name="phone"
             value={field.value}
