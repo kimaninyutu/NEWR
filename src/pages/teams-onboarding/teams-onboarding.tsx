@@ -1,7 +1,6 @@
 import { teamRoutes } from "@/utils/lib/hiring-navigation";
 import { useHires } from "../teams/hooks/use-hires";
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import useDocumentTitle from "@/utils/hooks/useDocuments";
 import { useDebouncedValue } from "@/utils/hooks/useDebouncedValue";
 import Button from "@/components/shared/form/button";
@@ -77,8 +76,6 @@ const TeamsOnboarding = () => {
     })),
   ];
   useDocumentTitle("Rolla Business - Onboarding");
-  const navigate = useNavigate();
-
   const [tab, setTab] = useState<HireCategory | "all">("all");
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<HireFilterValues>(EMPTY_HIRE_FILTERS);
@@ -207,7 +204,7 @@ const TeamsOnboarding = () => {
             requiredActionOptions={requiredActionOptions}
           />
         </div>
-        <Button onClick={() => navigate(teamRoutes.create)}>
+        <Button to={teamRoutes.create}>
           Add New Hire
         </Button>
       </div>

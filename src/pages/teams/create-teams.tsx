@@ -118,13 +118,13 @@ const CreateTeams = () => {
           type="button"
           onClick={handleBack}
           aria-label="Go back"
-          className="mb-8"
+          className="mb-8 flex items-center rounded p-1 text-(--color-icon-default) transition-colors hover:bg-(--color-secondary) hover:text-(--color-icon-hover) focus-visible:outline-2 focus-visible:outline-(--color-focus)"
         >
           <ArrowLeft />
         </button>
 
         <div className="flex flex-col items-center justify-center">
-          <div className="my-16 flex flex-col items-center justify-center m-auto space-y-4 w-[317px]">
+          <div className="my-12 flex w-full max-w-[520px] flex-col items-center justify-center space-y-4 text-center sm:my-16">
             <h5 className="h5 font-semibold text-(--color-text-heading) text-center">
               {heading}
             </h5>
@@ -132,7 +132,7 @@ const CreateTeams = () => {
             <p className="body-md text-(--color-text-body)">{sub}</p>
           </div>
 
-          <div className="flex gap-5">
+          <div className="grid w-full max-w-[620px] grid-cols-1 justify-items-center gap-5 sm:grid-cols-2">
             {step === "hire"
               ? hires.map((hire) => (
                   <CreateTeamCard

@@ -20,7 +20,7 @@ const CreateTeamCard = ({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`w-[294px] h-[340px] bg-white border rounded-lg transition-all duration-300 flex flex-col items-center p-6 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-[#3C329D] ${
+      className={`w-full max-w-[294px] min-h-[340px] bg-white border rounded-lg transition-all duration-300 flex flex-col items-center p-6 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-[#3C329D] ${
         selected
           ? "border-[#3C329D]"
           : "border-[#DFDFEA] hover:border-[#3C329D]"
@@ -33,12 +33,12 @@ const CreateTeamCard = ({
         />
       </div>
 
-      <div className="flex flex-col items-center ">
-        <p className="text-(--color-text-heading) text-lg font-semibold">
+      <div className="flex flex-col items-center">
+        <p className="body-lg-semibold text-(--color-text-heading) text-center">
           {title}
         </p>
 
-        <p className="mt-4 text-(--color-text-body) text-base text-start">
+        <p className="mt-4 body-md text-(--color-text-body) text-start">
           {info}
         </p>
       </div>
