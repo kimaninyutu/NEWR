@@ -129,17 +129,19 @@ function DialogActions({ onClose }: { onClose: () => void }) {
 export function AllowanceDialog({
   currency,
   payFrequency,
+  initialValue,
   onSave,
   onClose,
 }: {
   currency: string;
   payFrequency: string;
+  initialValue?: CompensationAllowance;
   onSave: (value: CompensationAllowance) => void;
   onClose: () => void;
 }) {
   const metadata = useHiringMetadata();
-  const [allowanceType, setAllowanceType] = useState("");
-  const [effectiveOn, setEffectiveOn] = useState("");
+  const [allowanceType, setAllowanceType] = useState(initialValue?.allowance_type ?? "");
+  const [effectiveOn, setEffectiveOn] = useState(initialValue?.effective_on ?? "");
   const [dateError, setDateError] = useState("");
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -168,7 +170,7 @@ export function AllowanceDialog({
     onClose();
   };
   return (
-    <CompensationDialog title="Add allowance" onClose={onClose}>
+    <CompensationDialog title={initialValue ? "Edit allowance" : "Add allowance"} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <Select
           label="Allowance Type"
@@ -187,6 +189,7 @@ export function AllowanceDialog({
           required
           maxLength={100}
           pattern=".*\S.*"
+          defaultValue={initialValue?.name}
         />
         <div>
           <label
@@ -221,6 +224,7 @@ export function AllowanceDialog({
               pattern=".*[1-9].*"
               title="Enter an amount above zero"
               className="rounded-none border-0"
+              defaultValue={initialValue?.amount}
             />
           </div>
         </div>
@@ -264,6 +268,7 @@ export function AllowanceDialog({
             min={effectiveOn || undefined}
             optional
             errorMessage={dateError}
+            defaultValue={initialValue?.unassign_on}
           />
         </div>
         <DialogActions onClose={onClose} />
@@ -276,10 +281,12 @@ function DeductionAmounts({
   prefix,
   title,
   subtitle,
+  initialValue,
 }: {
   prefix: string;
   title: string;
   subtitle: string;
+  initialValue?: string;
 }) {
   return (
     <section className="space-y-4">
@@ -296,22 +303,25 @@ function DeductionAmounts({
         inputMode="decimal"
         placeholder="0"
         optional
+        defaultValue={initialValue}
       />
     </section>
   );
 }
 
 export function DeductionDialog({
+  initialValue,
   onSave,
   onClose,
 }: {
+  initialValue?: CompensationDeduction;
   onSave: (value: CompensationDeduction) => void;
   onClose: () => void;
 }) {
   const metadata = useHiringMetadata();
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(initialValue?.category ?? "");
   return (
-    <CompensationDialog title="Deductions and Contributions" onClose={onClose}>
+    <CompensationDialog title={initialValue ? "Edit deduction or contribution" : "Deductions and Contributions"} onClose={onClose}>
       <form
         className="space-y-5"
         onSubmit={(event) => {
@@ -352,26 +362,30 @@ export function DeductionDialog({
               required
               maxLength={150}
               pattern=".*\S.*"
+              defaultValue={initialValue?.description}
             />
-            <Input label="Provider" name="deduction_provider" optional />
-            <Input label="Plan" name="deduction_plan" optional />
+            <Input label="Provider" name="deduction_provider" optional defaultValue={initialValue?.provider} />
+            <Input label="Plan" name="deduction_plan" optional defaultValue={initialValue?.type} />
             <DeductionAmounts
               prefix="employee"
               title="Employee Deduction"
               subtitle="Amount deducted from the employee’s paycheque."
+              initialValue={initialValue?.employee.amount}
             />
             <DeductionAmounts
               prefix="company"
               title="Company contribution"
               subtitle="Amount contributed by the company."
+              initialValue={initialValue?.company?.amount}
             />
             <Input
               label="Effective Date"
               name="deduction_effective"
               type="date"
               optional
+              defaultValue={initialValue?.effective_date}
             />
-            <Input label="End Date" name="deduction_end" type="date" optional />
+            <Input label="End Date" name="deduction_end" type="date" optional defaultValue={initialValue?.end_date} />
           </>
         )}
         <DialogActions onClose={onClose} />

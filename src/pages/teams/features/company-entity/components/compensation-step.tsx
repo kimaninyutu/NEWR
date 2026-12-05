@@ -21,33 +21,47 @@ import {
 function SavedEntry({
   children,
   label,
+  onEdit,
   onRemove,
 }: {
   children: ReactNode;
   label: string;
+  onEdit?: () => void;
   onRemove: () => void;
 }) {
   return (
     <div className="flex items-center justify-between gap-4 rounded border border-[#DFDFEA] px-3 py-3 text-sm text-[#514A68]">
       <div className="min-w-0 space-y-1 break-words">{children}</div>
-      <button
-        type="button"
-        aria-label={`Remove ${label}`}
-        onClick={onRemove}
-        className="shrink-0 p-1 text-[#F04C4C] hover:bg-red-50"
-      >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          aria-hidden="true"
+      <div className="flex shrink-0 items-center gap-1">
+        {onEdit && (
+          <button
+            type="button"
+            aria-label={`Edit ${label}`}
+            onClick={onEdit}
+            className="p-1 text-[#3C329D] hover:bg-[#EEEEF4]"
+          >
+            Edit
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label={`Remove ${label}`}
+          onClick={onRemove}
+          className="shrink-0 p-1 text-[#F04C4C] hover:bg-red-50"
         >
-          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
-        </svg>
-      </button>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden="true"
+          >
+            <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
+          </svg>
+        </button>
+      </div>
     </div>
   );
 }
@@ -76,7 +90,16 @@ const CompensationStep = () => {
   const [dialog, setDialog] = useState<
     "allowance" | "deduction" | "device" | "dental" | null
   >(null);
-  const closeDialog = () => setDialog(null);
+  const [allowanceEdit, setAllowanceEdit] = useState<{
+    group: "fixed" | "additional";
+    index: number;
+  } | null>(null);
+  const [deductionEdit, setDeductionEdit] = useState<number | null>(null);
+  const closeDialog = () => {
+    setDialog(null);
+    setAllowanceEdit(null);
+    setDeductionEdit(null);
+  };
   const signUpBonusEnabled = watch("sign_up_bonus_enabled");
   const country = watch("country");
   const currency = watch("salary_currency") || "CAD";
@@ -292,6 +315,10 @@ const CompensationStep = () => {
             <SavedEntry
               key={item.id}
               label={item.name}
+              onEdit={() => {
+                setAllowanceEdit({ group: "fixed", index });
+                setDialog("allowance");
+              }}
               onRemove={() => removeFixed(index)}
             >
               <p>
@@ -308,6 +335,10 @@ const CompensationStep = () => {
             <SavedEntry
               key={item.id}
               label={item.name}
+              onEdit={() => {
+                setAllowanceEdit({ group: "additional", index });
+                setDialog("allowance");
+              }}
               onRemove={() => removeAdditional(index)}
             >
               <p>
@@ -424,6 +455,10 @@ const CompensationStep = () => {
             <SavedEntry
               key={item.id}
               label={item.type}
+              onEdit={() => {
+                setDeductionEdit(index);
+                setDialog("deduction");
+              }}
               onRemove={() => removeDeduction(index)}
             >
               <p>
@@ -529,17 +564,52 @@ const CompensationStep = () => {
 
       {dialog === "allowance" && (
         <AllowanceDialog
+          key={`allowance-${allowanceEdit?.group ?? "new"}-${allowanceEdit?.index ?? "new"}`}
           currency={currency}
           payFrequency={watch("pay_frequency")}
           onClose={closeDialog}
+          initialValue={
+            allowanceEdit
+              ? allowanceEdit.group === "fixed"
+                ? fixedAllowances[allowanceEdit.index]
+                : additionalAllowances[allowanceEdit.index]
+              : undefined
+          }
           onSave={(allowance) => {
-            if (allowance.allowance_type === "fixed") appendFixed(allowance);
-            else appendAdditional(allowance);
+            if (!allowanceEdit) {
+              if (allowance.allowance_type === "fixed") appendFixed(allowance);
+              else appendAdditional(allowance);
+              return;
+            }
+            if (allowanceEdit.group === "fixed") {
+              if (allowance.allowance_type === "fixed")
+                setValue(`fixed_allowances.${allowanceEdit.index}`, allowance);
+              else {
+                removeFixed(allowanceEdit.index);
+                appendAdditional(allowance);
+              }
+            } else if (allowance.allowance_type === "fixed") {
+              removeAdditional(allowanceEdit.index);
+              appendFixed(allowance);
+            } else {
+              setValue(`additional_allowances.${allowanceEdit.index}`, allowance);
+            }
           }}
         />
       )}
       {dialog === "deduction" && (
-        <DeductionDialog onClose={closeDialog} onSave={appendDeduction} />
+        <DeductionDialog
+          key={`deduction-${deductionEdit ?? "new"}`}
+          onClose={closeDialog}
+          initialValue={
+            deductionEdit == null ? undefined : deductions[deductionEdit]
+          }
+          onSave={(deduction) =>
+            deductionEdit == null
+              ? appendDeduction(deduction)
+              : setValue(`deductions.${deductionEdit}`, deduction)
+          }
+        />
       )}
       {dialog === "device" && (
         <DeviceDialog onClose={closeDialog} onSave={appendDevice} />

@@ -8,6 +8,8 @@ import ReviewStep from "./components/review-step";
 
 export const getEmployeeSteps = (
   employmentEntity: "business" | "rolla",
+  departmentOptions: string[] = [],
+  onDepartmentAdded?: (name: string) => void,
 ): HireWizardStep<EmployeeCompanyFullType>[] => [
   {
     id: "personal",
@@ -46,7 +48,12 @@ export const getEmployeeSteps = (
       "daily_start_time",
       "daily_end_time",
     ],
-    content: <EmploymentDetailsStep />,
+    content: (
+      <EmploymentDetailsStep
+        departments={departmentOptions}
+        onDepartmentAdded={onDepartmentAdded}
+      />
+    ),
   },
   {
     id: "compensation",

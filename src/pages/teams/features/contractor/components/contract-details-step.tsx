@@ -25,6 +25,12 @@ const ContractDetailsStep = () => {
     control,
     name: ["daily_start_time", "daily_end_time"],
   });
+  const workingDays = useWatch({ control, name: "working_days" });
+  const scheduledDays = useWatch({ control, name: "scheduled_working_days" }) ?? [];
+  const weekdays = [
+    ["Monday", "monday"], ["Tuesday", "tuesday"], ["Wednesday", "wednesday"],
+    ["Thursday", "thursday"], ["Friday", "friday"], ["Saturday", "saturday"], ["Sunday", "sunday"],
+  ] as const;
 
   return (
     <div className="space-y-5">
@@ -159,6 +165,26 @@ const ContractDetailsStep = () => {
           />
         )}
       />
+      {workingDays === "custom" && (
+        <fieldset className="space-y-2">
+          <legend className="body-sm-semibold">Select working days</legend>
+          {weekdays.map(([label, value]) => (
+            <label key={value} className="flex items-center gap-2 body-sm">
+              <input
+                type="checkbox"
+                checked={scheduledDays.includes(value)}
+                onChange={(event) => {
+                  const next = event.target.checked
+                    ? [...scheduledDays, value]
+                    : scheduledDays.filter((day) => day !== value);
+                  setValue("scheduled_working_days", next, { shouldDirty: true });
+                }}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <div className="grid grid-cols-2 gap-4">
         <Input
           label="Daily Start Time"

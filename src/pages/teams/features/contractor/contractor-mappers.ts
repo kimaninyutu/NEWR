@@ -70,7 +70,12 @@ export const mapHireToFormValues = (hire: Hire): ContractorFullType => {
         ? "every_day"
         : hire.working_days.length === 6
           ? "six_days"
-          : "weekdays",
+          : hire.working_days.length === 5 &&
+              hire.working_days.every((day) =>
+                ["monday", "tuesday", "wednesday", "thursday", "friday"].includes(day),
+              )
+            ? "weekdays"
+            : "custom",
     scheduled_working_days: hire.working_days?.length
       ? hire.working_days
       : undefined,

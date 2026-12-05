@@ -12,6 +12,7 @@ import SignatureStep from "./components/signature-step";
 
 export const getContractorSteps = (
   contractorType: ContractorType,
+  hireId?: string | null,
 ): HireWizardStep<ContractorFullType>[] => [
   {
     id: "personal",
@@ -53,6 +54,7 @@ export const getContractorSteps = (
       "end_date",
       "working_hours_per_week",
       "working_days",
+      "scheduled_working_days",
       "daily_start_time",
       "daily_end_time",
     ],
@@ -94,7 +96,7 @@ export const getContractorSteps = (
       "additional_documents",
       "additional_documents_file",
     ],
-    content: <AgreementStep />,
+    content: <AgreementStep hireId={hireId} />,
   },
   {
     id: "review",

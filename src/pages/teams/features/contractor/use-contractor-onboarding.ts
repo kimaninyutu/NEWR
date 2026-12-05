@@ -111,7 +111,7 @@ export function useContractorOnboarding(contractorType: ContractorType) {
   const { trigger, handleSubmit, reset } = methods;
   const country = useWatch({ control: methods.control, name: "country" });
   const countryConfiguration = useHireCountryConfiguration(country);
-  const steps = getContractorSteps(resolvedContractorType);
+  const steps = getContractorSteps(resolvedContractorType, hireId);
 
   const draft = useHireDraft(
     draftId,

@@ -75,6 +75,7 @@ export function useEmployeeOnboarding() {
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [serverHire, setServerHire] = useState<Hire | null>(null);
+  const [departments, setDepartments] = useState<string[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const busy = useRef(false);
   // Autosave only ever writes drafts: once the hire is submitted, going back
@@ -86,6 +87,14 @@ export function useEmployeeOnboarding() {
     (hire: Hire) => {
       hireStatus.current = hire.status;
       setServerHire(hire);
+      if (hire.department?.trim()) {
+        const department = hire.department.trim();
+        setDepartments((current) =>
+          current.some((item) => item.toLowerCase() === department.toLowerCase())
+            ? current
+            : [...current, department],
+        );
+      }
       if (employmentEntity === "rolla" && hire.status !== "draft")
         setActiveStep(5);
       else if (hire.status === "draft")
@@ -116,7 +125,16 @@ export function useEmployeeOnboarding() {
   const { trigger, handleSubmit, reset } = methods;
   const country = useWatch({ control: methods.control, name: "country" });
   const countryConfiguration = useHireCountryConfiguration(country);
-  const steps = getEmployeeSteps(employmentEntity);
+  const addDepartment = useCallback((name: string) => {
+    const department = name.trim();
+    if (!department) return;
+    setDepartments((current) =>
+      current.some((item) => item.toLowerCase() === department.toLowerCase())
+        ? current
+        : [...current, department],
+    );
+  }, []);
+  const steps = getEmployeeSteps(employmentEntity, departments, addDepartment);
   const step = steps[activeStep];
   const isCompanyCompensation =
     employmentEntity === "business" && step.id === "compensation";

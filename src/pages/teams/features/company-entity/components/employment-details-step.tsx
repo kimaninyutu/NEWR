@@ -13,7 +13,13 @@ import Textarea from "@/components/shared/form/textarea";
 import { WeekdaysSelect } from "@/pages/teams/common/weekdays-select";
 import { isOvernightShift } from "@/pages/teams/common/hire-display";
 
-const EmploymentDetailsStep = () => {
+const EmploymentDetailsStep = ({
+  departments = [],
+  onDepartmentAdded,
+}: {
+  departments?: string[];
+  onDepartmentAdded?: (name: string) => void;
+}) => {
   const metadata = useHiringMetadata();
   const {
     register,
@@ -27,7 +33,6 @@ const EmploymentDetailsStep = () => {
   const department = watch("department");
   const dailyStart = watch("daily_start_time");
   const dailyEnd = watch("daily_end_time");
-  const [departments, setDepartments] = useState<string[]>([]);
   const [newDepartment, setNewDepartment] = useState("");
   const departmentDialog = useRef<HTMLDialogElement>(null);
   const addDepartmentButton = useRef<HTMLButtonElement>(null);
@@ -47,7 +52,7 @@ const EmploymentDetailsStep = () => {
       (option) => option.value.toLowerCase() === name.toLowerCase(),
     );
     const value = existing?.value ?? name;
-    setDepartments((current) => Array.from(new Set([...current, value])));
+    onDepartmentAdded?.(value);
     setValue("department", value, { shouldDirty: true, shouldValidate: true });
     closeDepartmentDialog();
   };

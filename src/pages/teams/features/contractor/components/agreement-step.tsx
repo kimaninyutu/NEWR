@@ -11,8 +11,14 @@ import {
 import AgreementChoice from "./agreement-choice";
 import AgreementDocumentRow from "./agreement-document-row";
 import AdditionalDocuments from "./additional-documents";
+import { useState } from "react";
+import { useSelector } from "react-redux";
+import { selectBusinessId } from "@/utils/lib/store/business-store/businessSlice";
+import HirePdfPreview from "../../../common/hire-pdf-preview";
 
-export default function AgreementStep() {
+export default function AgreementStep({ hireId }: { hireId?: string | null }) {
+  const [preview, setPreview] = useState(false);
+  const businessId = useSelector(selectBusinessId) as string;
   const metadata = useHiringMetadata();
   const {
     control,
@@ -44,7 +50,8 @@ export default function AgreementStep() {
               <h2 className="mb-3 body-sm-semibold text-(--color-text-body)">
                 Rolla Agreement
               </h2>
-              <AgreementDocumentRow />
+              <AgreementDocumentRow onPreview={hireId ? () => setPreview(true) : undefined} />
+              {!hireId && <p className="mt-2 body-xs text-(--color-text-caption)">Save the draft to enable agreement preview.</p>}
             </div>
           ) : (
             <div>
@@ -121,6 +128,9 @@ export default function AgreementStep() {
           )}
           <AdditionalDocuments compact />
         </>
+      )}
+      {preview && hireId && (
+        <HirePdfPreview hireId={hireId} businessId={businessId} kind="agreement" onClose={() => setPreview(false)} />
       )}
     </div>
   );

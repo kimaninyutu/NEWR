@@ -28,6 +28,7 @@ export const WORKING_DAY_OPTIONS = [
   { label: "Monday–Friday", value: "weekdays" },
   { label: "Monday–Saturday", value: "six_days" },
   { label: "Every day", value: "every_day" },
+  { label: "Custom", value: "custom" },
 ];
 
 const optionalDate = z
@@ -166,7 +167,7 @@ export const contractorContractDetailsSchema = z.object({
           Number(value) <= 168),
       "Working hours must be greater than 0 and at most 168",
     ),
-  working_days: z.enum(["weekdays", "six_days", "every_day"]).optional(),
+  working_days: z.enum(["weekdays", "six_days", "every_day", "custom"]).optional(),
   scheduled_working_days: z.array(z.string()).optional(),
   daily_start_time: optionalTime,
   daily_end_time: optionalTime,
