@@ -7,7 +7,7 @@ import {
 } from "../../common/hire-submission";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { hiringService } from "@/api/services/hiring.service";
-import type { Hire } from "@/utils/lib/types/hiring.types";
+import type { Hire, HireDepartment } from "@/utils/lib/types/hiring.types";
 import {
   buildHireSignature,
   type SigningDetails,
@@ -66,7 +66,6 @@ export function useEmployeeOnboarding() {
           ?.employmentEntity ?? "business");
 
   const [activeStep, setActiveStep] = useState(0);
-  const [activeStepInvalid, setActiveStepInvalid] = useState(false);
   // Every stage starts at the top. Runs after the new step has rendered, so
   // autofocus or layout changes in the incoming step can't leave it mid-page.
   useEffect(() => {
@@ -76,7 +75,7 @@ export function useEmployeeOnboarding() {
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [serverHire, setServerHire] = useState<Hire | null>(null);
-  const [departments, setDepartments] = useState<string[]>([]);
+  const [departments, setDepartments] = useState<HireDepartment[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const busy = useRef(false);
   // Autosave only ever writes drafts: once the hire is submitted, going back
@@ -88,14 +87,6 @@ export function useEmployeeOnboarding() {
     (hire: Hire) => {
       hireStatus.current = hire.status;
       setServerHire(hire);
-      if (hire.department?.trim()) {
-        const department = hire.department.trim();
-        setDepartments((current) =>
-          current.some((item) => item.toLowerCase() === department.toLowerCase())
-            ? current
-            : [...current, department],
-        );
-      }
       if (employmentEntity === "rolla" && hire.status !== "draft")
         setActiveStep(5);
       else if (hire.status === "draft")
@@ -126,15 +117,60 @@ export function useEmployeeOnboarding() {
   const { trigger, handleSubmit, reset } = methods;
   const country = useWatch({ control: methods.control, name: "country" });
   const countryConfiguration = useHireCountryConfiguration(country);
-  const addDepartment = useCallback((name: string) => {
-    const department = name.trim();
-    if (!department) return;
-    setDepartments((current) =>
-      current.some((item) => item.toLowerCase() === department.toLowerCase())
-        ? current
-        : [...current, department],
+  useEffect(() => {
+    if (!businessId) return;
+    let cancelled = false;
+    hiringService
+      .getDepartments(businessId)
+      .then(({ data }) => {
+        if (!cancelled) setDepartments(data.data.departments);
+      })
+      .catch((error) => {
+        if (!cancelled) showError(getErrorMessage(error));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId, showError]);
+
+  useEffect(() => {
+    const department = methods.getValues("department")?.trim();
+    if (!department || methods.getValues("department_id")) return;
+    const match = departments.find(
+      (item) => item.name.toLowerCase() === department.toLowerCase(),
     );
-  }, []);
+    if (match) {
+      methods.setValue("department_id", match.id, {
+        shouldDirty: false,
+        shouldValidate: true,
+      });
+    }
+  }, [departments, methods]);
+
+  const addDepartment = useCallback(async (name: string) => {
+    const department = name.trim();
+    if (!department) return null;
+    const existing = departments.find(
+      (item) => item.name.toLowerCase() === department.toLowerCase(),
+    );
+    if (existing) return existing;
+    try {
+      const response = await hiringService.createDepartment(
+        department,
+        businessId,
+      );
+      const created = response.data.data.department;
+      setDepartments((current) =>
+        current.some((item) => item.id === created.id)
+          ? current
+          : [...current, created],
+      );
+      return created;
+    } catch (error) {
+      showError(getErrorMessage(error));
+      return null;
+    }
+  }, [businessId, departments, showError]);
   const steps = getEmployeeSteps(employmentEntity, departments, addDepartment);
   const step = steps[activeStep];
   const isCompanyCompensation =
@@ -197,9 +233,7 @@ export function useEmployeeOnboarding() {
     }
     const fieldsToValidate = step.fields;
     const isValid = await trigger(fieldsToValidate, { shouldFocus: true });
-    setActiveStepInvalid(!isValid);
     if (!isValid) return;
-    setActiveStepInvalid(false);
 
     if (step.id === "review") {
       await handleSubmit(onSubmit, (errors) => {
@@ -226,7 +260,6 @@ export function useEmployeeOnboarding() {
       navigate(draftId ? teamRoutes.onboarding : teamRoutes.selectEntity);
       return;
     }
-    setActiveStepInvalid(false);
     setActiveStep((prev) => prev - 1);
     scrollToTop("dashboard-scroll-container");
   };
@@ -237,7 +270,6 @@ export function useEmployeeOnboarding() {
     if (busy.current || isSubmitting || isSavingDraft) return;
     if (step.id === "addendum") return;
     if (index < 0 || index >= activeStep) return;
-    setActiveStepInvalid(false);
     setActiveStep(index);
     scrollToTop("dashboard-scroll-container");
   };
@@ -452,6 +484,5 @@ export function useEmployeeOnboarding() {
       employmentEntity === "rolla" && step.id === "review"
         ? "Submit for Quote"
         : undefined,
-    activeStepInvalid,
   };
 }

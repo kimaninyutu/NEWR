@@ -10,6 +10,7 @@ export const initialValues: EmployeeCompanyFullType = {
 
   job_title: "",
   department: "",
+  department_id: "",
   manager: "",
   job_description: "",
   employment_type: "full_time",

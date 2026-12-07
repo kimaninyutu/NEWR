@@ -5,11 +5,12 @@ import EmploymentDetailsStep from "./components/employment-details-step";
 import CompensationStep from "./components/compensation-step";
 import DocumentsStep from "./components/documents-step";
 import ReviewStep from "./components/review-step";
+import type { HireDepartment } from "@/utils/lib/types/hiring.types";
 
 export const getEmployeeSteps = (
   employmentEntity: "business" | "rolla",
-  departmentOptions: string[] = [],
-  onDepartmentAdded?: (name: string) => void,
+  departmentOptions: HireDepartment[] = [],
+  onDepartmentAdded?: (name: string) => Promise<HireDepartment | null>,
 ): HireWizardStep<EmployeeCompanyFullType>[] => [
   {
     id: "personal",
@@ -37,6 +38,7 @@ export const getEmployeeSteps = (
     fields: [
       "job_title",
       "department",
+      "department_id",
       "manager",
       "job_description",
       "employment_type",

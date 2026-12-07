@@ -12,13 +12,14 @@ import Select from "@/components/shared/form/select";
 import Textarea from "@/components/shared/form/textarea";
 import { WeekdaysSelect } from "@/pages/teams/common/weekdays-select";
 import { isOvernightShift } from "@/pages/teams/common/hire-display";
+import type { HireDepartment } from "@/utils/lib/types/hiring.types";
 
 const EmploymentDetailsStep = ({
   departments = [],
   onDepartmentAdded,
 }: {
-  departments?: string[];
-  onDepartmentAdded?: (name: string) => void;
+  departments?: HireDepartment[];
+  onDepartmentAdded?: (name: string) => Promise<HireDepartment | null>;
 }) => {
   const metadata = useHiringMetadata();
   const {
@@ -31,30 +32,44 @@ const EmploymentDetailsStep = ({
 
   const workingDays = watch("working_days") ?? [];
   const department = watch("department");
+  const departmentId = watch("department_id");
   const dailyStart = watch("daily_start_time");
   const dailyEnd = watch("daily_end_time");
   const [newDepartment, setNewDepartment] = useState("");
+  const [isAddingDepartment, setIsAddingDepartment] = useState(false);
   const departmentDialog = useRef<HTMLDialogElement>(null);
   const addDepartmentButton = useRef<HTMLButtonElement>(null);
-  const departmentOptions = Array.from(
-    new Set([...departments, ...(department ? [department] : [])]),
-  ).map((name) => ({ label: name, value: name }));
+  const departmentOptions = [
+    ...departments,
+    ...(department && !departments.some((item) => item.name === department)
+      ? [{ id: departmentId ?? "", name: department }]
+      : []),
+  ].map((item) => ({ label: item.name, value: item.id }));
 
   const closeDepartmentDialog = () => {
     departmentDialog.current?.close();
     addDepartmentButton.current?.focus();
   };
 
-  const addDepartment = () => {
+  const addDepartment = async () => {
     const name = newDepartment.trim();
-    if (!name) return;
-    const existing = departmentOptions.find(
-      (option) => option.value.toLowerCase() === name.toLowerCase(),
-    );
-    const value = existing?.value ?? name;
-    onDepartmentAdded?.(value);
-    setValue("department", value, { shouldDirty: true, shouldValidate: true });
-    closeDepartmentDialog();
+    if (!name || !onDepartmentAdded || isAddingDepartment) return;
+    setIsAddingDepartment(true);
+    try {
+      const created = await onDepartmentAdded(name);
+      if (!created) return;
+      setValue("department", created.name, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      setValue("department_id", created.id, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      closeDepartmentDialog();
+    } finally {
+      setIsAddingDepartment(false);
+    }
   };
 
   return (
@@ -87,15 +102,24 @@ const EmploymentDetailsStep = ({
           </button>
         </div>
         <Controller
-          name="department"
+          name="department_id"
           control={control}
           render={({ field }) => (
             <Select
-              {...field}
+              name={field.name}
               value={field.value ?? ""}
               options={departmentOptions}
               placeholder="Select Department"
               errorMessage={errors.department?.message}
+              onChange={(event) => {
+                const id = event.target.value;
+                const selected = departments.find((item) => item.id === id);
+                field.onChange(id);
+                setValue("department", selected?.name ?? "", {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+              }}
             />
           )}
         />
@@ -240,10 +264,10 @@ const EmploymentDetailsStep = ({
           }}
           className="focus:border-[#3C329D]"
         />
-        <Button
-          className="mt-4 w-full"
-          disabled={!newDepartment.trim()}
-          onClick={addDepartment}
+          <Button
+            className="mt-4 w-full"
+            disabled={!newDepartment.trim() || isAddingDepartment}
+            onClick={addDepartment}
         >
           Done
         </Button>

@@ -22,6 +22,7 @@ export default function AgreementStep({ hireId }: { hireId?: string | null }) {
   const metadata = useHiringMetadata();
   const {
     control,
+    getValues,
     register,
     setValue,
     formState: { errors },
@@ -50,8 +51,7 @@ export default function AgreementStep({ hireId }: { hireId?: string | null }) {
               <h2 className="mb-3 body-sm-semibold text-(--color-text-body)">
                 Rolla Agreement
               </h2>
-              <AgreementDocumentRow onPreview={hireId ? () => setPreview(true) : undefined} />
-              {!hireId && <p className="mt-2 body-xs text-(--color-text-caption)">Save the draft to enable agreement preview.</p>}
+              <AgreementDocumentRow onPreview={() => setPreview(true)} />
             </div>
           ) : (
             <div>
@@ -129,8 +129,14 @@ export default function AgreementStep({ hireId }: { hireId?: string | null }) {
           <AdditionalDocuments compact />
         </>
       )}
-      {preview && hireId && (
-        <HirePdfPreview hireId={hireId} businessId={businessId} kind="agreement" onClose={() => setPreview(false)} />
+      {preview && (
+        <HirePdfPreview
+          hireId={hireId}
+          businessId={businessId}
+          kind="agreement"
+          previewData={hireId ? undefined : (getValues() as unknown as Record<string, unknown>)}
+          onClose={() => setPreview(false)}
+        />
       )}
     </div>
   );

@@ -1,5 +1,4 @@
 import { useFormContext, Controller } from "react-hook-form";
-import { Country, State } from "country-state-city";
 import type {
   ContractorFullType,
   ContractorType,
@@ -8,6 +7,7 @@ import Input from "@/components/shared/form/input";
 import PhoneInput from "@/components/shared/form/phone-input";
 import SearchableSelect from "@/components/shared/form/searchable-select";
 import {
+  useHiringMetadata,
   useHiringCountry,
   selectOptions,
 } from "../../../hooks/hiring-form-context";
@@ -24,20 +24,11 @@ export default function PersonalDetailsStep({
     setValue,
     formState: { errors },
   } = useFormContext<ContractorFullType>();
+  const metadata = useHiringMetadata();
   const country = useHiringCountry();
   const selectedCountry = watch("country");
-  const countryOptions = Country.getAllCountries()
-    .map((item) => ({ label: item.name, value: item.isoCode }))
-    .sort((a, b) => a.label.localeCompare(b.label));
-  const configuredStateOptions = selectOptions(country?.data?.provinces ?? []);
-  const stateOptions = configuredStateOptions.length
-    ? configuredStateOptions
-    : (selectedCountry
-      ? State.getStatesOfCountry(selectedCountry).map((item) => ({
-          label: item.name,
-          value: item.isoCode,
-        }))
-      : []);
+  const countryOptions = selectOptions(metadata.contractor_countries);
+  const stateOptions = selectOptions(country?.data?.provinces ?? []);
   return (
     <div className="space-y-5 max-w-3xl">
       {contractorType === "business" && (

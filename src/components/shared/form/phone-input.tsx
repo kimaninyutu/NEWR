@@ -156,11 +156,9 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
         selectedCountry &&
         valStr.startsWith(`+${selectedCountry.phonecode}`)
       ) {
-        return valStr
-          .slice(selectedCountry.phonecode.length + 1)
-          .replace(/^\+/, "");
+        return valStr.slice(selectedCountry.phonecode.length + 1);
       }
-      return valStr.replace(/^\+\d+\+?/, "").replace(/\D/g, "");
+      return valStr;
     }, [value, selectedCountry]);
 
     const handleCountryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -168,7 +166,9 @@ const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
       setSelectedCountryCode(newIso);
       const newCountry = countries.find((c) => c.isoCode === newIso);
       if (onChange) {
-        onChange(newCountry ? `+${newCountry.phonecode}${localValue}` : localValue);
+        onChange(
+          newCountry ? `+${newCountry.phonecode}${localValue}` : localValue,
+        );
       }
     };
 

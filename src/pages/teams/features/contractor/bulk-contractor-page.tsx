@@ -248,11 +248,6 @@ function BulkContractorContent() {
             </section>
             {agreement === "standard" && (
               <div className="mx-auto mt-6 max-w-[620px]">
-                <div className="mb-4 rounded-md border border-[#DFDFEA] bg-[#F7F8FF] p-3 body-xs text-(--color-text-caption)">
-                  The standard agreement preview will be available after the
-                  import creates the contractors. You can preview the first
-                  generated agreement from the confirmation screen.
-                </div>
                 <AgreementSigning
                   onSign={prepareSignature}
                   disabled={busy}
@@ -263,6 +258,14 @@ function BulkContractorContent() {
                     setError("");
                   }}
                 />
+                <Button
+                  color="WHITE"
+                  disabled={busy}
+                  onClick={() => setPreview(true)}
+                  className="mt-4"
+                >
+                  Preview Standard Agreement
+                </Button>
               </div>
             )}
           </>
@@ -535,11 +538,12 @@ function BulkContractorContent() {
             onClose={() => setPreviewUpload(false)}
           />
         )}
-        {preview && record?.hire_ids[0] && (
+        {preview && (record?.hire_ids[0] || agreement === "standard") && (
           <HirePdfPreview
-            hireId={record.hire_ids[0]}
+            hireId={record?.hire_ids[0]}
             businessId={businessId}
-            kind={record.agreement?.type === "upload" ? "upload" : "agreement"}
+            kind={record?.agreement?.type === "upload" ? "upload" : "agreement"}
+            previewData={record?.hire_ids[0] ? undefined : (methods.getValues() as unknown as Record<string, unknown>)}
             onClose={() => setPreview(false)}
           />
         )}

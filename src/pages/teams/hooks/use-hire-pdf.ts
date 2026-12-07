@@ -3,12 +3,13 @@ import { hiringService } from "@/api/services/hiring.service";
 import { getErrorMessage } from "@/utils/lib/error-utils";
 
 export function useHirePdf(
-  hireId: string,
+  hireId: string | null,
   businessId: string,
   kind: "agreement" | "addendum" | "upload",
+  previewData?: Record<string, unknown>,
 ) {
   const [revision, setRevision] = useState(0);
-  const resourceKey = JSON.stringify([hireId, businessId, kind]);
+  const resourceKey = JSON.stringify([hireId, businessId, kind, previewData]);
   const key = JSON.stringify([resourceKey, revision]);
   const [result, setResult] = useState<{
     key: string;
@@ -23,7 +24,11 @@ export function useHirePdf(
       try {
         let url: string | undefined;
         let expires: string | undefined;
-        if (kind === "upload") {
+        if (previewData) {
+          const { data } = await hiringService.previewAgreement(previewData, businessId);
+          url = data.data.url;
+          expires = data.data.expires_at;
+        } else if (hireId && kind === "upload") {
           const { data } = await hiringService.getHire(hireId, businessId);
           const document =
             data.data.hire.agreement?.document ??
@@ -32,12 +37,14 @@ export function useHirePdf(
             );
           url = document?.download_url;
           expires = document?.download_url_expires_at;
-        } else {
+        } else if (hireId) {
           const { data } = await (kind === "addendum"
             ? hiringService.getAddendumPdf(hireId, businessId)
             : hiringService.getAgreementPdf(hireId, businessId));
           url = data.data.url;
           expires = data.data.expires_at;
+        } else {
+          throw new Error("Agreement preview data is unavailable.");
         }
         if (!url) throw new Error("The agreement is not available yet.");
         if (cancelled) return;
@@ -68,7 +75,7 @@ export function useHirePdf(
       cancelled = true;
       clearTimeout(expiryTimer);
     };
-  }, [hireId, businessId, kind, key]);
+  }, [hireId, businessId, kind, key, previewData]);
   const current =
     result?.key === key
       ? result

@@ -217,7 +217,7 @@ export const buildDraftPayload = (
       ? Number(data.working_hours_per_week)
       : null,
     working_days:
-      data.scheduled_working_days ??
+      (data.working_days === "custom" ? data.scheduled_working_days : undefined) ??
       (data.working_days
         ? days.slice(
             0,

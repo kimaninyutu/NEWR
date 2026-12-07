@@ -7,14 +7,16 @@ export default function HirePdfPreview({
   hireId,
   businessId,
   kind,
+  previewData,
   onClose,
 }: {
-  hireId: string;
+  hireId?: string | null;
   businessId: string;
   kind: "agreement" | "upload";
+  previewData?: Record<string, unknown>;
   onClose: () => void;
 }) {
-  const pdf = useHirePdf(hireId, businessId, kind);
+  const pdf = useHirePdf(hireId ?? null, businessId, kind, previewData);
   return (
     <Modal isOpen onClose={onClose} className="max-w-5xl p-5">
       <div role="dialog" aria-modal="true" aria-label="Agreement preview">

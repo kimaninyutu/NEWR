@@ -27,6 +27,7 @@ import type {
   CommitHireImportResponse,
   InviteHireImportResponse,
   HireLeaveResponse,
+  HireDepartment,
 } from "@/utils/lib/types/hiring.types";
 
 // Presigned uploads go straight to the storage provider (not our API), so a
@@ -44,6 +45,15 @@ const putFileToPresignedUrl = async (
 };
 
 export const hiringService = {
+  getDepartments: (businessId: string) =>
+    apiService.get<BaseResponse<{ departments: HireDepartment[] }>>(
+      `/${businessId}/departments`,
+    ),
+  createDepartment: (name: string, businessId: string) =>
+    apiService.post<BaseResponse<{ department: HireDepartment }>>(
+      `/${businessId}/departments`,
+      { name },
+    ),
   addHireDocument: (
     hireId: string,
     document: HireDocumentInput,
@@ -252,6 +262,12 @@ export const hiringService = {
   getAgreementPdf: (hireId: string, businessId: string) =>
     apiService.get<BaseResponse<HirePdf>>(
       `/${businessId}/hires/${hireId}/agreement/pdf`,
+    ),
+
+  previewAgreement: (data: Record<string, unknown>, businessId: string) =>
+    apiService.post<BaseResponse<HirePdf>>(
+      `/${businessId}/hires/agreement/preview`,
+      data,
     ),
 
   getAddendumPdf: (hireId: string, businessId: string) =>

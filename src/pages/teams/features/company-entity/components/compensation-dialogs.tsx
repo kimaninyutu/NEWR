@@ -224,7 +224,7 @@ export function AllowanceDialog({
               pattern=".*[1-9].*"
               title="Enter an amount above zero"
               className="rounded-none border-0"
-              defaultValue={initialValue?.amount}
+              value={initialValue?.amount ?? ""}
             />
           </div>
         </div>
@@ -303,7 +303,7 @@ function DeductionAmounts({
         inputMode="decimal"
         placeholder="0"
         optional
-        defaultValue={initialValue}
+        value={initialValue ?? ""}
       />
     </section>
   );

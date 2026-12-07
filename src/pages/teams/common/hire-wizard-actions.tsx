@@ -10,7 +10,6 @@ interface HireWizardActionsProps {
   onSaveDraft: () => void;
   compact?: boolean;
   nextLabel?: string;
-  nextInvalid?: boolean;
 }
 export default function HireWizardActions({
   isFirstStep,
@@ -22,7 +21,6 @@ export default function HireWizardActions({
   onSaveDraft,
   compact = false,
   nextLabel,
-  nextInvalid = false,
 }: HireWizardActionsProps) {
   const reviewClass = compact
     ? "h-9 min-w-0 flex-1 px-3 py-0 text-xs whitespace-nowrap"
@@ -60,8 +58,7 @@ export default function HireWizardActions({
       <Button
         onClick={onNext}
         disabled={isSubmitting || isSavingDraft}
-        className={`flex-1 ${nextInvalid ? "bg-[#B42318] text-white hover:bg-[#8F1D14]" : ""}`}
-        aria-invalid={nextInvalid}
+        className="flex-1"
       >
         {isSubmitting ? "Please wait…" : (nextLabel ?? "Continue")}
       </Button>

@@ -86,6 +86,7 @@ export const employmentDetailsSchema = z.object({
     .string()
     .max(100, "Department must be at most 100 characters")
     .optional(),
+  department_id: z.string().optional(),
   manager: z
     .string()
     .max(150, "Manager must be at most 150 characters")

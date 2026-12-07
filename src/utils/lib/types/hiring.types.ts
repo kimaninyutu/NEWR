@@ -5,6 +5,11 @@ export interface BaseResponse<T = undefined> {
   data: T;
 }
 
+export interface HireDepartment {
+  id: string;
+  name: string;
+}
+
 export interface MetadataOption {
   key: string;
   label: string;
@@ -475,6 +480,7 @@ export interface CreateEmployeeHireRequest {
   city?: string | null;
   job_title: string;
   department?: string | null;
+  department_id?: string | null;
   manager_name?: string | null;
   employee_id?: string | null;
   job_description?: string | null;
@@ -572,6 +578,7 @@ export interface HireDraftInput {
   city?: string | null;
   job_title?: string;
   department?: string | null;
+  department_id?: string | null;
   manager_name?: string | null;
   employee_id?: string | null;
   job_description?: string | null;
@@ -698,6 +705,7 @@ export interface Hire {
   city: string | null;
   job_title: string | null;
   department: string | null;
+  department_id?: string | null;
   manager_name: string | null;
   employee_id: string | null;
   job_description: string | null;

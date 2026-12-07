@@ -402,6 +402,12 @@ export const getContractorFullSchema = (
           message:
             "Device assignment is not available yet. Remove the devices to continue.",
         });
+      if (data.working_days === "custom" && !data.scheduled_working_days?.length)
+        ctx.addIssue({
+          code: "custom",
+          path: ["scheduled_working_days"],
+          message: "Select at least one working day",
+        });
       if (contractorType === "business" && !data.business_name?.trim())
         ctx.addIssue({
           code: "custom",
